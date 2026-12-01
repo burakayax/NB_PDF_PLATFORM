@@ -68,7 +68,7 @@ jobs:
       # Kalıcı çözüm üç katman: (1) indirilen .deb dosyaları önbelleğe alınır — önbellek varsa ağa hiç çıkılmaz;
       # (2) her deneme kısa ve sınırlı, takılırsa kesilir; (3) 2. denemeden itibaren yedek sunucuya (archive.ubuntu.com) geçilir.
       - name: Restore apt package cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/apt-debs
           key: apt-debs-ubuntu24-${{ hashFiles('.github/workflows/ci.yml') }}
@@ -152,7 +152,7 @@ jobs:
       - name: Sistem paketleri önbelleği (apt)
         # İndirilen .deb dosyaları saklanır; paket sunucusu yavaşlasa bile ikinci çalışmadan itibaren yeniden indirilmez.
         # Anahtarı değiştirmek (v1 -> v2) önbelleği sıfırlar. Önbellek bozuksa apt kendi indirir; test sonucu etkilenmez.
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/apt-archives
           key: apt-ubuntu24.04-py-tests-v1
@@ -222,7 +222,7 @@ jobs:
       - name: Sistem paketleri önbelleği (apt)
         # İndirilen .deb dosyaları saklanır; paket sunucusu yavaşlasa bile ikinci çalışmadan itibaren yeniden indirilmez.
         # Anahtarı değiştirmek (v1 -> v2) önbelleği sıfırlar. Önbellek bozuksa apt kendi indirir; test sonucu etkilenmez.
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/apt-archives
           key: apt-ubuntu24.04-py-office-v1
