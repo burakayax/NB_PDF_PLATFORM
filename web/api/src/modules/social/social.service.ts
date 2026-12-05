@@ -641,7 +641,11 @@ async function pickNextItem(
   return pickVaried(items.slice().sort((a, b) => (seenMap.get(a.guid) ?? 0) - (seenMap.get(b.guid) ?? 0))) ?? null;
 }
 
-/** Facebook: günde en fazla 1, 7 günde en fazla 5 gönderi. */
+/**
+ * Facebook hakları tür başına AYRI sayılır: blog gönderisi günde 1 ve 7 günde en fazla 5;
+ * araç videosu (Reels) günde 1, sıklığını "araç videoları" ayarı belirler. Ortak sayılsaydı
+ * önce hazırlanan blog gönderisi günün hakkını doldurur, video Facebook'a hiç gitmezdi.
+ */
 const FB_MAX_PER_WEEK = 5;
 
 function shiftDayKey(dayKey: string, days: number): string {
@@ -649,18 +653,26 @@ function shiftDayKey(dayKey: string, days: number): string {
   return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + days)).toISOString().slice(0, 10);
 }
 
-/** Facebook'a bugün yeni gönderi açılamıyorsa NEDENİ, açılabiliyorsa null. */
-export async function facebookQuotaReason(dayKey: string): Promise<string | null> {
+/** Facebook'a bugün bu türde yeni gönderi açılamıyorsa NEDENİ, açılabiliyorsa null. */
+export async function facebookQuotaReason(dayKey: string, kind: "post" | "reel"): Promise<string | null> {
+  const reelGuid = { guid: { startsWith: TOOL_REEL_PREFIX } };
   const keys = Array.from({ length: 7 }, (_, i) => shiftDayKey(dayKey, -i));
   const rows = await prisma.socialPost.findMany({
-    where: { platform: "FACEBOOK", status: { not: "FAILED" }, OR: keys.map((k) => ({ dayKey: { startsWith: k } })) },
+    where: {
+      platform: "FACEBOOK",
+      status: { not: "FAILED" },
+      OR: keys.map((k) => ({ dayKey: { startsWith: k } })),
+      ...(kind === "reel" ? reelGuid : { NOT: reelGuid }),
+    },
     select: { dayKey: true },
   });
   if (rows.some((r) => r.dayKey.startsWith(dayKey.slice(0, 10)))) {
-    return "Facebook: bugün zaten bir gönderi var (günde en fazla 1)";
+    return kind === "reel"
+      ? "Facebook: bugün zaten bir video var (günde en fazla 1)"
+      : "Facebook: bugün zaten bir blog gönderisi var (günde en fazla 1)";
   }
-  if (rows.length >= FB_MAX_PER_WEEK) {
-    return `Facebook: son 7 günde ${FB_MAX_PER_WEEK} gönderi doldu (haftada en fazla ${FB_MAX_PER_WEEK})`;
+  if (kind === "post" && rows.length >= FB_MAX_PER_WEEK) {
+    return `Facebook: son 7 günde ${FB_MAX_PER_WEEK} blog gönderisi doldu (haftada en fazla ${FB_MAX_PER_WEEK})`;
   }
   return null;
 }
@@ -719,7 +731,7 @@ async function queueBlogPosts(scheduledAt: Date, hold = false): Promise<QueueRes
     // X kendi haftalık döngüsünden beslenir (queueXPost): blog hattı bu ağı atlar.
     if (PLATFORM_SPECS[platform].ownQueue) continue;
     if (platform === "FACEBOOK") {
-      const blocked = await facebookQuotaReason(dayKey);
+      const blocked = await facebookQuotaReason(dayKey, "post");
       if (blocked) {
         result.skipped.push({ platform, reason: blocked });
         continue;
@@ -970,7 +982,7 @@ export async function queueToolReel(
     : TOOL_REEL_PLATFORMS;
   for (const platform of targets) {
     if (platform === "FACEBOOK" && !options?.repeat) {
-      const blocked = await facebookQuotaReason(dayKey);
+      const blocked = await facebookQuotaReason(dayKey, "reel");
       if (blocked) {
         result.skipped.push({ platform, reason: blocked });
         continue;

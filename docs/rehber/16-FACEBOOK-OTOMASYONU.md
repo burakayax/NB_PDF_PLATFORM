@@ -5,7 +5,7 @@
 - Biçimler 5'li döngüde: kısa ipucu, 3 maddelik liste, önce/sonra, sık yapılan hata, mini hikâye (komşu iki gönderi aynı biçimde olmaz).
 - İlk satır kanca, 60–120 kelime. Soruyla bitmek zorunda değil; son 200 gönderide kullanılmış kapanış sorusu tekrar edilmez. Elle yazılanlar: `sosyal medya/kullanilan-kapanis-sorulari.txt`.
 - En fazla 3 etiket, yalnız gönderinin konusundan. Görselsiz gönderi atlanır (her gönderide görsel).
-- Günde en fazla 1, 7 günde en fazla 5 Facebook gönderisi (aşılırsa panelde "atlandı" nedeni görünür).
+- Facebook hakları ayrı sayılır: blog gönderisi günde en fazla 1 ve 7 günde en fazla 5; araç videosu (Reels) günde en fazla 1 (sıklığını "Araç videoları" ayarı belirler). Aşılırsa panelde "atlandı" nedeni görünür.
 - Saatler (Europe/Istanbul): normal gönderi 12:03–13:57, Reels 19:03–20:57.
 - Son 30 Facebook gönderisine çok benzeyen metin TASLAK kalır (panelde görülür).
 - Haftalık içerik paketi (3 Reels senaryosu + 4 grup metni): `sosyal medya/haftalik-icerik/`. Gruplara katılma/paylaşma otomatikleştirilmez.
