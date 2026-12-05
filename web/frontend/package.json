@@ -48,7 +48,7 @@
     "scanic": "^1.6.0",
     "scanic-ml": "^0.2.0",
     "tailwind-merge": "^3.7.0",
-    "tesseract.js": "^5.1.1",
+    "tesseract.js": "^7.0.0",
     "utif2": "^4.1.0"
   },
   "devDependencies": {
