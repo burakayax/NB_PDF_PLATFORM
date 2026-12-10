@@ -13,6 +13,7 @@ import { useToolPageContext } from "../../common/toolPageContext";
 import { ToolResultPanel } from "../../common/ToolResultPanel";
 import { ValueMomentNudge } from "../ValueMomentNudge";
 import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
+import { mediaPlan, useMediaPlan, type MediaPlanId } from "../../../lib/media/planLimits";
 import { mediaLimits, type MediaLimits } from "../../../lib/media/limits";
 import { MediaCancelled, MediaUserError, type MediaInfo, type RunOpts } from "../../../lib/media/types";
 import { fmtSize, fmtTime } from "./kit";
@@ -108,6 +109,9 @@ export function MediaShell({
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
   const [limits] = useState(mediaLimits);
+  const plan = useMediaPlan();
+  const batch = BATCH_TOOLS.has(toolId);
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [infos, setInfos] = useState<(MediaInfo | null)[]>([]);
   const [urls, setUrls] = useState<string[]>([]);
@@ -132,6 +136,7 @@ export function MediaShell({
   const addFiles = useCallback(
     async (incoming: File[]) => {
       setError(null);
+      setBlocked(null);
       const ok = incoming.filter(filter ?? ((f) => matchesKind(f, kind)));
       if (!ok.length) {
         const legacy = incoming.some((f) => LEGACY.test(f.name));
@@ -142,18 +147,48 @@ export function MediaShell({
         );
         return;
       }
-      const cur = stateRef.current;
-      const chosen = multiple ? ok : [ok[0]!];
-      const all = multiple ? [...cur.files, ...chosen] : chosen;
+      let cur = stateRef.current;
+      const many = multiple || batch;
+      let chosen = many ? ok : [ok[0]!];
+      const all = many ? [...cur.files, ...chosen] : chosen;
       const max = kind === "image" ? limits.maxImages : limits.maxFiles;
-      if (multiple && all.length > max) {
+      if (multiple && !batch && all.length > max) {
         setError(tr ? `Tek seferde en çok ${max} dosya eklenebilir.` : `You can add up to ${max} files.`);
         return;
       }
-      if (chosen.some((f) => f.size > limits.maxInputBytes) || all.reduce((s, f) => s + f.size, 0) > limits.maxTotalBytes) {
+      // Paket sınırı ile cihaz sınırı ayrı söylenir: bu cihazın kaldıramayacağı dosya için paket önerilmez.
+      const media = kind !== "image" && kind !== "any";
+      const planNow = mediaPlan();
+      const heavy = chosen.filter((f) => !matchesKind(f, "image"));
+      if (heavy.some((f) => f.size > limits.maxInputBytes) || (!batch && all.reduce((s, f) => s + f.size, 0) > limits.maxTotalBytes)) {
         const m = fmtSize(limits.maxInputBytes);
         setError(tr ? `Bu cihazda en çok ${m} dosya işlenebiliyor. Daha küçük bir dosya seçin ya da bilgisayardan deneyin.` : `This device can handle files up to ${m}. Pick a smaller file or use a computer.`);
         return;
+      }
+      if (media) {
+        const allowed = chosen.filter((f) => f.size <= planNow.maxBytes);
+        if (allowed.length < chosen.length) {
+          setBlocked({ kind: "size" });
+          if (!allowed.length) return;
+          chosen = allowed;
+        }
+      }
+      if (batch) {
+        const room = Math.max(0, planNow.batch - cur.files.length);
+        if (planNow.batch <= 1) {
+          if (chosen.length + cur.files.length > 1 && chosen.length > 1) setBlocked({ kind: "batch" });
+          // Tek dosyalık planda yeni dosya eskisinin yerine geçer.
+          chosen = chosen.slice(0, 1);
+          cur = { files: [], infos: [] };
+        } else if (chosen.length > room) {
+          setError(tr ? `Tek seferde en çok ${planNow.batch} dosya işlenebiliyor.` : `Up to ${planNow.batch} files at once.`);
+          chosen = chosen.slice(0, room);
+        }
+        if ([...cur.files, ...chosen].reduce((s, f) => s + f.size, 0) > MAX_BATCH_BYTES) {
+          setError(tr ? "Toplu işte dosyaların toplamı 3,9 GB'ı geçemez." : "A batch can total at most 3.9 GB.");
+          return;
+        }
+        if (!chosen.length) return;
       }
       setReading(true);
       const read: (MediaInfo | null)[] = [];
@@ -180,19 +215,21 @@ export function MediaShell({
       if (problem) setError(problem);
       if (!kept.length) return;
       setResult(null);
-      const nextFiles = multiple ? [...cur.files, ...kept] : kept;
-      const nextInfos = multiple ? [...cur.infos, ...read] : read;
+      // Toplu araçta tek dosyalık paket: yeni dosya öncekinin yerini alır.
+      const append = !!multiple || (batch && cur.files.length > 0);
+      const nextFiles = append ? [...cur.files, ...kept] : kept;
+      const nextInfos = append ? [...cur.infos, ...read] : read;
       stateRef.current = { files: nextFiles, infos: nextInfos };
       setFiles(nextFiles);
       setInfos(nextInfos);
       setUrls((old) => {
-        if (!multiple) old.forEach((u) => URL.revokeObjectURL(u));
+        if (!append) old.forEach((u) => URL.revokeObjectURL(u));
         const fresh = kept.map((f) => URL.createObjectURL(f));
-        return multiple ? [...old, ...fresh] : fresh;
+        return append ? [...old, ...fresh] : fresh;
       });
       onFilesRef.current?.(nextFiles, nextInfos);
     },
-    [filter, kind, multiple, limits, tr, noProbe],
+    [filter, kind, multiple, limits, tr, noProbe, batch],
   );
 
   usePhotoHandoff(toolId, (incoming) => void addFiles(incoming));
@@ -231,6 +268,9 @@ export function MediaShell({
     : null;
   const stop = ctx ? blocker?.(ctx) ?? null : null;
   const enough = files.length >= (multiple ? minFiles : 1);
+  const batching = batch && files.length > 1;
+  /** Girdi dosyaları için geçerli boyut: paket ile cihazın küçüğü. */
+  const maxBytes = kind === "image" || kind === "any" ? limits.maxInputBytes : Math.min(plan.maxBytes, limits.maxInputBytes);
 
   const doRun = async () => {
     if (!ctx || stop) return;
@@ -243,16 +283,38 @@ export function MediaShell({
     const lock = await (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen").catch(() => null);
     try {
       let last = 0;
-      const out = await run(ctx, {
-        signal: ac.signal,
-        onProgress: (p) => {
-          const now = performance.now();
-          if (now - last > 120 || p >= 1) {
-            last = now;
-            setProgress(Math.min(1, Math.max(0, p)));
+      const onProgress = (p: number) => {
+        const now = performance.now();
+        if (now - last > 120 || p >= 1) {
+          last = now;
+          setProgress(Math.min(1, Math.max(0, p)));
+        }
+      };
+      let out: ShellOut;
+      if (!batching) out = await run(ctx, { signal: ac.signal, onProgress });
+      else {
+        // Toplu işlem: dosyalar aynı ayarla SIRAYLA işlenir (bellek tek dosya kadar kalır).
+        const done: { name: string; blob: Blob }[] = [];
+        const failed: string[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const one: ShellCtx = { ...ctx, files: [files[i]!], file: files[i]!, infos: [infos[i] ?? null], info: infos[i] ?? null, urls: [urls[i]!], url: urls[i]! };
+          try {
+            const why = blocker?.(one);
+            if (why) throw new MediaUserError(why, why);
+            const r = await run(one, { signal: ac.signal, onProgress: (p) => onProgress((i + p) / files.length) });
+            let name = r.filename;
+            for (let n = 2; done.some((d) => d.name === name); n++) name = r.filename.replace(/(\.[^.]+)?$/, `-${n}$1`);
+            done.push({ name, blob: r.blob });
+          } catch (e) {
+            if (e instanceof MediaCancelled || ac.signal.aborted) throw e;
+            failed.push(`${files[i]!.name}: ${errorText(e, tr)}`);
           }
-        },
-      });
+        }
+        if (!done.length) throw new MediaUserError(failed.join(" "), failed.join(" "));
+        const { zipBlobs } = await import("../../../lib/media/disk");
+        const note = (tr ? `${done.length} dosya hazır` : `${done.length} files ready`) + (failed.length ? (tr ? `. İşlenemeyen: ${failed.join("; ")}` : `. Failed: ${failed.join("; ")}`) : "");
+        out = { blob: await zipBlobs(done), filename: tr ? "toplu-sonuclar.zip" : "batch-results.zip", note };
+      }
       if (!ac.signal.aborted) setResult(out);
     } catch (e) {
       if (!(e instanceof MediaCancelled) && !ac.signal.aborted) {
@@ -271,7 +333,8 @@ export function MediaShell({
   }
 
   const names = NAMES[kind][tr ? "tr" : "en"];
-  const maxText = fmtSize(limits.maxInputBytes).replace(".00", "");
+  const maxText = fmtSize(maxBytes).replace(/\.0+(?= )/, "");
+  const limitText = (tr ? `En fazla ${maxText}` : `Up to ${maxText}`) + (batch && plan.batch > 1 ? (tr ? ` · tek seferde ${plan.batch} dosya` : ` · ${plan.batch} files at once`) : "") + (tr ? " · cihazınızda işlenir" : " · processed on your device");
   return (
     <div className="photo-skin" data-tool={toolId}>
       <div className="tool-form">
@@ -279,11 +342,11 @@ export function MediaShell({
           toolId={toolId}
           language={language}
           accept={accept ?? ACCEPT[kind]}
-          multiple={multiple}
+          multiple={multiple || batch}
           disabled={busy}
           appendMode={files.length > 0}
           label={dropText ? (tr ? dropText.tr : dropText.en) : multiple ? names[1] : names[0]}
-          limitLabel={() => (tr ? `${maxText}'a kadar ücretsiz` : `Free up to ${maxText}`).replace("MB'a", "MB'a").replace("GB'a", "GB'a")}
+          limitLabel={() => limitText}
           hideHeader={describesTool}
           onFiles={(f) => void addFiles(f)}
         />
@@ -303,16 +366,18 @@ export function MediaShell({
                 info={infos[i] ?? null}
                 url={urls[i]}
                 tr={tr}
-                index={multiple && files.length > 1 ? i : undefined}
+                index={(multiple || batching) && files.length > 1 ? i : undefined}
                 onUp={multiple && i > 0 ? () => reorder(i, i - 1) : undefined}
                 onDown={multiple && i < files.length - 1 ? () => reorder(i, i + 1) : undefined}
                 // Tek dosyalık araçta "Dosya değiştir" zaten var; ayrıca silme düğmesi gerekmez.
-                onRemove={busy || !multiple ? undefined : () => remove(i)}
+                onRemove={busy || !(multiple || batching) ? undefined : () => remove(i)}
               />
             ))}
           </ul>
         )}
 
+
+        {blocked && <PlanCard kind={blocked.kind} plan={plan.id} tr={tr} />}
 
         {ctx && children?.(ctx)}
 
@@ -347,6 +412,38 @@ export function MediaShell({
           <p className="field--full vt-note"><Plus className="h-4 w-4 shrink-0" aria-hidden /> {tr ? `En az ${minFiles} dosya ekleyin.` : `Add at least ${minFiles} files.`}</p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Aynı ayarla birden çok dosyaya uygulanabilen araçlar (Pro ve İşletme'de toplu işlem). */
+export const BATCH_TOOLS: ReadonlySet<string> = new Set([
+  "video-sikistirma", "video-donusturucu", "mov-mp4-cevirme", "webm-mp4-cevirme", "mkv-mp4-cevirme", "video-boyutlandirma",
+  "video-fps-degistirme", "video-bilgi-silme", "videodan-ses-cikarma", "video-ses-kaldirma", "video-ses-yukseltme",
+  "video-dondurme", "video-hizlandirma", "video-ters-cevirme", "video-renk-ayari", "video-tekrarlama",
+  "videoya-yazi-ekleme", "videoya-filigran-ekleme", "altyazi-donusturucu", "ses-donusturucu", "m4a-mp3-cevirme",
+  "wav-mp3-cevirme", "whatsapp-ses-mp3-cevirme", "ses-sikistirma", "ses-yukseltme", "ses-hizi-degistirme",
+  "ses-degistirici", "ses-ters-cevirme", "sessizlik-silme", "gurultu-azaltma",
+]);
+/** ZIP biçimi 4 GB'ın üstünü taşımaz; toplu işte toplam bununla sınırlıdır. */
+const MAX_BATCH_BYTES = 3.9 * 1024 * 1024 * 1024;
+
+type Blocked = { kind: "size" | "batch" };
+
+/** Sınır aşıldığında tek, kibar kart: geri sayım ya da baskı yok. */
+function PlanCard({ kind, plan, tr }: { kind: Blocked["kind"]; plan: MediaPlanId; tr: boolean }) {
+  const guest = plan === "GUEST";
+  const text = kind === "batch"
+    ? tr ? "Birden çok dosyayı tek seferde işlemek Pro ve İşletme paketlerinde. İlk dosyanız eklendi, onu şimdi işleyebilirsiniz." : "Processing several files at once is part of Pro and Business. Your first file was added and you can process it now."
+    : guest
+      ? tr ? "Üye olmadan dosya başına en fazla 100 MB. Ücretsiz üye olun, 200 MB'a kadar işleyin." : "Without an account files can be up to 100 MB. Join free to process up to 200 MB."
+      : plan === "FREE"
+        ? tr ? "Ücretsiz üyelikte dosya başına en fazla 200 MB. Başlangıç ve üzeri paketlerde 1 GB." : "Free accounts go up to 200 MB per file. Starter and above go up to 1 GB."
+        : tr ? "Paketinizde dosya başına en fazla 1 GB. Pro ve İşletme'de 2 GB." : "Your plan goes up to 1 GB per file. Pro and Business go up to 2 GB.";
+  return (
+    <div className="field--full ph-alert ph-alert--warn" role="note" data-plan-card={kind}>
+      <span className="flex-1">{text}</span>
+      <a className="underline underline-offset-2 whitespace-nowrap" href={guest ? "/register" : "/?upgrade=1"}>{guest ? (tr ? "Ücretsiz üye ol" : "Join free") : tr ? "Paketleri gör" : "See plans"}</a>
     </div>
   );
 }

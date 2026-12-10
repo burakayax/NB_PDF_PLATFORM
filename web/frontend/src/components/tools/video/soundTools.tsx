@@ -7,6 +7,7 @@ import { Key, Keys, Note, Panel, Pick, Range, fmtTime } from "./kit";
 import { AudioFormatPick, FormatText, longerThan, named, sameFormat, type ToolProps } from "./shared";
 import * as dsp from "../../../lib/media/audioDsp";
 import { convert, decodePcm, encodePcm, extractAudio } from "../../../lib/media/convert";
+import { mediaPlan } from "../../../lib/media/planLimits";
 import { replaceAudio } from "../../../lib/media/compose";
 import { MediaUserError, type AudioFormat, type Pcm, type RunOpts } from "../../../lib/media/types";
 
@@ -610,6 +611,8 @@ export function AddMusicTool({ language }: ToolProps) {
               const f = e.target.files?.[0];
               e.target.value = "";
               if (!f) return;
+              const cap = Math.min(mediaPlan().maxBytes, ctx.limits.maxInputBytes);
+              if (f.size > cap) return setErr(tr ? `Müzik dosyası en fazla ${Math.round(cap / 1048576)} MB olabilir.` : `The music file can be at most ${Math.round(cap / 1048576)} MB.`);
               if (!matchesKind(f, "av")) return setErr(tr ? "Bu dosya türü desteklenmiyor." : "This file type is not supported.");
               try {
                 const { probe } = await import("../../../lib/media/core");

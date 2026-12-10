@@ -153,6 +153,20 @@ export const PLAN_LIMITS: Record<CataloguePlanId, PlanLimits> = {
   BUSINESS: { dailyOperationLimit: null, monthlyOperationLimit: 5000, fileSizeLimitMB: 1000, batchLimit: 50 },
 };
 
+/**
+ * VİDEO / SES ARAÇLARI (cihazda işlenir) — dosya başına boyut ve tek seferde dosya sayısı.
+ * PDF sınırlarından AYRIDIR. Telefon/zayıf cihazda cihazın kendi sınırı ayrıca geçerlidir.
+ * Ön yüz kopyası: web/frontend/src/lib/planConfig.ts (`plan-limits-sync.test.ts` denetler).
+ */
+export const MEDIA_PLAN_LIMITS = {
+  GUEST: { fileSizeLimitMB: 100, batchLimit: 1 },
+  FREE: { fileSizeLimitMB: 200, batchLimit: 1 },
+  STARTER: { fileSizeLimitMB: 1024, batchLimit: 1 },
+  PLUS: { fileSizeLimitMB: 1024, batchLimit: 1 },
+  PRO: { fileSizeLimitMB: 2048, batchLimit: 25 },
+  BUSINESS: { fileSizeLimitMB: 2048, batchLimit: 50 },
+} as const;
+
 /** PDF sunucusunun tek istekte kabul ettiği en çok dosya (routes.py /batch ile AYNI). Panel ayarı bunu aşamaz. */
 export const MAX_SERVER_BATCH = 50;
 
