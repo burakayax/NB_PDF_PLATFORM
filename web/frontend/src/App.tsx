@@ -18,8 +18,9 @@ import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { lazyWithRetry } from "./lib/lazyWithRetry";
 import { PhotoToolHost, isPhotoHostSlug } from "./components/tools/photo/photoToolHost";
+import { VideoToolHost, isVideoHostSlug } from "./components/tools/video/videoToolHost";
 import { OPEN_PHOTO_TOOL_EVENT } from "./lib/photoNext";
-import { loadLastPhotoTool, loadWorkspaceMedia, saveLastPhotoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
+import { loadLastPhotoTool, loadLastVideoTool, loadWorkspaceMedia, saveLastPhotoTool, saveLastVideoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
 import {
   ModalSkeleton,
   PageSkeleton,
@@ -585,8 +586,14 @@ const pdfInspectionFeatures: FeatureId[] = [
 
 
 /** Fotoğraf bölümüne ait araç adresi mi (ortak foto kabuğu + kendi paneli olanlar). */
+/** Aracın sol listede durduğu bölüm. */
+const sectionOfSlug = (slug: string): "photo" | "video" => (isVideoHostSlug(slug) ? "video" : "photo");
+const loadLastMediaTool = (m: WorkspaceMedia) => (m === "video" ? loadLastVideoTool() : loadLastPhotoTool());
+const saveLastMediaTool = (slug: string) => (isVideoHostSlug(slug) ? saveLastVideoTool(slug) : saveLastPhotoTool(slug));
+
+/** Fotoğraf YA DA video bölümünün aracı. */
 function isPhotoSectionSlug(slug: string): boolean {
-  return isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
+  return isVideoHostSlug(slug) || isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
 }
 
 function App() {
@@ -695,7 +702,7 @@ function App() {
   const changeWorkspaceMedia = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
     saveWorkspaceMedia(m);
-    if (m === "photo" && !photoActiveSlug) openPhotoTool(loadLastPhotoTool());
+    if (m !== "pdf" && (!photoActiveSlug || sectionOfSlug(photoActiveSlug) !== m)) openPhotoTool(loadLastMediaTool(m));
     if (m === "pdf" && photoActiveSlug) setContentPanel("tool");
   };
   const rememberSection = (m: WorkspaceMedia) => {
@@ -705,15 +712,16 @@ function App() {
   /** Kullanıcı fotoğraf tarafından geldiyse çalışma alanını son kullandığı fotoğraf aracıyla açar. */
   const reopenPhotoSection = (pendingTool?: string | null): boolean => {
     const fromTool = pendingTool && isPhotoSectionSlug(pendingTool) ? pendingTool : null;
-    if (!fromTool && (pendingTool || loadWorkspaceMedia() !== "photo")) return false;
-    const slug = fromTool ?? loadLastPhotoTool();
-    rememberSection("photo");
+    const media = loadWorkspaceMedia();
+    if (!fromTool && (pendingTool || media === "pdf")) return false;
+    const slug = fromTool ?? loadLastMediaTool(media);
+    rememberSection(sectionOfSlug(slug));
     openPhotoTool(slug);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     return true;
   };
   useEffect(() => {
-    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastPhotoTool(photoActiveSlug);
+    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastMediaTool(photoActiveSlug);
   }, [photoActiveSlug]);
   // Dashboard içerik bölgesi kaydırma kabı (sayfa değil, bu bölge kayar).
   const dashboardScrollRef = useRef<HTMLDivElement>(null);
@@ -2881,16 +2889,16 @@ function App() {
   }, [view, photoActiveSlug, contentPanel, isAuthenticated, isRestoring, language, selectedFeatureId]);
 
   useEffect(() => {
-    if (view === "photo-home") {
-      rememberSection("photo");
+    if (view === "photo-home" || view === "video-home") {
+      rememberSection(view === "video-home" ? "video" : "photo");
       return;
     }
     if (view !== "web") return;
     const slug = currentToolSlugFromUrl();
     if (!slug) return;
     if (isPhotoSectionSlug(slug)) {
-      rememberSection("photo");
-      saveLastPhotoTool(slug);
+      rememberSection(sectionOfSlug(slug));
+      saveLastMediaTool(slug);
     } else if (!isAuthenticated && !isRestoring) {
       rememberSection("pdf");
     }
@@ -3495,11 +3503,11 @@ function App() {
     const p = stripLangPrefix(window.location.pathname.replace(/\/+$/, "")) || "/";
     const slug = p.startsWith("/tools/") ? p.slice("/tools/".length) : "";
     // Fotoğraf araçları (ortak foto kabuğu): yenileyince aynı araç, aynı sol liste.
-    if (slug && isPhotoHostSlug(slug)) {
+    if (slug && (isPhotoHostSlug(slug) || isVideoHostSlug(slug))) {
       setPhotoSlug(slug);
       setContentPanel("photo-tool");
-      setWorkspaceMedia("photo");
-      saveWorkspaceMedia("photo");
+      setWorkspaceMedia(sectionOfSlug(slug));
+      saveWorkspaceMedia(sectionOfSlug(slug));
       setView("web");
       return true;
     }
@@ -4415,8 +4423,8 @@ function App() {
 
   function navigateToTool(featureId: FeatureId) {
     const photoSection = isPhotoSectionSlug(featureId as string);
-    rememberSection(photoSection ? "photo" : "pdf");
-    if (isPhotoHostSlug(featureId as string)) {
+    rememberSection(photoSection ? sectionOfSlug(featureId as string) : "pdf");
+    if (isPhotoHostSlug(featureId as string) || isVideoHostSlug(featureId as string)) {
       openPhotoTool(featureId as string);
       setAuthError("");
       window.history.pushState({}, "", withLangPrefix(`/tools/${featureId}`, language));
@@ -4447,12 +4455,15 @@ function App() {
     navigateToTool(slug as FeatureId);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     setPhotoNavTick((n) => n + 1);
+    const media = isVideoHostSlug(slug);
     showToast(
       "success",
-      language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
+      media ? (language === "tr" ? "Dosya taşındı" : "File carried over") : language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
       language === "tr"
-        ? `${count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
-        : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
+        ? `${media ? (count === 1 ? "Dosyanız" : `${count} dosya`) : count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
+        : media
+          ? `${count === 1 ? "Your file is" : `${count} files are`} now in this tool.`
+          : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
     );
   };
   useEffect(() => {
@@ -6070,7 +6081,7 @@ function App() {
   // panelin içinde, sidebar + "Merhaba <ad>" üst barıyla açılır (harici SEO sayfası değil).
   if (
     pathname.startsWith("/tools/") &&
-    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "")))
+    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "") || isVideoHostSlug(pathname.split("/tools/")[1] ?? "")))
   ) {
     const seoSlug = pathname.split("/tools/")[1] ?? "";
     // Adres /tools/<araç> kaldığı sürece bu tam-sayfa blok yeniden çizilir ve giriş/kayıt ekranı
@@ -6126,6 +6137,14 @@ function App() {
       return (
         <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
           <PhotoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
+        </GuestSeoToolPage>
+      );
+    }
+    // Video ve ses araçları (seo/videoTools.mjs): aynı sayfa kabuğu.
+    if (isVideoHostSlug(seoSlug)) {
+      return (
+        <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
+          <VideoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
         </GuestSeoToolPage>
       );
     }
@@ -7797,7 +7816,9 @@ function App() {
 
             {contentPanel === "photo-tool" ? (
               <WorkspaceToolShell id={photoSlug} language={language} wide>
-                <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                {isVideoHostSlug(photoSlug)
+                  ? <VideoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                  : <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />}
               </WorkspaceToolShell>
             ) : null}
 

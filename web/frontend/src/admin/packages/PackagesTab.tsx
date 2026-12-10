@@ -140,7 +140,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   photo: "Fotoğraf",
   other: "Diğer",
 };
-const CATEGORY_ORDER = ["ai", "edit", "scan", "convert", "legal", "security", "photo", "other"];
+const CATEGORY_ORDER = ["ai", "edit", "scan", "convert", "legal", "security", "photo", "video", "other"];
 const CATEGORY_BY_TOOL = new Map(TOOL_CATALOG.map((t) => [t.id, t.cat] as const));
 
 function groupByCategory(keys: string[]): Array<{ cat: string; label: string; keys: string[] }> {

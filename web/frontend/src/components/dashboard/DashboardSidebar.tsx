@@ -18,7 +18,7 @@ import { SidebarToolGlyph } from "./sidebarToolLucide";
 import { useFavoriteTools } from "../../hooks/useFavoriteTools";
 import { matchesSearch, normalizeSearch } from "../../lib/toolSearch";
 import { TOOLS as TOOL_CATALOG } from "../../lib/toolCatalog";
-import { MediaSwitch, PhotoToolsNav, VideoSoon, type WorkspaceMedia } from "./WorkspaceMediaNav";
+import { MediaSwitch, PhotoToolsNav, type WorkspaceMedia } from "./WorkspaceMediaNav";
 
 /** Araç satırının sağındaki favori (yıldız) düğmesi. Buton-içinde-buton olmaması için span. */
 export function FavoriteStar({
@@ -812,7 +812,7 @@ export function DashboardSidebar({
         {media === "photo" ? (
           <PhotoToolsNav fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} onOpen={(slug) => onOpenPhoto?.(slug)} onOpenAi={onOpenAi ? () => onOpenAi("photo") : undefined} />
         ) : media === "video" ? (
-          <VideoSoon language={language} />
+          <PhotoToolsNav video fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} onOpen={(slug) => onOpenPhoto?.(slug)} />
         ) : null}
         {media !== "pdf" ? null : searching ? (
           searchHits.length > 0 ? (
@@ -1381,7 +1381,9 @@ export function DashboardSidebarMobileLauncher({
                 <PhotoToolsNav fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} bigRows onOpen={(slug) => { onOpenPhoto?.(slug); setOpen(false); }} onOpenAi={onOpenAi ? () => { onOpenAi("photo"); setOpen(false); } : undefined} />
               </div>
             ) : media === "video" ? (
-              <div className="px-3 py-3 sm:px-4"><VideoSoon language={language} /></div>
+              <div className="px-3 py-3 sm:px-4">
+                <PhotoToolsNav video fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} bigRows onOpen={(slug) => { onOpenPhoto?.(slug); setOpen(false); }} />
+              </div>
             ) : null}
             <div className={media === "pdf" ? "px-3 py-3 sm:px-4" : "hidden"}>
               {hasResults ? (

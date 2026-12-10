@@ -11,6 +11,7 @@
  */
 import { TOOL_GUIDE_EXTRA } from "./toolGuidesExtra.mjs";
 import { PHOTO_TOOL_STEPS } from "./photoTools.mjs";
+import { VIDEO_TOOL_STEPS } from "./videoTools.mjs";
 
 const TOOL_GUIDE_CORE = {
   "merge-pdf": {
@@ -397,7 +398,7 @@ const TOOL_GUIDE_CORE = {
  * ve sayfalar boş bölüm basmaz.
  */
 const PHOTO_GUIDE = Object.fromEntries(
-  Object.entries(PHOTO_TOOL_STEPS).map(([slug, st]) => [
+  Object.entries({ ...PHOTO_TOOL_STEPS, ...VIDEO_TOOL_STEPS }).map(([slug, st]) => [
     slug,
     {
       tr: { steps: st.tr.map(({ title, detail }) => ({ title, x: detail })), useCases: [], faq: [] },

@@ -254,7 +254,7 @@ function guessTools(tokens: string[]): string[] {
 // geçiyorsa o araç öne çıkar: "içindeki fotoğrafları almak" → Görselleri Çıkar.
 
 /** Her cümlede geçen genel fiiller/sözcükler ayırt edici değildir; kelime puanından çıkarılır. */
-const GENERIC_WORD = /^(cevir|donustur|yap|kaydet|indir|nasil|okun|yazil|gonder|kullan|istiyor|almak|alma|etmek|edil|yapil|ucret|hizli|kolay|online|iphone|android|telefon|mobil|free|how|use|using|convert|make|want|need|file|veya|ya da|olarak|haline|hale|getir|ekle|eklen|olustur|dosyalar|belgeler|bilgisayar|program|uygulama|site|web|app|tool|cok|tum|her|hep|daha|bugun|yarin|simdi|lazim|gerek|bazi|biraz|sadece|artik|zaten|boyle|soyle|mumkun|olur|olmaz|var|yok|many|much|all|every|some|just)/;
+const GENERIC_WORD = /^(cevir|donustur|yap|kaydet|indir|nasil|okun|yazil|gonder|kullan|istiyor|almak|alma|etmek|edil|yapil|ucret|hizli|kolay|online|iphone|android|telefon|mobil|free|how|use|using|convert|make|want|need|file|veya|ya da|olarak|haline|hale|getir|ekle|eklen|olustur|dosyalar|belgeler|bilgisayar|program|uygulama|site|web|app|tool|cok|tum|her|hep|daha|bugun|yarin|simdi|lazim|gerek|bazi|biraz|sadece|artik|zaten|boyle|soyle|mumkun|olur|olmaz|var|yok|bana$|arac|many|much|all|every|some|just)/;
 const isGeneric = (w: string): boolean => STOP_WORDS.has(w) || GENERIC_WORD.test(w);
 
 const WORD_SOURCES = TOOLS.map((t) => {
@@ -315,10 +315,10 @@ const EXTENSIONS: { re: RegExp; ids: string[] }[] = [
   { re: /^odt[a-z]{0,3}$/, ids: ["odt-to-pdf"] },
   { re: /^(epub|e-?kitap|e-?kitab)[a-z]{0,3}$/, ids: ["epub-to-pdf", "pdf-to-epub"] },
   { re: /^pdf-?\/?a[a-z]{0,3}$/, ids: ["pdf-to-pdfa"] },
-  { re: /^(mp3|wav|ses)[a-z]{0,3}$/, ids: ["pdf-sesli-oku"] },
+  { re: /^(mp3|wav|ses)[a-z]{0,3}$/, ids: ["ses-donusturucu", "ses-kesme", "pdf-sesli-oku"] },
 ];
 /** Uzantıyla birlikte geçebilen, işi belirtmeyen sözcükler ("udf dosyası nedir"). */
-const EXTENSION_NOISE = /^(dosya|belge|evrak|format|uzanti|uzantili|nedir|nasil|olan|ne|icin|ile|bir|bu|var|lazim|gerek|istiyorum|dosyam|dosyasi)/;
+const EXTENSION_NOISE = /^(dosya|belge|evrak|format|uzanti|uzantili|nedir|nasil|olan|ne|icin|ile|bir$|bu$|var|lazim|gerek|istiyorum|dosyam|dosyasi)/;
 const OPEN_VERB = /^(ac|acil|acmak|acmam|goruntule|gor|view|open|oku)/;
 
 function extensionTools(tokens: string[]): string[] | null {

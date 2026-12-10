@@ -22,6 +22,7 @@
  */
 
 import { PHOTO_TOOL_SLUGS } from "./photoTools.mjs";
+import { VIDEO_TOOL_SLUGS } from "./videoTools.mjs";
 
 export const BRAND = "PDF Platform";
 
@@ -142,6 +143,8 @@ export const ARAC_SAYISI = TOOL_SLUGS.length;
 
 // Fotoğraf araçları (seo/photoTools.mjs) site haritasına ve SEO sayfalarına eklenir; "PDF aracı sayısı" sabiti yukarıda kaldı.
 TOOL_SLUGS.push(...PHOTO_TOOL_SLUGS);
+// Video ve ses araçları (seo/videoTools.mjs) de aynı biçimde eklenir.
+TOOL_SLUGS.push(...VIDEO_TOOL_SLUGS);
 /** Fotoğraf araçları DAHİL toplam: "toplam X araç" diyen yerler bunu kullanır; "PDF aracı" diyenler ARAC_SAYISI'nı. */
 export const TOPLAM_ARAC_SAYISI = TOOL_SLUGS.length;
 
@@ -194,6 +197,34 @@ export const PHOTO_HOME_SEO = {
       { q: "Are the photo tools free?", a: "A single photo is free with no account. Processing many photos in one go is a Pro feature." },
       { q: "Is my photo uploaded to a server?", a: "No. The photo tools run in your browser on your device; your photo is never sent over the internet." },
       { q: "How do I prepare an application photo?", a: "In the Application Photo Maker choose where you are applying; the tool crops the photo, sets the size and fits the file under the size limit." },
+    ],
+  ),
+};
+
+/** /video ana sayfası (video ve ses araçlarının girişi). */
+export const VIDEO_HOME_SEO = {
+  tr: T(
+    "Video Araçları: Sıkıştır, Kes, Dönüştür, Sesi Ayır",
+    "Videoyu sıkıştırın, kesin, birleştirin, MP4'e çevirin, sesini ayırın, GIF yapın. Tarayıcıda çalışır, dosya yüklenmez; filigran yok.",
+    "Video ve Ses Araçları",
+    "Video sıkıştırma, kesme, birleştirme, dönüştürme, altyazı ve yazı ekleme, ekran kaydı, ses kesme ve dönüştürme. Video ve ses araçları tarayıcınızda çalışır; dosyanız cihazınızdan çıkmaz. Üyelik gerekmez, çıktıya filigran eklenmez.",
+    ["video araçları", "video sıkıştırma", "video kesme", "videodan ses çıkarma", "mp4 dönüştürücü", "ses kesme"],
+    [
+      { q: "Video araçları ücretsiz mi?", a: "Evet. Üyelik gerekmez ve çıktıya filigran eklenmez." },
+      { q: "Videom sunucuya yüklenir mi?", a: "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez." },
+      { q: "Ne kadar büyük video işleyebilirim?", a: "Bilgisayarda 2 GB'a, telefonda 500 MB'a kadar. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer." },
+    ],
+  ),
+  en: T(
+    "Video Tools: Compress, Cut, Convert, Extract Audio",
+    "Compress, cut, merge and convert videos, extract audio and make GIFs. Runs in your browser, nothing is uploaded and no watermark is added.",
+    "Video and Audio Tools",
+    "Compress, cut, merge and convert video, add subtitles and text, record your screen, cut and convert audio. The video and audio tools run in your browser; your file never leaves your device. No account is needed and no watermark is added.",
+    ["video tools", "compress video", "cut video", "extract audio from video", "mp4 converter", "audio cutter"],
+    [
+      { q: "Are the video tools free?", a: "Yes. No account is needed and no watermark is added." },
+      { q: "Is my video uploaded to a server?", a: "No. Processing happens in your browser on your device; the file is never sent over the internet." },
+      { q: "How large can my video be?", a: "Up to 2 GB on computers and 500 MB on phones. Long, high-resolution videos take longer on weak devices." },
     ],
   ),
 };

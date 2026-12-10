@@ -1,4 +1,5 @@
 import { PHOTO_TOOL_META } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_META } from "../seo/videoTools.mjs";
 /**
  * ARAÇ BAZINDA DOSYA İŞLEME TABLOSU — gizlilik metnindeki tablonun TEK kaynağı.
  *
@@ -107,7 +108,8 @@ const ROWS = [
 ];
 
 // Fotoğraf araçlarının hepsi cihazda çalışır (seo/photoTools.mjs).
-for (const m of PHOTO_TOOL_META) ROWS.push([m.slug, m.trName, m.enName, "device", "", ""]);
+// Video ve ses araçları da cihazda çalışır (seo/videoTools.mjs).
+for (const m of [...PHOTO_TOOL_META, ...VIDEO_TOOL_META]) ROWS.push([m.slug, m.trName, m.enName, "device", "", ""]);
 
 export const TOOL_PROCESSING = ROWS.map(([id, nameTr, nameEn, where, noteTr, noteEn]) => ({
   id,

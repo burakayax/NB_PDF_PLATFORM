@@ -121,6 +121,13 @@ const CATEGORY_META: Record<
     text: "text-amber-300",
     glow: "group-hover:shadow-[0_18px_40px_-20px_rgba(245,158,11,0.55)]",
   },
+  video: {
+    tr: "Video ve ses", en: "Video and audio",
+    ring: "group-hover:border-violet-400/45",
+    tint: "bg-violet-500/10 ring-violet-400/20",
+    text: "text-violet-300",
+    glow: "group-hover:shadow-[0_18px_40px_-20px_rgba(139,92,246,0.55)]",
+  },
   photo: {
     tr: "Fotoğraf", en: "Photo",
     ring: "group-hover:border-teal-400/40",
@@ -152,7 +159,7 @@ const TOOL_URL_SLUG: Record<string, string> = { merge: "merge-pdf", split: "spli
 const CATEGORY_ORDER: CategoryId[] = ["ai", "edit", "scan", "convert", "legal", "security"];
 
 /** Bu sayfa YALNIZ PDF araçlarını listeler; Fotoğraf araçları /fotograf sayfasındadır. */
-const PDF_TOOLS = TOOLS.filter((t) => t.cat !== "photo");
+const PDF_TOOLS = TOOLS.filter((t) => t.cat !== "photo" && t.cat !== "video");
 
 /** Arama için: Türkçe karakterleri sadeleştirip küçük harfe indirger. */
 function norm(s: string): string {

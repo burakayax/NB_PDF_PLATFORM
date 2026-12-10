@@ -12,6 +12,7 @@ export const CATEGORY_LABELS: Record<CategoryId, string> = {
   security: "Güvenlik",
   legal: "Hukuk / UYAP",
   photo: "Fotoğraf",
+  video: "Video ve ses",
 };
 
 export const PLAN_LABELS: Record<DemoPlanName, string> = {

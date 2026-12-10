@@ -559,9 +559,10 @@ const PACKAGE_TOOL_CATEGORY_LABEL: Record<string, string> = {
   legal: "Hukuk / UYAP",
   security: "Güvenlik",
   photo: "Fotoğraf",
+  video: "Video ve ses",
   other: "Diğer",
 };
-const PACKAGE_TOOL_CATEGORY_ORDER = ["ai", "edit", "scan", "convert", "legal", "security", "photo", "other"];
+const PACKAGE_TOOL_CATEGORY_ORDER = ["ai", "edit", "scan", "convert", "legal", "security", "photo", "video", "other"];
 const PACKAGE_TOOL_CATEGORY_BY_ID = new Map(TOOL_CATALOG.map((t) => [t.id, t.cat] as const));
 
 function groupFeatureKeysByCategory(

@@ -5,6 +5,7 @@ import { CV_PROFESSION_SLUGS } from "../blog/blogSlugTables.mjs";
 import { TOOL_GUIDE, getToolGuide as _getToolGuide } from "./toolGuides.mjs";
 import { T, markaEkle } from "./seoLight.mjs";
 import { PHOTO_TOOL_SEO_RAW, PHOTO_TOOL_RELATED } from "./photoTools.mjs";
+import { VIDEO_TOOL_SEO_RAW, VIDEO_TOOL_RELATED } from "./videoTools.mjs";
 export const getToolGuide = _getToolGuide;
 
 // ─── Araç SEO içeriği (slug bazlı, TR + EN) ──────────────────────────────────
@@ -2754,13 +2755,13 @@ export const BLOG_RELATED_TOOLS = {
 };
 
 /** Fotoğraf araçlarının SEO içeriği ve ilgili araçları kayıt dosyasından eklenir. */
-for (const [slug, v] of Object.entries(PHOTO_TOOL_SEO_RAW)) {
+for (const [slug, v] of Object.entries({ ...PHOTO_TOOL_SEO_RAW, ...VIDEO_TOOL_SEO_RAW })) {
   TOOL_SEO[slug] = {
     tr: { ...v.tr, title: markaEkle(v.tr.title) },
     en: { ...v.en, title: markaEkle(v.en.title) },
   };
 }
-Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED);
+Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED, VIDEO_TOOL_RELATED);
 // Mevcut görsel araçlarından yeni araçlara iç bağlantı.
 for (const s of ["gorsel-sikistir", "gorsel-boyutlandir"]) {
   RELATED_TOOLS[s] = [...new Set([...(RELATED_TOOLS[s] || []), "resim-donusturucu", "fotograf-kirpma"])];
