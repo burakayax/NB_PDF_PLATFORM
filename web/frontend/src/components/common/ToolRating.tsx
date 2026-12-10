@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Star, X } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { buildSaasApiUrl } from "../../api/saasHttp";
 import { FeedbackContactFields, ratingRequestHeaders, useFeedbackContact } from "./FeedbackContact";
-import { promptAlreadyUsed, rememberPromptDismissed, rememberVote } from "../../lib/toolRatingMemory";
+import { markToolUsed, promptAlreadyUsed, rememberPromptDismissed, rememberVote } from "../../lib/toolRatingMemory";
 
 /**
  * "Bu araç işini gördü mü?" — işlem biter bitmez sorulan tek soru.
@@ -38,7 +38,6 @@ const L = {
     thanksReply: "Teşekkürler — düzelince size haber vereceğiz.",
     placeholder: "Eksik ya da öneriniz var mı? (isteğe bağlı)",
     send: "Gönder",
-    skip: "Geç",
     failed: "Puan kaydedilemedi.",
     star: (n: number) => `${n} yıldız`,
     dismiss: "Sorma",
@@ -50,7 +49,6 @@ const L = {
     thanksReply: "Thanks — we'll let you know once it's fixed.",
     placeholder: "Anything missing, or a suggestion? (optional)",
     send: "Send",
-    skip: "Skip",
     failed: "Couldn't save your rating.",
     star: (n: number) => `${n} stars`,
     dismiss: "Don't ask",
@@ -73,6 +71,11 @@ export function ToolRating({ toolSlug, language }: { toolSlug: string; language:
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const contact = useFeedbackContact();
   const [replied, setReplied] = useState(false);
+
+  // Bu soru yalnız sonuç ekranında çizilir: görünmesi, aracın kullanıldığının işaretidir.
+  useEffect(() => {
+    markToolUsed(toolSlug);
+  }, [toolSlug]);
 
   const send = async (rating: number, text?: string) => {
     setState("sending");
@@ -99,7 +102,7 @@ export function ToolRating({ toolSlug, language }: { toolSlug: string; language:
 
   const pick = (rating: number) => {
     setValue(rating);
-    // Her puanda yorum sorulur; "Geç" ile yorumsuz gönderilir.
+    // Dokunmak göndermez; puan yalnız «Gönder» ile gider.
   };
 
   if (asked) {
@@ -177,13 +180,6 @@ export function ToolRating({ toolSlug, language }: { toolSlug: string; language:
               className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-[13px] font-semibold text-white"
             >
               {t.send}
-            </button>
-            <button
-              type="button"
-              onClick={() => void send(value)}
-              className="rounded-lg px-3 py-2 text-[13px] text-slate-300 hover:text-white"
-            >
-              {t.skip}
             </button>
           </div>
          </div>

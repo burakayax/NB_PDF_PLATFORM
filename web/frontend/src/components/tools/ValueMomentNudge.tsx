@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Sparkles, X, FileOutput, Minimize2, ScanSearch, CreditCard, Unlock, Zap, Plus } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent } from "../../lib/analytics";
 import { useCurrentPlan } from "../../lib/currentPlan";
+import { FILE_TAKEN_EVENT } from "../../lib/fileTaken";
 
 /**
  * "Değer-anı" upsell kartı — kullanıcı ücretsiz bir işlemi BAŞARIYLA bitirdiğinde
@@ -24,21 +24,16 @@ import { useCurrentPlan } from "../../lib/currentPlan";
  * Kart YALNIZCA MİSAFİRE çıkar. Giriş yapmış kullanıcıya "ücretsiz hesap aç"
  * demek anlamsızdı; ücretsiz üyenin yükseltme daveti panelde ayrıca var.
  *
- * ZAMANLAMA — modal, ama DOSYADAN SONRA. Sonuç ekranı açılır açılmaz önüne
- * çıkan bir pencere "dosyamı vermeden önce beni kaydolmaya zorluyor" hissi
- * verir; bu, "dosyan cihazından hiç çıkmadı" güven vaadiyle çelişir. Bu yüzden
- * kart, `ToolResultPanel`in gerçek indirme anında yaydığı `nb:file-downloaded`
- * olayını bekler — değer teslim edildikten SONRA belirir. İndirme hiç
- * olmazsa (ör. yalnız "Aç" kullanıldıysa) sonsuza dek beklemesin diye bir
- * yedek süre de var. Kapatılabilir; kapatınca 24 saat snooze (localStorage).
+ * ZAMANLAMA — YALNIZ DOSYADAN SONRA, SONUÇ EKRANINI KAPATMADAN. Kart sayfanın
+ * içinde belirir (pencere ya da perde yok) ve yalnız kullanıcı dosyayı indirdiğinde
+ * ya da paylaştığında (`FILE_TAKEN_EVENT`) görünür. Süreye bağlı yedek gösterim
+ * yoktur. Kapatılabilir; kapatınca 24 saat snooze (localStorage).
  * CTA gerçek link (/register) — SPA yükler.
  *
  * `source` → GA'da hangi araçtan dönüştüğünü ayırmak için (ör. "crop_success").
  */
 const SNOOZE_KEY = "nb_value_nudge_snooze_until";
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
-/** İndirme hiç tetiklenmezse kartın en geç ne zaman görüneceği. */
-const FALLBACK_DELAY_MS = 5000;
 /** İndirme olduktan sonra kartın belirmesi için kısa bir nefes payı. */
 const AFTER_DOWNLOAD_DELAY_MS = 900;
 
@@ -82,9 +77,14 @@ export const AI_WELCOME_CREDITS_DISPLAY = 3;
 /** Cihazda çalışan, ücretsiz plan listesinde aranmayacak araçlar (yalnız giriş ister). */
 export const SIGNIN_ONLY_UNLOCKS = new Set<string>(["aranabilir-pdf"]);
 
-type Props = { language: Language; source?: string };
+type Props = {
+  language: Language;
+  source?: string;
+  /** Dosya, bu kart çizilmeden önce zaten indirildiyse. */
+  fileTaken?: boolean;
+};
 
-export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
+export function ValueMomentNudge({ language, source = "value_nudge", fileTaken = false }: Props) {
   const tr = language === "tr";
   const planState = useCurrentPlan();
   const [hidden, setHidden] = useState(() => isSnoozed());
@@ -94,26 +94,21 @@ export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
   const misafir = planState.plan === null && !planState.teamMember;
   const gosterilir = misafir && !hidden;
 
-  // Modal, indirme olayını (veya yedek süreyi) bekleyip SONRA belirir.
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!gosterilir) return;
-    let fallback: number | null = window.setTimeout(() => setVisible(true), FALLBACK_DELAY_MS);
-    let afterDownload: number | null = null;
-    const onDownloaded = () => {
-      if (fallback) window.clearTimeout(fallback);
-      fallback = null;
-      afterDownload = window.setTimeout(() => setVisible(true), AFTER_DOWNLOAD_DELAY_MS);
+    let timer: number | null = null;
+    const onTaken = () => {
+      timer = window.setTimeout(() => setVisible(true), AFTER_DOWNLOAD_DELAY_MS);
     };
-    window.addEventListener("nb:file-downloaded", onDownloaded);
+    window.addEventListener(FILE_TAKEN_EVENT, onTaken);
+    if (fileTaken) onTaken();
     return () => {
-      if (fallback) window.clearTimeout(fallback);
-      if (afterDownload) window.clearTimeout(afterDownload);
-      window.removeEventListener("nb:file-downloaded", onDownloaded);
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener(FILE_TAKEN_EVENT, onTaken);
     };
-  }, [gosterilir]);
+  }, [gosterilir, fileTaken]);
 
-  // Kapatma: Esc efektinden ÖNCE tanımlı olmalı (lint: tanımdan önce kullanılamaz).
   const dismiss = () => {
     trackFunnelEvent("sign_up_cta_dismissed", { source });
     try {
@@ -125,17 +120,6 @@ export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
     setVisible(false);
   };
 
-  // Esc ile kapatma (modal olduğu için beklenen davranış).
-  useEffect(() => {
-    if (!visible) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
-
   /**
    * GÖSTERİM ÖLÇÜMÜ.
    *
@@ -143,7 +127,7 @@ export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
    * kişiye gösterildiği bilinmeden "kimse görmüyor" ile "herkes görüyor ama
    * ilgilenmiyor" ayırt edilemez — ve bu ikisinin çözümü birbirinin zıddıdır
    * (biri gösterim mantığını, diğeri teklifin kendisini düzeltmeyi gerektirir).
-   * Gösterim bir kez bildirilir; her yeniden çizimde değil. Modal GERÇEKTEN
+   * Gösterim bir kez bildirilir; her yeniden çizimde değil. Kart GERÇEKTEN
    * ekrana geldiğinde (visible) sayılır — mount anında değil.
    */
   const bildirildiRef = useRef(false);
@@ -157,19 +141,11 @@ export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
 
   if (!gosterilir || !visible) return null;
 
-  // Sayfanın en üstüne (body) çizilir: ana sayfadaki araç kartı backdrop-blur kullandığı için
-  // içine konan fixed perde yalnız kartı kaplıyor, kategori sekmesi perdenin dışında parlak kalıyordu.
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={tr ? "Ücretsiz hesap daveti" : "Free account invite"}
-      onClick={dismiss}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
-    >
+  return (
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-indigo-400/25 bg-[#0b1220] bg-gradient-to-br from-indigo-500/[0.14] via-violet-500/[0.08] to-fuchsia-500/[0.10] p-5 text-left shadow-2xl"
+        role="region"
+        aria-label={tr ? "Ücretsiz hesap daveti" : "Free account invite"}
+        className="relative mx-auto mt-5 w-full max-w-sm overflow-hidden rounded-2xl border border-indigo-400/25 bg-[#0b1220] bg-gradient-to-br from-indigo-500/[0.14] via-violet-500/[0.08] to-fuchsia-500/[0.10] p-5 text-left"
       >
         <button
           type="button"
@@ -242,7 +218,5 @@ export function ValueMomentNudge({ language, source = "value_nudge" }: Props) {
           {tr ? "Kart gerekmez · 30 saniyede" : "No card · 30 seconds"}
         </p>
       </div>
-    </div>,
-    document.body,
   );
 }

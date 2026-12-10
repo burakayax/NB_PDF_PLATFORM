@@ -23,7 +23,7 @@
 
 const KEY = "nb_tool_ratings_v1";
 
-type Entry = { value?: number; prompted?: boolean };
+type Entry = { value?: number; prompted?: boolean; used?: boolean };
 type Store = Record<string, Entry>;
 
 /**
@@ -43,6 +43,7 @@ function normalize(raw: unknown): Entry | null {
     const entry: Entry = {};
     if (typeof r.value === "number") entry.value = r.value;
     if (r.prompted === true) entry.prompted = true;
+    if (r.used === true) entry.used = true;
     return entry;
   }
   return null;
@@ -114,4 +115,20 @@ export function rememberVote(
 /** Kullanıcı iş bitimindeki soruyu kapattı — bir daha gösterme. */
 export function rememberPromptDismissed(toolSlug: string): void {
   update(toolSlug, (mevcut) => ({ ...mevcut, prompted: true }));
+}
+
+/** Araç sonuç verdiğinde yayılır; sayfadaki puan satırı yenilenmeden açılsın diye. */
+export const TOOL_USED_EVENT = "nb:tool-used";
+
+/** Bu ziyaretçi aracı en az bir kez sonuna kadar kullandı. Puan yalnız o zaman verilebilir. */
+export function markToolUsed(toolSlug: string): void {
+  if (!toolSlug || hasUsedTool(toolSlug)) return;
+  update(toolSlug, (mevcut) => ({ ...mevcut, used: true }));
+  window.dispatchEvent(new Event(TOOL_USED_EVENT));
+}
+
+export function hasUsedTool(toolSlug: string): boolean {
+  const e = readStore()[toolSlug];
+  // Daha önce puan vermiş olan kişi puanını değiştirebilsin.
+  return e?.used === true || typeof e?.value === "number";
 }

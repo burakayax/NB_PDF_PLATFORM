@@ -202,7 +202,7 @@ export function visitStage(v: InsightVisit): Stage {
   if (has(v, "view_pricing", "upgrade_cta_clicked", "quota_wall_hit")) return "saw_pricing";
   if (has(v, "sign_up_completed")) return "signed_up";
   if (has(v, "sign_up_cta_click")) return "clicked_signup";
-  if (has(v, "sign_up_cta_shown")) return "finished_tool";
+  if (has(v, "tool_used", "sign_up_cta_shown")) return "finished_tool";
   return "browsed";
 }
 
@@ -213,7 +213,7 @@ export function stepRows(visits: InsightVisit[]): StepRow[] {
   const n = (...names: string[]) => visits.filter((v) => has(v, ...names)).length;
   return [
     { id: "visit", label: "Siteyi ziyaret etti", hint: "Siteye giren herkes.", count: visits.length },
-    { id: "tool", label: "Bir aracı bitirdi", hint: "Misafir bir aracı sonuna kadar kullandı ve üye ol ekranı gösterildi.", count: n("sign_up_cta_shown") },
+    { id: "tool", label: "Bir aracı bitirdi", hint: "Bir aracı sonuna kadar kullandı.", count: n("tool_used", "sign_up_cta_shown") },
     { id: "click", label: "Üye olmaya tıkladı", hint: "Üye ol ekranını kapatmak yerine kayda yöneldi.", count: n("sign_up_cta_click") },
     { id: "signup", label: "Üye oldu", hint: "Kaydı tamamladı.", count: n("sign_up_completed") },
     { id: "pricing", label: "Fiyatlara baktı", hint: "Hakkı bitti ya da yükselt dedi; fiyat ekranını gördü.", count: n("view_pricing", "upgrade_cta_clicked", "quota_wall_hit") },

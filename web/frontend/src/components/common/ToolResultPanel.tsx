@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Share2, ShieldCheck, X } from "lucide-react";
 import { ToolRating } from "./ToolRating";
+import { markToolUsed } from "../../lib/toolRatingMemory";
+import { notifyFileTaken } from "../../lib/fileTaken";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
 import { NATIVE_SAVE_DIALOG } from "../../api";
@@ -194,7 +196,11 @@ export function ToolResultPanel({
     });
     // Yönetim paneli "Ziyaretçiler ve satışlar": hangi aracın GERÇEKTEN kullanıldığı (sonuç ekranı geldi).
     // Araç kimliği yoksa adres çubuğundaki son parça kullanılır. Dosya adı/içeriği asla gönderilmez.
-    const slug = ratingToolSlug ?? window.location.pathname.split("/").filter(Boolean).pop() ?? "";
+    const pageSlug = window.location.pathname.split("/").filter(Boolean).pop() ?? "";
+    const slug = ratingToolSlug ?? pageSlug;
+    // Puan satırı sayfa adresindeki adla da sorabilir; ikisi de işaretlenir.
+    markToolUsed(slug);
+    markToolUsed(pageSlug);
     if (slug) trackFunnelEvent("tool_used", { source: slug.slice(0, 60), on_device: processedOnDevice });
   }, [isPdf, processedOnDevice, ratingToolSlug]);
 
@@ -223,7 +229,7 @@ export function ToolResultPanel({
     downloadedTimerRef.current = window.setTimeout(() => setDownloaded(false), 3000);
     // ValueMomentNudge (üye-ol kartı) dosya elden gidene kadar beklesin diye
     // bu olayı dinliyor — kayıt daveti, değeri teslim etmeden önüne geçmesin.
-    window.dispatchEvent(new Event("nb:file-downloaded"));
+    notifyFileTaken();
   }
 
   /**
@@ -297,6 +303,7 @@ export function ToolResultPanel({
     try {
       if (nav.canShare?.({ files: [f] }) && nav.share) {
         await nav.share({ files: [f], title: filename });
+        notifyFileTaken();
       }
     } catch {
       /* iptal */

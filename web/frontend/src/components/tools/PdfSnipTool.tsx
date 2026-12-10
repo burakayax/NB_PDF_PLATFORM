@@ -22,6 +22,7 @@ import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolRating } from "../common/ToolRating";
+import { notifyFileTaken } from "../../lib/fileTaken";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { zipStore } from "../../lib/zipStore";
 import { DropMenu } from "./photo/fields";
@@ -520,6 +521,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 15000);
+    notifyFileTaken();
   }
 
   const baseName = fileName.replace(/\.pdf$/i, "");
