@@ -139,6 +139,15 @@ export function ResizeVideoTool({ language }: ToolProps) {
       language={language}
       kind="video"
       runLabel={{ tr: "Videoyu Boyutlandır", en: "Resize Video" }}
+      onFiles={(_, infos) => {
+        // Varsayılan kaynağın oranını korur ve dosyayı büyütmez.
+        const v = infos[0]?.video;
+        if (!v) return;
+        const short = Math.min(v.width, v.height);
+        const smaller = (["720", "480", "360"] as const).find((s) => Number(s) < short);
+        const ratio = v.width / v.height;
+        setSize(smaller ?? (ratio < 0.9 ? "v" : ratio > 1.1 ? "w" : "s"));
+      }}
       run={async (ctx, opts) => {
         const v = ctx.info!.video!;
         const filename = named(ctx.file, tr ? "boyutlandirilmis" : "resized", "mp4");

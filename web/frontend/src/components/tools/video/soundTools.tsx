@@ -195,6 +195,7 @@ export function AudioCutterTool({ language }: ToolProps) {
       runLabel={{ tr: "Sesi Kes", en: "Cut Audio" }}
       blocker={(ctx) => tooLong(ctx) ?? (mode === "remove" && range.start <= 0.05 && range.end >= ctx.info!.duration - 0.05 ? (tr ? "Çıkarılacak kısmı seçin." : "Select the part to remove.") : null)}
       run={async (ctx, opts) => {
+        if (mode === "keep" && !fadeIn && !fadeOut && range.start <= 0.01 && range.end >= ctx.info!.duration - 0.01) throw new MediaUserError("Kesilecek aralığı seçin; şu an sesin tamamı seçili.", "Select a range; the whole audio is selected.");
         const pcm = await decodePcm(ctx.file, undefined, part(opts, 0, 0.4));
         let out = mode === "keep" ? dsp.slice(pcm, range.start, range.end) : dsp.keepRanges(pcm, [{ start: 0, end: range.start }, { start: range.end, end: dsp.pcmDuration(pcm) }].filter((r) => r.end - r.start > 0.05));
         out = dsp.fade(out, fadeIn, fadeOut);

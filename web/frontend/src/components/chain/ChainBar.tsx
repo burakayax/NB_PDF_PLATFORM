@@ -82,7 +82,7 @@ export function ChainBar({ language }: { language: Language }) {
           type="button"
           data-testid="chain-pill"
           onClick={() => setSheet("chain")}
-          className="fixed bottom-4 left-4 z-[90] flex max-w-[70vw] items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)] hover:bg-slate-800"
+          className="fixed bottom-4 left-4 z-[48] flex max-w-[70vw] items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)] hover:bg-slate-800"
         >
           <Route className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
           <span className="truncate">

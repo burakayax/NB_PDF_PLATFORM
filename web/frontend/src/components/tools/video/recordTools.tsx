@@ -23,6 +23,7 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
   const [state, setState] = useState<"idle" | "ready" | "rec" | "paused" | "saving">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [warn, setWarn] = useState<string | null>(null);
   const [result, setResult] = useState<ShellOut | null>(null);
   const [mic, setMic] = useState(true);
   const [facing, setFacing] = useState<"user" | "environment">("user");
@@ -96,7 +97,12 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
     release();
     setState("idle");
     const name = e instanceof Error ? e.name : "";
-    if (name === "NotAllowedError") setError(tr ? "İzin verilmedi. Tarayıcının adres çubuğundaki izin simgesinden izin verip yeniden deneyin." : "Permission was denied. Allow it from the address bar and try again.");
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      const how = tr ? "Adres çubuğundaki izin simgesine basıp izin verin, sonra yeniden deneyin." : "Click the permission icon in the address bar, allow it and try again.";
+      if (kind === "screen") setError(tr ? "Ekran paylaşımı başlatılmadı. Düğmeye yeniden basıp paylaşılacak ekranı, pencereyi ya da sekmeyi seçin." : "Screen sharing did not start. Press the button again and pick a screen, window or tab.");
+      else if (kind === "mic") setError(`${tr ? "Mikrofon izni verilmedi." : "Microphone access was denied."} ${how}`);
+      else setError(`${tr ? "Kamera izni verilmedi." : "Camera access was denied."} ${how}`);
+    }
     else if (name === "NotFoundError") setError(kind === "camera" ? (tr ? "Kamera bulunamadı." : "No camera found.") : tr ? "Mikrofon bulunamadı." : "No microphone found.");
     else setError(errorText(e, tr));
   };
@@ -105,7 +111,17 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
     setError(null);
     release();
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: mic ? { echoCancellation: true, noiseSuppression: true } : false });
+      const video = { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 } };
+      setWarn(null);
+      let s: MediaStream;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({ video, audio: mic ? { echoCancellation: true, noiseSuppression: true } : false });
+      } catch (e) {
+        if (!mic) throw e;
+        // Yalnız mikrofon engelliyse kamera yine açılır; kullanıcıya sessiz olacağı söylenir.
+        s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+        setWarn(tr ? "Mikrofon açılamadı (izin yok ya da bulunamadı); kayıt SESSİZ olacak. İzin verip kamerayı yeniden açın." : "The microphone could not open (denied or missing); the recording will be SILENT. Allow it and reopen the camera.");
+      }
       streams.current = [s];
       stream.current = s;
       if (preview.current) preview.current.srcObject = s;
@@ -117,6 +133,7 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
 
   const start = async () => {
     setError(null);
+    if (kind !== "camera") setWarn(null);
     try {
       let s = stream.current;
       if (kind === "screen") {
@@ -130,7 +147,7 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
           if (voice) {
             streams.current.push(voice);
             sources.push(voice);
-          } else setError(tr ? "Mikrofon açılamadı; kayıt mikrofonsuz yapılıyor." : "The microphone could not open; recording without it.");
+          } else setWarn(tr ? "Mikrofon açılamadı; kayıt mikrofonsuz yapılıyor." : "The microphone could not open; recording without it.");
         }
         if (sources.length === 1) tracks.push(sources[0]!.getAudioTracks()[0]!);
         else if (sources.length > 1) {
@@ -251,6 +268,7 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
                 ) : null}
               </Keys>
             )}
+            {warn && <div className="field--full"><Note>{warn}</Note></div>}
             {error && <p role="alert" className="field--full ph-alert ph-alert--error">{error}</p>}
             {state === "saving" ? (
               <p className="field--full vt-reading" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {tr ? "Kayıt hazırlanıyor" : "Preparing the recording"} %{Math.round(progress * 100)}</p>

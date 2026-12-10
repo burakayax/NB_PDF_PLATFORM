@@ -12,7 +12,9 @@ export function sameFormat(name: string): VideoFormat {
   return e === "webm" || e === "mkv" || e === "mov" ? e : "mp4";
 }
 
-export const named = (file: File | { name: string }, suffix: string, ext: string) => `${baseName(file.name)}-${suffix}.${ext}`;
+/** Zincirde ad her adımda uzamasın: önceki adımın eki atılır, yalnız son işlem yazılır. */
+const OLD_SUFFIX = /(?:-(?:sikistirilmis|compressed|boyutlandirilmis|resized|bilgi|info|temiz|clean|kesilmis|trimmed|birlestirilmis|merged|parcalar|parts|kirpilmis|cropped|dondurulmus|rotated|boomerang|ters|reversed|renk|color|yan-yana|side-by-side|kapatilmis|blurred|gif|video|kare|kareler|frame|frames|ses|audio|kucuk|small|cut|zil-sesi|ringtone|sessiz|muted|muzikli|music|yazili|text|logolu|watermarked|altyazi|subtitles|altyazili|subtitled|yeni|new|hizli|yavas|efektli|effect|sessizliksiz|no-silence|ses-ayarli|volume|\d+fps|\d+(?:\.\d+)?x))+$/i;
+export const named = (file: File | { name: string }, suffix: string, ext: string) => `${baseName(file.name).replace(OLD_SUFFIX, "") || baseName(file.name)}-${suffix}.${ext}`;
 
 export const FormatText = ({ t }: { t: string }) => <span className="vt-fmt">{t}</span>;
 
