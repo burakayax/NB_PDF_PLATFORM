@@ -1,3 +1,5 @@
+import { addOutput } from "./lib/chain/store";
+import { slugFromPath } from "./lib/chain/navigate";
 import { envHttpUrlIsLoopback, isNonLocalDeployedHost } from "./lib/runtimeApiOrigin";
 import type { SaaSGating } from "./lib/saasGating";
 
@@ -1029,6 +1031,8 @@ export async function askSaveLocation(
  */
 export async function saveBlobToUser(blob: Blob, filename: string): Promise<string> {
   const delivered = await deliverBlobAsDownload(blob, filename, false);
+  // Yerel kaydetme penceresi bağlantı tıklamaz; indirilen çıktı zincire burada girer.
+  addOutput(slugFromPath(), [new File([blob], delivered.filename ?? filename, { type: blob.type })]);
   return delivered.filename ?? filename;
 }
 

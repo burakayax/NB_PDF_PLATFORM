@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { ChainBarHost } from "./components/chain/ChainBar";
+import { installChainCapture } from "./lib/chain/capture";
 import { BackToTopButton } from "./components/common/BackToTopButton";
 import { CookieConsentGate } from "./components/common/CookieConsentGate";
 import { PwaPrompts } from "./components/common/PwaPrompts";
@@ -88,6 +90,7 @@ void setDocumentLanguage();
 
 installProductionGuards();
 installChunkReloadGuard();
+installChainCapture();
 
 if (import.meta.env.VITE_BLOCK_SEARCH_INDEXING === "true") {
   const tag = document.querySelector('meta[name="robots"]');
@@ -171,6 +174,7 @@ if (googleKayitSayfasi) {
           <BrowserRouter>
             <SettingsProvider>
               <App />
+              <ChainBarHost />
               <BackToTopButton />
               <PwaPrompts />
               <CookieConsentGate />

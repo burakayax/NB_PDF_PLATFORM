@@ -16,7 +16,6 @@ import { ValueMomentNudge } from "./ValueMomentNudge";
 import { extForFormat, ImageDamagedError, type OutputFormat } from "../../lib/imageCompress";
 import { planGeometry, resizeImage, SIZE_PRESETS, type FitMode, type SizePreset } from "../../lib/imageResize";
 import { localizedPath } from "../../seo/enSlugs.mjs";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
 import { usePhotoHandoff } from "../../lib/usePhotoHandoff";
 
 const PRESET_GROUPS: { id: SizePreset["group"] | "custom"; tr: string; en: string }[] = [
@@ -295,7 +294,6 @@ export function ImageResizeTool({ language }: { language: Language }) {
               : "Your photo was enlarged; up close it may look a little blurry."}
           </p>
         )}
-        <PhotoNextSteps toolId="gorsel-boyutlandir" language={language} outputs={[new File([result.blob], result.filename, { type: result.blob.type })]} originals={file ? [file] : []} />
         <ValueMomentNudge language={language} source="resize_success" />
       </ToolResultPanel>
     );

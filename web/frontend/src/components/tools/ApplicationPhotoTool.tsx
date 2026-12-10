@@ -33,7 +33,6 @@ import { DropMenu } from "./photo/fields";
 import { PickerButton, PickerDialog, type PickerGroup, type PickerItem } from "../common/PickerDialog";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { localizedPath } from "../../seo/enSlugs.mjs";
 import {
@@ -1097,7 +1096,6 @@ function DoneView({ language, rule, prepared, original, originalDims, backToCv, 
           </p>
         )}
       </div>}
-      <PhotoNextSteps toolId="basvuru-fotografi-hazirla" language={language} outputs={[new File([prepared.blob], outputFileName(rule.id), { type: prepared.blob.type })]} />
       <ValueMomentNudge language={language} source="application_photo_success" />
     </ToolResultPanel>
   );

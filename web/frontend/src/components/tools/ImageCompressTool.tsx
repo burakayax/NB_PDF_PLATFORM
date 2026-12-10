@@ -9,7 +9,6 @@ import { useToolPageContext } from "../common/toolPageContext";
 import { PhotoFileCard, PhotoResultSummary, SizeGainTiles } from "./photo/photoKit";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
 import { usePhotoHandoff } from "../../lib/usePhotoHandoff";
 import { zipStore } from "../../lib/zipStore";
 import {
@@ -339,7 +338,6 @@ export function ImageCompressTool({ language }: { language: Language }) {
           </p>
         ) : null}
         <ProRemainingCard language={language} remaining={files.length - result.count} source="gorsel-sikistir" />
-        <PhotoNextSteps toolId="gorsel-sikistir" language={language} outputs={result.outputs} originals={files.map((f) => f.file)} />
         <ValueMomentNudge language={language} source="image_compress_success" />
       </ToolResultPanel>
     );

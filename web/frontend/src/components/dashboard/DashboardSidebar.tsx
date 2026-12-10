@@ -1,4 +1,5 @@
 import { ACCOUNT_PANEL_TITLES } from "../../lib/accountPaths";
+import { FlowsButton } from "../chain/ChainBar";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -955,6 +956,13 @@ export function DashboardSidebar({
           </div>
         </div>
       ) : null}
+
+      <div className="border-t border-white/[0.06] px-3 py-3">
+        <FlowsButton
+          language={language}
+          className="nb-transition flex w-full items-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2.5 text-left text-sm font-semibold text-emerald-200 hover:bg-emerald-500/14"
+        />
+      </div>
 
       {onScansClick ? (
         <div className="border-t border-white/[0.06] px-3 py-3">

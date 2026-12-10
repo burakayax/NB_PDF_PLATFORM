@@ -16,7 +16,6 @@ import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
 import { mediaLimits, type MediaLimits } from "../../../lib/media/limits";
 import { MediaCancelled, MediaUserError, type MediaInfo, type RunOpts } from "../../../lib/media/types";
 import { fmtSize, fmtTime } from "./kit";
-import { MediaNextSteps } from "./MediaNextSteps";
 
 export type MediaKind = "video" | "audio" | "image" | "av" | "any";
 
@@ -409,7 +408,6 @@ export function MediaResult({ toolId, language, out, originals, onClose }: { too
         {out.note ? <p className="ph-result__note">{out.note}</p> : null}
         {out.extra}
       </div>
-      <MediaNextSteps toolId={toolId} language={language} output={out} />
       <ValueMomentNudge language={language} source="video_success" />
     </ToolResultPanel>
   );
