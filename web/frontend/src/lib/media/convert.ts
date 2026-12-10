@@ -74,7 +74,7 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
     // Ayar verilmediyse: kaynağın bit hızı korunur (ölçü küçüldüyse orantılı); görünür kayıp olmayacak tabanın altına inilmez.
     const ratio = Math.min(1, (outW * outH) / Math.max(1, srcW * srcH));
     const bitrate = Math.round(spec.videoBitrate ?? Math.max(videoBitrateFor(outW, outH, fps, 0.09), Math.min(srcRate * ratio * 1.15, videoBitrateFor(outW, outH, fps, 0.25))));
-    const output = newOutput(videoOutputFormat(spec.format));
+    const output = await newOutput((disk) => videoOutputFormat(spec.format, disk), file.size);
     const srcCodec = (await v.getCodec()) as VideoCodec;
     // MP4/MOV her cihazda açılsın diye yalnız H.264 / HEVC olduğu gibi kopyalanır (VP9, AV1 yeniden kodlanır).
     const copyable: VideoCodec[] = spec.format === "mp4" || spec.format === "mov" ? ["avc", "hevc"] : [...VIDEO_CODECS[spec.format]];
@@ -206,7 +206,7 @@ export async function encodePcm(pcm: Pcm, format: AudioFormat, bitrate = 192_000
   if (!pcmLength(pcm)) throw new MediaUserError("Çıktıda ses kalmadı.", "There is no audio left in the output.");
   const codec = await audioCodecFor(format);
   const p = resample(pcm, rateFor(codec, pcm.sampleRate));
-  const output = newOutput(audioOutputFormat(format));
+  const output = await newOutput((disk) => audioOutputFormat(format, disk), pcmLength(p) * p.channels.length * 2);
   const lossless = codec === "pcm-s16" || codec === "flac";
   const source = new AudioBufferSource(lossless ? { codec } : { codec, bitrate: await usableBitrate(codec, p.sampleRate, p.channels.length, bitrate) });
   output.addAudioTrack(source);
@@ -234,7 +234,7 @@ export async function extractAudio(file: Blob, format: AudioFormat, bitrate?: nu
     if (!a) throw new MediaUserError("Bu dosyada ses yok.", "This file has no audio.");
     if (!(await a.canDecode())) return await encodePcm(await decodeWithWebAudio(file, range), format, bitrate, opts);
     const codec = await audioCodecFor(format);
-    const output = newOutput(audioOutputFormat(format));
+    const output = await newOutput((disk) => audioOutputFormat(format, disk), file.size);
     const rate = rateFor(codec, await a.getSampleRate());
     const channels = Math.min(2, await a.getNumberOfChannels());
     const lossy = codec !== "pcm-s16" && codec !== "flac";

@@ -1,7 +1,6 @@
 /** Kes, birleştir, böl, tekrarla, kırp, döndür, hız, ters, renk, yan yana, bulanıklaştır. */
 import { useState, type ReactNode } from "react";
 import { Columns2, Combine, Crop, EyeOff, FastForward, Maximize, Rewind, RotateCw, Scissors, SlidersHorizontal, Split, Sunrise, Repeat2, Volume2, Contrast } from "lucide-react";
-import { zipSync } from "fflate";
 import { MediaShell, type ShellCtx } from "./MediaShell";
 import { AreaEditor, FramePreview, TrimEditor, type Box } from "./editors";
 import { Keys, Note, Panel, Pick, Range, baseName, fmtTime } from "./kit";
@@ -9,6 +8,7 @@ import { FormatText, longerThan, named, sameFormat, type ToolProps } from "./sha
 import { concat, playbackRate, reverse as reversePcm, silence, timeStretch, toChannels, resample } from "../../../lib/media/audioDsp";
 import { convert, decodePcm } from "../../../lib/media/convert";
 import { compose, loopVideo, openClip, type Clip } from "../../../lib/media/compose";
+import { zipBlobs } from "../../../lib/media/disk";
 import { even } from "../../../lib/media/core";
 import { applyLookPixels, canFilter, lookFilter, obscure, type Look } from "../../../lib/media/draw";
 import { MediaUserError, type Pcm, type RunOpts, type VideoFormat } from "../../../lib/media/types";
@@ -195,12 +195,12 @@ export function SplitVideoTool({ language }: ToolProps) {
         const n = partsOf(d);
         const len = mode === "sec" ? sec : d / n;
         const format = sameFormat(ctx.file.name);
-        const entries: Record<string, Uint8Array> = {};
+        const entries: { name: string; blob: Blob }[] = [];
         for (let i = 0; i < n; i++) {
           const blob = await convert(ctx.file, { format, trim: { start: i * len, end: Math.min(d, (i + 1) * len) }, forceVideo: true }, part(opts, i / n, (i + 1) / n));
-          entries[`${baseName(ctx.file.name)}-${String(i + 1).padStart(2, "0")}.${format}`] = new Uint8Array(await blob.arrayBuffer());
+          entries.push({ name: `${baseName(ctx.file.name)}-${String(i + 1).padStart(2, "0")}.${format}`, blob });
         }
-        return { blob: new Blob([zipSync(entries, { level: 0 }) as BlobPart], { type: "application/zip" }), filename: named(ctx.file, tr ? "parcalar" : "parts", "zip"), note: tr ? `${n} parça hazır` : `${n} parts ready` };
+        return { blob: await zipBlobs(entries), filename: named(ctx.file, tr ? "parcalar" : "parts", "zip"), note: tr ? `${n} parça hazır` : `${n} parts ready` };
       }}
     >
       {(ctx) => (

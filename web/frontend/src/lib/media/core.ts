@@ -5,10 +5,11 @@
 import {
   ALL_FORMATS, AdtsOutputFormat, BlobSource, BufferTarget, FlacOutputFormat, Input, MkvOutputFormat, MovOutputFormat,
   Mp3OutputFormat, Mp4OutputFormat, OggOutputFormat, Output, WavOutputFormat, WebMOutputFormat,
-  canEncodeAudio, getFirstEncodableVideoCodec,
+  canEncodeAudio, getFirstEncodableVideoCodec, StreamTarget,
   type AudioCodec, type OutputFormat, type VideoCodec,
 } from "mediabunny";
 import { MediaCancelled, MediaUserError, type AudioFormat, type MediaInfo, type VideoFormat } from "./types";
+import { diskFile, type DiskFile } from "./disk";
 
 export function openInput(file: Blob): Input {
   return new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
@@ -98,20 +99,22 @@ export const VIDEO_CODECS: Record<VideoFormat, VideoCodec[]> = {
   mkv: ["avc", "vp9", "vp8"],
 };
 
-export function videoOutputFormat(f: VideoFormat): OutputFormat {
+/** `toDisk`: dosya sonradan başa dönülerek tamamlanır, tümü bellekte tutulmaz. */
+export function videoOutputFormat(f: VideoFormat, toDisk = false): OutputFormat {
+  const fastStart = toDisk ? false : ("in-memory" as const);
   if (f === "webm") return new WebMOutputFormat();
   if (f === "mkv") return new MkvOutputFormat();
-  if (f === "mov") return new MovOutputFormat({ fastStart: "in-memory" });
-  return new Mp4OutputFormat({ fastStart: "in-memory" });
+  if (f === "mov") return new MovOutputFormat({ fastStart });
+  return new Mp4OutputFormat({ fastStart });
 }
 
-export function audioOutputFormat(f: AudioFormat): OutputFormat {
+export function audioOutputFormat(f: AudioFormat, toDisk = false): OutputFormat {
   if (f === "mp3") return new Mp3OutputFormat();
   if (f === "wav") return new WavOutputFormat();
   if (f === "ogg") return new OggOutputFormat();
   if (f === "flac") return new FlacOutputFormat();
   if (f === "aac") return new AdtsOutputFormat();
-  return new Mp4OutputFormat({ fastStart: "in-memory" });
+  return new Mp4OutputFormat({ fastStart: toDisk ? false : "in-memory" });
 }
 
 export async function audioCodecFor(f: AudioFormat | VideoFormat): Promise<AudioCodec> {
@@ -158,5 +161,20 @@ export const check = (signal?: AbortSignal) => {
   if (signal?.aborted) throw new MediaCancelled();
 };
 
-export const newOutput = (format: OutputFormat) => new Output({ format, target: new BufferTarget() });
-export const toBlob = (output: Output, mime: string) => new Blob([(output.target as BufferTarget).buffer!], { type: mime });
+/** Bu boyutun üstündeki işler çıktıyı belleğe değil diske yazar. */
+export const DISK_FROM = 150 * 1024 * 1024;
+const disks = new WeakMap<Output, DiskFile>();
+
+/** `expected`: işlenen girdinin boyutu (bayt). `format` diske yazılacak biçimi `toDisk` ile alır. */
+export async function newOutput(format: (toDisk: boolean) => OutputFormat, expected = 0): Promise<Output> {
+  const disk = expected >= DISK_FROM ? await diskFile(expected) : null;
+  if (!disk) return new Output({ format: format(false), target: new BufferTarget() });
+  const output = new Output({ format: format(true), target: new StreamTarget(disk.writable, { chunked: true, chunkSize: 8 * 1024 * 1024 }) });
+  disks.set(output, disk);
+  return output;
+}
+
+export async function toBlob(output: Output, mime: string): Promise<Blob> {
+  const disk = disks.get(output);
+  return disk ? disk.file(mime) : new Blob([(output.target as BufferTarget).buffer!], { type: mime });
+}

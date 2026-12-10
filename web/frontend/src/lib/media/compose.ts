@@ -28,7 +28,7 @@ export async function replaceAudio(file: Blob, pcm: Pcm | null, format: VideoFor
       const converted = await convert(file, { format, audio: "drop" }, { signal: opts.signal, onProgress: (p) => opts.onProgress?.(p * 0.8) });
       return await replaceAudio(converted, pcm, format, { signal: opts.signal, onProgress: (p) => opts.onProgress?.(0.8 + p * 0.2) });
     }
-    const output = newOutput(outFormat);
+    const output = await newOutput((disk) => videoOutputFormat(format, disk), file.size);
     const video = new EncodedVideoPacketSource(codec);
     output.addVideoTrack(video, { rotation: await v.getRotation() });
     let audio: AudioBufferSource | null = null;
@@ -91,7 +91,7 @@ export async function loopVideo(file: Blob, times: number, format: VideoFormat, 
     const pcm = a ? await decodePcm(file, undefined, { signal: opts.signal }) : null;
     const t0 = await v.getFirstTimestamp();
     const span = (await v.computeDuration()) - t0;
-    const output = newOutput(outFormat);
+    const output = await newOutput((disk) => videoOutputFormat(format, disk), file.size * times);
     const video = new EncodedVideoPacketSource(codec);
     output.addVideoTrack(video, { rotation: await v.getRotation() });
     let audio: AudioBufferSource | null = null;
@@ -164,7 +164,7 @@ export async function compose(spec: ComposeSpec, opts: RunOpts = {}): Promise<Bl
   const codec = await pickVideoCodec(format, width, height, bitrate);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d")!;
-  const output = newOutput(videoOutputFormat(format));
+  const output = await newOutput((disk) => videoOutputFormat(format, disk), (bitrate / 8) * spec.duration);
   const pick = spec.keys ? keyPicker(spec.keys) : null;
   const video = new CanvasSource(canvas, { codec, bitrate, keyFrameInterval: pick ? NO_AUTO_KEYS : 2 });
   output.addVideoTrack(video);
