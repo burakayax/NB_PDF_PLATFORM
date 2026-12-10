@@ -1,35 +1,10 @@
 import { ToolText } from "../common/ToolName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Briefcase,
-  CheckCircle2,
-  Compass,
-  ExternalLink,
-  FileImage,
-  FileUser,
-  GraduationCap,
-  IdCard,
-  Info,
-  Loader2,
-  Plane,
-  RotateCcw,
-  RotateCw,
-  School,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Trash2,
-  XCircle,
-  ZoomIn,
-  ZoomOut,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, Briefcase, CheckCircle2, Compass, ExternalLink, FileImage, FileUser, GraduationCap, IdCard, Info, Loader2, Plane, RotateCcw, RotateCw, School, Search, ShieldCheck, SlidersHorizontal, Trash2, XCircle, ZoomIn, ZoomOut, type LucideIcon, Gauge, Ruler, Crop, PaintBucket } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
-import { Collapsible } from "../common/Collapsible";
-import { DropMenu } from "./photo/fields";
+import { PopupSection } from "../common/PopupSection";
+import { Chips } from "./photo/fields";
 import { PickerButton, PickerDialog, type PickerGroup, type PickerItem } from "../common/PickerDialog";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
@@ -416,12 +391,12 @@ export function ApplicationPhotoTool({ language }: { language: Language }) {
               />
             )}
             {!needsLimits && rule.trust === "standard" && (
-              <Collapsible
+              <PopupSection
                 title={tr ? "Başvuru sayfası bir KB sınırı yazıyorsa buraya girin" : "If the application page states a KB limit, enter it here"}
                 summary={kbMax ? `${tr ? "En fazla" : "At most"} ${kbMax} KB` : tr ? "Sınır girmediniz — gerekmiyorsa böyle bırakın" : "No limit entered — leave as is if not needed"}
               >
                 <KbRow tr={tr} value={kbMax} onChange={setKbMax} />
-              </Collapsible>
+              </PopupSection>
             )}
 
             <ul className="space-y-1.5 text-[13px] leading-relaxed text-slate-300">
@@ -583,22 +558,13 @@ function SpecChips({ rule, spec, lang }: { rule: AppPhotoRule; spec: Spec; lang:
 function KbRow({ tr, value, onChange }: { tr: boolean; value: string; onChange: (v: string) => void }) {
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-      {KB_CHIPS.map((kb) => {
-        const active = value === String(kb);
-        return (
-          <button
-            key={kb}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(active ? "" : String(kb))}
-            className={`min-h-[36px] rounded-lg border px-3 text-[12px] font-bold transition ${
-              active ? "border-teal-400/60 bg-teal-400/15 text-teal-100" : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/30"
-            }`}
-          >
-            {kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB`}
-          </button>
-        );
-      })}
+      <Chips
+        icon={Gauge}
+        label={tr ? "Hazır boyut sınırları" : "Common size limits"}
+        value={KB_CHIPS.map(String).includes(value) ? value : ""}
+        onChange={onChange}
+        options={[{ id: "", text: tr ? "Seçmedim" : "None" }, ...KB_CHIPS.map((kb) => ({ id: String(kb), text: kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB` }))]}
+      />
       <label className="ml-1 inline-flex items-center gap-1.5 text-[12px] text-slate-400">
         {tr ? "veya" : "or"}
         <input
@@ -631,7 +597,7 @@ function LimitsForm(p: {
     ? tr ? "Bilmiyorum — güvenli varsayılan (600 piksel)" : "I don't know — safe default (600 px)"
     : p.kbMax ? `${tr ? "En fazla" : "At most"} ${p.kbMax} KB` : tr ? "Sınırı biliyorum — rakam girilmedi" : "I know the limit — no number entered";
   return (
-    <Collapsible title={tr ? "Başvuru sitesi fotoğraf için bir sınır yazıyor mu?" : "Does the application site state a limit for the photo?"} summary={limitSummary}>
+    <PopupSection title={tr ? "Başvuru sitesi fotoğraf için bir sınır yazıyor mu?" : "Does the application site state a limit for the photo?"} summary={limitSummary}>
     <div className="space-y-3.5">
       <div>
         <p className="text-[13px] leading-relaxed text-slate-400">
@@ -640,7 +606,9 @@ function LimitsForm(p: {
             : "The page where you upload the photo usually says something like “max 200 KB” or “600×800 pixels”. This institution doesn't publish the size in advance, so it's up to you to check. If you can't see one, that's fine."}
         </p>
       </div>
-      <DropMenu
+      <Chips
+        icon={Ruler}
+        label={tr ? "Boyut sınırını biliyor musunuz?" : "Do you know the size limit?"}
         value={knows ? "yes" : "no"}
         onChange={(v) => setKnows(v === "yes")}
         options={[
@@ -657,10 +625,10 @@ function LimitsForm(p: {
             <p className="text-[12px] text-slate-400">{tr ? "KB, dosyanın büyüklüğüdür. Bir rakam seçin ya da yazın." : "KB is the file's size. Pick a number or type one."}</p>
             <KbRow tr={tr} value={p.kbMax} onChange={p.setKbMax} />
           </div>
-          <details className="group rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-            <summary className="cursor-pointer text-[13px] font-semibold text-slate-200">
-              {tr ? "Başvuru sayfası piksel ya da en az KB de yazıyorsa tıklayın" : "Click if the page also states pixels or a minimum KB"}
-            </summary>
+          <div className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
+            <p className="text-[13px] font-semibold text-slate-200">
+              {tr ? "Sayfada piksel ya da en az KB de yazıyorsa (isteğe bağlı)" : "If the page also states pixels or a minimum KB (optional)"}
+            </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-4">
               <label className="block text-[12px] font-semibold text-slate-300">
                 {tr ? "En az kaç KB?" : "Minimum KB"}
@@ -675,9 +643,8 @@ function LimitsForm(p: {
                 <input className={`${inp} mt-1`} inputMode="numeric" value={p.hPx} onChange={(e) => p.setHPx(e.target.value.replace(/[^0-9]/g, ""))} placeholder="—" />
               </label>
               <div className="col-span-full block text-[12px] font-semibold text-slate-300">
-                {tr ? "Fotoğraf şekli" : "Photo shape"}
                 <div className="mt-1">
-                  <DropMenu value={p.aspectId} onChange={(v) => p.setAspectId(v)} options={ASPECT_CHOICES.map((a) => ({ id: a.id, text: tr ? a.tr : a.en }))} />
+                  <Chips icon={Crop} label={tr ? "Fotoğraf şekli" : "Photo shape"} value={p.aspectId} onChange={(v) => p.setAspectId(v)} options={ASPECT_CHOICES.map((a) => ({ id: a.id, text: tr ? a.tr : a.en }))} />
                 </div>
               </div>
             </div>
@@ -686,11 +653,11 @@ function LimitsForm(p: {
                 ? "Boş bıraktıklarınız için araç güvenli bir ölçü seçer. KB sınırına sığmazsa fotoğraf biraz küçültülür; bunu sonuçta size söyleriz."
                 : "If you don't type pixels, the short side is 600 px; with a KB limit the size is reduced step by step if needed."}
             </p>
-          </details>
+          </div>
         </div>
       )}
     </div>
-    </Collapsible>
+    </PopupSection>
   );
 }
 
@@ -878,19 +845,13 @@ function CropStage(p: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
-        <span className="font-semibold">{tr ? "Boş kalan yerin rengi" : "Colour of empty areas"}:</span>
-        {BG_CHOICES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={p.bgChoice === c.id}
-            onClick={() => p.onBg(c.id)}
-            className="ph-pill"
-          >
-            <span className="h-3.5 w-3.5 rounded-sm ring-1 ring-white/30" style={{ background: c.id }} aria-hidden />
-            {tr ? c.tr : c.en}
-          </button>
-        ))}
+        <Chips
+          icon={PaintBucket}
+          label={tr ? "Boş kalan yerin rengi" : "Colour of empty areas"}
+          value={p.bgChoice}
+          onChange={p.onBg}
+          options={BG_CHOICES.map((c) => ({ id: c.id, text: tr ? c.tr : c.en, visual: <span className="block h-8 w-8 rounded-md ring-1 ring-white/40" style={{ background: c.id }} /> }))}
+        />
       </div>
       <p className="truncate text-[11px] text-slate-500" title={p.fileName}>{p.fileName}</p>
       {p.guides && (

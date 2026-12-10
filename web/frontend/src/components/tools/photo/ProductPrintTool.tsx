@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Crop, FileImage, FlipHorizontal2, Package, Printer, Scissors, Type } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
-import { Collapsible } from "../../common/Collapsible";
+import { PopupSection } from "../../common/PopupSection";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { mmToPx, PRODUCTS, withDpi } from "../../../lib/printMeta";
@@ -104,7 +105,7 @@ export function ProductPrintTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Package}
             label={tr ? "Hangi ürüne basılacak?" : "Which product?"}
             value={prod}
             onChange={setProd}
@@ -154,7 +155,7 @@ export function ProductPrintTool({ language }: { language: Language }) {
             </div>
           )}
 
-          <Chips label={tr ? "Fotoğraf ürünün şekline uymazsa ne olsun?" : "If the photo does not match the product shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz" : "No gaps" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show it all", hint: tr ? "Kalan yer seçtiğiniz renge boyanır" : "The rest is filled with your colour" }]} />
+          <Chips icon={Crop} label={tr ? "Fotoğraf ürünün şekline uymazsa ne olsun?" : "If the photo does not match the product shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz" : "No gaps" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show it all", hint: tr ? "Kalan yer seçtiğiniz renge boyanır" : "The rest is filled with your colour" }]} />
           <div className="field--full grid gap-4 sm:grid-cols-3">
             <Slider label={tr ? "Yakınlaştır" : "Zoom"} value={Math.round(zoom * 100)} min={100} max={300} unit="%" onChange={(v) => setZoom(v / 100)} />
             <Slider label={tr ? "Sağa–sola" : "Left–right"} value={offX} min={-100} max={100} onChange={setOffX} />
@@ -162,27 +163,27 @@ export function ProductPrintTool({ language }: { language: Language }) {
           </div>
           {fit === "contain" && <div className="field--full"><ColorField label={tr ? "Boşluk rengi" : "Margin colour"} value={bg} onChange={setBg} /></div>}
 
-          <Chips label={tr ? "Kenardan ne kadar fazlalık bırakılsın? (taşma payı)" : "Extra at the edges (bleed)"} value={bleed} onChange={setBleed} options={[{ id: 0, text: tr ? "Yok" : "None" }, { id: 2, text: "2 mm" }, { id: 3, text: tr ? "3 mm (yaygın)" : "3 mm (common)" }, { id: 5, text: "5 mm" }]} hint={tr ? "Kesimde kenarda beyaz çizgi kalmasın diye resim biraz taşar. Firmanız istemiyorsa «Yok» seçin." : "The picture extends past the trim so no white edge shows after cutting. Choose None if your shop does not want it."} />
+          <Chips icon={Scissors} label={tr ? "Kenardan ne kadar fazlalık bırakılsın? (taşma payı)" : "Extra at the edges (bleed)"} value={bleed} onChange={setBleed} options={[{ id: 0, text: tr ? "Yok" : "None" }, { id: 2, text: "2 mm" }, { id: 3, text: tr ? "3 mm (yaygın)" : "3 mm (common)" }, { id: 5, text: "5 mm" }]} hint={tr ? "Kesimde kenarda beyaz çizgi kalmasın diye resim biraz taşar. Firmanız istemiyorsa «Yok» seçin." : "The picture extends past the trim so no white edge shows after cutting. Choose None if your shop does not want it."} />
 
           <div className="field--full">
-            <Collapsible title={tr ? "Kişiye özel yazı (isim, tarih, mesaj)" : "Personal text (name, date, message)"} summary={text.trim() ? text : tr ? "Yazı yok" : "No text"}>
+            <PopupSection title={tr ? "Kişiye özel yazı (isim, tarih, mesaj)" : "Personal text (name, date, message)"} summary={text.trim() ? text : tr ? "Yazı yok" : "No text"}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="field field--full"><span>{tr ? "Yazı" : "Text"}</span><input value={text} maxLength={60} onChange={(e) => setText(e.target.value)} placeholder={tr ? "Örn. Ayşe & Ali · 14.08.2026" : "e.g. Anna & Tom · 14.08.2026"} /></label>
                 <ColorField label={tr ? "Yazı rengi" : "Text colour"} value={textColor} onChange={setTextColor} />
                 <Slider label={tr ? "Yazı boyutu" : "Text size"} value={textSize} min={4} max={30} unit="%" onChange={setTextSize} />
-                <Chips label={tr ? "Yazı nerede dursun?" : "Where should the text go?"} value={textPos} onChange={setTextPos} options={[{ id: "bottom", text: tr ? "Altta" : "Bottom" }, { id: "center", text: tr ? "Ortada" : "Centre" }, { id: "top", text: tr ? "Üstte" : "Top" }]} />
+                <Chips icon={Type} label={tr ? "Yazı nerede dursun?" : "Where should the text go?"} value={textPos} onChange={setTextPos} options={[{ id: "bottom", text: tr ? "Altta" : "Bottom" }, { id: "center", text: tr ? "Ortada" : "Centre" }, { id: "top", text: tr ? "Üstte" : "Top" }]} />
               </div>
-            </Collapsible>
+            </PopupSection>
           </div>
 
           <div className="field--full">
-            <Collapsible title={tr ? "Baskıcı özel bir şey isterse (isteğe bağlı)" : "If your print shop asks (optional)"} summary={`${dpi} DPI · ${fmt === "image/png" ? "PNG" : "JPG"}${mirror ? (tr ? " · ayna" : " · mirrored") : ""}`}>
+            <PopupSection title={tr ? "Baskıcı özel bir şey isterse (isteğe bağlı)" : "If your print shop asks (optional)"} summary={`${dpi} DPI · ${fmt === "image/png" ? "PNG" : "JPG"}${mirror ? (tr ? " · ayna" : " · mirrored") : ""}`}>
               <div className="grid gap-4">
-                <Chips label={tr ? "Resim ters (ayna görüntüsü) hazırlansın mı?" : "Prepare mirrored?"} value={mirror ? "yes" : "no"} onChange={(v) => setMirror(v === "yes")} options={[{ id: "no", text: tr ? "Hayır" : "No" }, { id: "yes", text: tr ? "Evet" : "Yes", hint: tr ? "Kâğıda basılıp ütü ya da presle ürüne geçirilecekse" : "If printed on paper and heat-pressed onto the item" }]} hint={tr ? "Emin değilseniz baskı firmasına sorun; yanlış seçilirse yazılar ters çıkar." : "If unsure, ask your print shop; wrong choice gives reversed text."} />
-                <Chips label={tr ? "Baskı netliği" : "Print sharpness"} value={dpi} onChange={setDpi} options={[{ id: 300, text: tr ? "En net" : "Sharpest", hint: tr ? "300 DPI · önerilen" : "300 DPI · recommended" }, { id: 200, text: tr ? "İyi" : "Good", hint: "200 DPI" }, { id: 150, text: tr ? "Orta" : "Fair", hint: "150 DPI" }]} />
-                <Chips label={tr ? "Dosya türü" : "File type"} value={fmt} onChange={setFmt} options={[{ id: "image/png", text: "PNG", hint: tr ? "En net hâli; baskı için önerilir" : "Sharpest; recommended for print" }, { id: "image/jpeg", text: "JPG", hint: tr ? "Daha küçük dosya; gönderimi kolay" : "Smaller; easy to send" }]} />
+                <Chips icon={FlipHorizontal2} label={tr ? "Resim ters (ayna görüntüsü) hazırlansın mı?" : "Prepare mirrored?"} value={mirror ? "yes" : "no"} onChange={(v) => setMirror(v === "yes")} options={[{ id: "no", text: tr ? "Hayır" : "No" }, { id: "yes", text: tr ? "Evet" : "Yes", hint: tr ? "Kâğıda basılıp ütü ya da presle ürüne geçirilecekse" : "If printed on paper and heat-pressed onto the item" }]} hint={tr ? "Emin değilseniz baskı firmasına sorun; yanlış seçilirse yazılar ters çıkar." : "If unsure, ask your print shop; wrong choice gives reversed text."} />
+                <Chips icon={Printer} label={tr ? "Baskı netliği" : "Print sharpness"} value={dpi} onChange={setDpi} options={[{ id: 300, text: tr ? "En net" : "Sharpest", hint: tr ? "300 DPI · önerilen" : "300 DPI · recommended" }, { id: 200, text: tr ? "İyi" : "Good", hint: "200 DPI" }, { id: 150, text: tr ? "Orta" : "Fair", hint: "150 DPI" }]} />
+                <Chips icon={FileImage} label={tr ? "Dosya türü" : "File type"} value={fmt} onChange={setFmt} options={[{ id: "image/png", text: "PNG", hint: tr ? "En net hâli; baskı için önerilir" : "Sharpest; recommended for print" }, { id: "image/jpeg", text: "JPG", hint: tr ? "Daha küçük dosya; gönderimi kolay" : "Smaller; easy to send" }]} />
               </div>
-            </Collapsible>
+            </PopupSection>
           </div>
         </>
       )}

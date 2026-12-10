@@ -19,23 +19,7 @@
  * Bu liste LandingPage.tsx'ten AYRI bir dosyadadır: kapsam testinin ağır bir
  * bileşeni (ve onun tarayıcı API'lerini) yüklemeden sabitleri okuyabilmesi için.
  */
-import {
-  Crop,
-  FileUser,
-  FileSearch,
-  FileType2,
-  Grid2x2,
-  Hash,
-  Highlighter,
-  Maximize2,
-  Minimize2,
-  PenTool,
-  Scale,
-  ScanFace,
-  ScanLine,
-  Unlock,
-  type LucideIcon,
-} from "lucide-react";
+import { Crop, FileUser, FileSearch, FileType2, Grid2x2, Hash, Highlighter, Maximize2, Minimize2, PenTool, Scale, ScanFace, ScanLine, Unlock, type LucideIcon, IdCard } from "lucide-react";
 // Yalnızca TİP olarak alınır → derlemede silinir, LandingPage runtime'da yüklenmez.
 import type { FreeToolId } from "./LandingPage";
 import { PHOTO_GROUPS, PHOTO_TOOL_META } from "../../seo/photoTools.mjs";
@@ -134,7 +118,7 @@ const PHOTO_EXISTING: Record<string, HeroItem> = {
   "gorsel-sikistir": { k: "free", id: "gorsel-sikistir" },
   "basvuru-fotografi-hazirla": { k: "page", slug: "basvuru-fotografi-hazirla", Icon: ScanFace, tr: "Başvuru Fotoğrafı Hazırla", en: "Application Photo Maker" },
   "gorsel-boyutlandir": { k: "page", slug: "gorsel-boyutlandir", Icon: Maximize2, tr: "Fotoğraf Boyutlandır", en: "Resize Photo" },
-  "kimlik-karti-tek-sayfa": { k: "page", slug: "kimlik-karti-tek-sayfa", Icon: Scale, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
+  "kimlik-karti-tek-sayfa": { k: "page", slug: "kimlik-karti-tek-sayfa", Icon: IdCard, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
 };
 const PHOTO_META_BY_SLUG = new Map(PHOTO_TOOL_META.map((m) => [m.slug, m]));
 

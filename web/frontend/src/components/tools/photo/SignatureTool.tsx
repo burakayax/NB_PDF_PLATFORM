@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PenLine } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
@@ -66,7 +67,7 @@ export function SignatureTool({ language }: { language: Language }) {
             </div>
           )}
           <div className="field--full"><Slider label={tr ? "Kâğıt ne kadar güçlü silinsin?" : "How strongly to remove the paper?"} value={thr} min={80} max={235} onChange={setThr} hint={tr ? "İmzanın bir kısmı kayboluyorsa sağa, kâğıdın lekeleri kalıyorsa sola çekin." : "Raise if the signature is faint; lower if paper marks remain."} /></div>
-          <Chips label={tr ? "Mürekkep rengi" : "Ink colour"} value={ink} onChange={setInk} options={[{ id: "keep", text: tr ? "Kaleminizin rengi" : "Your pen colour" }, { id: "black", text: tr ? "Siyah" : "Black" }, { id: "blue", text: tr ? "Mavi" : "Blue" }]} />
+          <Chips icon={PenLine} label={tr ? "Mürekkep rengi" : "Ink colour"} value={ink} onChange={setInk} options={[{ id: "keep", text: tr ? "Kaleminizin rengi" : "Your pen colour" }, { id: "black", text: tr ? "Siyah" : "Black" }, { id: "blue", text: tr ? "Mavi" : "Blue" }]} />
         </>
       )}
     </PhotoToolShell>

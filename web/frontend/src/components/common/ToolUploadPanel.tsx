@@ -32,6 +32,8 @@ import { useToolPageContext } from "./toolPageContext";
 type Props = {
   /** Katalogdaki araç kimliği (ör. "merge", "pdf-to-word"). */
   toolId: string;
+  /** Bu alan için aracın simgesi yerine başka simge (ör. kimliğin arka yüzü). */
+  icon?: LucideIcon;
   language: Language;
   accept: string;
   multiple?: boolean;
@@ -71,6 +73,7 @@ export function toolVisual(toolId: string): { Icon: LucideIcon; tile: string; ic
 
 export function ToolUploadPanel({
   toolId,
+  icon: ownIcon,
   language,
   accept,
   multiple,
@@ -94,7 +97,8 @@ export function ToolUploadPanel({
 
   const tool = TOOLS.find((t) => t.id === toolId);
   const copy = tool ? (tr ? tool.tr : tool.en) : null;
-  const { Icon, tile, icon } = toolVisual(toolId);
+  const { Icon: toolIcon, tile, icon } = toolVisual(toolId);
+  const Icon = ownIcon ?? toolIcon;
   const onDevice = isOnDeviceTool(toolId);
   const benefits = getToolBenefits(toolId);
   // «Ücretsiz» yalnız ücretsiz araçta ve misafir/ücretsiz üye düzeyinde yazılır.

@@ -5101,3 +5101,13 @@ html[data-auth-hide="1"] #root {
 .tool-name--link:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 [data-theme="light"] .tool-name--link { color: #0f766e; }
 .tool-name__icon { width: 1em; height: 1em; flex: none; }
+
+/* Fotoğraf araçlarında onay kutusu = açma kapama anahtarı. */
+.photo-skin input[type="checkbox"][type="checkbox"]:not(.sr-only) { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 44px !important; height: 24px !important; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #64748b; cursor: pointer; transition: background-color .2s; }
+.photo-skin input[type="checkbox"][type="checkbox"]:not(.sr-only)::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .2s; }
+.photo-skin input[type="checkbox"][type="checkbox"]:not(.sr-only):checked { background: #06b6d4; }
+.photo-skin input[type="checkbox"][type="checkbox"]:not(.sr-only):checked::after { transform: translateX(20px); }
+.photo-skin input[type="checkbox"][type="checkbox"]:not(.sr-only):focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+
+/* Yanında başka seçenek düğmesi olmayan düğme satırı tek başına doldurur. */
+.photo-skin.tool-form > .ph-pickfield:not(.ph-pickfield + .ph-pickfield):not(:has(+ .ph-pickfield)) { grid-column: 1 / -1; }

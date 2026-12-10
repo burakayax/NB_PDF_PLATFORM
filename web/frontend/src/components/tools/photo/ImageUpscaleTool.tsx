@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Maximize2 } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { resizeImage } from "../../../lib/imageResize";
@@ -32,7 +33,7 @@ export function ImageUpscaleTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Maximize2}
             label={tr ? "Kaç kat büyüsün?" : "Enlarge by"}
             value={factor}
             onChange={setFactor}

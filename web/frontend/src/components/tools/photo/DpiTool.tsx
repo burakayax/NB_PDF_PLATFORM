@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Printer } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, humanSize } from "../../../lib/imageEdit";
 import { readPrintInfo, setJpegDpi, setPngDpi, type PrintInfo } from "../../../lib/printMeta";
@@ -53,7 +54,7 @@ export function DpiTool({ language }: { language: Language }) {
               )}
             </div>
           </div>
-          <Chips label={tr ? "Hangi baskı değeri (DPI) yazılsın?" : "Which print value (DPI)?"} value={dpi} onChange={setDpi} options={[72, 96, 150, 200, 300, 600].map((n, i) => ({ id: n, text: `${n} DPI`, hint: (tr ? ["Yalnız ekranda kullanım", "Ekran ve ofis belgesi", "Uzaktan bakılacak afiş", "Günlük baskı", "Kaliteli baskı; en çok istenen", "Çok ince ayrıntılı baskı"] : ["Screen only", "Screen and office documents", "Posters seen from afar", "Everyday printing", "Quality print; most requested", "Very fine detail"])[i] }))} hint={tr ? "Nereye yükleyecekseniz hangi değeri istiyorsa onu seçin. Görüntü ve kalite değişmez." : "Pick the value your printer or office asks for. The picture and quality do not change."} />
+          <Chips icon={Printer} label={tr ? "Hangi baskı değeri (DPI) yazılsın?" : "Which print value (DPI)?"} value={dpi} onChange={setDpi} options={[72, 96, 150, 200, 300, 600].map((n, i) => ({ id: n, text: `${n} DPI`, hint: (tr ? ["Yalnız ekranda kullanım", "Ekran ve ofis belgesi", "Uzaktan bakılacak afiş", "Günlük baskı", "Kaliteli baskı; en çok istenen", "Çok ince ayrıntılı baskı"] : ["Screen only", "Screen and office documents", "Posters seen from afar", "Everyday printing", "Quality print; most requested", "Very fine detail"])[i] }))} hint={tr ? "Nereye yükleyecekseniz hangi değeri istiyorsa onu seçin. Görüntü ve kalite değişmez." : "Pick the value your printer or office asks for. The picture and quality do not change."} />
         </>
       )}
     </PhotoToolShell>

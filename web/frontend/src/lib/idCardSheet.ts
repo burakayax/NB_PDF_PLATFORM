@@ -5,17 +5,23 @@
  * Yerleşim saf hesaptır (`layoutSheet`) ve test edilir; çizim tarayıcı canvas'ı + pdf-lib ile yapılır.
  */
 
-export type CardKind = "id1" | "id3";
+export type CardSize = { w: number; h: number };
+/** Standart boy ya da kullanıcının cetvelle ölçüp girdiği boy (mm). */
+export type CardKind = "id1" | "id2" | "id3" | CardSize;
 /** İki yüz alt alta mı, tek yüz mü. */
 export type SheetMode = "two" | "one";
 
-/** Gerçek belge ölçüleri (mm): ID-1 = kimlik kartı/ehliyet, ID-3 = pasaport. */
-export const CARD_MM: Record<CardKind, { w: number; h: number }> = {
+/** Gerçek belge ölçüleri (mm, ISO/IEC 7810): ID-1 = kimlik kartı/ehliyet, ID-2 = büyük kart, ID-3 = pasaport. */
+export const CARD_MM: Record<"id1" | "id2" | "id3", CardSize> = {
   id1: { w: 85.6, h: 54 },
+  id2: { w: 105, h: 74 },
   id3: { w: 125, h: 88 },
 };
 
 export const A4_MM = { w: 210, h: 297 };
+/** Girilebilecek ölçü sınırları (mm): bu aralıkta iki yüz A4'e alt alta her zaman sığar. */
+export const CUSTOM_LIMITS = { min: 20, maxW: 180, maxH: 125 };
+export const sizeOf = (kind: CardKind): CardSize => (typeof kind === "string" ? CARD_MM[kind] : kind);
 const MM_TO_PT = 72 / 25.4;
 const GAP_MM = 12;
 /** Sayfa kenarından bırakılan boşluk (mm). */
@@ -57,7 +63,7 @@ export const sameAlign = (a: SheetAlign, b: SheetAlign) => a.h === b.h && a.v ==
 
 /** Bir kartın (mm) verilen hizalamadaki sol-üst köşesi; `blockH` = hizalanan bloğun yüksekliği. */
 function originMm(kind: CardKind, align: SheetAlign, blockH: number): { x: number; y: number } {
-  const c = CARD_MM[kind];
+  const c = sizeOf(kind);
   const x = align.h === "left" ? MARGIN_MM : align.h === "right" ? A4_MM.w - MARGIN_MM - c.w : (A4_MM.w - c.w) / 2;
   const y = align.v === "top" ? MARGIN_MM : align.v === "bottom" ? A4_MM.h - MARGIN_MM - blockH : (A4_MM.h - blockH) / 2;
   return { x, y };
@@ -65,7 +71,7 @@ function originMm(kind: CardKind, align: SheetAlign, blockH: number): { x: numbe
 
 /** Tek kartın (mm) verilen hizalamadaki dikdörtgeni. */
 function cardMm(kind: CardKind, align: SheetAlign) {
-  const c = CARD_MM[kind];
+  const c = sizeOf(kind);
   const o = originMm(kind, align, c.h);
   return { x: o.x, y: o.y, w: c.w, h: c.h };
 }
@@ -89,7 +95,7 @@ export function layoutSheet(
   mode: SheetMode,
   aligns: SheetAligns = DEFAULT_ALIGNS,
 ): { page: { w: number; h: number }; cards: Rect[] } {
-  const c = CARD_MM[kind];
+  const c = sizeOf(kind);
   const page = { w: A4_MM.w * MM_TO_PT, h: A4_MM.h * MM_TO_PT };
   const pt = (r: { x: number; y: number; w: number; h: number }): Rect => ({ x: r.x * MM_TO_PT, y: r.y * MM_TO_PT, w: r.w * MM_TO_PT, h: r.h * MM_TO_PT });
   if (mode === "one") return { page, cards: [pt(cardMm(kind, aligns.front))] };
@@ -104,33 +110,8 @@ export type Rotation = 0 | 90 | 180 | 270;
 
 export type WatermarkOpts = { text: string; opacity?: number };
 
-/** Kaynak görseli kart oranlı tuvale sığdırır (kırpmaz), isteğe bağlı döndürür ve filigran basar. */
-export async function renderCardJpeg(
-  file: Blob,
-  kind: CardKind,
-  rotation: Rotation,
-  watermark?: WatermarkOpts,
-): Promise<Uint8Array> {
-  const dpi = 300;
-  const c = CARD_MM[kind];
-  const W = Math.round((c.w / 25.4) * dpi);
-  const H = Math.round((c.h / 25.4) * dpi);
-  const bmp = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, W, H);
-  const quarter = rotation === 90 || rotation === 270;
-  const sw = quarter ? bmp.height : bmp.width;
-  const sh = quarter ? bmp.width : bmp.height;
-  const k = Math.min(W / sw, H / sh);
-  ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
-  ctx.drawImage(bmp, (-bmp.width * k) / 2, (-bmp.height * k) / 2, bmp.width * k, bmp.height * k);
-  ctx.restore();
+/** Filigranı kart yüzüne basar. Ekrandaki canlı görünüm de PDF de bunu kullanır: ikisi aynı çıkar. */
+export function drawWatermark(ctx: CanvasRenderingContext2D, W: number, H: number, watermark?: WatermarkOpts): void {
   if (watermark?.text.trim()) {
     ctx.save();
     ctx.globalAlpha = watermark.opacity ?? 0.3;
@@ -149,6 +130,36 @@ export async function renderCardJpeg(
     }
     ctx.restore();
   }
+}
+
+/** Kaynak görseli kart oranlı tuvale sığdırır (kırpmaz), isteğe bağlı döndürür ve filigran basar. */
+export async function renderCardJpeg(
+  file: Blob,
+  kind: CardKind,
+  rotation: Rotation,
+  watermark?: WatermarkOpts,
+): Promise<Uint8Array> {
+  const dpi = 300;
+  const c = sizeOf(kind);
+  const W = Math.round((c.w / 25.4) * dpi);
+  const H = Math.round((c.h / 25.4) * dpi);
+  const bmp = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  const quarter = rotation === 90 || rotation === 270;
+  const sw = quarter ? bmp.height : bmp.width;
+  const sh = quarter ? bmp.width : bmp.height;
+  const k = Math.min(W / sw, H / sh);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.drawImage(bmp, (-bmp.width * k) / 2, (-bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+  ctx.restore();
+  drawWatermark(ctx, W, H, watermark);
   const blob: Blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("jpeg"))), "image/jpeg", 0.92));
   return new Uint8Array(await blob.arrayBuffer());
 }

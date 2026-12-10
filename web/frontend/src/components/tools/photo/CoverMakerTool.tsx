@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MonitorSmartphone } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { canvasToBlob, drawFit, drawTextOverlay, fileToCanvas, makeCanvas, type TextOverlay } from "../../../lib/imageOps";
 import { PhotoToolShell } from "./PhotoToolShell";
@@ -57,7 +58,7 @@ export function CoverMakerTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={MonitorSmartphone}
             label={tr ? "Kapağı nerede kullanacaksınız?" : "Where will you use the cover?"}
             value={size}
             onChange={setSize}

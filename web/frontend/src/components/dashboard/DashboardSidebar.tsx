@@ -2,7 +2,7 @@ import { ACCOUNT_PANEL_TITLES } from "../../lib/accountPaths";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { ChevronLeft, ChevronRight, Crop, Eraser, FilePen, FileSearch, FileType2, FileUser, Hash, Highlighter, ImageDown, LayoutGrid, ListTree, Pencil, PenLine, QrCode, Scale, Scaling, ScanFace, ScanLine, Scissors, Search, Send, Sparkles, TextCursorInput, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crop, Eraser, FilePen, FileSearch, FileType2, FileUser, Hash, Highlighter, ImageDown, LayoutGrid, ListTree, Pencil, PenLine, QrCode, Scale, Scaling, ScanFace, ScanLine, Scissors, Search, Send, Sparkles, TextCursorInput, X, IdCard } from "lucide-react";
 import type { FeatureKey } from "../../api/subscription";
 import type { UserBalance } from "../../api/entitlement";
 import type { Language } from "../../i18n/landing";
@@ -159,7 +159,7 @@ const CUSTOM_TOOLS: {
 }[] = [
   { key: "snip", favId: "snip-pdf", group: "convert", tr: "PDF'ten Kesit Al", en: "Snip to Image", Icon: Scissors, iconClass: "text-cyan-300" },
   { key: "udf", favId: "udf-pdf", group: "convert", tr: "UDF / UYAP Araçları", en: "UDF / UYAP Tools", Icon: Scale, iconClass: "text-cyan-300" },
-  { key: "idcard", favId: "idcard-sheet", group: "organize", tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page", Icon: Scale, iconClass: "text-cyan-300" },
+  { key: "idcard", favId: "idcard-sheet", group: "organize", tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page", Icon: IdCard, iconClass: "text-cyan-300" },
   { key: "docconv", favId: "doc-convert", group: "convert", tr: "Ek Dönüştürmeler (TXT, EPUB, Markdown…)", en: "More Conversions (TXT, EPUB, Markdown…)", Icon: FileType2, iconClass: "text-cyan-300" },
   { key: "tiff", favId: "tiff-to-pdf", group: "convert", tr: "TIFF'ten PDF'e", en: "TIFF to PDF", Icon: FileType2, iconClass: "text-cyan-300" },
   { key: "headerfooter", favId: "pdf-ust-alt-bilgi", group: "organize", tr: "Üst / Alt Bilgi Ekle", en: "Add Header / Footer", Icon: Hash, iconClass: "text-cyan-300" },

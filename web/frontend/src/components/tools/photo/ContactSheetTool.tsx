@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LayoutGrid } from "lucide-react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { Language } from "../../../i18n/landing";
 import { fileToCanvas, canvasToBlob } from "../../../lib/imageOps";
@@ -53,7 +54,7 @@ export function ContactSheetTool({ language }: { language: Language }) {
       {(ctx) => (
         <>
           <p className="field--full text-[13px] text-slate-300">{tr ? `${ctx.files.length} fotoğraf` : `${ctx.files.length} photos`}</p>
-          <Chips label={tr ? "Bir satırda kaç fotoğraf olsun?" : "Photos in each row?"} value={cols} onChange={setCols} options={[3, 4, 5, 6].map((n, i) => ({ id: n, text: tr ? `${n} fotoğraf` : `${n} photos`, hint: (tr ? ["Büyük görünür", "Orta boy", "Küçük", "Çok küçük, sayfa az"] : ["Large", "Medium", "Small", "Tiny, fewer pages"])[i], visual: <GridIcon cols={n} rows={3} /> }))} />
+          <Chips icon={LayoutGrid} label={tr ? "Bir satırda kaç fotoğraf olsun?" : "Photos in each row?"} value={cols} onChange={setCols} options={[3, 4, 5, 6].map((n, i) => ({ id: n, text: tr ? `${n} fotoğraf` : `${n} photos`, hint: (tr ? ["Büyük görünür", "Orta boy", "Küçük", "Çok küçük, sayfa az"] : ["Large", "Medium", "Small", "Tiny, fewer pages"])[i], visual: <GridIcon cols={n} rows={3} /> }))} />
           <label className="field--full flex items-center gap-2 text-[13px] text-nb-muted"><input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} style={{ width: "1rem" }} />{tr ? "Her fotoğrafın altına dosya adını yaz" : "Write the file name under each photo"}</label>
         </>
       )}

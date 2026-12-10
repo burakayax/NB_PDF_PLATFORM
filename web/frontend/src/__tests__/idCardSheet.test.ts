@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { A4_MM, CARD_MM, alignmentsConflict, defaultAligns, layoutSheet, sideBySideAligns } from "../lib/idCardSheet";
+import { A4_MM, CARD_MM, CUSTOM_LIMITS, alignmentsConflict, defaultAligns, layoutSheet, sideBySideAligns } from "../lib/idCardSheet";
 
 const mm = (pt: number) => (pt * 25.4) / 72;
 
@@ -61,5 +61,13 @@ describe("kimlik kartı A4 yerleşimi", () => {
     const mid = { h: "center", v: "middle" } as const;
     const { page, cards } = layoutSheet("id1", "two", { front: mid, back: mid });
     expect(cards[0]!.y).toBeCloseTo(page.h - (cards[1]!.y + cards[1]!.h), 1);
+  });
+
+  it("elle girilen en büyük ölçüde iki yüz alt alta yine sayfaya sığar", () => {
+    const size = { w: CUSTOM_LIMITS.maxW, h: CUSTOM_LIMITS.maxH };
+    const { page, cards } = layoutSheet(size, "two", defaultAligns(size));
+    expect(mm(cards[0]!.w)).toBeCloseTo(size.w, 1);
+    expect(cards[0]!.x).toBeGreaterThan(0);
+    expect(cards[1]!.y + cards[1]!.h).toBeLessThan(page.h);
   });
 });

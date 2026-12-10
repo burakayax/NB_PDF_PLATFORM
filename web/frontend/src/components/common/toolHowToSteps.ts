@@ -721,18 +721,18 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
 
   "kimlik-karti-tek-sayfa": S(
     [
-      { title: "Ön ve arka yüzün fotoğrafını ekle", detail: "Açılan küçük pencerede kimliği kutunun içine alacak şekilde kırp ve «Tamam»a bas." },
-      { title: "«Tek sayfa PDF oluştur»a bas", detail: "İki yüz gerçek boyutunda tek A4 sayfaya yerleşir; önce «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
-      TR_DOWNLOAD,
+      { title: "Belgeni seç, fotoğrafı ekle", detail: "Belge türünü, basılacak yüzü ve sayfa düzenini seç; sonra ön ve arka yüzün fotoğrafını ekle." },
+      { title: "Kenarları ayarla", detail: "Açılan pencerede belgeyi kutunun içine al. Fotoğraf yan çekildiyse «Köşeleri işaretle» ile dört köşeyi göster, «Tamam»a bas." },
+      { title: "«PDF Oluştur»a bas ve indir", detail: "Belge tek A4 sayfaya yerleşir. Önce «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
     ],
     [
-      { title: "Add front and back photos", detail: "In the small window that opens, crop so the card fills the box and click Done." },
-      { title: "Click Create one-page PDF", detail: "Both sides are placed at real size on one A4 page; preview it first, and add a watermark if you like." },
-      EN_DOWNLOAD,
+      { title: "Choose the document, add photos", detail: "Pick the document type, the sides to print and the page layout, then add the front and back photos." },
+      { title: "Set the edges", detail: "In the window that opens, fit the box around the document. If the photo is tilted use “Mark corners”, then click Done." },
+      { title: "Click Create PDF and download", detail: "The document is placed on one A4 page. Preview it first, and add a watermark if you like." },
     ],
     {
-      tr: "Kimliği ne kadar yakından çekerseniz sonuç o kadar net ve kaliteli olur. Belge kadrajın büyük bölümünü kaplasın; düz bir zemine koyun, ışık yansıması olmasın. Kırparken kartın kenarlarını kutuya tam oturtun.",
-      en: "The closer you shoot the ID, the sharper the result. Let the document fill most of the frame, place it on a plain surface and avoid glare. When cropping, fit the box snugly to the card edges.",
+      tr: "Belgeyi ne kadar yakından çekersen sonuç o kadar net olur. Düz bir zemine koy, ışık yansımasın. Kimlik, ehliyet, pasaport ve kartlar gerçek boyda basılır; yazdırırken «Gerçek boyut» ya da %100 seç.",
+      en: "The closer you shoot, the sharper the result. Use a plain surface and avoid glare. ID cards, licences, passports and cards print at real size; choose “Actual size” or 100% when printing.",
     },
   ),
 

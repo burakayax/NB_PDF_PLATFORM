@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Palette } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, extractPalette, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
@@ -55,7 +56,7 @@ export function PaletteTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips label={tr ? "Fotoğraftan kaç ana renk çıkarılsın?" : "How many main colours?"} value={k} onChange={setK} options={[3, 4, 5, 6, 8, 10].map((n) => ({ id: n, text: tr ? `${n} renk` : `${n} colours` }))} />
+          <Chips icon={Palette} label={tr ? "Fotoğraftan kaç ana renk çıkarılsın?" : "How many main colours?"} value={k} onChange={setK} options={[3, 4, 5, 6, 8, 10].map((n) => ({ id: n, text: tr ? `${n} renk` : `${n} colours` }))} />
           <PaletteBody ctx={ctx} k={k} tr={tr} />
         </>
       )}

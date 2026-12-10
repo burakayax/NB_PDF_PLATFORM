@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LayoutGrid, RectangleHorizontal } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { fileToCanvas, makeCanvas, drawFit, canvasToBlob } from "../../../lib/imageOps";
 import { PhotoToolShell, type ShellCtx } from "./PhotoToolShell";
@@ -116,8 +117,8 @@ function CollageBody({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Par
           />
         </div>
       </div>
-      <Chips label={tr ? "Fotoğraflar nasıl dizilsin?" : "How to arrange the photos?"} value={active?.id ?? ""} onChange={(v) => upd({ layout: v })} options={layouts.map((l) => ({ id: l.id, text: tr ? l.tr : l.en, visual: <LayoutIcon cells={l.cells} /> }))} />
-      <Chips label={tr ? "Kolajın şekli nasıl olsun?" : "What shape should the collage be?"} value={st.shape} onChange={(v) => upd({ shape: v })} options={SHAPES.map((x) => ({ id: x.id, text: SHAPE_TEXT[x.id]?.[tr ? 0 : 1] ?? x.id, hint: SHAPE_TEXT[x.id]?.[tr ? 2 : 3], visual: <ShapeIcon w={x.w} h={x.h} /> }))} />
+      <Chips icon={LayoutGrid} label={tr ? "Fotoğraflar nasıl dizilsin?" : "How to arrange the photos?"} value={active?.id ?? ""} onChange={(v) => upd({ layout: v })} options={layouts.map((l) => ({ id: l.id, text: tr ? l.tr : l.en, visual: <LayoutIcon cells={l.cells} /> }))} />
+      <Chips icon={RectangleHorizontal} label={tr ? "Kolajın şekli nasıl olsun?" : "What shape should the collage be?"} value={st.shape} onChange={(v) => upd({ shape: v })} options={SHAPES.map((x) => ({ id: x.id, text: SHAPE_TEXT[x.id]?.[tr ? 0 : 1] ?? x.id, hint: SHAPE_TEXT[x.id]?.[tr ? 2 : 3], visual: <ShapeIcon w={x.w} h={x.h} /> }))} />
       <div className="field--full grid gap-4 sm:grid-cols-3">
         <Slider label={tr ? "Fotoğraflar arası boşluk" : "Space between photos"} value={st.gap} min={0} max={10} unit="%" onChange={(v) => upd({ gap: v })} />
         <Slider label={tr ? "Köşeler ne kadar yuvarlak?" : "How round are the corners?"} value={st.radius} min={0} max={40} unit="%" onChange={(v) => upd({ radius: v })} />

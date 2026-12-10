@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Check } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
+import { OptionCard } from "../../common/OptionCard";
 
 const RANGE_STYLE = { padding: 0, border: 0, background: "transparent" } as const;
 
@@ -114,16 +115,33 @@ export function PosIcon({ pos }: { pos: string }) {
   );
 }
 
-/** Seçenek menüsü (tek seçim) — etiketli, açılır kapanır. */
+/**
+ * Seçenek alanı (tek seçim): seçili olanı gösteren kabarık düğme; basınca seçenekler küçük pencerede açılır.
+ * Alanlar yan yana durur, sayfa uzamaz ve oynamaz.
+ */
 export function Chips<T extends string | number>({
-  label, value, options, onChange, hint,
+  label, value, options, onChange, hint, icon: Icon,
 }: {
   label: string; value: T; options: MenuOption<T>[]; onChange: (v: T) => void; hint?: string;
+  /** Seçeneğin kendi küçük resmi yoksa düğmede görünen, alanı anlatan simge. */
+  icon: LucideIcon;
 }) {
+  const [open, setOpen] = useState(false);
+  const tr = typeof document === "undefined" || !document.documentElement.lang.startsWith("en");
+  const picked = options.find((o) => o.id === value);
   return (
-    <div className="field field--full">
-      <span>{label}</span>
-      <DropMenu label={label} value={value} options={options} onChange={onChange} />
+    <div className="field ph-pickfield">
+      <OptionCard
+        visual={picked?.visual ?? <Icon className="h-7 w-7" />}
+        title={label}
+        summary={picked?.text ?? (tr ? "Seçin" : "Choose")}
+        open={open}
+        onToggle={() => setOpen((v) => !v)}
+        onClose={() => setOpen(false)}
+        closeLabel={tr ? "Kapat" : "Close"}
+      >
+        <DropMenu label={label} value={value} options={options} onChange={(v) => { onChange(v); setOpen(false); }} />
+      </OptionCard>
       {hint ? <span className="field-hint">{hint}</span> : null}
     </div>
   );
@@ -184,7 +202,7 @@ export function LiveCanvas({
 export function Warn({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p role="note" className={`field--full flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-amber-200 ${className}`}>
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+      <span className="flex h-5 w-5 shrink-0 animate-pulse items-center justify-center rounded-full bg-amber-400 text-[13px] font-black text-slate-950 motion-reduce:animate-none" aria-hidden>!</span>
       <span>{children}</span>
     </p>
   );
