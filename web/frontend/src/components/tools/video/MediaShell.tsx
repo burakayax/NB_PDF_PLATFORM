@@ -6,7 +6,7 @@
  * iptal, hata ve sonucu yönetir; araç yalnız ayarlarını ve işlemini tanımlar.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, FileAudio, FileImage, FileVideo, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, FileAudio, FileImage, FileVideo, Loader2, FileText, Plus, Trash2, X } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { WorkspaceUploadField } from "../../common/WorkspaceUploadField";
 import { useToolPageContext } from "../../common/toolPageContext";
@@ -92,7 +92,6 @@ type Props = {
   /** Yükleme kutusu başlığı yerine. */
   dropText?: { tr: string; en: string };
   /** Kabuğun oynatıcısını gizle (araç kendi ön izlemesini çiziyorsa). */
-  hidePlayer?: boolean;
   /** Dosya gerekmeden çalışır (kayıt araçları ayrı bileşendir; bu, kayıttan gelen dosya için). */
   initialFiles?: File[];
   children?: (ctx: ShellCtx) => ReactNode;
@@ -104,7 +103,7 @@ type Props = {
 };
 
 export function MediaShell({
-  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, hidePlayer, initialFiles, children, blocker, run, runLabel, onFiles,
+  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, initialFiles, children, blocker, run, runLabel, onFiles,
 }: Props) {
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
@@ -307,14 +306,13 @@ export function MediaShell({
                 index={multiple && files.length > 1 ? i : undefined}
                 onUp={multiple && i > 0 ? () => reorder(i, i - 1) : undefined}
                 onDown={multiple && i < files.length - 1 ? () => reorder(i, i + 1) : undefined}
-                onRemove={busy ? undefined : () => remove(i)}
+                // Tek dosyalık araçta "Dosya değiştir" zaten var; ayrıca silme düğmesi gerekmez.
+                onRemove={busy || !multiple ? undefined : () => remove(i)}
               />
             ))}
           </ul>
         )}
 
-        {ctx && !hidePlayer && !multiple && ctx.info?.video && <video className="field--full vt-player" src={ctx.url} controls playsInline preload="metadata" />}
-        {ctx && !hidePlayer && !multiple && ctx.info && !ctx.info.video && <audio className="field--full w-full" src={ctx.url} controls preload="metadata" />}
 
         {ctx && children?.(ctx)}
 
@@ -359,7 +357,7 @@ function FileRow({
   file: File; info: MediaInfo | null; url?: string; tr: boolean; index?: number; onUp?: () => void; onDown?: () => void; onRemove?: () => void;
 }) {
   const image = matchesKind(file, "image");
-  const Icon = info?.video ? FileVideo : image ? FileImage : FileAudio;
+  const Icon = info?.video ? FileVideo : image ? FileImage : /\.(srt|vtt)$/i.test(file.name) ? FileText : FileAudio;
   return (
     <li className="ph-file vt-file">
       {index != null ? <span className="vt-file__no">{index + 1}</span> : null}
@@ -382,6 +380,22 @@ function FileRow({
 }
 
 /** İş bitti ekranı: ortak sonuç paneli + çıktının oynatıcısı + boyut + sıradaki araçlar. */
+/**
+ * Önizleme YALNIZ görerek/dinleyerek seçim yapılan araçlarda (ve yeni kayıtta) gösterilir.
+ * Diğerlerinde (sıkıştırma, dönüştürme vb.) küçük dosya kartı ile sonuç paneli yeter.
+ */
+export const PREVIEW_TOOLS: ReadonlySet<string> = new Set([
+  "video-kesme", "video-kirpma", "video-dondurme", "video-renk-ayari", "video-bulaniklastirma",
+  "videoya-yazi-ekleme", "videoya-filigran-ekleme", "videoya-altyazi-ekleme",
+  "videodan-gif-yapma", "videodan-fotograf-alma", "ses-kesme", "zil-sesi-yapma",
+  "ekran-kaydi", "kamera-kaydi", "ses-kaydi",
+]);
+
+const COMPARE_TOOLS: ReadonlySet<string> = new Set([
+  "video-sikistirma", "ses-sikistirma", "video-donusturucu", "mov-mp4-cevirme", "webm-mp4-cevirme", "mkv-mp4-cevirme",
+  "video-boyutlandirma", "video-fps-degistirme", "ses-donusturucu", "m4a-mp3-cevirme", "wav-mp3-cevirme", "whatsapp-ses-mp3-cevirme",
+]);
+
 export function MediaResult({ toolId, language, out, originals, onClose }: { toolId: string; language: Language; out: ShellOut; originals: File[]; onClose: () => void }) {
   const tr = language === "tr";
   const [url, setUrl] = useState<string | null>(null);
@@ -391,19 +405,30 @@ export function MediaResult({ toolId, language, out, originals, onClose }: { too
     return () => URL.revokeObjectURL(u);
   }, [out.blob]);
   const type = out.blob.type;
+  const preview = PREVIEW_TOOLS.has(toolId);
+  const [duration, setDuration] = useState<number | null>(null);
+  useEffect(() => {
+    if (preview || !/^(audio|video)\//.test(out.blob.type)) return;
+    let alive = true;
+    void import("../../../lib/media/core").then(({ probe }) => probe(out.blob)).then((i) => alive && setDuration(i.duration)).catch(() => {});
+    return () => void (alive = false);
+  }, [out.blob, preview]);
   const before = originals.reduce((s, f) => s + f.size, 0);
   const saved = before - out.blob.size;
+  // Eski ve yeni boyut yalnız aynı dosyanın yeni hâli üretilen araçlarda anlamlı.
+  const compare = before > 0 && COMPARE_TOOLS.has(toolId);
   return (
-    <ToolResultPanel ratingToolSlug={toolId} blob={out.blob} filename={out.filename} language={language} processedOnDevice hideOpen={!type.startsWith("image/")} onClose={onClose}>
+    <ToolResultPanel ratingToolSlug={toolId} blob={out.blob} filename={out.filename} language={language} processedOnDevice onClose={onClose}>
       <div className="ph-result" data-result data-result-name={out.filename} data-result-size={out.blob.size}>
-        {url && type.startsWith("video/") ? <video className="vt-player" src={url} controls playsInline /> : null}
-        {url && type.startsWith("audio/") ? <audio className="w-full" src={url} controls /> : null}
-        {url && type.startsWith("image/") ? <img className="vt-player" src={url} alt="" /> : null}
+        {preview && url && type.startsWith("video/") ? <video className="vt-player" src={url} controls playsInline /> : null}
+        {preview && url && type.startsWith("audio/") ? <audio className="w-full" src={url} controls /> : null}
+        {preview && url && type.startsWith("image/") ? <img className="vt-player" src={url} alt="" /> : null}
         {url && <a className="vt-hidden" data-result-link href={url} download={out.filename}>{out.filename}</a>}
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {before > 0 ? <span className="ph-chip">{tr ? "Önce" : "Before"}: {fmtSize(before)}</span> : null}
-          <span className="ph-chip ph-chip--accent">{tr ? "Sonra" : "After"}: {fmtSize(out.blob.size)}</span>
-          {before > 0 && saved > before * 0.02 ? <span className="ph-chip vt-chip--good">%{Math.round((saved / before) * 100)} {tr ? "daha küçük" : "smaller"}</span> : null}
+          {duration != null ? <span className="ph-chip">{fmtTime(duration, false)}</span> : null}
+          {compare ? <span className="ph-chip">{tr ? "Önce" : "Before"}: {fmtSize(before)}</span> : null}
+          <span className="ph-chip ph-chip--accent">{compare ? `${tr ? "Sonra" : "After"}: ` : ""}{fmtSize(out.blob.size)}</span>
+          {compare && saved > before * 0.02 ? <span className="ph-chip vt-chip--good">%{Math.round((saved / before) * 100)} {tr ? "daha küçük" : "smaller"}</span> : null}
         </div>
         {out.note ? <p className="ph-result__note">{out.note}</p> : null}
         {out.extra}

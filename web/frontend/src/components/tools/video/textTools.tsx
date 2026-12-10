@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Captions, Droplet, FileText, ImagePlus, Palette, Plus, Stamp, Trash2, Type, Clock } from "lucide-react";
 import { MediaShell, type ShellCtx } from "./MediaShell";
 import { FramePreview } from "./editors";
-import { Key, Keys, Note, Panel, Pick, PositionPick, Range, fmtTime, parseClock, type Position } from "./kit";
+import { Key, Keys, Panel, Pick, PositionPick, Range, fmtTime, parseClock, type Position } from "./kit";
 import { FormatText, named, type ToolProps } from "./shared";
 import { convert } from "../../../lib/media/convert";
 import { even } from "../../../lib/media/core";
@@ -60,7 +60,6 @@ export function AddTextTool({ language }: ToolProps) {
       toolId="videoya-yazi-ekleme"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={(_, infos) => { setFrom(0); setTo(infos[0]?.duration ?? 0); }}
       runLabel={{ tr: "Yazıyı Videoya Ekle", en: "Add Text" }}
       blocker={() => (!text.trim() ? (tr ? "Videoya eklenecek yazıyı girin." : "Type the text to add.") : null)}
@@ -124,7 +123,6 @@ export function WatermarkVideoTool({ language }: ToolProps) {
       toolId="videoya-filigran-ekleme"
       language={language}
       kind="video"
-      hidePlayer
       runLabel={{ tr: "Filigranı Ekle", en: "Add Watermark" }}
       blocker={() => (kind === "logo" && !logo ? (tr ? "Logonuzu seçin." : "Choose your logo.") : kind === "text" && !text.trim() ? (tr ? "Filigran yazısını girin." : "Type the watermark text.") : null)}
       run={async (ctx, opts) => ({ blob: await burn(ctx, paint, opts), filename: named(ctx.file, tr ? "logolu" : "watermarked", "mp4") })}
@@ -164,7 +162,6 @@ export function WatermarkVideoTool({ language }: ToolProps) {
               <Range label={tr ? "Görünürlük" : "Opacity"} value={opacity} min={10} max={100} onChange={setOpacity} show={`%${opacity}`} />
             </Panel>
           </Keys>
-          <Note>{tr ? "Yalnız kullanma hakkınız olan logo ve videoları ekleyin." : "Only use logos and videos you have the right to use."}</Note>
         </>
       )}
     </MediaShell>
@@ -222,7 +219,6 @@ export function AddSubtitleTool({ language }: ToolProps) {
       toolId="videoya-altyazi-ekleme"
       language={language}
       kind="video"
-      hidePlayer
       runLabel={{ tr: "Altyazıyı Videoya Göm", en: "Burn Subtitles" }}
       blocker={() => (!cues.length ? (tr ? "Altyazı dosyası ekleyin ya da en az bir satır yazın." : "Load a subtitle file or write at least one line.") : null)}
       run={async (ctx, opts) => ({ blob: await burn(ctx, paint, opts), filename: named(ctx.file, tr ? "altyazili" : "subtitled", "mp4"), note: tr ? `${cues.length} altyazı satırı gömüldü` : `${cues.length} subtitle lines burned in` })}
@@ -303,7 +299,7 @@ export function SubtitleConvertTool({ language }: ToolProps) {
               </label>
             </Panel>
           </Keys>
-          {cues.length ? <pre className="field--full vt-pre">{toSrt(shifted.slice(0, 5))}</pre> : <p className="field--full ph-alert ph-alert--error">{tr ? "Bu dosyada altyazı satırı bulunamadı." : "No subtitle lines found."}</p>}
+          {!cues.length ? <p className="field--full ph-alert ph-alert--error">{tr ? "Bu dosyada altyazı satırı bulunamadı." : "No subtitle lines found."}</p> : seconds ? <pre className="field--full vt-pre">{toSrt(shifted.slice(0, 5))}</pre> : null}
         </>
       )}
     </MediaShell>

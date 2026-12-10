@@ -88,6 +88,8 @@ function QualityPick({ value, onChange, language }: { value: Quality; onChange: 
   );
 }
 
+const ownAudio = (name: string) => (/\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "").replace("m4r", "m4a");
+
 export function AudioConverterTool({ language }: ToolProps) {
   const [format, setFormat] = useState<AudioFormat>("mp3");
   return (
@@ -95,10 +97,11 @@ export function AudioConverterTool({ language }: ToolProps) {
       toolId="ses-donusturucu"
       language={language}
       kind="audio"
+      onFiles={(files) => files[0] && setFormat((f) => (f === ownAudio(files[0]!.name) ? (f === "mp3" ? "m4a" : "mp3") : f))}
       runLabel={{ tr: "Sesi Dönüştür", en: "Convert Audio" }}
-      run={async (ctx, opts) => ({ blob: await extractAudio(ctx.file, format, undefined, undefined, opts), filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.${format}`, note: format.toUpperCase() })}
+      run={async (ctx, opts) => ({ blob: await extractAudio(ctx.file, format, undefined, undefined, opts), filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.${format}` })}
     >
-      {() => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} /></Keys>}
+      {(ctx) => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} only={(["mp3", "m4a", "wav", "ogg", "flac"] as const).filter((f) => f !== ownAudio(ctx.file.name))} /></Keys>}
     </MediaShell>
   );
 }
@@ -113,7 +116,7 @@ function ToMp3({ language, toolId, match, accept }: ToolProps & { toolId: string
       accept={accept}
       filter={(f) => match.test(f.name)}
       runLabel={{ tr: "MP3'e Çevir", en: "Convert to MP3" }}
-      run={async (ctx, opts) => ({ blob: await extractAudio(ctx.file, "mp3", MP3_RATE[q], undefined, opts), filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.mp3`, note: "MP3" })}
+      run={async (ctx, opts) => ({ blob: await extractAudio(ctx.file, "mp3", MP3_RATE[q], undefined, opts), filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.mp3` })}
     >
       {() => <Keys><QualityPick language={language} value={q} onChange={setQ} /></Keys>}
     </MediaShell>
@@ -190,7 +193,6 @@ export function AudioCutterTool({ language }: ToolProps) {
       toolId="ses-kesme"
       language={language}
       kind="audio"
-      hidePlayer
       onFiles={(files, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); if (files[0]) setFormat(outFor(files[0].name)); }}
       runLabel={{ tr: "Sesi Kes", en: "Cut Audio" }}
       blocker={(ctx) => tooLong(ctx) ?? (mode === "remove" && range.start <= 0.05 && range.end >= ctx.info!.duration - 0.05 ? (tr ? "Çıkarılacak kısmı seçin." : "Select the part to remove.") : null)}
@@ -231,7 +233,6 @@ export function RingtoneTool({ language }: ToolProps) {
       toolId="zil-sesi-yapma"
       language={language}
       kind="av"
-      hidePlayer
       onFiles={(_, infos) => setRange({ start: 0, end: Math.min(30, infos[0]?.duration ?? 0) })}
       runLabel={{ tr: "Zil Sesi Yap", en: "Make Ringtone" }}
       blocker={(ctx) => tooLong(ctx) ?? (!ctx.info!.audio ? (tr ? "Bu dosyada ses yok." : "This file has no audio.") : range.end - range.start > 30.05 ? (tr ? "Zil sesi en fazla 30 saniye olabilir; aralığı daraltın." : "A ringtone can be at most 30 seconds.") : null)}
@@ -254,7 +255,7 @@ export function RingtoneTool({ language }: ToolProps) {
               ]} />
             <FadePick language={language} label={tr ? "Yumuşak başlangıç" : "Fade in"} value={fadeIn} onChange={setFadeIn} />
           </Keys>
-          <p className="field--full field-hint">{tr ? "Seçilen süre" : "Selected"}: {fmtTime(range.end - range.start)} / 0:30</p>
+          <p className="field--full field-hint">{tr ? "Zil sesi en çok 30 saniye olabilir." : "A ringtone can be up to 30 seconds."}</p>
         </>
       )}
     </MediaShell>
@@ -442,7 +443,7 @@ export function ReverseAudioTool({ language }: ToolProps) {
       blocker={tooLong}
       run={async (ctx, opts) => writeSound(ctx, dsp.reverse(await decodePcm(ctx.file, undefined, part(opts, 0, 0.4))), format, tr ? "ters" : "reversed", part(opts, 0.4, 1))}
     >
-      {() => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} /></Keys>}
+      {(ctx) => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} only={(["mp3", "m4a", "wav", "ogg", "flac"] as const).filter((f) => f !== ownAudio(ctx.file.name))} /></Keys>}
     </MediaShell>
   );
 }
@@ -548,10 +549,10 @@ export function MuteVideoTool({ language }: ToolProps) {
     >
       {(ctx) => (
         <>
-          <Keys>
+          {ctx.info?.audio ? <Keys>
             <Pick lang={language} label={tr ? "Ne kaldırılsın" : "What to mute"} icon={<VolumeX className="h-6 w-6" />} value={whole ? "all" : "part"} onChange={(v) => setWhole(v === "all")}
               options={[{ id: "all", text: tr ? "Videonun tüm sesi" : "All the sound" }, { id: "part", text: tr ? "Yalnız seçtiğim aralık" : "Only the selected range" }]} />
-          </Keys>
+          </Keys> : null}
           {!whole ? <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} /> : null}
         </>
       )}
@@ -622,7 +623,6 @@ export function AddMusicTool({ language }: ToolProps) {
               }
             }} />
           {err ? <p role="alert" className="field--full ph-alert ph-alert--error">{err}</p> : null}
-          <Note>{tr ? "Yalnız kullanma hakkınız olan müziği ekleyin." : "Only add music you have the right to use."}</Note>
         </>
       )}
     </MediaShell>

@@ -7,6 +7,7 @@ import {
   usableBitrate, videoBitrateFor, videoOutputFormat,
 } from "./core";
 import { MediaCancelled, MediaUserError, VIDEO_MIME, type Pcm, type RunOpts, type VideoFormat } from "./types";
+import { NO_AUTO_KEYS, keyPicker, keyTimes } from "./keyframes";
 
 const noVideo = () => new MediaUserError("Bu dosyada görüntü yok.", "This file has no video.");
 
@@ -149,6 +150,8 @@ export type ComposeSpec = {
   duration: number;
   audio?: Pcm | null;
   videoBitrate?: number;
+  /** Kaynak videonun anahtar kare anları, çıktı zamanına çevrilmiş (kapak aynı kalsın). */
+  keys?: number[];
   produce: (c: Composer) => Promise<void>;
 };
 
@@ -162,7 +165,8 @@ export async function compose(spec: ComposeSpec, opts: RunOpts = {}): Promise<Bl
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d")!;
   const output = newOutput(videoOutputFormat(format));
-  const video = new CanvasSource(canvas, { codec, bitrate, keyFrameInterval: 2 });
+  const pick = spec.keys ? keyPicker(spec.keys) : null;
+  const video = new CanvasSource(canvas, { codec, bitrate, keyFrameInterval: pick ? NO_AUTO_KEYS : 2 });
   output.addVideoTrack(video);
   let audio: AudioBufferSource | null = null;
   let p: Pcm | null = null;
@@ -190,7 +194,7 @@ export async function compose(spec: ComposeSpec, opts: RunOpts = {}): Promise<Bl
       ctx,
       push: async (t, dur) => {
         check(opts.signal);
-        await video.add(t, dur);
+        await video.add(t, dur, pick?.(t));
         await feedAudio(t + 0.5);
         opts.onProgress?.(Math.min(0.99, (t + dur) / Math.max(0.001, spec.duration)));
         if (++n % 10 === 0) await new Promise((r) => setTimeout(r, 0));
@@ -212,6 +216,8 @@ export type Clip = {
   height: number;
   fps: number;
   hasAudio: boolean;
+  /** Anahtar kare anları (ilk kareye göre). */
+  keys: number[];
   /** Verilen anlardaki kareleri sırayla döndürür (anlar artan olmalı). */
   frames: (times: number[]) => AsyncGenerator<OffscreenCanvas | HTMLCanvasElement | null>;
   close: () => void;
@@ -236,6 +242,7 @@ export async function openClip(file: Blob, box?: { width: number; height: number
       height,
       fps: Math.min(60, stats.averagePacketRate || 30),
       hasAudio: !!(await input.getPrimaryAudioTrack()),
+      keys: (await keyTimes(v)).map((t) => t - first),
       async *frames(times) {
         for await (const w of sink.canvasesAtTimestamps(times.map((t) => Math.max(first, t)))) yield w ? w.canvas : null;
       },

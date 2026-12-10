@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Gauge, Minimize2, PaintBucket, Scaling } from "lucide-react";
 import { MediaShell, type ShellCtx } from "./MediaShell";
-import { Keys, Note, Pick, fmtSize, fmtTime } from "./kit";
+import { Keys, Note, Pick, fmtSize, fmtTime, type Opt } from "./kit";
 import { FormatText, VideoFormatPick, named, sameFormat, type ToolProps } from "./shared";
 import { convert } from "../../../lib/media/convert";
 import { even, videoBitrateFor } from "../../../lib/media/core";
@@ -72,8 +72,8 @@ export function CompressVideoTool({ language }: ToolProps) {
   const [level, setLevel] = useState<Level>("mid");
   const bars = (n: number) => <span className="vt-bars" aria-hidden>{[1, 2, 3].map((i) => <i key={i} data-on={i <= n ? "1" : undefined} style={{ height: 8 + i * 7 }} />)}</span>;
   return (
-    <MediaShell toolId="video-sikistirma" language={language} kind="video" runLabel={{ tr: "Videoyu Sıkıştır", en: "Compress Video" }} run={(ctx, o) => compress(ctx, level, o)}>
-      {() => (
+    <MediaShell toolId="video-sikistirma" language={language} kind="video" onFiles={(files) => setLevel((l) => ((l === "whatsapp" || l === "email") && files[0] && files[0].size <= TARGETS[l] ? "mid" : l))} runLabel={{ tr: "Videoyu Sıkıştır", en: "Compress Video" }} run={(ctx, o) => compress(ctx, level, o)}>
+      {(ctx) => (
         <Keys>
           <Pick
             lang={language}
@@ -87,7 +87,8 @@ export function CompressVideoTool({ language }: ToolProps) {
               { id: "small", text: tr ? "En küçük" : "Smallest", hint: tr ? "En çok 480p" : "Up to 480p", visual: bars(1) },
               { id: "whatsapp", text: "WhatsApp (16 MB)", hint: tr ? "Sınırın altında kalır" : "Stays under the limit", visual: <FormatText t="16 MB" /> },
               { id: "email", text: tr ? "E-posta (25 MB)" : "Email (25 MB)", hint: tr ? "Ek olarak gönderilebilir" : "Fits as an attachment", visual: <FormatText t="25 MB" /> },
-            ]}
+            // Dosya zaten sınırın altındaysa o seçenek bir işe yaramaz.
+            ].filter((o) => !(o.id === "whatsapp" || o.id === "email") || ctx.file.size > TARGETS[o.id]) as Opt<Level>[]}
           />
         </Keys>
       )}
@@ -97,6 +98,7 @@ export function CompressVideoTool({ language }: ToolProps) {
 
 function ConvertShell({ language, toolId, fixed, accept, filter, runLabel }: ToolProps & { toolId: string; fixed?: VideoFormat; accept?: string; filter?: (f: File) => boolean; runLabel: { tr: string; en: string } }) {
   const [format, setFormat] = useState<VideoFormat>(fixed ?? "mp4");
+  const own = (name: string) => (/\.m4v$/i.test(name) ? "mp4" : /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "");
   return (
     <MediaShell
       toolId={toolId}
@@ -104,13 +106,14 @@ function ConvertShell({ language, toolId, fixed, accept, filter, runLabel }: Too
       kind="video"
       accept={accept}
       filter={filter}
+      onFiles={(files) => !fixed && files[0] && setFormat((f) => (f === own(files[0]!.name) ? (f === "mp4" ? "webm" : "mp4") : f))}
       runLabel={runLabel}
       run={async (ctx, opts) => {
         const blob = await convert(ctx.file, { format }, opts);
-        return { blob, filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.${format}`, note: format.toUpperCase() };
+        return { blob, filename: `${ctx.file.name.replace(/\.[^.]+$/, "")}.${format}` };
       }}
     >
-      {fixed ? undefined : () => <Keys><VideoFormatPick value={format} onChange={setFormat} lang={language} /></Keys>}
+      {fixed ? undefined : (ctx) => <Keys><VideoFormatPick value={format} onChange={setFormat} lang={language} hide={own(ctx.file.name)} /></Keys>}
     </MediaShell>
   );
 }
@@ -182,7 +185,7 @@ export function ResizeVideoTool({ language }: ToolProps) {
         return { blob, filename, note: `${W}×${H}` };
       }}
     >
-      {() => (
+      {(ctx) => (
         <Keys>
           <Pick
             lang={language}
@@ -199,9 +202,10 @@ export function ResizeVideoTool({ language }: ToolProps) {
               { id: "720", text: "720p", hint: tr ? "Oran aynı, küçült" : "Same ratio, smaller", visual: <FormatText t="720" /> },
               { id: "480", text: "480p", hint: tr ? "Oran aynı, küçült" : "Same ratio, smaller", visual: <FormatText t="480" /> },
               { id: "360", text: "360p", hint: tr ? "Oran aynı, küçült" : "Same ratio, smaller", visual: <FormatText t="360" /> },
-            ]}
+            // Küçültme seçenekleri yalnız videodan gerçekten küçükse.
+            ].filter((o) => !/^\d+$/.test(o.id) || Number(o.id) < Math.min(ctx.info?.video?.width ?? 0, ctx.info?.video?.height ?? 0)) as Opt<SizeId>[]}
           />
-          {frame ? (
+          {frame && ctx.info?.video && Math.abs(frame[0] / frame[1] - ctx.info.video.width / ctx.info.video.height) > 0.02 ? (
             <Pick
               lang={language}
               label={tr ? "Boş kalan yer" : "Empty space"}
@@ -229,6 +233,7 @@ export function VideoFpsTool({ language }: ToolProps) {
       toolId="video-fps-degistirme"
       language={language}
       kind="video"
+      onFiles={(_, infos) => setFps((n) => (n === Math.round(infos[0]?.video?.fps ?? 0) ? 24 : n))}
       runLabel={{ tr: "Kare Hızını Değiştir", en: "Change Frame Rate" }}
       run={async (ctx, opts) => {
         const v = ctx.info!.video!;
@@ -247,7 +252,7 @@ export function VideoFpsTool({ language }: ToolProps) {
               icon={<Gauge className="h-6 w-6" />}
               value={fps}
               onChange={setFps}
-              options={[15, 24, 25, 30, 50, 60].map((n) => ({ id: n, text: `${n} FPS`, hint: n === 24 ? (tr ? "Sinema" : "Cinema") : n === 30 ? (tr ? "Yaygın" : "Common") : n === 15 ? (tr ? "Küçük dosya" : "Small file") : undefined, visual: <FormatText t={String(n)} /> }))}
+              options={[15, 24, 25, 30, 50, 60].filter((n) => n !== Math.round(ctx.info?.video?.fps ?? 0)).map((n) => ({ id: n, text: `${n} FPS`, hint: n === 24 ? (tr ? "Sinema" : "Cinema") : n === 30 ? (tr ? "Yaygın" : "Common") : n === 15 ? (tr ? "Küçük dosya" : "Small file") : undefined, visual: <FormatText t={String(n)} /> }))}
             />
           </Keys>
           {ctx.info?.video && fps > ctx.info.video.fps + 1 ? <Note>{tr ? `Videonuz ${ctx.info.video.fps} FPS. Yükseltmek yeni ara kare üretmez; görüntü daha akıcı olmaz.` : `Your video is ${ctx.info.video.fps} FPS. Raising it does not invent new frames.`}</Note> : null}
@@ -307,7 +312,7 @@ export function VideoInfoTool({ language }: ToolProps) {
       kind="av"
       runLabel={{ tr: "Raporu Kaydet", en: "Save Report" }}
       run={async (ctx) => {
-        const rows = [...infoRows(ctx), ...Object.entries(ctx.info!.tags)];
+        const rows = [...infoRows(ctx), ...readableTags(ctx.info!.tags, ctx.tr)];
         return { blob: new Blob([`\uFEFF${rows.map(([k, v]) => `${k}: ${v}`).join("\r\n")}\r\n`], { type: "text/plain" }), filename: named(ctx.file, language === "tr" ? "bilgi" : "info", "txt") };
       }}
     >
@@ -317,6 +322,26 @@ export function VideoInfoTool({ language }: ToolProps) {
 }
 
 const LOCATION = /(loc|xyz|gps|©xyz)/i;
+
+const TAG_NAMES: [RegExp, string, string][] = [
+  [LOCATION, "Konum", "Location"],
+  [/title|©nam/i, "Başlık", "Title"],
+  [/artist|author|©ART|©aut/i, "Kişi", "Person"],
+  [/date|©day|creation/i, "Tarih", "Date"],
+  [/make|model|device|©mak|©mod/i, "Cihaz", "Device"],
+  [/software|encoder|©too|©swr/i, "Program", "Software"],
+  [/comment|description|©cmt|desc/i, "Açıklama", "Description"],
+];
+
+/** Kaplardaki ham etiket adları okunur adlara çevrilir; aynı bilgi iki kez yazılmaz. */
+export function readableTags(tags: Record<string, string>, tr: boolean): [string, string][] {
+  const out = new Map<string, [string, string]>();
+  for (const [k, v] of Object.entries(tags)) {
+    const hit = TAG_NAMES.find(([re]) => re.test(k));
+    if (hit && v) out.set(`${hit[1]}:${v}`, [tr ? hit[1] : hit[2], v]);
+  }
+  return [...out.values()];
+}
 
 export function RemoveMetadataTool({ language }: ToolProps) {
   const tr = language === "tr";
@@ -333,14 +358,14 @@ export function RemoveMetadataTool({ language }: ToolProps) {
       }}
     >
       {(ctx) => {
-        const tags = Object.entries(ctx.info?.tags ?? {});
+        const tags = readableTags(ctx.info?.tags ?? {}, tr);
         return tags.length ? (
           <>
-            {tags.some(([k]) => LOCATION.test(k)) ? <Note>{tr ? "Bu videoda konum bilgisi var." : "This video contains location data."}</Note> : null}
-            <InfoTable rows={tags.slice(0, 20)} />
+            {Object.keys(ctx.info?.tags ?? {}).some((k) => LOCATION.test(k)) ? <Note>{tr ? "Bu videoda konum bilgisi var." : "This video contains location data."}</Note> : null}
+            <InfoTable rows={tags} />
           </>
         ) : (
-          <p className="field--full field-hint">{tr ? "Okunabilen bir etiket bulunamadı. Temizlik yine de dosyayı etiketsiz olarak yeniden paketler." : "No readable tags found. Cleaning still repackages the file without tags."}</p>
+          <p className="field--full field-hint">{tr ? "Bu videoda silinecek bir bilgi görünmüyor." : "This video has no details to remove."}</p>
         );
       }}
     </MediaShell>

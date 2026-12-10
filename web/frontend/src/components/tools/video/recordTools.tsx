@@ -289,7 +289,7 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
                 <span className="inline-flex items-center justify-center gap-2"><Circle className="h-4 w-4 fill-current" aria-hidden />{tr ? "Kaydı Başlat" : "Start Recording"}</span>
               </button>
             )}
-            <p className="field--full field-hint">{tr ? `Kayıt cihazınızda kalır, hiçbir yere gönderilmez. En uzun kayıt: ${Math.round(limits.maxRecordSec / 60)} dakika.` : `The recording stays on your device. Longest: ${Math.round(limits.maxRecordSec / 60)} minutes.`}</p>
+            <p className="field--full field-hint">{tr ? `En uzun kayıt: ${Math.round(limits.maxRecordSec / 60)} dakika.` : `Longest recording: ${Math.round(limits.maxRecordSec / 60)} minutes.`}</p>
           </>
         )}
       </div>

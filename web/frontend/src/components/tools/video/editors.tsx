@@ -1,7 +1,8 @@
 /** Parça seçme (zaman çizgisi), dalga biçimi ve görüntü üzerinde alan seçme. */
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from "react";
 import { Pause, Play } from "lucide-react";
 import { fmtTime, parseClock, type Lang } from "./kit";
+import { nearestFrame, useSeek, useStrip } from "./scrub";
 
 function TimeBox({ label, value, onChange, onHere, hereText }: { label: string; value: number; onChange: (v: number) => void; onHere?: () => void; hereText: string }) {
   const [text, setText] = useState(fmtTime(value));
@@ -48,7 +49,30 @@ export function TrimEditor({
   const min = 0.1;
   const setA = (v: number) => onChange(Math.max(0, Math.min(v, end - min)), end);
   const setB = (v: number) => onChange(start, Math.min(duration, Math.max(v, start + min)));
-  const seek = (t: number) => { if (media.current) media.current.currentTime = t; };
+  const showsVideo = kind === "video" && !hidePlayer;
+  const strip = useStrip(url, showsVideo);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const { seek: seekTo, onSeeked, pending } = useSeek(media);
+  /** Sürüklerken küçük kareyi anında göster; gerçek kare gelince örtü kalkar. */
+  const settle = () => {
+    onSeeked();
+    if (!drag.current && !pending() && overlay.current) overlay.current.hidden = true;
+  };
+  const seek = (t: number) => {
+    const frame = drag.current && showsVideo ? nearestFrame(strip.current, t) : null;
+    const c = overlay.current;
+    if (frame && c) {
+      if (c.width !== frame.width || c.height !== frame.height) { c.width = frame.width; c.height = frame.height; }
+      c.getContext("2d")!.drawImage(frame, 0, 0);
+      c.hidden = false;
+    }
+    setNow(t);
+    seekTo(t);
+  };
+  const release = () => {
+    drag.current = null;
+    settle();
+  };
   const at = (e: RPointerEvent) => {
     const r = bar.current!.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * duration;
@@ -75,7 +99,12 @@ export function TrimEditor({
   const common = { ref: media, src: url, preload: "metadata", onTimeUpdate: onTime, onPlay: () => setPlaying(true), onPause: () => setPlaying(false) } as const;
   return (
     <div className="field--full vt-trim">
-      {kind === "video" && !hidePlayer ? <video {...common} className="vt-player" playsInline onClick={toggle} /> : <audio {...common} />}
+      {showsVideo ? (
+        <div className="vt-scrub">
+          <video {...common} className="vt-player" playsInline onClick={toggle} onSeeked={settle} />
+          <canvas ref={overlay} className="vt-scrub__frame" data-scrub hidden aria-hidden />
+        </div>
+      ) : <audio {...common} onSeeked={onSeeked} />}
       <div
         ref={bar}
         className={`vt-bar ${wave ? "vt-bar--wave" : ""}`}
@@ -86,8 +115,8 @@ export function TrimEditor({
           move(e);
         }}
         onPointerMove={move}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={release}
+        onPointerCancel={release}
       >
         {wave ? (
           <div className="vt-wave" aria-hidden>
@@ -129,6 +158,33 @@ export function TrimEditor({
 
 export type Box = { x: number; y: number; w: number; h: number };
 
+/** Gezinme sürgüsü: sürüklerken küçük kare, bırakınca gerçek kare. */
+function useScrubSlider(url: string, video: RefObject<HTMLVideoElement | null>) {
+  const strip = useStrip(url);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const held = useRef(false);
+  const { seek, onSeeked, pending } = useSeek(video);
+  const settle = () => {
+    onSeeked();
+    if (!held.current && !pending() && overlay.current) overlay.current.hidden = true;
+  };
+  return {
+    overlay,
+    settle,
+    slider: { onPointerDown: () => (held.current = true), onPointerUp: () => { held.current = false; settle(); } },
+    show: (t: number) => {
+      const frame = held.current ? nearestFrame(strip.current, t) : null;
+      const c = overlay.current;
+      if (frame && c) {
+        if (c.width !== frame.width || c.height !== frame.height) { c.width = frame.width; c.height = frame.height; }
+        c.getContext("2d")!.drawImage(frame, 0, 0);
+        c.hidden = false;
+      }
+      seek(t);
+    },
+  };
+}
+
 /** Görüntü üzerinde sürüklenip boyutlandırılan dikdörtgen. Değerler 0..1 oranındadır. */
 export function AreaEditor({
   url, box, onChange, ratio, lang, children, blur,
@@ -142,6 +198,7 @@ export function AreaEditor({
   const [dur, setDur] = useState(0);
   const [pos, setPos] = useState(0);
   const drag = useRef<{ mode: "move" | "size"; px: number; py: number; b: Box } | null>(null);
+  const scrubber = useScrubSlider(url, video);
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   const start = (mode: "move" | "size") => (e: RPointerEvent) => {
     e.stopPropagation();
@@ -174,6 +231,7 @@ export function AreaEditor({
           muted
           playsInline
           preload="auto"
+          onSeeked={scrubber.settle}
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
             setDim({ w: v.videoWidth || 16, h: v.videoHeight || 9 });
@@ -181,6 +239,7 @@ export function AreaEditor({
             v.currentTime = Math.min(0.1, v.duration || 0);
           }}
         />
+        <canvas ref={scrubber.overlay} className="vt-scrub__frame" data-scrub hidden aria-hidden />
         <div className={`vt-area ${blur ? "vt-area--blur" : ""}`} style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }} onPointerDown={start("move")}>
           <button type="button" className="vt-area__grip" aria-label={tr ? "Boyutlandır" : "Resize"} onPointerDown={start("size")} />
         </div>
@@ -189,7 +248,7 @@ export function AreaEditor({
       {dur > 0 ? (
         <label className="vt-range mt-2">
           <span className="vt-range__head"><span>{tr ? "Videoda gezin" : "Scrub the video"}</span><span className="ph-chip">{fmtTime(pos)}</span></span>
-          <input type="range" min={0} max={dur} step={0.1} value={pos} onChange={(e) => { const t = Number(e.target.value); setPos(t); if (video.current) video.current.currentTime = t; }} />
+          <input type="range" min={0} max={dur} step={0.1} value={pos} {...scrubber.slider} onChange={(e) => { const t = Number(e.target.value); setPos(t); scrubber.show(t); }} />
         </label>
       ) : null}
     </div>
@@ -210,13 +269,18 @@ export function FramePreview({
   const [dur, setDur] = useState(0);
   const [pos, setPos] = useState(time ?? 0);
   const [tick, setTick] = useState(0);
+  const strip = useStrip(url);
+  const { seek, onSeeked, pending } = useSeek(video);
+  const held = useRef(false);
+  /** Sürüklerken gösterilen küçük kare (gerçek kare gelene dek). */
+  const proxy = useRef<ImageBitmap | null>(null);
   useEffect(() => {
     const c = canvas.current;
     const v = video.current;
     if (!c || !v || !v.videoWidth) return;
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    draw(c.getContext("2d")!, v, c.width, c.height, v.currentTime);
+    if (c.width !== v.videoWidth || c.height !== v.videoHeight) { c.width = v.videoWidth; c.height = v.videoHeight; }
+    const frame = proxy.current as unknown as HTMLVideoElement | null;
+    draw(c.getContext("2d")!, frame ?? v, c.width, c.height, frame ? pos : v.currentTime);
   });
   void tick;
   return (
@@ -230,14 +294,25 @@ export function FramePreview({
           preload="auto"
           className="vt-hidden"
           onLoadedData={(e) => { setDur(e.currentTarget.duration || 0); e.currentTarget.currentTime = Math.min(pos || 0.1, e.currentTarget.duration || 0); setTick((n) => n + 1); }}
-          onSeeked={() => setTick((n) => n + 1)}
+          onSeeked={() => { onSeeked(); if (!held.current && !pending()) proxy.current = null; setTick((n) => n + 1); }}
         />
         <canvas ref={canvas} aria-label={tr ? "Ön izleme" : "Preview"} />
       </div>
       {dur > 0 ? (
         <label className="vt-range mt-2">
           <span className="vt-range__head"><span>{tr ? "Ön izleme anı" : "Preview time"}</span><span className="ph-chip">{fmtTime(pos)}</span></span>
-          <input type="range" min={0} max={dur} step={0.1} value={pos} onChange={(e) => { const t = Number(e.target.value); setPos(t); onTime?.(t); if (video.current) video.current.currentTime = t; }} />
+          <input
+            type="range" min={0} max={dur} step={0.1} value={pos}
+            onPointerDown={() => (held.current = true)}
+            onPointerUp={() => { held.current = false; if (!pending()) { proxy.current = null; setTick((n) => n + 1); } }}
+            onChange={(e) => {
+              const t = Number(e.target.value);
+              setPos(t);
+              onTime?.(t);
+              proxy.current = held.current ? nearestFrame(strip.current, t) : null;
+              seek(t);
+            }}
+          />
         </label>
       ) : null}
     </div>

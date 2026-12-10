@@ -30,7 +30,7 @@ export function AudioFormatPick({ value, onChange, lang, only }: { value: AudioF
   return <Pick lang={lang} label={tr ? "Ses biçimi" : "Audio format"} icon={<FileAudio className="h-6 w-6" />} value={value} onChange={onChange} options={only ? all.filter((o) => only.includes(o.id)) : all} />;
 }
 
-export function VideoFormatPick({ value, onChange, lang }: { value: VideoFormat; onChange: (f: VideoFormat) => void; lang: Lang }) {
+export function VideoFormatPick({ value, onChange, lang, hide }: { value: VideoFormat; onChange: (f: VideoFormat) => void; lang: Lang; /** Girdinin kendi biçimi: aynı biçime çevirmek anlamsız. */ hide?: string }) {
   const tr = lang === "tr";
   return (
     <Pick
@@ -44,7 +44,7 @@ export function VideoFormatPick({ value, onChange, lang }: { value: VideoFormat;
         { id: "webm", text: "WebM", hint: tr ? "İnternet siteleri için küçük dosya" : "Small files for websites", visual: <FormatText t="WEBM" /> },
         { id: "mov", text: "MOV", hint: tr ? "Apple ve montaj programları" : "Apple and editing apps", visual: <FormatText t="MOV" /> },
         { id: "mkv", text: "MKV", hint: tr ? "Arşiv ve bilgisayar oynatıcıları" : "Archiving and desktop players", visual: <FormatText t="MKV" /> },
-      ]}
+      ].filter((o) => o.id !== hide) as Opt<VideoFormat>[]}
     />
   );
 }

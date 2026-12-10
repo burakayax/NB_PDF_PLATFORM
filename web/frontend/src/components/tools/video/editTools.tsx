@@ -1,5 +1,5 @@
 /** Kes, birleştir, böl, tekrarla, kırp, döndür, hız, ters, renk, yan yana, bulanıklaştır. */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Columns2, Combine, Crop, EyeOff, FastForward, Maximize, Rewind, RotateCw, Scissors, SlidersHorizontal, Split, Sunrise, Repeat2, Volume2, Contrast } from "lucide-react";
 import { zipSync } from "fflate";
 import { MediaShell, type ShellCtx } from "./MediaShell";
@@ -59,6 +59,10 @@ async function joinVideos(files: Blob[], fit: "contain" | "cover", opts: RunOpts
       fps,
       duration,
       audio,
+      keys: clips.flatMap((c, i) => {
+        const start = clips.slice(0, i).reduce((s, x) => s + x.duration, 0);
+        return [start, ...c.keys.map((k) => start + k)];
+      }),
       produce: async ({ ctx, push }) => {
         let n = 0;
         for (const clip of clips) {
@@ -88,7 +92,6 @@ export function TrimVideoTool({ language }: ToolProps) {
       toolId="video-kesme"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={(_, infos) => setRange({ start: 0, end: infos[0]?.duration ?? 0 })}
       runLabel={{ tr: "Videoyu Kes", en: "Trim Video" }}
       blocker={(ctx) => (mode === "remove" && range.start <= 0.05 && range.end >= ctx.info!.duration - 0.05 ? (tr ? "Çıkarılacak kısmı seçin; tüm videoyu çıkaramazsınız." : "Select the part to remove, not the whole video.") : null)}
@@ -134,6 +137,7 @@ export function TrimVideoTool({ language }: ToolProps) {
 export function MergeVideoTool({ language }: ToolProps) {
   const tr = language === "tr";
   const [fit, setFit] = useState<"contain" | "cover">("contain");
+  const mixed = (infos: ({ video?: { width: number; height: number } | null } | null)[]) => new Set(infos.map((i) => (i?.video ? Math.round((i.video.width / i.video.height) * 50) : 0))).size > 1;
   return (
     <MediaShell
       toolId="video-birlestirme"
@@ -144,8 +148,7 @@ export function MergeVideoTool({ language }: ToolProps) {
       runLabel={{ tr: "Videoları Birleştir", en: "Merge Videos" }}
       run={async (ctx, opts) => ({ blob: await joinVideos(ctx.files, fit, opts, ctx.limits.maxComposeSec, tr), filename: named(ctx.file, tr ? "birlestirilmis" : "merged", "mp4"), note: `${ctx.files.length} video` })}
     >
-      {() => (
-        <Keys>
+      {(ctx) => (mixed(ctx.infos) ? <Keys>
           <Pick
             lang={language}
             label={tr ? "Farklı ölçüdeki videolar" : "Videos of other sizes"}
@@ -157,8 +160,7 @@ export function MergeVideoTool({ language }: ToolProps) {
               { id: "cover", text: tr ? "Ekranı doldur" : "Fill the screen", hint: tr ? "Kenarlar kesilir" : "Edges are cut", visual: <span className="vt-fill vt-fill--crop"><i /></span> },
             ]}
           />
-        </Keys>
-      )}
+        </Keys> : null)}
     </MediaShell>
   );
 }
@@ -169,11 +171,19 @@ export function SplitVideoTool({ language }: ToolProps) {
   const [sec, setSec] = useState(30);
   const [count, setCount] = useState(2);
   const partsOf = (d: number) => (mode === "sec" ? Math.ceil((d - 0.2) / sec) : count);
+  const LENGTHS = [15, 30, 60, 90, 120, 300];
   return (
     <MediaShell
       toolId="video-bolme"
       language={language}
       kind="video"
+      onFiles={(_, infos) => {
+        // Süreye göre bölünemeyecek kadar kısa videoda yalnız parça sayısı sorulur.
+        const d = infos[0]?.duration ?? 0;
+        const fits = LENGTHS.filter((n) => n < d - 0.2);
+        if (!fits.length) setMode("count");
+        else setSec((n) => (fits.includes(n) ? n : fits[fits.length - 1]!));
+      }}
       runLabel={{ tr: "Videoyu Böl", en: "Split Video" }}
       blocker={(ctx) => {
         const n = partsOf(ctx.info!.duration);
@@ -196,6 +206,7 @@ export function SplitVideoTool({ language }: ToolProps) {
       {(ctx) => (
         <>
           <Keys>
+            {ctx.info!.duration > 15.2 ? (
             <Pick
               lang={language}
               label={tr ? "Bölme biçimi" : "How to split"}
@@ -206,10 +217,10 @@ export function SplitVideoTool({ language }: ToolProps) {
                 { id: "sec", text: tr ? "Süreye göre" : "By length", hint: tr ? "Her parça aynı süre" : "Same length each", visual: <FormatText t="sn" /> },
                 { id: "count", text: tr ? "Parça sayısına göre" : "By number of parts", hint: tr ? "Eşit parçalar" : "Equal parts", visual: <FormatText t="÷" /> },
               ]}
-            />
+            />) : null}
             {mode === "sec" ? (
               <Pick lang={language} label={tr ? "Parça süresi" : "Part length"} icon={<FormatText t={`${sec}`} />} value={sec} onChange={setSec}
-                options={[15, 30, 60, 90, 120, 300].map((n) => ({ id: n, text: n < 60 ? `${n} ${tr ? "saniye" : "seconds"}` : `${n / 60} ${tr ? "dakika" : n === 60 ? "minute" : "minutes"}`, hint: n === 30 ? (tr ? "Durum paylaşımı" : "Status posts") : undefined }))} />
+                options={LENGTHS.filter((n) => n < ctx.info!.duration - 0.2).map((n) => ({ id: n, text: n < 60 ? `${n} ${tr ? "saniye" : "seconds"}` : `${n / 60} ${tr ? "dakika" : n === 60 ? "minute" : "minutes"}`, hint: n === 30 ? (tr ? "Durum paylaşımı" : "Status posts") : undefined }))} />
             ) : (
               <Pick lang={language} label={tr ? "Parça sayısı" : "Number of parts"} icon={<FormatText t={`${count}`} />} value={count} onChange={setCount}
                 options={[2, 3, 4, 5, 6, 8, 10].map((n) => ({ id: n, text: tr ? `${n} parça` : `${n} parts` }))} />
@@ -272,7 +283,6 @@ export function CropVideoTool({ language }: ToolProps) {
       toolId="video-kirpma"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={() => { setRatio("free"); setBox({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); }}
       runLabel={{ tr: "Videoyu Kırp", en: "Crop Video" }}
       run={async (ctx, opts) => {
@@ -313,7 +323,6 @@ export function RotateVideoTool({ language }: ToolProps) {
       toolId="video-dondurme"
       language={language}
       kind="video"
-      hidePlayer
       runLabel={{ tr: "Videoyu Döndür", en: "Rotate Video" }}
       run={async (ctx, opts) => {
         const format = sameFormat(ctx.file.name);
@@ -371,6 +380,7 @@ export function SpeedVideoTool({ language }: ToolProps) {
           const height = even(clip.height);
           const blob = await compose({
             width, height, fps, duration, audio,
+            keys: clip.keys.map((k) => k / speed),
             produce: async ({ ctx: c, push }) => {
               let i = 0;
               for await (const frame of clip.frames(Array.from({ length: count }, (_, k) => (k / fps) * speed))) {
@@ -440,6 +450,7 @@ export function ReverseVideoTool({ language }: ToolProps) {
           }
           const blob = await compose({
             width, height, fps, duration: total / fps, audio,
+            keys: boom ? [...clip.keys, ...clip.keys.map((k) => 2 * (count / fps) - k)] : clip.keys.map((k) => count / fps - k),
             produce: async ({ ctx: c, push }) => {
               let n = 0;
               const emit = async (img: CanvasImageSource) => {
@@ -516,7 +527,6 @@ export function ColorVideoTool({ language }: ToolProps) {
       toolId="video-renk-ayari"
       language={language}
       kind="video"
-      hidePlayer
       runLabel={{ tr: "Renkleri Uygula", en: "Apply Colors" }}
       blocker={() => (same ? (tr ? "Bir ayar ya da filtre seçin." : "Pick a setting or a filter.") : null)}
       run={async (ctx, opts) => {
@@ -618,7 +628,7 @@ export function SideBySideTool({ language }: ToolProps) {
             };
           }
           const blob = await compose({
-            width: cw * cols, height: ch * rows, fps, duration, audio,
+            width: cw * cols, height: ch * rows, fps, duration, audio, keys: clips[0]!.keys,
             produce: async ({ ctx: c, push }) => {
               // Kısa videolar son karesinde bekler.
               const gens = clips.map((clip) => clip.frames(Array.from({ length: count }, (_, i) => Math.min(i / fps, clip.duration - 0.05))));
@@ -645,13 +655,13 @@ export function SideBySideTool({ language }: ToolProps) {
               { id: "row", text: tr ? "Yan yana" : "Side by side", visual: <span className="vt-grid" style={{ gridTemplateColumns: "1fr 1fr" }}><i /><i /></span> },
               { id: "col", text: tr ? "Alt alta" : "Stacked", visual: <span className="vt-grid" style={{ gridTemplateColumns: "1fr" }}><i /><i /></span> },
               { id: "grid", text: tr ? "Izgara 2×2" : "Grid 2×2", visual: <span className="vt-grid" style={{ gridTemplateColumns: "1fr 1fr" }}><i /><i /><i /><i /></span> },
-            ]} />
-          <Pick lang={language} label={tr ? "Duyulacak ses" : "Which sound"} icon={<Volume2 className="h-6 w-6" />} value={sound} onChange={setSound}
+            ].filter((o) => o.id !== "grid" || ctx.files.length > 2) as { id: Layout; text: string; visual: ReactNode }[]} />
+          {ctx.infos.some((i) => i?.audio) ? <Pick lang={language} label={tr ? "Duyulacak ses" : "Which sound"} icon={<Volume2 className="h-6 w-6" />} value={sound} onChange={setSound}
             options={[
-              { id: "all", text: tr ? "Hepsinin sesi" : "Mix all" },
-              ...ctx.files.map((f, i) => ({ id: String(i), text: tr ? `${i + 1}. videonun sesi` : `Sound of video ${i + 1}`, hint: f.name })),
+              ...(ctx.infos.filter((i) => i?.audio).length > 1 ? [{ id: "all", text: tr ? "Hepsinin sesi" : "Mix all" }] : []),
+              ...ctx.files.flatMap((f, i) => (ctx.infos[i]?.audio ? [{ id: String(i), text: tr ? `${i + 1}. videonun sesi` : `Sound of video ${i + 1}`, hint: f.name }] : [])),
               { id: "none", text: tr ? "Sessiz" : "No sound" },
-            ]} />
+            ]} /> : null}
         </Keys>
       )}
     </MediaShell>
@@ -669,7 +679,6 @@ export function BlurVideoTool({ language }: ToolProps) {
       toolId="video-bulaniklastirma"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setAll(true); }}
       runLabel={{ tr: "Alanı Bulanıklaştır", en: "Blur Area" }}
       run={async (ctx, opts) => {

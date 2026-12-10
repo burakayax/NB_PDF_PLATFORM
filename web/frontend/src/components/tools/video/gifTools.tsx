@@ -6,7 +6,7 @@ import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import { decompressFrames, parseGIF } from "gifuct-js";
 import { MediaShell, type ShellCtx } from "./MediaShell";
 import { TrimEditor } from "./editors";
-import { Key, Keys, Note, Pick, baseName, fmtTime } from "./kit";
+import { Key, Keys, Pick, baseName, fmtTime } from "./kit";
 import { FormatText, longerThan, named, type ToolProps } from "./shared";
 import * as dsp from "../../../lib/media/audioDsp";
 import { decodePcm } from "../../../lib/media/convert";
@@ -28,7 +28,6 @@ export function VideoToGifTool({ language }: ToolProps) {
       toolId="videodan-gif-yapma"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={(_, infos) => setRange({ start: 0, end: Math.min(5, infos[0]?.duration ?? 0) })}
       runLabel={{ tr: "GIF Yap", en: "Make GIF" }}
       blocker={(ctx) => (range.end - range.start > ctx.limits.maxGifSec + 0.05 ? (tr ? `GIF için en fazla ${ctx.limits.maxGifSec} saniye seçin.` : `Select at most ${ctx.limits.maxGifSec} seconds for a GIF.`) : null)}
@@ -69,9 +68,9 @@ export function VideoToGifTool({ language }: ToolProps) {
           <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end || ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} />
           <Keys>
             <Pick lang={language} label={tr ? "Genişlik" : "Width"} icon={<Scaling className="h-6 w-6" />} value={width} onChange={setWidth} valueText={`${Math.min(width, ctx.info!.video!.width)} px`}
-              options={[240, 320, 480, 640, 800].map((n) => ({ id: n, text: `${n} px`, hint: n === 320 ? (tr ? "Mesajlaşma için" : "For chats") : n === 800 ? (tr ? "Büyük dosya" : "Large file") : undefined, visual: <FormatText t={String(n)} /> }))} />
+              options={[240, 320, 480, 640, 800].filter((n) => n <= Math.max(240, ctx.info!.video!.width)).map((n) => ({ id: n, text: `${n} px`, hint: n === 320 ? (tr ? "Mesajlaşma için" : "For chats") : n === 800 ? (tr ? "Büyük dosya" : "Large file") : undefined, visual: <FormatText t={String(n)} /> }))} />
             <Pick lang={language} label={tr ? "Akıcılık" : "Smoothness"} icon={<Gauge className="h-6 w-6" />} value={fps} onChange={setFps} valueText={`${fps} FPS`}
-              options={[8, 12, 15, 20, 25].map((n) => ({ id: n, text: `${n} FPS`, hint: n === 8 ? (tr ? "En küçük dosya" : "Smallest file") : n === 25 ? (tr ? "En akıcı" : "Smoothest") : undefined }))} />
+              options={[8, 12, 15, 20, 25].filter((n) => n <= Math.max(12, Math.round(ctx.info!.video!.fps))).map((n) => ({ id: n, text: `${n} FPS`, hint: n === 8 ? (tr ? "En küçük dosya" : "Smallest file") : n === 25 ? (tr ? "En akıcı" : "Smoothest") : undefined }))} />
           </Keys>
         </>
       )}
@@ -151,7 +150,6 @@ export function GifToMp4Tool({ language }: ToolProps) {
     >
       {(ctx) => (
         <>
-          <img className="field--full vt-player" src={ctx.url} alt="" />
           <Keys>
             <Pick lang={language} label={tr ? "Kaç kez oynasın" : "Repeats"} icon={<Repeat2 className="h-6 w-6" />} value={repeat} onChange={setRepeat}
               options={[1, 2, 3, 5, 10].map((n) => ({ id: n, text: tr ? `${n} kez` : `${n}×`, visual: <FormatText t={`${n}×`} /> }))} />
@@ -175,7 +173,6 @@ export function FramesTool({ language }: ToolProps) {
       toolId="videodan-fotograf-alma"
       language={language}
       kind="video"
-      hidePlayer
       onFiles={() => setAt(0)}
       runLabel={{ tr: "Fotoğrafı Al", en: "Get Photos" }}
       blocker={(ctx) => (mode === "every" && count(ctx.info!.duration) > 300 ? (tr ? "300'den fazla fotoğraf oluşur; daha uzun bir aralık seçin." : "That makes over 300 photos; pick a longer interval.") : null)}
@@ -340,13 +337,12 @@ export function PhotosToVideoTool({ language }: ToolProps) {
             <Pick lang={language} label={tr ? "Her fotoğraf" : "Each photo"} icon={<Timer className="h-6 w-6" />} value={each} onChange={setEach} valueText={tr ? `${each} saniye` : `${each} s`}
               options={[1, 2, 3, 4, 5, 8, 10].map((n) => ({ id: n, text: tr ? `${n} saniye` : `${n} s` }))} />
             <ShapePick language={language} value={shape} onChange={setShape} />
-            <Pick lang={language} label={tr ? "Geçiş" : "Transition"} icon={<Sparkles className="h-6 w-6" />} value={motion} onChange={setMotion}
-              options={[{ id: "fade", text: tr ? "Yumuşak geçiş" : "Cross fade" }, { id: "zoom", text: tr ? "Yavaş yakınlaşma" : "Slow zoom" }, { id: "none", text: tr ? "Geçişsiz" : "No transition" }]} />
+            <Pick lang={language} label={tr ? "Geçiş" : "Transition"} icon={<Sparkles className="h-6 w-6" />} value={ctx.files.length < 2 && motion === "fade" ? "none" : motion} onChange={setMotion}
+              options={([{ id: "fade", text: tr ? "Yumuşak geçiş" : "Cross fade" }, { id: "zoom", text: tr ? "Yavaş yakınlaşma" : "Slow zoom" }, { id: "none", text: tr ? "Geçişsiz" : "No transition" }] as const).filter((o) => ctx.files.length > 1 || o.id !== "fade")} />
             <Key icon={<Music className="h-6 w-6" />} label={tr ? "Müzik (isteğe bağlı)" : "Music (optional)"} value={music.file?.name ?? (tr ? "Seçin" : "Choose")} onClick={music.open} />
           </Keys>
           {music.el}
           <p className="field--full field-hint">{tr ? "Video süresi" : "Video length"}: {fmtTime(ctx.files.length * each)}</p>
-          {music.file ? <Note>{tr ? "Yalnız kullanma hakkınız olan müziği ekleyin." : "Only add music you have the right to use."}</Note> : null}
         </>
       )}
     </MediaShell>

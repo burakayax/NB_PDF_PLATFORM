@@ -1,7 +1,7 @@
 /** Tek dosyalık video dönüştürme ve ses okuma/yazma. */
 import {
   AudioBufferSink, AudioBufferSource, Conversion, ConversionCanceledError, canEncodeAudio,
-  type InputAudioTrack, type VideoCodec, type VideoSample,
+  VideoSample, type InputAudioTrack, type VideoCodec,
 } from "mediabunny";
 import { pcmLength, resample } from "./audioDsp";
 import {
@@ -12,6 +12,7 @@ import {
   AUDIO_MIME, MediaCancelled, MediaUserError, VIDEO_MIME,
   type AudioFormat, type Pcm, type RunOpts, type VideoFormat,
 } from "./types";
+import { NO_AUTO_KEYS, keyPicker, keyTimes, withKey } from "./keyframes";
 
 export type ConvertSpec = {
   format: VideoFormat;
@@ -86,6 +87,10 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
     const canvas = spec.overlay ? new OffscreenCanvas(outW, outH) : null;
     const ctx = canvas?.getContext("2d") ?? null;
 
+    // Yeniden kodlanıyorsa kapak aynı kalsın diye anahtar kareler kaynaktaki anlara konur.
+    const from = spec.trim?.start ?? Math.max(0, await v.getFirstTimestamp());
+    const pick = canCopy ? null : keyPicker((await keyTimes(v)).map((t) => t - from));
+
     const conversion = await Conversion.init({
       input,
       output,
@@ -95,6 +100,7 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
       showWarnings: false,
       video: {
         ...(codec ? { codec, bitrate } : {}),
+        ...(pick ? { keyFrameInterval: NO_AUTO_KEYS } : {}),
         ...(spec.overlay
           ? {
               forceTranscode: true,
@@ -105,7 +111,7 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
                 ctx!.save();
                 spec.overlay!.draw(ctx!, sample, sample.timestamp + (spec.trim?.start ?? 0));
                 ctx!.restore();
-                return canvas!;
+                return new VideoSample(canvas!, { timestamp: sample.timestamp, duration: sample.duration, encodeOptions: pick?.(sample.timestamp) });
               },
             }
           : {
@@ -118,6 +124,7 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
               allowRotationMetadata: !spec.flip,
               frameRate: spec.fps,
               forceTranscode: spec.forceVideo || !!spec.fps,
+              process: pick ? (sample: VideoSample) => withKey(sample, pick(sample.timestamp)) : undefined,
             }),
       },
       audio: a

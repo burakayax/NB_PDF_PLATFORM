@@ -128,7 +128,7 @@ function isShareSupported(blob: Blob, filename: string): boolean {
  * (kullanıcı "aç dedim, indirdi" diye şaşırıyordu) — bu türlerde düğme hiç çıkmaz.
  */
 function canOpenInBrowser(filename: string): boolean {
-  return /\.(pdf|png|jpe?g|webp|gif|svg|txt)$/i.test(filename.trim());
+  return /\.(pdf|png|jpe?g|webp|gif|svg|txt|mp4|webm|mp3|wav|m4a|ogg|flac)$/i.test(filename.trim());
 }
 
 function downloadBlob(blob: Blob, name: string) {
