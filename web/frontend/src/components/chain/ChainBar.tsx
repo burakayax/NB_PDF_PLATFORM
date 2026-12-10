@@ -72,6 +72,11 @@ export function ChainBar({ language }: { language: Language }) {
           </span>
         </div>
       )}
+      {chain.waiting && (
+        <div role="status" data-testid="chain-waiting" className="pointer-events-none fixed left-1/2 top-20 z-[110] w-max max-w-[92vw] -translate-x-1/2 rounded-xl border border-amber-400/50 bg-slate-900 px-4 py-2.5 text-center text-[13px] font-semibold text-amber-200 shadow-xl">
+          {tr ? "Dosyanız bekliyor: aracın dosya adımına gelince kendiliğinden yüklenir." : "Your file is waiting: it loads by itself once you reach the upload step."}
+        </div>
+      )}
       {showPill && !sheet && (
         <button
           type="button"

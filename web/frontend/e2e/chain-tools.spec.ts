@@ -59,9 +59,19 @@ for (const who of ["misafir", "uye", "telefon"] as const) {
         const type = ext === "pdf" ? "application/pdf" : ["png", "jpg", "jpeg"].includes(ext) ? "image/png" : "";
         const name = `zincirdosya.${ext}`;
         // Araç kendisiyse önce başka araca geçilir (aynı sayfada kalınmasın).
-        if (slug === "gorsel-sikistir") await page.goto("/tools/gorsel-boyutlandir");
+        if (slug === "gorsel-sikistir") {
+          await page.goto("/tools/gorsel-boyutlandir");
+          await page.waitForSelector('input[type="file"]', { state: "attached" });
+        }
         expect(await carry(page, slug, [{ name, type, b64: body.toString("base64") }])).toBe(true);
         await expect.poll(() => page.url()).toMatch(new RegExp(`/tools/(${slug}|${slug}-pdf)$`));
+        if (slug === "basvuru-fotografi-hazirla") {
+          // Araç önce kullanım yerini sorar: dosya bekler, seçim yapılınca kendiliğinden yüklenir.
+          await expect(page.getByTestId("chain-waiting")).toBeVisible({ timeout: 15_000 });
+          await page.getByRole("button", { name: "Yalnızca Zorunlu" }).click({ timeout: 2000 }).catch(() => undefined);
+          await page.getByText("Seçmek için dokunun…").first().click();
+          await page.getByRole("option").first().click();
+        }
         // Misafire kapalı (üyelik isteyen) araç: dosya alanı yoktur, ekran üyelik ister. Aynı araç
         // üye turunda dosyayla sınanır. Yalnız misafirde ve yalnız üyelik ekranı varken geçerlidir.
         if (who === "misafir") {

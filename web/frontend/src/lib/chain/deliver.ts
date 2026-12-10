@@ -5,7 +5,7 @@
  * Hedefte alan henüz yoksa (araç yükleniyor, ya da misafir önce üye oluyor) dosya bellekte bekler.
  */
 import { slugFromPath } from "./navigate";
-import { markDelivered } from "./store";
+import { markDelivered, markWaiting } from "./store";
 
 const WAIT_MS = 10 * 60 * 1000;
 const SETTLE_MS = 500;
@@ -14,6 +14,7 @@ let timer = 0;
 export function cancelDelivery(): void {
   window.clearInterval(timer);
   timer = 0;
+  markWaiting(null);
 }
 
 export const deliveryPending = () => timer !== 0;
@@ -55,17 +56,29 @@ export function deliverWhenReady(slug: string, files: File[]): void {
   const started = Date.now();
   let seen: HTMLInputElement | null = null;
   let seenAt = 0;
-  let arrived = false;
+  let arrivedAt = 0;
+  let opened = false;
   timer = window.setInterval(() => {
     if (Date.now() - started > WAIT_MS) return cancelDelivery();
     const here = slugFromPath();
     if (here !== slug) {
       // Giriş/kayıt ekranında beklenir; başka araca geçildiyse vazgeçilir.
-      if (arrived && here) cancelDelivery();
+      if (arrivedAt && here) cancelDelivery();
       return;
     }
-    arrived = true;
+    arrivedAt ||= Date.now();
     const input = findToolInput(files);
+    if (!input) {
+      // Dosya alanı bir düğmeyle açılan araçlar (belge tarayıcı) bir kez açılır.
+      const opener = opened ? null : document.querySelector<HTMLElement>(`[data-chain-open="${slug}"]`);
+      if (opener) {
+        opened = true;
+        opener.click();
+      } else if (Date.now() - arrivedAt > 2500) {
+        // Araç önce bir seçim istiyor: kullanıcıya dosyanın beklediği söylenir.
+        markWaiting(files[0]!.name);
+      }
+    }
     if (input !== seen) {
       seen = input;
       seenAt = Date.now();
