@@ -821,6 +821,29 @@ def _build_docx_from_paragraphs(dw: "Document", paragraphs: List[str], page_num:
                 run.font.size = Pt(11)
 
 
+def _docx_sayfa_bolumu(dw, boyut, ilk: bool, sayfa_sonu: bool = False) -> None:
+    """Word bölümünü PDF sayfasının boyut ve yönüne uydurur (python-docx varsayılanı Letter'dır).
+
+    İlk sayfa var olan bölümü ayarlar; boyut değişince yeni bölüm açılır, aynı
+    boyutta istenirse yalnızca sayfa sonu eklenir.
+    """
+    from docx.enum.section import WD_ORIENT, WD_SECTION
+    from docx.shared import Pt
+
+    w, h = float(boyut[0]), float(boyut[1])
+    sec = dw.sections[-1]
+    if not ilk:
+        if abs(sec.page_width.pt - w) <= 2 and abs(sec.page_height.pt - h) <= 2:
+            if sayfa_sonu:
+                dw.add_page_break()
+            return
+        sec = dw.add_section(WD_SECTION.NEW_PAGE)
+    sec.orientation = WD_ORIENT.LANDSCAPE if w > h else WD_ORIENT.PORTRAIT
+    sec.page_width, sec.page_height = Pt(w), Pt(h)
+    kenar = Pt(min(56.0, w * 0.08))
+    sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = kenar
+
+
 def _pdf_to_word_easyocr(
     pdf_path: str,
     docx_path: str,
@@ -871,8 +894,7 @@ def _pdf_to_word_easyocr(
             img_bytes = _buf.getvalue()
             page_w_px = _pil.width
 
-            if i > 0:
-                dw.add_page_break()
+            _docx_sayfa_bolumu(dw, doc_pdf.page_size(i), i == 0, sayfa_sonu=True)
 
             try:
                 results = _reader.readtext(img_bytes, detail=1, paragraph=False)
@@ -1177,9 +1199,8 @@ def _pdf_to_word_ocr(
             img_proc = _preprocess_ocr_image(img)
             page_w = img_proc.width
 
-            # Sayfa sonu (ilk sayfa hariç)
-            if i > 0:
-                dw.add_page_break()
+            # Sayfa boyutu/yönü korunur; ilk sayfa hariç sayfa sonu eklenir.
+            _docx_sayfa_bolumu(dw, doc_pdf.page_size(i), i == 0, sayfa_sonu=True)
 
             # --psm 3: Otomatik sayfa segmentasyonu — tek sütun varsaymaz,
             # çok sütunlu ve karışık sayfa yapılarını doğru tanır.
@@ -1341,6 +1362,7 @@ def _pdf_tables_to_docx(
             if progress_callback:
                 progress_callback(i, max(1, toplam), f"Sayfa {i}/{toplam} Word'e aktarılıyor")
             try:
+                _docx_sayfa_bolumu(doc, (page.width, page.height), i == 1)
                 found = page.find_tables(table_settings=_TABLE_SETTINGS_LINES)
                 if found:
                     # SAYFADAKİ TABLO DIŞI YAZILAR DA AKTARILIR.
