@@ -4,18 +4,11 @@
  * NEDEN BU BETİK VAR
  * ------------------
  * Prerender edilmiş SEO sayfaları (`/tools/<araç>`, `/blog/<yazı>`) Render'da
- * kural olmadan açılmıyor: Render eğik çizgisiz yolu dosya saymıyor. Bunun için
- * uzun süre JOKER kural kullanıldı (`/tools/:slug` → `/tools/:slug/index.html`).
- * Joker kuralın bedeli şu: hedef dosya YOKSA Render isteği uygulamaya düşürmüyor,
- * SIFIR BAYTLIK boş bir 200 döndürüyor. Yani yanlış/eski bir adrese giren
- * kullanıcı bomboş beyaz ekran görüyor ve uygulamanın "sayfa bulunamadı" ekranı
- * hiç devreye giremiyor. Joker kuralı "redirect"e çevirmek de çözmüyor: sondaki
- * eğik çizgili adres kuralı yeniden tetikleyip SONSUZ YÖNLENDİRME üretiyor
- * (canlıda ölçüldü).
- *
- * Tek doğru çözüm: GERÇEKTEN VAR OLAN her sayfa için tek tek kural. Listede
- * olmayan adres en sondaki `/*` kuralına düşer, uygulama yüklenir ve kendi
- * "sayfa bulunamadı" ekranını gösterir.
+ * kural olmadan açılmıyor: Render eğik çizgisiz yolu dosya saymıyor. Araç
+ * sayfaları 200 kural sınırına sığmak için JOKER kuralla karşılanır
+ * (`/tools/:slug` → `/tools/:slug/index.html`). Bilinen bedeli: hedef dosya
+ * yoksa Render boş bir 200 döndürür. Kaldırılan araçlar bu yüzden 301 ile
+ * yönlendirilir.
  *
  * render.yaml'daki `routes` alanı bu iş için YETMİYOR: blueprint kuralları mevcut
  * kurallarla birleşiyor, eskiler silinmiyor ve sıralama garanti edilmiyor
@@ -41,7 +34,7 @@
  *        node scripts/render-routes-sync.mjs --geri-al <yedek-dosyası>
  */
 
-import { readdirSync, statSync, writeFileSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -135,24 +128,6 @@ async function tumKayitlar(yol, anahtarAd) {
   return sayfalar.flat();
 }
 
-/** Yayınlanan klasörde gerçekten index.html'i olan alt klasörler. */
-function sayfalar(gorecel) {
-  const tam = join(frontendKok, "public", gorecel);
-  try {
-    return readdirSync(tam)
-      .filter((ad) => {
-        try {
-          return statSync(join(tam, ad)).isDirectory() && statSync(join(tam, ad, "index.html")).isFile();
-        } catch {
-          return false;
-        }
-      })
-      .sort();
-  } catch {
-    return [];
-  }
-}
-
 /** Kaldırılacak joker kurallar — yerlerini sayfa başına kurallar alıyor. */
 function jokerMi(kural) {
   const s = String(kural.source || "");
@@ -220,16 +195,23 @@ async function main() {
   // hiçbir kaynağa, kendi sitene bile kapat" demek; tarayıcı kamera isteğini hiç
   // işleme almıyor, kullanıcıya izin sorulmuyor ve site ayarlarında kamera satırı
   // bile görünmüyor (ölçüldü). Belge Tarayıcı bu yüzden kamerayı hiç açamıyordu.
-  // Mikrofon ve konum kapalı kalır — hiçbir aracımız kullanmıyor.
-  const DOGRU_IZIN = "camera=(self), microphone=(), geolocation=(), interest-cohort=()";
+  // Mikrofon da kendi sitemize açık (ses/kamera/ekran kaydı); konum kapalı kalır.
+  const DOGRU_IZIN = "camera=(self), microphone=(self), geolocation=(), interest-cohort=()";
   const basliklar = await tumKayitlar(`/services/${servis.id}/headers`, "header");
   const izinBasligi = basliklar.find((h) => (h.name || "").toLowerCase() === "permissions-policy");
   const izinGuncelMi = izinBasligi && izinBasligi.value === DOGRU_IZIN;
   console.log(
     `Permissions-Policy: ${izinBasligi ? (izinGuncelMi ? "zaten doğru" : `düzeltilecek → "${izinBasligi.value}"`) : "yok, eklenecek"}`,
   );
+  // Video/ses oynatıcıları cihazda üretilen `blob:` adresini oynatır; CSP'de
+  // media-src buna izin vermezse hiçbir oynatıcı açılmaz. Canlıdaki değerin
+  // yalnız bu parçası değiştirilir.
+  const cspler = basliklar.filter((h) => (h.name || "").toLowerCase() === "content-security-policy");
+  const mediaEksik = (v) => /media-src /.test(v) && !/media-src [^;]*blob:/.test(v);
+  const cspGuncelMi = !cspler.some((h) => mediaEksik(h.value || ""));
+  console.log(`Content-Security-Policy media-src blob: ${cspGuncelMi ? "zaten var" : "eklenecek"}`);
 
-  if (uygula && !izinGuncelMi) {
+  if (uygula && !(izinGuncelMi && cspGuncelMi)) {
     // GÜVENLİK AĞI: Okuma yanlış giderse (alan adı değişmiş, sarmal farklı)
     // eksik kayıtlarla PUT atmak TÜM başlıkları silerdi. Her kaydın üç alanı da
     // dolu değilse hiçbir şey yazma.
@@ -242,7 +224,11 @@ async function main() {
     }
     const yeniBasliklar = basliklar
       .filter((h) => (h.name || "").toLowerCase() !== "permissions-policy")
-      .map(({ path, name, value }) => ({ path, name, value }));
+      .map(({ path, name, value }) => ({
+        path,
+        name,
+        value: name.toLowerCase() === "content-security-policy" && mediaEksik(value) ? value.replace("media-src ", "media-src blob: ") : value,
+      }));
     yeniBasliklar.push({ path: "/*", name: "Permissions-Policy", value: DOGRU_IZIN });
     writeFileSync(
       join(frontendKok, `render-headers-yedek-${new Date().toISOString().replace(/[:.]/g, "-")}.json`),
@@ -250,7 +236,7 @@ async function main() {
       "utf8",
     );
     await istek(`/services/${servis.id}/headers`, { method: "PUT", body: JSON.stringify(yeniBasliklar) });
-    console.log(`Başlıklar güncellendi (${yeniBasliklar.length} kural). Kamera artık kendi sitemize açık.`);
+    console.log(`Başlıklar güncellendi (${yeniBasliklar.length} kural).`);
   }
 
   if (process.argv.includes("--sadece-baslik")) {
@@ -273,37 +259,22 @@ async function main() {
     );
   }
 
-  // 2) Sayfa başına kurallar — YALNIZCA ARAÇ SAYFALARI.
+  // 2) ARAÇ SAYFALARI — dil başına tek joker kural.
   //
-  // NEDEN HEPSİ DEĞİL: Render bir serviste EN FAZLA 200 kurala izin veriyor
-  // ("new redirect rule would exceed maximum limit of 200" — canlıda ölçüldü).
-  // Araç + blog için sayfa başına kural 184 ediyor; korunan 77 kuralla birlikte
-  // 262 oluyor ve sınırı aşıyor. Öncelik araç sayfalarında: kullanıcı ve arama
-  // motoru en çok oralara giriyor, yanlış/eski araç adresleri de en sık oralarda.
-  // Blog için joker kural korunuyor (bilinen tek bedeli: olmayan bir blog
-  // adresinde boş sayfa — nadir bir durum, slug'lar sabit).
-  // KOTA ÇÖZÜMÜ (2026-11-23): araç sayfası sayısı 75'e çıkınca "TR + EN sayfa başına
-  // kural" 244'e ulaştı ve 200 sınırı aşıldı; yeni 22 araç × 2 dil sayfası kuralsız
-  // kalıp ana sayfa kopyası döndü (canonical = ana sayfa). Çözüm: yalnız İNGİLİZCE
-  // araç sayfaları tek joker kuralla karşılanır (75 kural → 1). Bedeli: /en/tools/ altında
-  // OLMAYAN bir adres boş sayfa döner; eski adresler yukarıdaki 301'lerle zaten
-  // yönlendiriliyor. Türkçe araç sayfaları sayfa başına kuralla kalır (404 davranışı korunur).
-  const gruplar = [["/tools", "tools"]];
-  const sayfaKurallari = [];
-  for (const [onek, klasor] of gruplar) {
-    for (const slug of sayfalar(klasor)) {
-      sayfaKurallari.push({
-        type: "rewrite",
-        source: `${onek}/${slug}`,
-        destination: `${onek}/${slug}/index.html`,
-      });
-    }
+  // NEDEN: Render bir serviste EN FAZLA 200 kurala izin veriyor ("new redirect
+  // rule would exceed maximum limit of 200" — canlıda ölçüldü). Araç sayısı 160'ı
+  // geçti (PDF + fotoğraf + video/ses); sayfa başına kural artık sığmıyor.
+  // Bedeli: /tools/ ve /en/tools/ altında OLMAYAN bir adres boş sayfa döner; eski
+  // adresler yukarıdaki korunan 301'lerle zaten yönlendiriliyor.
+  const sayfaKurallari = [
+    { type: "rewrite", source: "/tools/:slug", destination: "/tools/:slug/index.html" },
+    { type: "rewrite", source: "/en/tools/:slug", destination: "/en/tools/:slug/index.html" },
+  ];
+
+  // Bölüm ana sayfaları: kuralsız kalırsa ana sayfa kopyası döner.
+  for (const yol of ["/fotograf", "/en/fotograf", "/video", "/en/video"]) {
+    sayfaKurallari.push({ type: "rewrite", source: yol, destination: `${yol}/index.html` });
   }
-  sayfaKurallari.push({
-    type: "rewrite",
-    source: "/en/tools/:slug",
-    destination: "/en/tools/:slug/index.html",
-  });
 
   // 2a) API belge sayfası: /pdf-api/docs sitemap'te slash'sız yazılı ama kuralı yoktu;
   //     ana sayfa kopyası dönüyordu (Google'da "kopya" sinyali). 2026-10-06.
@@ -365,7 +336,7 @@ async function main() {
 
   console.log(
     `Hedef liste: ${hedef.length} kural ` +
-      `(korunan ${korunan.length} + araç sayfası ${sayfaKurallari.length} + blog joker ${blogJoker.length} + /* 1) — sınır ${SINIR}`,
+      `(korunan ${korunan.length} + sayfa kuralı ${sayfaKurallari.length} + blog joker ${blogJoker.length} + /* 1) — sınır ${SINIR}`,
   );
   const kaldirilan = mevcutKurallar.filter((k) => jokerMi(k));
   if (kaldirilan.length) {
