@@ -140,7 +140,7 @@ export function SiteFooter({
           { label: "Çerez Politikası", href: yol("/legal/cerez-politikasi") },
         ]
       : []),
-    { label: tr ? "Açık Kaynak Lisansları" : "Open Source Licenses", href: "/licenses.html" },
+    { label: tr ? "Açık Kaynak Lisansları" : "Open Source Licenses", href: tr ? "/licenses.html" : "/en/licenses.html" },
   ];
 
   const copyright = `© ${new Date().getFullYear()} NB Global Studio. ${tr ? "Tüm hakları saklıdır." : "All rights reserved."}`;
