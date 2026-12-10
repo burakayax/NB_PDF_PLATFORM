@@ -174,9 +174,11 @@ export async function buildIdSheetPdf(
   watermark?: WatermarkOpts,
   aligns: SheetAligns = DEFAULT_ALIGNS,
 ): Promise<Uint8Array> {
-  const { PDFDocument, rgb } = await import("pdf-lib");
+  const { PDFDocument, PrintScaling, rgb } = await import("pdf-lib");
   const { page, cards } = layoutSheet(kind, mode, aligns);
   const pdf = await PDFDocument.create();
+  // Yazdırma penceresi «sayfaya sığdır» yapıp belgeyi küçültmesin.
+  pdf.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
   const pg = pdf.addPage([page.w, page.h]);
   for (let i = 0; i < cards.length; i++) {
     const inp = inputs[i];

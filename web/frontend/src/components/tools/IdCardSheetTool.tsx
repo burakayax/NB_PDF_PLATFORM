@@ -15,6 +15,7 @@ import { isTiffFile } from "../../lib/tiffPages";
 import { isHeic } from "../../lib/imageEdit";
 import { OPEN_PHOTO_TOOL_EVENT, setPhotoHandoff } from "../../lib/photoNext";
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
+import { isPdfFile, pdfPagesToImages } from "../../lib/pdfPageImages";
 
 /** `original`: kullanıcının yüklediği dosya (yeniden kırpmak için), `cropped`: kırpılmış hali. */
 type Slot = { original: File; cropped: Blob; url: string; ratio: number } | null;
@@ -228,6 +229,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   const previewRef = useRef<string | null>(null);
   previewRef.current = previewUrl;
   const slotsRef = useRef<[Slot, Slot]>([null, null]);
+  const secondPage = useRef<File | null>(null);
   slotsRef.current = slots;
 
   const closePreview = () => {
@@ -254,15 +256,29 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   const pick = (i: 0 | 1, files: File[]) => {
     const f = files[0];
     if (!f) return;
-    if (isTiffFile(f) || !/^image\//.test(f.type || "image/x")) {
-      setError(tr ? "Lütfen JPG veya PNG fotoğraf seçin." : "Please choose a JPG or PNG photo.");
+    secondPage.current = null;
+    const pdf = isPdfFile(f);
+    if (!pdf && (isTiffFile(f) || !/^image\//.test(f.type || "image/x"))) {
+      setError(tr ? "Lütfen JPG, PNG ya da PDF seçin." : "Please choose a JPG, PNG or PDF.");
       return;
     }
     const other = count === 2 ? slots[i === 0 ? 1 : 0]?.original : undefined;
     if (sizeLimit.reject(other ? [other, f] : [f])) return;
     setError(null);
     setHeicFile(null);
-    setCrop({ i, file: f });
+    if (!pdf) {
+      setCrop({ i, file: f });
+      return;
+    }
+    // Taranmış PDF: sayfa görsele çevrilip aynı kırpma penceresine verilir. İkinci sayfa arka yüz için bekler.
+    pdfPagesToImages(f, 2).then(
+      ([first, second]) => {
+        if (!first) return;
+        if (second && count === 2 && !slots[i === 0 ? 1 : 0]) secondPage.current = second;
+        setCrop({ i, file: first });
+      },
+      () => setError(tr ? `«${f.name}» açılamadı. PDF şifreli ya da bozuk olabilir.` : `“${f.name}” could not be opened. The PDF may be password protected or damaged.`),
+    );
   };
   const unreadable = () => {
     const name = crop?.file.name;
@@ -288,7 +304,9 @@ export function IdCardSheetTool({ language }: { language: Language }) {
       n[i] = { original: file, cropped: blob, url: URL.createObjectURL(blob), ratio };
       return n;
     });
-    setCrop(null);
+    const next = secondPage.current;
+    secondPage.current = null;
+    setCrop(next ? { i: i === 0 ? 1 : 0, file: next } : null);
   };
   const clear = (i: 0 | 1) =>
     setSlots((p) => {
@@ -492,10 +510,10 @@ export function IdCardSheetTool({ language }: { language: Language }) {
               limitMB={sizeLimit.limitMB}
               warning={i === (slots[0] ? 1 : 0) ? sizeLimit.message : null}
               language={language}
-              accept="image/*"
+              accept="image/*,application/pdf,.pdf"
               disabled={busy}
               label={tr ? `${mode === "one" ? (passport ? "Bilgi sayfasının fotoğrafını" : "Fotoğrafı") : labels[i] + " fotoğrafını"} buraya sürükle` : passport ? "Drag the data-page photo here" : "Drag the photo here"}
-              note={tr ? "JPG / PNG · cihazınızdan çıkmaz" : "JPG / PNG · stays on your device"}
+              note={tr ? "JPG / PNG / PDF · cihazınızdan çıkmaz" : "JPG / PNG / PDF · stays on your device"}
               hideHeader={describesTool}
               hideBenefits
               onFiles={(f) => pick(i, f)}
@@ -607,7 +625,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
       <button type="button" className="primary-action" data-busy={busy ? "true" : undefined} onClick={() => void run()} disabled={busy || !ready || (wm && !wmText.trim())}>
         {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{tr ? "Hazırlanıyor…" : "Preparing…"}</span> : tr ? "PDF Oluştur" : "Create PDF"}
       </button>
-      {crop && <IdCropDialog file={crop.file} aspect={aspect} tr={tr} onCancel={() => setCrop(null)} onDone={applyCrop} onUnreadable={unreadable} />}
+      {crop && <IdCropDialog key={crop.i} file={crop.file} aspect={aspect} tr={tr} onCancel={() => { secondPage.current = null; setCrop(null); }} onDone={applyCrop} onUnreadable={unreadable} />}
       <p className="field--full text-center text-[12px] text-slate-400">
         {tr ? "Fotoğraflarınız tarayıcınızda işlenir — sunucumuza yüklenmez." : "Your photos are processed in your browser — never uploaded."}
       </p>

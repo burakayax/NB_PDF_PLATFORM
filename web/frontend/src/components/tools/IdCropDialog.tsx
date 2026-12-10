@@ -8,6 +8,20 @@ type Handle = "move" | "tl" | "tr" | "bl" | "br" | number;
 type Rot = 0 | 90 | 180 | 270;
 
 const MIN_W = 60; // doğal piksel
+/** Fotoğrafın oranı belge oranına bu kadar yakınsa «belge zaten çerçevelenmiş» sayılır. */
+const FRAMED_TOLERANCE = 0.08;
+
+/**
+ * Pencere açıldığındaki kutu (doğal piksel, fotoğrafın ortasında).
+ * Fotoğraf belge oranındaysa kutu fotoğrafın TAMAMINI içine alır: kullanıcı hiçbir şeye dokunmadan «Tamam»
+ * derse kenarlardaki yazılar kesilmez. Değilse (masada çekilmiş vb.) en büyük kutunun %90'ı.
+ */
+export function initialCropRect(w: number, h: number, aspect: number | null): { x: number; y: number; w: number; h: number } {
+  const framed = aspect !== null && Math.abs(w / h / aspect - 1) <= FRAMED_TOLERANCE;
+  const rw = framed ? Math.max(w, h * aspect) : (aspect ? Math.min(w, h * aspect) : w) * 0.9;
+  const rh = aspect ? rw / aspect : h * 0.9;
+  return { x: (w - rw) / 2, y: (h - rh) / 2, w: rw, h: rh };
+}
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 6;
 /** Köşe tutamaçları kesilmesin diye çalışma alanının kenarında bırakılan pay (ekran px). */
@@ -122,13 +136,14 @@ export function IdCropDialog({
   const base = src && stage.w ? Math.min((stage.w - PAD * 2) / src.w, (stage.h - PAD * 2) / src.h) : 0;
   const scale = base * view.z;
 
-  // Fotoğraf, belge oranı ya da pencere değişince: fotoğraf ortada, kutu görüntüye sığan en büyüğün %90'ı.
+  // Fotoğraf, belge oranı ya da pencere değişince: fotoğraf ortada, kutu başlangıç yerinde.
   useEffect(() => {
     if (!src || !base) return;
-    const rw = (aspect ? Math.min(src.w, src.h * aspect) : src.w) * 0.9;
-    const rh = aspect ? rw / aspect : src.h * 0.9;
-    setView({ z: 1, ox: (stage.w - src.w * base) / 2, oy: (stage.h - src.h * base) / 2 });
-    setRect({ x: (src.w - rw) / 2, y: (src.h - rh) / 2, w: rw, h: rh });
+    const box = initialCropRect(src.w, src.h, aspect);
+    // Kutu fotoğraftan taşıyorsa köşe tutamaçları alan içinde kalsın diye biraz uzaktan başlanır.
+    const z = Math.min(1, (stage.w - PAD * 2) / (box.w * base), (stage.h - PAD * 2) / (box.h * base));
+    setView({ z, ox: (stage.w - src.w * base * z) / 2, oy: (stage.h - src.h * base * z) / 2 });
+    setRect(box);
     setQuad(null);
   }, [src, aspect, base, stage.w, stage.h]);
 
@@ -338,15 +353,15 @@ export function IdCropDialog({
           </p>
           <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[12px] font-semibold leading-snug text-amber-200">
             {tr
-              ? "Tam oturtmak için fotoğrafı yakınlaştırın ya da uzaklaştırın: Alt tuşunu basılı tutup fare tekerleğini çevirin. Telefonda iki parmağınızı kullanın ya da alttaki − / + düğmelerine basın."
-              : "To fit it exactly, zoom the photo: hold Alt and turn the mouse wheel. On a phone use two fingers or the − / + buttons below."}
+              ? "Belgenin kenarları kutunun kenarlarına değsin; etrafında masa kalırsa belge küçük basılır. Yakınlaştırma: telefonda iki parmak ya da − / +, bilgisayarda Alt + fare tekerleği."
+              : "The document edges should touch the box; any table left around makes it print smaller. Zoom: two fingers or − / + on a phone, Alt + mouse wheel on a computer."}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
         <div
           ref={stageRef}
-          className="relative order-2 h-[48vh] min-h-[220px] min-w-0 shrink-0 sm:order-1 sm:flex-1 select-none overflow-hidden rounded-xl bg-black/40"
+          className="relative order-2 h-[40vh] min-h-[220px] sm:h-[48vh] min-w-0 shrink-0 sm:order-1 sm:flex-1 select-none overflow-hidden rounded-xl bg-black/40"
           style={{ touchAction: "none" }}
           onPointerDown={begin("pan")}
           onPointerMove={move}
@@ -452,7 +467,8 @@ export function IdCropDialog({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Telefonda pencere kayar; «Tamam» hep görünsün diye düğme satırı altta sabit. */}
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap items-center gap-2 border-t border-white/10 bg-slate-900 px-4 py-3">
           <button
             type="button"
             onClick={() => setRot((r) => (((r + 90) % 360) as Rot))}
