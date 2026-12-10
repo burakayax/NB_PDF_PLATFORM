@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { zipSync, strToU8 } from "fflate";
 import { deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
+import { MEDIA } from "./media-samples";
 
 function crc(buf: Buffer): number {
   let c = ~0;
@@ -50,6 +51,7 @@ const zip = (files: Record<string, string>) => Buffer.from(zipSync(Object.fromEn
 
 export async function sample(ext: string): Promise<Buffer> {
   if (ext === "pdf") return pdf();
+  if (MEDIA[ext]) return Buffer.from(MEDIA[ext]!, "base64");
   if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "svg", "avif"].includes(ext)) return png();
   if (ext === "docx")
     return zip({
