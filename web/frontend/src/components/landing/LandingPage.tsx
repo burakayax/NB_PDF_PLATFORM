@@ -4,6 +4,7 @@
   sonuna "-en" alır ve dile göre otomatik seçilir (bkz. lib/langAsset.ts).
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
+import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { isDocToolSlug } from "../../lib/docToolSlugs";
 import { useCallback, useEffect, useRef, useState, Suspense, Fragment } from "react";
@@ -2643,7 +2644,10 @@ export function LandingPage({
           transition={{ duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >
         {media === "photo" ? (
-          <PhotoSections language={language} />
+          <>
+            <PhotoSections language={language} />
+            <div className="py-6"><FlowsButton language={language} /></div>
+          </>
         ) : media === "video" ? null : (
           <>
         {/* TOOL-FIRST: araçlar hemen hero'nun altında — ziyaretçi siteyi açar
@@ -2655,6 +2659,7 @@ export function LandingPage({
           isAuthenticated={isAuthenticated}
           onRegister={onRegister}
         />
+        <div className="px-4 pb-6"><FlowsButton language={language} /></div>
         <MediaHubStrip language={language} onMediaChange={onMediaChange} />
         <StatsBar language={language} />
         <ProductGallery language={language} onUseWebApp={onUseWebApp} />

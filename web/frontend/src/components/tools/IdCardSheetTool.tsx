@@ -5,7 +5,6 @@ import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { IdCropDialog } from "./IdCropDialog";
 import { DropMenu } from "./photo/fields";
@@ -235,7 +234,6 @@ export function IdCardSheetTool({ language }: { language: Language }) {
           {tr ? "Kimlik sayfanız hazır: belge gerçek boyutunda tek A4 sayfada." : "Your ID page is ready: the document at real size on one A4 page."}
         </p>
         {/* Kimliğin kırpılmış ön yüzü sıradaki fotoğraf aracına gönderilebilir. */}
-        <PhotoNextSteps toolId="kimlik-karti-tek-sayfa" language={language} originals={slots[0] ? [new File([slots[0].cropped], "kimlik-on-yuz.jpg", { type: slots[0].cropped.type || "image/jpeg" })] : []} />
         <ValueMomentNudge language={language} source="idcard_success" />
       </ToolResultPanel>
     );

@@ -5,6 +5,9 @@ import { ToolRating } from "./ToolRating";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
 import { NATIVE_SAVE_DIALOG } from "../../api";
+import { ChainNext } from "../chain/ChainNext";
+import { addOutput, trackPanel } from "../../lib/chain/store";
+import { normalizeToolSlug, slugFromPath } from "../../lib/chain/navigate";
 
 /**
  * TÜM araçların ortak "işlem bitti" ekranı.
@@ -177,6 +180,21 @@ export function ToolResultPanel({
    * işlemin nerede yapıldığı.
    */
   const bildirildiRef = useRef(false);
+  /**
+   * Zincirleme: yalnız BU ekranın indirilebilir dosyası taşınır (önizleme değil).
+   * İndirme düğmesi olmayan sonuçlar (dosya olmayan) zincire girmez.
+   */
+  const chainSource = slugFromPath() || normalizeToolSlug(ratingToolSlug ?? "");
+  const chainList = hideFileActions || !chainSource ? [] : [new File([blob], filename, { type: blob.type })];
+  const chainRef = useRef(chainList);
+  chainRef.current = chainList;
+  useEffect(() => {
+    addOutput(chainSource, chainRef.current);
+  }, [blob, chainSource]);
+  useEffect(() => {
+    trackPanel(1);
+    return () => trackPanel(-1);
+  }, []);
   // Sonuç belirince (özellikle telefonda) "İndir" düğmesi ekranda görünsün: panel merkeze kaydırılır.
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -396,6 +414,7 @@ export function ToolResultPanel({
       </div>
       {ratingToolSlug ? <ToolRating toolSlug={ratingToolSlug} language={language} /> : null}
       {children}
+      {chainList.length > 0 && <ChainNext files={chainList} source={chainSource} language={language} />}
     </div>
   );
 }

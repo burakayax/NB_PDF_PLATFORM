@@ -226,6 +226,9 @@ import {
 } from "./lib/oauthRedirect";
 import { readMaintenanceHint } from "./lib/maintenanceHint";
 import { parseWorkspaceToolPath, toolSlugForFeature } from "./lib/toolRoutes";
+import { registerChainHost } from "./lib/chain/navigate";
+import { resetChain } from "./lib/chain/store";
+import { cancelDelivery } from "./lib/chain/deliver";
 import { setCurrentPlan } from "./lib/currentPlan";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
@@ -238,10 +241,6 @@ import {
 } from "./lib/workspaceToolSelection";
 import {
   BACKGROUND_JOB_TOOLS,
-  CHAIN_SUGGESTIONS,
-  CHAIN_BY_OUTPUT_EXT,
-  fileExt,
-  CHAIN_FALLBACK,
 } from "./lib/toolChaining";
 import {
   workspacePathForFeature,
@@ -1975,18 +1974,6 @@ function App() {
       setSelectedFeatureId(targetId);
     },
     [resetForm, lockedFeatures],
-  );
-
-  // Araç zincirleme: bir aracın PDF sonucunu tekrar yükleme OLMADAN başka bir araca aktarır.
-  const chainToTool = useCallback(
-    (targetId: FeatureId, blob: Blob, filename: string) => {
-      // Tür SABİT DEĞİL: Excel/Word/görsel çıktıları da zincirlenebiliyor.
-      // Sabit "application/pdf" verilirse hedef araç dosyayı reddeder.
-      carryFilesToTool(targetId, [
-        new File([blob], filename, { type: blob.type || "application/octet-stream" }),
-      ]);
-    },
-    [carryFilesToTool],
   );
 
   // Bekleyen zincir dosyası, hedef araca geçildikten SONRA (temiz state ile) yüklenir.
@@ -4087,35 +4074,6 @@ function App() {
 
   // İşlem bitince gösterilecek "sıradaki adım" önerileri: yalnız PDF çıktısı olan
   // araçlar için, ilgili (ters/anlamsız olmayan) ve o an GÖRÜNÜR araçlardan 3 tanesi.
-  // Kilitli araçlar da gösterilir (keşif/upgrade fırsatı); tıklanınca chainToTool
-  // yükseltme akışına yönlendirir. Gizli (disabled) araçlar workspaceFeatures'ta
-  // olmadığı için doğal olarak elenir.
-  const chainSuggestions = useMemo<Feature[]>(() => {
-    const r = mergeShareReady;
-    if (!r?.toolId) return [];
-    const byId = new Map(workspaceFeatures.map((f) => [f.id, f]));
-    const out: Feature[] = [];
-    const seen = new Set<FeatureId>([r.toolId]);
-    const tryPush = (id: FeatureId) => {
-      if (out.length >= 3 || seen.has(id)) return;
-      const f = byId.get(id);
-      if (f) {
-        out.push(f);
-        seen.add(id);
-      }
-    };
-    const ext = fileExt(r.filename);
-    if (ext !== "pdf") {
-      // PDF olmayan çıktı: yalnızca bu türü kabul eden araçlar. Genel yedek
-      // havuz KULLANILMAZ — o havuzdaki araçlar PDF bekler.
-      for (const id of CHAIN_BY_OUTPUT_EXT[ext] ?? []) tryPush(id);
-      return out;
-    }
-    // Önce araca-özgü ilgili öneriler, sonra 3'e tamamlamak için genel yedek havuz.
-    for (const id of CHAIN_SUGGESTIONS[r.toolId] ?? []) tryPush(id);
-    if (out.length < 3) for (const id of CHAIN_FALLBACK) tryPush(id);
-    return out;
-  }, [mergeShareReady, workspaceFeatures]);
   /** Sonuç paneli açık mı (paylaşım diyaloğu öndeyken gizlenir). */
   const resultReady = mergeShareReady && !mergeShare ? mergeShareReady : null;
   /**
@@ -4455,6 +4413,27 @@ function App() {
         : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
     );
   };
+  // Zincirleme işlem: sonuç ekranlarındaki "Sıradaki işlem" araca buradan gider; dosyayı
+  // lib/chain/deliver.ts hedef aracın kendi yükleme alanına bırakır.
+  registerChainHost({
+    locked: (slug) => lockedFeatures.has(slug as FeatureId),
+    needsAccount: () => !isAuthenticated,
+    open: (slug) => {
+      if (lockedFeatures.has(slug as FeatureId)) {
+        setUpgradeModalOpen(true);
+        return false;
+      }
+      setMergeShareReady(null);
+      setMergeShare(null);
+      setPendingToolFile(null);
+      setScanTransfer(null);
+      resetForm(true);
+      navigateToTool(slug as FeatureId);
+      window.history.replaceState({}, "", withLangPrefix(`/tools/${toolSlugForFeature(slug as FeatureId)}`, language));
+      setPhotoNavTick((n) => n + 1);
+      return true;
+    },
+  });
   useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<{ slug: string; count: number }>).detail;
@@ -5062,6 +5041,8 @@ function App() {
     clearNbResumeProcess();
     clearPendingTool();
     void clearAllScans(); // gizlilik: çıkışta cihazda bekleyen dosya kalmasın
+    resetChain();
+    cancelDelivery();
     await logout();
     setAuthError("");
     const nextLanguage = detectInitialLanguage();
@@ -6592,6 +6573,7 @@ function App() {
     if (isClientCapableTool(selectedFeatureId)) {
       return (
         <GuestPdfTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as GuestToolId}
           language={language}
@@ -6609,6 +6591,7 @@ function App() {
     if (isGuestPageTool(selectedFeatureId)) {
       return (
         <GuestPageTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as PageToolId}
           language={language}
@@ -8028,49 +8011,7 @@ function App() {
                       processedOnDevice={!!resultReady.onDevice}
                       subtitle={compressResultSubtitle}
                       onClose={() => setMergeShareReady(null)}
-                    >
-                      {chainSuggestions.length > 0 ? (
-                        <div className="mt-7 border-t border-white/10 pt-5">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            {language === "tr"
-                              ? "Yeniden yükleme yapmadan şunları da yapabilirsiniz"
-                              : "Do more with it — no re-upload needed"}
-                          </p>
-                          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                            {chainSuggestions.map((f) => {
-                              const locked = lockedFeatures.has(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.08]"
-                                  onClick={() =>
-                                    chainToTool(
-                                      f.id,
-                                      resultReady.blob,
-                                      resultReady.filename,
-                                    )
-                                  }
-                                  title={
-                                    locked
-                                      ? language === "tr"
-                                        ? `${f.title} — Pro ile aç`
-                                        : `${f.title} — unlock with Pro`
-                                      : language === "tr"
-                                        ? `${f.title} aracına aktar`
-                                        : `Send to ${f.title}`
-                                  }
-                                >
-                                  <span aria-hidden="true">{f.icon}</span>
-                                  {f.title}
-                                  {locked ? <span aria-hidden="true">🔒</span> : null}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
-                    </ToolResultPanel>
+                    />
                   </section>
                 ) : null}
                 <section
