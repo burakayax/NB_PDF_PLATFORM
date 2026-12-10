@@ -16,9 +16,11 @@ export type ChainState = {
   panels: number;
   /** Hedefe yüklenen son dosya bildirimi. */
   notice: { count: number; name: string; at: number } | null;
+  /** Araç henüz dosya adımında değil (önce bir seçim ister): taşınan dosyanın adı. */
+  waiting: string | null;
 };
 
-let state: ChainState = { steps: [], flow: null, panels: 0, notice: null };
+let state: ChainState = { steps: [], flow: null, panels: 0, notice: null, waiting: null };
 /** Hedef araca gönderilmiş, henüz çıktısı alınmamış aktarım. */
 let sent: { slug: string; files: File[]; fromStep: number; used: boolean } | null = null;
 const listeners = new Set<() => void>();
@@ -68,7 +70,11 @@ export function markSent(slug: string, files: File[], fromStep: number): void {
 }
 
 export function markDelivered(count: number, name: string): void {
-  set({ notice: { count, name, at: Date.now() } });
+  set({ notice: { count, name, at: Date.now() }, waiting: null });
+}
+
+export function markWaiting(name: string | null): void {
+  if (state.waiting !== name) set({ waiting: name });
 }
 
 /** Kullanıcı kendi eliyle dosya seçti: sıradaki çıktı eski zincire eklenmez. */
