@@ -5,6 +5,7 @@ import { CV_PROFESSION_SLUGS } from "../blog/blogSlugTables.mjs";
 import { TOOL_GUIDE, getToolGuide as _getToolGuide } from "./toolGuides.mjs";
 import { T, markaEkle } from "./seoLight.mjs";
 import { PHOTO_TOOL_SEO_RAW, PHOTO_TOOL_RELATED } from "./photoTools.mjs";
+import { VIDEO_TOOL_SEO_RAW, VIDEO_TOOL_RELATED } from "./videoTools.mjs";
 export const getToolGuide = _getToolGuide;
 
 // ─── Araç SEO içeriği (slug bazlı, TR + EN) ──────────────────────────────────
@@ -1449,7 +1450,7 @@ export const TOOL_SEO = {
   },
   "yazi-editoru": {
     tr: T(
-      "PDF Yaz — Belge Yaz, Tablo ve Grafik Ekle, PDF İndir",
+      "PDF Oluştur — Belge Yaz, Tablo ve Grafik Ekle, PDF İndir",
       "Word'e gerek kalmadan tarayıcıda yazın: tablo, grafik, simge, resim ekleyin, istediğiniz yere sürükleyin, PDF indirin. Cihazınızdan çıkmaz.",
       "Sıfırdan Belge Yaz ve PDF Olarak İndir",
       "Elinizde hazır bir dosya yok, doğrudan yazıp PDF üretmek istiyorsunuz: dilekçe, rapor, teklif, ders notu, menü, davetiye. Bu editör Word'ün alışkın olduğunuz araçlarını sunar: yazı tipi, boyut, renk, kalın-italik, listeler, başlıklar, hizalama; birleştirilebilir hücreli tablolar; sütun, çizgi, pasta gibi grafikler; matematik, ok ve para birimi simgeleri; sayfa numarası, üst-alt bilgi ve filigran. Fotoğrafı sayfaya sürükleyip bırakın, tutup istediğiniz yere taşıyın, köşesinden büyütün. Çıktı gerçek, aranabilir bir PDF'tir; Türkçe karakterler eksiksiz basılır ve her şey tarayıcınızda hazırlanır.",
@@ -1465,7 +1466,7 @@ export const TOOL_SEO = {
       ],
     ),
     en: T(
-      "Write PDF — Type, Add Tables and Charts, Download PDF",
+      "Create PDF — Type, Add Tables and Charts, Download PDF",
       "Write in your browser without Word: add tables, charts, symbols and images, drag them anywhere, download a PDF. Never leaves your device.",
       "Write a Document from Scratch and Download It as PDF",
       "No file to start from — you just want to type and get a PDF: a petition, report, quote, lecture notes, menu or invitation. This editor gives you the tools you know from Word: fonts, sizes, colours, bold and italic, lists, headings, alignment; tables with mergeable cells; column, line and pie charts; maths, arrow and currency symbols; page numbers, headers, footers and a watermark. Drop a photo on the page, grab it to move it anywhere and resize from a corner. The output is a real, searchable PDF with full Turkish character support, built entirely in your browser.",
@@ -2754,13 +2755,13 @@ export const BLOG_RELATED_TOOLS = {
 };
 
 /** Fotoğraf araçlarının SEO içeriği ve ilgili araçları kayıt dosyasından eklenir. */
-for (const [slug, v] of Object.entries(PHOTO_TOOL_SEO_RAW)) {
+for (const [slug, v] of Object.entries({ ...PHOTO_TOOL_SEO_RAW, ...VIDEO_TOOL_SEO_RAW })) {
   TOOL_SEO[slug] = {
     tr: { ...v.tr, title: markaEkle(v.tr.title) },
     en: { ...v.en, title: markaEkle(v.en.title) },
   };
 }
-Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED);
+Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED, VIDEO_TOOL_RELATED);
 // Mevcut görsel araçlarından yeni araçlara iç bağlantı.
 for (const s of ["gorsel-sikistir", "gorsel-boyutlandir"]) {
   RELATED_TOOLS[s] = [...new Set([...(RELATED_TOOLS[s] || []), "resim-donusturucu", "fotograf-kirpma"])];

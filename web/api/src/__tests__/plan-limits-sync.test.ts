@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PLAN_LIMITS, UNLIMITED_MONTHLY_OPS } from "../lib/plan-catalogue.js";
+import { MEDIA_PLAN_LIMITS, PLAN_LIMITS, UNLIMITED_MONTHLY_OPS } from "../lib/plan-catalogue.js";
 import { planDefinitions } from "../modules/subscription/subscription.config.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,5 +52,15 @@ describe("kilitli araçlar: kart ve sunucu aynı listeden", () => {
   });
   it("starter plan araçları", () => {
     expect([...toolList("STARTER_TOOL_IDS")].sort()).toEqual([...planDefinitions.STARTER.allowedFeatures].sort());
+  });
+});
+
+describe("video/ses sınırları: sunucu kataloğu ve ön yüz aynı", () => {
+  it("her plan için boyut ve dosya sayısı", () => {
+    const block = src.slice(src.indexOf("export const MEDIA_PLAN_LIMITS"), src.indexOf("} as const;", src.indexOf("export const MEDIA_PLAN_LIMITS")));
+    for (const [id, limit] of Object.entries(MEDIA_PLAN_LIMITS)) {
+      expect(block).toContain(`${id}: { fileSizeLimitMB: ${limit.fileSizeLimitMB}, batchLimit: ${limit.batchLimit} }`);
+    }
+    expect(Object.keys(MEDIA_PLAN_LIMITS)).toHaveLength([...block.matchAll(/fileSizeLimitMB/g)].length);
   });
 });

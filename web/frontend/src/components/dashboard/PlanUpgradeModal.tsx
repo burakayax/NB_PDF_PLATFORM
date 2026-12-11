@@ -171,7 +171,7 @@ export function PlanUpgradeModal({
                   {reasonKind === "monthly"
                     ? tr ? "Bu ayki işlem hakkın doldu" : "You've used this month's operations"
                     : tr
-                      ? isFreePlan ? "Bugünkü ücretsiz hakkın doldu" : "Bugünkü işlem hakkın doldu"
+                      ? isFreePlan ? "Bugünkü ücretsiz sunucu hakkın doldu" : "Bugünkü sunucu işlem hakkın doldu"
                       : isFreePlan ? "You've used today's free operations" : "You've used today's operations"}
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-md text-[13.5px] leading-snug text-slate-300">
@@ -180,8 +180,8 @@ export function PlanUpgradeModal({
                       ? "Hakkın ay başında yenilenir ya da daha yüksek bir plana geçebilirsin."
                       : "Your allowance renews at the start of the month, or you can move to a higher plan."
                     : tr
-                      ? "Hakkın gece yarısı yenilenir ya da Pro'ya geçerek günlük sınır olmadan kullanabilirsin."
-                      : "Your allowance renews at midnight, or upgrade to Pro to use it without a daily limit."}
+                      ? "Hakkın gece yarısı yenilenir ya da Pro'ya geçerek günlük sınır olmadan kullanabilirsin. Cihazında çalışan araçlar (Birleştir, Böl, Döndür…) bu sınıra sayılmaz."
+                      : "Your allowance renews at midnight, or upgrade to Pro to use it without a daily limit. Tools that run on your device (merge, split, rotate…) are not counted."}
                 </p>
               </div>
             </div>

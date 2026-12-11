@@ -11,7 +11,10 @@
  * Kaynak: araç kataloğu + Google arama önerileri (2026-12-08, TR ve EN).
  */
 
+import { MEDIA_PHRASES } from "./lexiconMedia";
+
 export const PHRASES: Record<string, string[]> = {
+  ...MEDIA_PHRASES,
   // ── Birleştir / böl / sayfa işleri ────────────────────────────────────────
   merge: [
     "birlestir", "=merge", "=combine", "tek dosya yap|topla|getir|haline", "tek pdf olarak|halinde", "tek dosyada|dosyaya topla",
@@ -197,7 +200,7 @@ export const PHRASES: Record<string, string[]> = {
     "=cv", "ozgecmis", "is basvurusu hazirla|ozgecmis|belgesi", "=resume", "curriculum vitae",
   ],
   "pdf-sesli-oku": [
-    "sesli oku|okuma|okusun|okut", "dinle|dinlemek|dinletmek", "sese cevir|donustur", "metni|metin|yazi|pdf sese cevir|donustur", "seslendir", "mp3", "okusun bana", "read aloud", "text to speech",
+    "sesli oku|okuma|okusun|okut", "dinle|dinlemek|dinletmek", "sese cevir|donustur", "metni|metin|yazi|pdf sese cevir|donustur", "seslendir", "mp3", "okusun bana", "bana oku|okuyabilir|okuyun|okur", "read aloud", "text to speech",
   ],
 
   // ── Hukuk ─────────────────────────────────────────────────────────────────
@@ -287,7 +290,7 @@ for (const [id, list] of Object.entries(MORE_PHRASES)) PHRASES[id] = [...(PHRASE
 /**
  * Sitede OLMAYAN işler. Robot bunlarda en yakın araca sessizce göndermez; yapamadığımızı söyler.
  */
-export type NotOfferedId = "watermark-remove" | "password-recover" | "e-signature" | "header-remove" | "document-search" | "invert-colors";
+export type NotOfferedId = "watermark-remove" | "platform-download" | "password-recover" | "e-signature" | "header-remove" | "document-search" | "invert-colors";
 
 export const NOT_OFFERED: Record<NotOfferedId, { phrases: string[]; tr: string; en: string; instead: string[] }> = {
   "watermark-remove": {
@@ -295,6 +298,12 @@ export const NOT_OFFERED: Record<NotOfferedId, { phrases: string[]; tr: string; 
     tr: "Filigran kaldırma aracımız yok. Kendi belgenizdeki bir yazıyı değiştirmek istiyorsanız PDF Düzenle'yi deneyebilirsiniz.",
     en: "We don't have a watermark removal tool. To change text in your own document, you can try Edit PDF.",
     instead: ["pdf-duzenle"],
+  },
+  "platform-download": {
+    phrases: ["youtube|instagram|tiktok|twitter|facebook indir|indirme|indirici|mp3|cevir", "video indir|indirici|indirme", "download youtube|instagram|tiktok", "video downloader"],
+    tr: "YouTube, Instagram, TikTok gibi sitelerden video indirmiyoruz. Elinizde dosya varsa kesebilir, dönüştürebilir ve sesini ayırabilirsiniz.",
+    en: "We don't download videos from YouTube, Instagram, TikTok and similar sites. If you have the file, you can cut, convert and extract its audio.",
+    instead: ["video-kesme", "video-donusturucu", "videodan-ses-cikarma"],
   },
   "password-recover": {
     phrases: ["sifre|parola unuttum|unuttu|bilmiyorum|kirma|kirici", "forgot password", "without password", "crack password"],

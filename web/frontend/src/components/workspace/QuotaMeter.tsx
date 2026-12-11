@@ -122,10 +122,10 @@ export function QuotaMeter({
         <p className="text-[12px] font-semibold text-slate-200">
           {bitti
             ? tr
-              ? aylik ? "Bu ayki hakkın doldu" : "Bugünkü hakkın doldu"
+              ? aylik ? "Bu ayki sunucu işlem hakkın doldu" : "Bugünkü sunucu işlem hakkın doldu"
               : aylik ? "You've used this month's operations" : "You've used today's operations"
             : tr
-              ? `${aylik ? "Bu ay" : "Bugün"} ${kalan}/${limit} hak kaldı`
+              ? `${aylik ? "Bu ay" : "Bugün"} ${kalan}/${limit} sunucu hakkı kaldı`
               : `${kalan} of ${limit} operations left ${aylik ? "this month" : "today"}`}
         </p>
         {(azKaldi || bitti) && (
@@ -165,13 +165,13 @@ export function QuotaMeter({
             ? tr
               ? `Hakkın ${yenilenme ?? (aylik ? "ay başında yenilenir" : "gece yarısı yenilenir")}. Beklemek istemiyorsan ${
                   isGuest ? `ücretsiz üyelik günde ${FREE_OPS.daily} işlem verir` : "Pro'da günlük sınır yoktur"
-                }.`
+                }. Cihazında çalışan araçlar (Birleştir, Böl, Döndür, Sil, Sırala, Görsel→PDF…) bu sınıra sayılmaz, onları kullanmaya devam edebilirsin.`
               : `Your quota ${yenilenme ?? (aylik ? "renews at the start of the month" : "renews at midnight")}. If you'd rather not wait, ${
                   isGuest ? `a free account gives you ${FREE_OPS.daily} a day` : "Pro removes the daily limit"
-                }.`
+                }. Tools that run on your device (merge, split, rotate, delete, reorder, image→PDF) are not counted, so you can keep using them.`
             : tr
-              ? `Son ${kalan} hakkın kaldı${yenilenme ? ` · ${yenilenme}` : ""}.`
-              : `${kalan} left${yenilenme ? ` · ${yenilenme}` : ""}.`}
+              ? `Son ${kalan} sunucu hakkın kaldı${yenilenme ? ` · ${yenilenme}` : ""}.`
+              : `${kalan} server operations left${yenilenme ? ` · ${yenilenme}` : ""}.`}
         </p>
       )}
     </div>
@@ -215,10 +215,10 @@ export function QuotaWall({
           <p className="text-[15px] font-bold text-white">
             {toolLabel
               ? tr
-                ? `«${toolLabel}» için bugünkü hakkın bitti`
+                ? `«${toolLabel}» için bugünkü sunucu hakkın bitti`
                 : `You've used today's runs for «${toolLabel}»`
               : tr
-                ? "Bugünkü işlem hakkın bitti"
+                ? "Bugünkü sunucu işlem hakkın bitti"
                 : "You've used today's operations"}
           </p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-slate-300">
@@ -232,7 +232,7 @@ export function QuotaWall({
           </p>
           {yenilenme && (
             <p className="mt-1 text-[12px] text-slate-400">
-              {tr ? `Beklemek istersen hakkın ${yenilenme}.` : `If you'd rather wait, your quota ${yenilenme}.`}
+              {tr ? `Beklemek istersen hakkın ${yenilenme}. Cihazında çalışan araçlar (Birleştir, Böl, Döndür, Sil, Sırala, Görsel→PDF…) bu sınıra sayılmaz, onları kullanmaya devam edebilirsin.` : `If you'd rather wait, your quota ${yenilenme}. Tools that run on your device (merge, split, rotate, delete, reorder, image→PDF) are not counted, so you can keep using them.`}
             </p>
           )}
           <button

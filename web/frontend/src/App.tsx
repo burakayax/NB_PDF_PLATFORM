@@ -14,11 +14,13 @@ import {
   useRef,
   useState,
 } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { lazyWithRetry } from "./lib/lazyWithRetry";
 import { PhotoToolHost, isPhotoHostSlug } from "./components/tools/photo/photoToolHost";
+import { VideoToolHost, isVideoHostSlug } from "./components/tools/video/videoToolHost";
 import { OPEN_PHOTO_TOOL_EVENT } from "./lib/photoNext";
-import { loadLastPhotoTool, loadWorkspaceMedia, saveLastPhotoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
+import { loadLastPhotoTool, loadLastVideoTool, loadWorkspaceMedia, saveLastPhotoTool, saveLastVideoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
 import {
   ModalSkeleton,
   PageSkeleton,
@@ -225,6 +227,9 @@ import {
 } from "./lib/oauthRedirect";
 import { readMaintenanceHint } from "./lib/maintenanceHint";
 import { parseWorkspaceToolPath, toolSlugForFeature } from "./lib/toolRoutes";
+import { registerChainHost } from "./lib/chain/navigate";
+import { resetChain } from "./lib/chain/store";
+import { cancelDelivery } from "./lib/chain/deliver";
 import { setCurrentPlan } from "./lib/currentPlan";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
@@ -237,10 +242,6 @@ import {
 } from "./lib/workspaceToolSelection";
 import {
   BACKGROUND_JOB_TOOLS,
-  CHAIN_SUGGESTIONS,
-  CHAIN_BY_OUTPUT_EXT,
-  fileExt,
-  CHAIN_FALLBACK,
 } from "./lib/toolChaining";
 import {
   workspacePathForFeature,
@@ -584,8 +585,14 @@ const pdfInspectionFeatures: FeatureId[] = [
 
 
 /** Fotoğraf bölümüne ait araç adresi mi (ortak foto kabuğu + kendi paneli olanlar). */
+/** Aracın sol listede durduğu bölüm. */
+const sectionOfSlug = (slug: string): "photo" | "video" => (isVideoHostSlug(slug) ? "video" : "photo");
+const loadLastMediaTool = (m: WorkspaceMedia) => (m === "video" ? loadLastVideoTool() : loadLastPhotoTool());
+const saveLastMediaTool = (slug: string) => (isVideoHostSlug(slug) ? saveLastVideoTool(slug) : saveLastPhotoTool(slug));
+
+/** Fotoğraf YA DA video bölümünün aracı. */
 function isPhotoSectionSlug(slug: string): boolean {
-  return isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
+  return isVideoHostSlug(slug) || isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
 }
 
 function App() {
@@ -694,7 +701,7 @@ function App() {
   const changeWorkspaceMedia = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
     saveWorkspaceMedia(m);
-    if (m === "photo" && !photoActiveSlug) openPhotoTool(loadLastPhotoTool());
+    if (m !== "pdf" && (!photoActiveSlug || sectionOfSlug(photoActiveSlug) !== m)) openPhotoTool(loadLastMediaTool(m));
     if (m === "pdf" && photoActiveSlug) setContentPanel("tool");
   };
   const rememberSection = (m: WorkspaceMedia) => {
@@ -704,15 +711,16 @@ function App() {
   /** Kullanıcı fotoğraf tarafından geldiyse çalışma alanını son kullandığı fotoğraf aracıyla açar. */
   const reopenPhotoSection = (pendingTool?: string | null): boolean => {
     const fromTool = pendingTool && isPhotoSectionSlug(pendingTool) ? pendingTool : null;
-    if (!fromTool && (pendingTool || loadWorkspaceMedia() !== "photo")) return false;
-    const slug = fromTool ?? loadLastPhotoTool();
-    rememberSection("photo");
+    const media = loadWorkspaceMedia();
+    if (!fromTool && (pendingTool || media === "pdf")) return false;
+    const slug = fromTool ?? loadLastMediaTool(media);
+    rememberSection(sectionOfSlug(slug));
     openPhotoTool(slug);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     return true;
   };
   useEffect(() => {
-    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastPhotoTool(photoActiveSlug);
+    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastMediaTool(photoActiveSlug);
   }, [photoActiveSlug]);
   // Dashboard içerik bölgesi kaydırma kabı (sayfa değil, bu bölge kayar).
   const dashboardScrollRef = useRef<HTMLDivElement>(null);
@@ -1976,18 +1984,6 @@ function App() {
     [resetForm, lockedFeatures],
   );
 
-  // Araç zincirleme: bir aracın PDF sonucunu tekrar yükleme OLMADAN başka bir araca aktarır.
-  const chainToTool = useCallback(
-    (targetId: FeatureId, blob: Blob, filename: string) => {
-      // Tür SABİT DEĞİL: Excel/Word/görsel çıktıları da zincirlenebiliyor.
-      // Sabit "application/pdf" verilirse hedef araç dosyayı reddeder.
-      carryFilesToTool(targetId, [
-        new File([blob], filename, { type: blob.type || "application/octet-stream" }),
-      ]);
-    },
-    [carryFilesToTool],
-  );
-
   // Bekleyen zincir dosyası, hedef araca geçildikten SONRA (temiz state ile) yüklenir.
   // ÖNEMLİ: araç değişince çalışan reset effect'i (aşağıda, `resetForm(true)`)
   // aynı commit'te uploads'ı boşaltıyor ve bu effect'ten SONRA koştuğu için
@@ -2880,16 +2876,16 @@ function App() {
   }, [view, photoActiveSlug, contentPanel, isAuthenticated, isRestoring, language, selectedFeatureId]);
 
   useEffect(() => {
-    if (view === "photo-home") {
-      rememberSection("photo");
+    if (view === "photo-home" || view === "video-home") {
+      rememberSection(view === "video-home" ? "video" : "photo");
       return;
     }
     if (view !== "web") return;
     const slug = currentToolSlugFromUrl();
     if (!slug) return;
     if (isPhotoSectionSlug(slug)) {
-      rememberSection("photo");
-      saveLastPhotoTool(slug);
+      rememberSection(sectionOfSlug(slug));
+      saveLastMediaTool(slug);
     } else if (!isAuthenticated && !isRestoring) {
       rememberSection("pdf");
     }
@@ -3494,11 +3490,11 @@ function App() {
     const p = stripLangPrefix(window.location.pathname.replace(/\/+$/, "")) || "/";
     const slug = p.startsWith("/tools/") ? p.slice("/tools/".length) : "";
     // Fotoğraf araçları (ortak foto kabuğu): yenileyince aynı araç, aynı sol liste.
-    if (slug && isPhotoHostSlug(slug)) {
+    if (slug && (isPhotoHostSlug(slug) || isVideoHostSlug(slug))) {
       setPhotoSlug(slug);
       setContentPanel("photo-tool");
-      setWorkspaceMedia("photo");
-      saveWorkspaceMedia("photo");
+      setWorkspaceMedia(sectionOfSlug(slug));
+      saveWorkspaceMedia(sectionOfSlug(slug));
       setView("web");
       return true;
     }
@@ -4086,35 +4082,6 @@ function App() {
 
   // İşlem bitince gösterilecek "sıradaki adım" önerileri: yalnız PDF çıktısı olan
   // araçlar için, ilgili (ters/anlamsız olmayan) ve o an GÖRÜNÜR araçlardan 3 tanesi.
-  // Kilitli araçlar da gösterilir (keşif/upgrade fırsatı); tıklanınca chainToTool
-  // yükseltme akışına yönlendirir. Gizli (disabled) araçlar workspaceFeatures'ta
-  // olmadığı için doğal olarak elenir.
-  const chainSuggestions = useMemo<Feature[]>(() => {
-    const r = mergeShareReady;
-    if (!r?.toolId) return [];
-    const byId = new Map(workspaceFeatures.map((f) => [f.id, f]));
-    const out: Feature[] = [];
-    const seen = new Set<FeatureId>([r.toolId]);
-    const tryPush = (id: FeatureId) => {
-      if (out.length >= 3 || seen.has(id)) return;
-      const f = byId.get(id);
-      if (f) {
-        out.push(f);
-        seen.add(id);
-      }
-    };
-    const ext = fileExt(r.filename);
-    if (ext !== "pdf") {
-      // PDF olmayan çıktı: yalnızca bu türü kabul eden araçlar. Genel yedek
-      // havuz KULLANILMAZ — o havuzdaki araçlar PDF bekler.
-      for (const id of CHAIN_BY_OUTPUT_EXT[ext] ?? []) tryPush(id);
-      return out;
-    }
-    // Önce araca-özgü ilgili öneriler, sonra 3'e tamamlamak için genel yedek havuz.
-    for (const id of CHAIN_SUGGESTIONS[r.toolId] ?? []) tryPush(id);
-    if (out.length < 3) for (const id of CHAIN_FALLBACK) tryPush(id);
-    return out;
-  }, [mergeShareReady, workspaceFeatures]);
   /** Sonuç paneli açık mı (paylaşım diyaloğu öndeyken gizlenir). */
   const resultReady = mergeShareReady && !mergeShare ? mergeShareReady : null;
   /**
@@ -4414,8 +4381,8 @@ function App() {
 
   function navigateToTool(featureId: FeatureId) {
     const photoSection = isPhotoSectionSlug(featureId as string);
-    rememberSection(photoSection ? "photo" : "pdf");
-    if (isPhotoHostSlug(featureId as string)) {
+    rememberSection(photoSection ? sectionOfSlug(featureId as string) : "pdf");
+    if (isPhotoHostSlug(featureId as string) || isVideoHostSlug(featureId as string)) {
       openPhotoTool(featureId as string);
       setAuthError("");
       window.history.pushState({}, "", withLangPrefix(`/tools/${featureId}`, language));
@@ -4446,14 +4413,38 @@ function App() {
     navigateToTool(slug as FeatureId);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     setPhotoNavTick((n) => n + 1);
+    const media = isVideoHostSlug(slug);
     showToast(
       "success",
-      language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
+      media ? (language === "tr" ? "Dosya taşındı" : "File carried over") : language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
       language === "tr"
-        ? `${count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
-        : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
+        ? `${media ? (count === 1 ? "Dosyanız" : `${count} dosya`) : count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
+        : media
+          ? `${count === 1 ? "Your file is" : `${count} files are`} now in this tool.`
+          : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
     );
   };
+  // Zincirleme işlem: sonuç ekranlarındaki "Sıradaki işlem" araca buradan gider; dosyayı
+  // lib/chain/deliver.ts hedef aracın kendi yükleme alanına bırakır.
+  registerChainHost({
+    locked: (slug) => lockedFeatures.has(slug as FeatureId),
+    needsAccount: () => !isAuthenticated,
+    open: (slug) => {
+      if (lockedFeatures.has(slug as FeatureId)) {
+        setUpgradeModalOpen(true);
+        return false;
+      }
+      setMergeShareReady(null);
+      setMergeShare(null);
+      setPendingToolFile(null);
+      setScanTransfer(null);
+      resetForm(true);
+      navigateToTool(slug as FeatureId);
+      window.history.replaceState({}, "", withLangPrefix(`/tools/${toolSlugForFeature(slug as FeatureId)}`, language));
+      setPhotoNavTick((n) => n + 1);
+      return true;
+    },
+  });
   useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<{ slug: string; count: number }>).detail;
@@ -5061,6 +5052,8 @@ function App() {
     clearNbResumeProcess();
     clearPendingTool();
     void clearAllScans(); // gizlilik: çıkışta cihazda bekleyen dosya kalmasın
+    resetChain();
+    cancelDelivery();
     await logout();
     setAuthError("");
     const nextLanguage = detectInitialLanguage();
@@ -6069,7 +6062,7 @@ function App() {
   // panelin içinde, sidebar + "Merhaba <ad>" üst barıyla açılır (harici SEO sayfası değil).
   if (
     pathname.startsWith("/tools/") &&
-    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "")))
+    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "") || isVideoHostSlug(pathname.split("/tools/")[1] ?? "")))
   ) {
     const seoSlug = pathname.split("/tools/")[1] ?? "";
     // Adres /tools/<araç> kaldığı sürece bu tam-sayfa blok yeniden çizilir ve giriş/kayıt ekranı
@@ -6125,6 +6118,14 @@ function App() {
       return (
         <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
           <PhotoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
+        </GuestSeoToolPage>
+      );
+    }
+    // Video ve ses araçları (seo/videoTools.mjs): aynı sayfa kabuğu.
+    if (isVideoHostSlug(seoSlug)) {
+      return (
+        <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
+          <VideoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
         </GuestSeoToolPage>
       );
     }
@@ -6591,6 +6592,7 @@ function App() {
     if (isClientCapableTool(selectedFeatureId)) {
       return (
         <GuestPdfTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as GuestToolId}
           language={language}
@@ -6608,6 +6610,7 @@ function App() {
     if (isGuestPageTool(selectedFeatureId)) {
       return (
         <GuestPageTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as PageToolId}
           language={language}
@@ -7525,9 +7528,13 @@ function App() {
           collapsed={toolsCollapsed}
           onCollapsedChange={changeToolsCollapsed}
         />
-        <div className="app-shell__scroll" ref={dashboardScrollRef}>
         <div
-          className={`flex w-full flex-auto shrink-0 flex-col bg-nb-bg pt-14 ${narrowShell ? "" : toolsCollapsed ? "lg:pl-0" : "lg:pl-72"} transition-[padding] duration-200 ease-out ${bottomToolProgressActive ? "pb-32 lg:pb-36" : "pb-2"}`}
+          className="app-shell__scroll"
+          ref={dashboardScrollRef}
+          style={{ "--nb-sidebar-offset": narrowShell || toolsCollapsed ? "0px" : "18rem" } as CSSProperties}
+        >
+        <div
+          className={`flex w-full flex-auto shrink-0 flex-col bg-nb-bg pt-14 ${narrowShell ? "" : toolsCollapsed ? "lg:pl-0" : "lg:pl-72"} transition-[padding] duration-200 ease-out pb-2`}
         >
           {/* Dar pencerede (768–1279px) araç gezgini overlay sidebar'a devredilir —
               iki menü birden görünmesin. */}
@@ -7792,7 +7799,9 @@ function App() {
 
             {contentPanel === "photo-tool" ? (
               <WorkspaceToolShell id={photoSlug} language={language} wide>
-                <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                {isVideoHostSlug(photoSlug)
+                  ? <VideoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                  : <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />}
               </WorkspaceToolShell>
             ) : null}
 
@@ -8023,49 +8032,7 @@ function App() {
                       processedOnDevice={!!resultReady.onDevice}
                       subtitle={compressResultSubtitle}
                       onClose={() => setMergeShareReady(null)}
-                    >
-                      {chainSuggestions.length > 0 ? (
-                        <div className="mt-7 border-t border-white/10 pt-5">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            {language === "tr"
-                              ? "Yeniden yükleme yapmadan şunları da yapabilirsiniz"
-                              : "Do more with it — no re-upload needed"}
-                          </p>
-                          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                            {chainSuggestions.map((f) => {
-                              const locked = lockedFeatures.has(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.08]"
-                                  onClick={() =>
-                                    chainToTool(
-                                      f.id,
-                                      resultReady.blob,
-                                      resultReady.filename,
-                                    )
-                                  }
-                                  title={
-                                    locked
-                                      ? language === "tr"
-                                        ? `${f.title} — Pro ile aç`
-                                        : `${f.title} — unlock with Pro`
-                                      : language === "tr"
-                                        ? `${f.title} aracına aktar`
-                                        : `Send to ${f.title}`
-                                  }
-                                >
-                                  <span aria-hidden="true">{f.icon}</span>
-                                  {f.title}
-                                  {locked ? <span aria-hidden="true">🔒</span> : null}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
-                    </ToolResultPanel>
+                    />
                   </section>
                 ) : null}
                 <section
@@ -8089,11 +8056,9 @@ function App() {
                   </div>
 
                   {/* Nasıl çalışır? — her araçta aynı yerde, formun hemen üstünde. */}
-                  <ToolHowTo
-                    slug={toolSlugForFeature(selectedFeature.id)}
-                    language={language}
-                    className="mb-5"
-                  />
+                  {!/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                    <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mb-5" />
+                  )}
 
                   <div className="relative min-h-[180px] md:min-h-[220px] xl:min-h-[260px]">
                     <div
@@ -9904,6 +9869,9 @@ function App() {
                             : selectedFeature.buttonText}
                         </button>
                       </form>
+                      {/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                        <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mt-5" />
+                      )}
                     </div>
                     {!selectedFeatureAllowed && !demoLockShown ? (
                       <div className="absolute inset-0 z-20 flex flex-col items-center bg-nb-bg/70 px-5 text-center backdrop-blur-sm">
@@ -10014,12 +9982,17 @@ function App() {
         {/* Sol araç menüsü açıkken alt bölüm de içerik kadar içeriden başlar; yoksa solu menünün altında kalır. */}
         <div className={`mt-auto flex w-full shrink-0 flex-col transition-[padding] duration-200 ease-out ${narrowShell || toolsCollapsed ? "" : "lg:pl-72"}`}>
           <WorkspaceFooter language={language} onOpenLegal={openLegalPage} onContact={openContactModal} columnClass={`mx-auto w-full max-w-5xl px-2 sm:px-4 md:px-8 lg:max-w-6xl ${toolsCollapsed && !narrowShell ? "xl:max-w-[1760px]" : contentPanel === "cv" ? "xl:max-w-[1500px] 2xl:max-w-[1700px]" : "xl:max-w-7xl"}`} />
+          {/* İşlem çubuğu ekranın altında yüzer; altbilgi çubuğun altında kalmasın diye boşluk bırakılır. */}
+          {bottomToolProgressActive ? <div aria-hidden="true" className="h-44 shrink-0" /> : null}
         </div>
         </div>
 
         {contactModalEl}
 
         {scanTransferModal}
+        <Suspense fallback={null}>
+          <ToolAssistant language={language} autoOpen={false} onOpenTool={navigateToTool} onContact={openContactModal} onOpenPrivacy={() => openLegalPage("privacy")} />
+        </Suspense>
       </div>
     </CheckoutCurrencyProvider>
   );

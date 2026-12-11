@@ -40,6 +40,8 @@ import {
 import type { FreeToolId } from "./LandingPage";
 import { PHOTO_GROUPS, PHOTO_TOOL_META } from "../../seo/photoTools.mjs";
 import { PHOTO_ICONS } from "../../lib/photoToolIcons";
+import { VIDEO_GROUPS, VIDEO_TOOL_META } from "../../seo/videoTools.mjs";
+import { VIDEO_ICONS } from "../../lib/videoToolIcons";
 
 export type HeroItem =
   | { k: "free"; id: FreeToolId }
@@ -47,7 +49,7 @@ export type HeroItem =
   | { k: "page"; slug: string; Icon: LucideIcon; tr: string; en: string }
   | { k: "member"; slug: string; Icon: LucideIcon; tr: string; en: string };
 
-export type HeroCatId = "pages" | "edit" | "convert" | "docs" | "legal" | "extra" | `ph-${string}`;
+export type HeroCatId = "pages" | "edit" | "convert" | "docs" | "legal" | "extra" | `ph-${string}` | `vd-${string}`;
 
 export const PDF_CATS: { id: HeroCatId; tr: string; en: string; items: HeroItem[] }[] = [
   {
@@ -151,7 +153,21 @@ export const PHOTO_CATS: { id: HeroCatId; tr: string; en: string; items: HeroIte
   // Yalnız yapay zekâ aracı olan grup ana sayfada boş kalır (o araç kendi yapay zekâ satırında).
 })).filter((c) => c.items.length > 0);
 
-export const HERO_CATS: { id: HeroCatId; tr: string; en: string; items: HeroItem[] }[] = [...PDF_CATS, ...PHOTO_CATS];
+/** VİDEO — her grup kendi sekmesidir. Kaynak: seo/videoTools.mjs */
+export const VIDEO_CATS: { id: HeroCatId; tr: string; en: string; items: HeroItem[] }[] = VIDEO_GROUPS.map((g) => ({
+  id: g.id as HeroCatId,
+  tr: g.tr,
+  en: g.en,
+  items: g.items.flatMap((slug): HeroItem[] => {
+    const m = VIDEO_TOOL_META.find((x) => x.slug === slug);
+    return m ? [{ k: "page", slug, Icon: VIDEO_ICONS[m.icon]!, tr: m.trName, en: m.enName }] : [];
+  }),
+}));
+
+export const HERO_CATS: { id: HeroCatId; tr: string; en: string; items: HeroItem[] }[] = [...PDF_CATS, ...PHOTO_CATS, ...VIDEO_CATS];
+
+/** Video sekmesinin açılışında gösterilen araç. */
+export const VIDEO_DEFAULT_SLUG = "video-sikistirma";
 
 /** Fotoğraf sekmesinin açılışında gösterilen araç. */
 export const PHOTO_DEFAULT_SLUG = "basvuru-fotografi-hazirla";
@@ -170,7 +186,7 @@ export function catOfFreeTool(id: FreeToolId): HeroCatId {
 /** Sekme değişince hero'da hangi aracın açılacağı — kategorinin ilk çalışır aracı. */
 export function firstRunnable(cat: HeroCatId): { free?: FreeToolId; editor: boolean; page?: string } {
   const items = HERO_CATS.find((c) => c.id === cat)?.items ?? [];
-  if (cat.startsWith("ph-")) {
+  if (cat.startsWith("ph-") || cat.startsWith("vd-")) {
     // Fotoğraf sekmeleri: ilk araç ne ise o açılır (free ya da kendi sayfası).
     const f = items[0];
     if (f?.k === "free") return { free: f.id, editor: false };

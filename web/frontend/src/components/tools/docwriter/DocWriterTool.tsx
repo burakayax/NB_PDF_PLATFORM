@@ -1,5 +1,5 @@
 /**
- * Yazı Editörü (PDF Yaz) — Word benzeri tam donanımlı belge yazıcı; sonuç PDF.
+ * Yazı Editörü (PDF Oluştur) — Word benzeri tam donanımlı belge yazıcı; sonuç PDF.
  * Zengin metin, tablolar, grafikler, simgeler, resimler (sürükle-bırak, serbest konum), şekiller, metin kutuları,
  * sayfa düzeni, üst/alt bilgi, sayfa numarası, filigran. Hepsi cihazda çalışır.
  */
@@ -348,7 +348,7 @@ function DocWriterEditor({ language, onClose }: { language: Language; onClose: (
       <div className="relative z-30 flex-none border-b border-white/10 bg-slate-900">
         <div className="flex items-center gap-1 border-b border-white/10 px-2 pt-1.5">
           <button type="button" onClick={onClose} className="mr-2 mb-1 inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/15" data-tip="Çık"><ArrowLeft className="h-3.5 w-3.5" />Çık</button>
-          <span className="mr-3 hidden text-sm font-semibold text-white sm:inline">PDF Yaz</span>
+          <span className="mr-3 hidden text-sm font-semibold text-white sm:inline">PDF Oluştur</span>
           {([["home", "Giriş"], ["insert", "Ekle"], ["table", "Tablo"], ["page", "Sayfa düzeni"]] as [Tab, string][]).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-t-md px-4 py-2 text-sm font-medium ${activeTab === id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"}`}>{label}</button>
           ))}
@@ -706,16 +706,23 @@ export function DocWriterTool({ language }: Props) {
   };
   return (
     <div className="w-full">
-      <div className="tool-form">
-        <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 py-12 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-200"><FileText className="h-7 w-7" /></span>
-          <h3 className="text-lg font-semibold text-white">Sıfırdan belge yazın</h3>
-          <p className="max-w-md text-sm text-slate-400">Tablo, grafik, simge ve resim ekleyin; her şeyi sayfada istediğiniz yere sürükleyin. Bitince PDF olarak indirin.</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={startNew} className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white hover:bg-violet-500">Boş belgeyle başla</button>
-            {hasSaved && <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/15">Kayıtlı belgeme devam et</button>}
+      <div className="tool-form !flex !w-full !max-w-none !flex-col">
+        <div className="nb-dropzone nb-dropzone--orbit group relative w-full overflow-hidden rounded-3xl px-5 py-8 text-center sm:p-12">
+          <div className="pointer-events-none absolute -top-16 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-violet-500/30 opacity-40 blur-3xl" />
+          <div className="nb-dropzone__icon relative mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-violet-500/20 text-violet-200 ring-1 ring-violet-400/30 transition group-hover:scale-105 sm:h-20 sm:w-20">
+            <FileText className="h-10 w-10" strokeWidth={2.25} />
           </div>
-          <p className="text-xs text-slate-500">Yazdıklarınız cihazınızdan çıkmaz.</p>
+          <p className="nb-dropzone__title relative mt-4 text-lg sm:mt-5 sm:text-xl">Sıfırdan belge yazın</p>
+          <p className="nb-dropzone__hint relative mt-1.5 text-sm">Tablo, grafik, simge ve resim ekleyin; her şeyi sayfada istediğiniz yere sürükleyin</p>
+          <div className="relative mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={startNew} className="rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-7 py-3.5 text-sm font-bold text-white transition hover:from-violet-500 hover:to-indigo-500">Boş belgeyle başla</button>
+            {hasSaved && <button type="button" onClick={() => setOpen(true)} className="rounded-2xl border border-white/15 bg-white/[0.06] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">Kayıtlı belgeme devam et</button>}
+          </div>
+          <div className="relative mt-6 hidden flex-wrap items-center justify-center gap-2 text-[12px] font-semibold sm:flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">Cihazınızdan çıkmaz</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1.5 text-cyan-200">Tablo · Grafik · Resim · Simge</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1.5 text-violet-200">PDF olarak indir</span>
+          </div>
         </div>
       </div>
       {open && createPortal(<div className="fixed inset-0 z-[100] bg-[#0b1020]"><DocWriterEditor language={language} onClose={() => setOpen(false)} /></div>, document.body)}

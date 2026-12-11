@@ -15,6 +15,7 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     // Yerelde dev sunucusu kaynak dosyaları da sunar (/src/api/…); onlar engellenmez.
     await page.route("**/api/**", (route) => (route.request().url().includes("/src/") ? route.continue() : route.abort()));
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright "use", React kancasi degil
     await use(page);
   },
 });

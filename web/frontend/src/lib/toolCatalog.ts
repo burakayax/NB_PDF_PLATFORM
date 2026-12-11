@@ -72,10 +72,12 @@ import {
   ScanFace,
 } from "lucide-react";
 import { PHOTO_TOOL_META } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_META } from "../seo/videoTools.mjs";
+import { VIDEO_ICONS } from "./videoToolIcons";
 import { PHOTO_ICONS } from "./photoToolIcons";
 
 /** Araç kategorileri — ana sayfadaki listede başlık ve süzgeç olarak kullanılır. */
-export type CategoryId = "ai" | "edit" | "scan" | "convert" | "security" | "legal" | "photo";
+export type CategoryId = "ai" | "edit" | "scan" | "convert" | "security" | "legal" | "photo" | "video";
 
 export type Tool = {
   id: string;
@@ -156,8 +158,8 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "yazi-editoru", cat: "edit", Icon: FilePen, account: true,
-    tr: { name: "PDF Yaz (Yazı Editörü)", desc: "Word gibi sıfırdan yaz: tablo, grafik, simge, resim ekle, istediğin yere sürükle; PDF olarak indir." },
-    en: { name: "Write PDF (Document Editor)", desc: "Write from scratch like Word: add tables, charts, symbols and images, drag them anywhere, and download a PDF." },
+    tr: { name: "PDF Oluştur", desc: "Word gibi sıfırdan yaz: tablo, grafik, simge, resim ekle, istediğin yere sürükle; PDF olarak indir." },
+    en: { name: "Create PDF", desc: "Write from scratch like Word: add tables, charts, symbols and images, drag them anywhere, and download a PDF." },
   },
   {
     id: "cv-olustur", cat: "edit", Icon: FileUser, account: true,
@@ -499,6 +501,15 @@ for (const m of PHOTO_TOOL_META) {
   });
 }
 
+// Video ve ses araçları seo/videoTools.mjs kaydından üretilir (kategori: video, üyeliksiz, cihazda).
+for (const m of VIDEO_TOOL_META) {
+  TOOLS.push({
+    id: m.slug, cat: "video", Icon: VIDEO_ICONS[m.icon] ?? ImageIcon, free: true,
+    tr: { name: m.trName, desc: m.trDesc },
+    en: { name: m.enName, desc: m.enDesc },
+  });
+}
+
 /**
  * ARAÇ RENKLERİ — her aracın kendi rengi var; ikon, renkli bir degrade kutunun
  * içinde durur. Kategori rengi yalnızca başlık ve süzgeç için kullanılır;
@@ -665,6 +676,12 @@ export const TOOL_HUE: Record<string, HueId> = {
   "hassas-veri-gizle": "rose",
   "repair-pdf": "amber",
 };
+
+// Video ve ses araçlarının rengi de aynı yolla.
+for (const m of VIDEO_TOOL_META) {
+  const tone = /from-([a-z]+)-/.exec(m.grad)?.[1] ?? "violet";
+  TOOL_HUE[m.slug] = (tone in HUES ? tone : "violet") as HueId;
+}
 
 // Fotoğraf araçlarının rengi, kayıttaki kart renginin ilk tonundan türetilir (eşleşmezse "teal").
 for (const m of PHOTO_TOOL_META) {

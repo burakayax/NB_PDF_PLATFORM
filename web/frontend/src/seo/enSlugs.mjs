@@ -1,4 +1,5 @@
 import { PHOTO_TOOL_EN_SLUGS } from "./photoTools.mjs";
+import { VIDEO_TOOL_EN_SLUGS } from "./videoTools.mjs";
 import { CV_PROFESSION_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 import { QR_TOC_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 import { TIFF_EN_SLUGS } from "../blog/blogSlugTables.mjs";
@@ -54,7 +55,7 @@ export const EN_TOOL_SLUGS = {
   "sayfa-duzeni": "pdf-page-layout",
   "imza-iste": "request-signature",
 };
-Object.assign(EN_TOOL_SLUGS, PHOTO_TOOL_EN_SLUGS);
+Object.assign(EN_TOOL_SLUGS, PHOTO_TOOL_EN_SLUGS, VIDEO_TOOL_EN_SLUGS);
 
 
 /** TR blog slug'ı → EN blog slug'ı. */

@@ -19,7 +19,7 @@ import {
 import { zipSync } from "fflate";
 import type { Language } from "../../i18n/landing";
 import { ToolRating } from "../common/ToolRating";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
+import { ChainResult } from "../chain/ChainResult";
 import { isPaidPlan, useCurrentPlan } from "../../lib/currentPlan";
 import { warmUp } from "../../lib/photoStudio/ai";
 import {
@@ -595,7 +595,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
               {done ? <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-2.5 text-[12.5px] text-emerald-200">{done}</p> : null}
             </div>
             {done ? <ToolRating toolSlug="ai-fotograf-studyosu" language={language} /> : null}
-            {done && lastOut ? <PhotoNextSteps toolId="ai-fotograf-studyosu" language={language} outputs={[lastOut]} /> : null}
+            {done && lastOut ? <ChainResult file={lastOut} source="ai-fotograf-studyosu" language={language} /> : null}
           </div>
         </div>
       )}

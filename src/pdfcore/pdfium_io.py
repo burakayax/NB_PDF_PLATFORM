@@ -212,6 +212,25 @@ class PdfiumReader:
         """Boşluk dışı karakter sayısı (taranmış/dijital ayrımı için)."""
         return len("".join(self.text(index).split()))
 
+    def visible_text_len(self, index: int) -> int:
+        """Görünen metnin boşluk dışı karakter sayısı. Tarama uygulamalarının gömdüğü ve ekranda
+        görünmeyen (işleme kipi 3) kalitesiz OCR katmanı sayılmaz: sayfa hâlâ taranmış görüntüdür."""
+        with _LOCK:
+            page = self._page(index)
+            try:
+                any_text = False
+                for obj in page.get_objects(filter=(pdfium_c.FPDF_PAGEOBJ_TEXT,)):
+                    any_text = True
+                    if pdfium_c.FPDFTextObj_GetTextRenderMode(obj.raw) != pdfium_c.FPDF_TEXTRENDERMODE_INVISIBLE:
+                        break
+                else:
+                    return 0
+                if not any_text:
+                    return 0
+            finally:
+                page.close()
+        return self.text_len(index)
+
     def search_rects(self, index: int, term: str, match_case: bool = False) -> List[Tuple[float, float, float, float]]:
         """Sayfada `term` geçtiği yerlerin kutuları (x0, y0, x1, y1) — GÖRÜNEN koordinat, üst-sol
         başlangıç, punto. (PyMuPDF `search_for` karşılığı; çok satırlı eşleşmede her satır ayrı kutu.)

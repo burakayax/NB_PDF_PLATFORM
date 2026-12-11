@@ -65,42 +65,6 @@ export const PHOTO_NEXT: Record<string, string[]> = {
   "ai-fotograf-studyosu": [BOYUT, KIRP, SIKISTIR, "fotografi-yuvarlak-yapma"],
 };
 
-/** Birden çok fotoğrafı birlikte kabul eden araçlar. */
-const MULTI = new Set([
-  SIKISTIR, CEVIR, FILIGRAN, KONUM_SIL, DPI, BASKI,
-  "toplu-resim-boyutlandirma", "toplu-dosya-adi-degistirme", "kontak-sayfasi", "fotografa-telif-hakki-ekleme",
-  "fotograftan-gif-yapma", "fotograf-kolaji-yapma", "fotograflari-birlestirme", "resimden-yaziya-cevir",
-  "magnet-baski-sayfasi", "urun-fotografi-hazirlama",
-]);
-/** Yalnız JPG / PNG okuyabilen araçlar. */
-const JPG_PNG_ONLY = new Set([DPI, "exif-goruntuleyici"]);
-/** Çıktısı fotoğrafın kendisi olmayan araçlar: devamda yüklenen fotoğraf gider. */
-const USE_ORIGINAL = new Set(["resimden-renk-bulma", "instagram-fotograf-bolme"]);
-
-const CARRYABLE = /^image\/(jpeg|png|webp)$/;
-
-export function pickCarried(toolId: string, outputs: File[], originals: File[]): { files: File[]; fromResult: boolean } {
-  if (!USE_ORIGINAL.has(toolId) && outputs.length > 0 && outputs.every((f) => CARRYABLE.test(f.type))) {
-    return { files: outputs, fromResult: true };
-  }
-  return { files: originals.filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)), fromResult: false };
-}
-
-export function nextToolsFor(toolId: string, files: File[]): string[] {
-  if (files.length === 0) return [];
-  const ok = (slug: string) =>
-    slug !== toolId &&
-    (files.length === 1 || MULTI.has(slug)) &&
-    (!JPG_PNG_ONLY.has(slug) || files.every((f) => /^image\/(jpeg|png)$/.test(f.type)));
-  const out = (PHOTO_NEXT[toolId] ?? []).filter(ok);
-  // Birden çok dosyada eleme sonrası az kalırsa, toplu çalışan anlamlı araçlarla tamamlanır.
-  for (const slug of [SIKISTIR, CEVIR, FILIGRAN, KONUM_SIL]) {
-    if (out.length >= 3) break;
-    if (ok(slug) && !out.includes(slug)) out.push(slug);
-  }
-  return out.slice(0, 5);
-}
-
 const TTL_MS = 60_000;
 let pending: { slug: string; files: File[]; at: number } | null = null;
 

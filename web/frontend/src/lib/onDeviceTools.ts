@@ -1,4 +1,5 @@
 import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 
 /**
  * CİHAZDA ÇALIŞAN ARAÇLAR — tek kaynak.
@@ -55,6 +56,8 @@ export const ON_DEVICE_SEO_TOOLS: ReadonlySet<string> = new Set([
   "cv-olustur",
   // Yeni fotoğraf araçları (seo/photoTools.mjs): hepsi tarayıcıda çalışır.
   ...PHOTO_TOOL_SLUGS,
+  // Video ve ses araçları (seo/videoTools.mjs): hepsi tarayıcıda çalışır.
+  ...VIDEO_TOOL_SLUGS,
 ]);
 
 /** Yapısal araçlar — pdf-lib ile tarayıcıda işlenir, sunucuya dosya gitmez. */

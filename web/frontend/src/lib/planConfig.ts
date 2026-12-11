@@ -90,6 +90,16 @@ export interface PlanDefinition {
   seats: number | string;
 }
 
+/** Video/ses araçları: dosya başına MB ve tek seferde dosya sayısı (api plan-catalogue.ts ile AYNI). */
+export const MEDIA_PLAN_LIMITS = {
+  GUEST: { fileSizeLimitMB: 100, batchLimit: 1 },
+  FREE: { fileSizeLimitMB: 200, batchLimit: 1 },
+  STARTER: { fileSizeLimitMB: 1024, batchLimit: 1 },
+  PLUS: { fileSizeLimitMB: 1024, batchLimit: 1 },
+  PRO: { fileSizeLimitMB: 2048, batchLimit: 25 },
+  BUSINESS: { fileSizeLimitMB: 2048, batchLimit: 50 },
+} as const;
+
 export const PLANS: PlanDefinition[] = [
   {
     id: "FREE",
@@ -106,7 +116,8 @@ export const PLANS: PlanDefinition[] = [
       "✏️ PDF Düzenle: günde {editorFree} düzenleme (yazıyı silin, değiştirin, görsel/imza ekleyin)",
       "✨ Hoş geldin hediyesi: 3 ücretsiz yapay zekâ hakkı",
       "Filigransız, reklamsız temiz çıktı — her planda",
-      "Dosya boyutu ≤ 80 MB",
+      "PDF dosya boyutu ≤ 80 MB",
+      "Video ve ses araçları: üyelikle dosya başına 200 MB (üyeliksiz 100 MB)",
     ],
     featuresEn: [
       "Merge, split, rotate, delete, reorder, image→PDF: no account, unlimited — your file never leaves your device",
@@ -114,7 +125,8 @@ export const PLANS: PlanDefinition[] = [
       "✏️ Edit PDF: {editorFree} edits a day (delete or change text, add images/signatures)",
       "✨ Welcome gift: 3 free AI credits",
       "Clean output — no watermark, no ads (every plan)",
-      "Files up to 80 MB",
+      "PDF files up to 80 MB",
+      "Video and audio tools: 200 MB per file with an account (100 MB without)",
     ],
     dailyOpsLimit: 3,
     monthlyOpsLimit: 30,
@@ -140,7 +152,8 @@ export const PLANS: PlanDefinition[] = [
       "✏️ PDF Düzenle: günde {editorStarter} düzenleme (Ücretsiz'de {editorFree})",
       "✨ Aylık 5 yapay zekâ hakkı (özetle, veri çıkar…); Sözleşme Denetçisi ek krediyle",
       "Günde 25, ayda en fazla 250 sunucu işlemi (dönüştür/sıkıştır)",
-      "Dosya boyutu ≤ 100 MB",
+      "PDF dosya boyutu ≤ 100 MB",
+      "Video ve ses: dosya başına 1 GB",
       "E-posta destek",
     ],
     featuresEn: [
@@ -149,7 +162,8 @@ export const PLANS: PlanDefinition[] = [
       "✏️ Edit PDF: {editorStarter} edits a day ({editorFree} on Free)",
       "✨ 5 AI credits/month (summarize, extract…); Contract Auditor with extra credits",
       "25 server operations a day (250 a month): convert/compress",
-      "Files up to 100 MB",
+      "PDF files up to 100 MB",
+      "Video and audio: 1 GB per file",
       "Email support",
     ],
     dailyOpsLimit: 25,
@@ -183,6 +197,7 @@ export const PLANS: PlanDefinition[] = [
       "Dosya boyutu ≤ 250 MB",
       "Ayda 10 imza isteği",
       "E-posta destek",
+      "Video ve ses: dosya başına 1 GB",
     ],
     featuresEn: [
       "Everything in Starter + Excel, PowerPoint and HTML conversions, advanced PDF tools",
@@ -192,6 +207,7 @@ export const PLANS: PlanDefinition[] = [
       "Files up to 250 MB",
       "10 signature requests a month",
       "Email support",
+      "Video and audio: 1 GB per file",
     ],
     dailyOpsLimit: null,
     monthlyOpsLimit: 600,
@@ -225,6 +241,7 @@ export const PLANS: PlanDefinition[] = [
       "Dosya boyutu ≤ 500 MB (Plus'ta 250)",
       "Ayda 20 imza isteği",
       "Öncelikli destek: e-postan öne alınır",
+      "Video ve ses: dosya başına 2 GB, tek seferde 25 dosya (toplu)",
     ],
     featuresEn: [
       "Everything in Plus",
@@ -235,6 +252,7 @@ export const PLANS: PlanDefinition[] = [
       "Files up to 500 MB (Plus: 250)",
       "20 signature requests a month",
       "Priority support: your emails are answered first",
+      "Video and audio: 2 GB per file, up to 25 files at once",
     ],
     dailyOpsLimit: null,
     monthlyOpsLimit: 1000,
@@ -268,6 +286,7 @@ export const PLANS: PlanDefinition[] = [
       "Dosya boyutu ≤ 1 GB (bazı araçlarda sınır daha düşük)",
       "Cihazında çalışan araçlar (birleştir, böl, döndür…) sınırsız",
       "Öncelikli destek: e-postan öne alınır",
+      "Video ve ses: dosya başına 2 GB, tek seferde 50 dosya (toplu)",
     ],
     featuresEn: [
       "Everything in Pro — a shared team pool of 200 AI credits a month (extra seats do not add AI credits); Contract Auditor with extra credits",
@@ -279,6 +298,7 @@ export const PLANS: PlanDefinition[] = [
       "Files up to 1 GB (some tools have a lower limit)",
       "Tools that run on your device (merge, split, rotate…) are unlimited",
       "Priority support: your emails are answered first",
+      "Video and audio: 2 GB per file, up to 50 files at once",
     ],
     dailyOpsLimit: null,
     monthlyOpsLimit: 5000,

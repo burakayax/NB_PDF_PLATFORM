@@ -62,6 +62,8 @@ export function DocumentScannerLaunch({
         <button
           type="button"
           onClick={() => setOpen(true)}
+          // Zincirden taşınan fotoğraf için tarayıcı kendiliğinden açılır (lib/chain/deliver.ts).
+          data-chain-open="belge-tara"
           className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-6 py-4 text-[16px] font-bold text-white shadow-[0_18px_44px_-12px_rgba(6,182,212,0.7)] ring-1 ring-white/10 transition hover:from-cyan-500 hover:to-blue-500"
         >
           <Camera className="h-5 w-5" />

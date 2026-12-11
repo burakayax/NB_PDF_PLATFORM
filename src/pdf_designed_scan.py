@@ -13,6 +13,7 @@ Tasarım tespit edilmezse False döner; çağıran eski düz OCR yoluna düşer.
 """
 from __future__ import annotations
 
+import re
 import io
 import statistics
 from typing import Any, Dict, List, Optional, Tuple
@@ -221,6 +222,37 @@ def _find_photos(arr: np.ndarray, bg, x0: int, x1: int) -> List[Tuple[int, int, 
 
 # ───────────────────────── OCR ─────────────────────────
 
+_NUMERIC_TOKEN = re.compile(r"^[\(\[]?\d[\d\-.,/]*[\)\]]?$")
+
+
+def _fix_percent_tokens(crop: Image.Image, data: Dict[str, Any]) -> None:
+    """Tesseract '%' işaretini sık sık '96', '9', '20' gibi rakamla karıştırır
+    ("%5" -> "965", "%10-70" -> "9610-70"). Yalnızca rakamdan oluşan kısa kelimeleri
+    tek satır modunda yeniden okur; sonuçta '%' çıkarsa ve rakamlar tutarlıysa düzeltir."""
+    import pytesseract
+
+    for i, t in enumerate(data["text"]):
+        t = (t or "").strip()
+        if not t or len(t) > 9 or "%" in t or not _NUMERIC_TOKEN.match(t):
+            continue
+        x, y, w, h = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+        if w <= 0 or h <= 0:
+            continue
+        pad = int(h * 0.35)
+        c = crop.crop((max(0, x - pad), max(0, y - pad), min(crop.width, x + w + pad), min(crop.height, y + h + pad)))
+        c = ImageOps.expand(ImageOps.autocontrast(c), border=20, fill=255)
+        try:
+            r = pytesseract.image_to_string(c, lang="eng", config="--oem 3 --psm 7").strip()
+        except Exception:
+            continue
+        if "%" not in r:
+            continue
+        r = r.replace(" ", "").strip("-'`\u2018\u2019\u201c\u201d")
+        digits_new = r.replace("%", "").lstrip("(")
+        if digits_new and digits_new[:1].isdigit() and t.rstrip(")]").endswith(digits_new.rstrip(")]")):
+            data["text"][i] = r
+
+
 def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
               photos: List[Tuple[int, int, int, int]]) -> List[Dict[str, Any]]:
     import pytesseract
@@ -249,6 +281,10 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
             data = None
     if not data:
         return []
+    try:
+        _fix_percent_tokens(crop, data)
+    except Exception:
+        pass
 
     groups: Dict[Tuple[int, int, int], List[Dict[str, Any]]] = {}
     for i, t in enumerate(data["text"]):

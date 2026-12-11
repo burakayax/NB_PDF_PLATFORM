@@ -8547,6 +8547,52 @@
     ],
     "tool": "/tools/pdf-qr-ekle"
   },
+  "https://www.pdfplatform.app/tools/yazi-editoru": {
+    "tr": [
+      "pdf yazma",
+      "sıfırdan pdf oluştur",
+      "online belge yazma",
+      "tablo grafik ekleyerek pdf yap",
+      "word olmadan pdf yazma",
+      "pdf editör yazı yaz",
+      "ücretsiz belge editörü pdf",
+      "dilekçe yazıp pdf indir",
+      "rapor yazıp pdf yap"
+    ],
+    "en": [
+      "write pdf online",
+      "create pdf from scratch",
+      "document editor to pdf",
+      "add table and chart to pdf",
+      "type and download pdf",
+      "free online document writer",
+      "write a report and save as pdf"
+    ],
+    "tool": "/tools/yazi-editoru"
+  },
+  "https://www.pdfplatform.app/en/tools/write-pdf-document-editor": {
+    "tr": [
+      "pdf yazma",
+      "sıfırdan pdf oluştur",
+      "online belge yazma",
+      "tablo grafik ekleyerek pdf yap",
+      "word olmadan pdf yazma",
+      "pdf editör yazı yaz",
+      "ücretsiz belge editörü pdf",
+      "dilekçe yazıp pdf indir",
+      "rapor yazıp pdf yap"
+    ],
+    "en": [
+      "write pdf online",
+      "create pdf from scratch",
+      "document editor to pdf",
+      "add table and chart to pdf",
+      "type and download pdf",
+      "free online document writer",
+      "write a report and save as pdf"
+    ],
+    "tool": "/tools/yazi-editoru"
+  },
   "https://www.pdfplatform.app/tools/pdf-birlestir-icindekiler": {
     "tr": [
       "pdf birleştir içindekiler",
@@ -10906,5 +10952,1309 @@
       "ocr image"
     ],
     "tool": "/tools/resimden-yaziya-cevir"
+  },
+  "https://www.pdfplatform.app/tools/video-sikistirma": {
+    "tr": [
+      "video sıkıştırma",
+      "video boyutu küçültme",
+      "video mb düşürme",
+      "video küçültme"
+    ],
+    "en": [
+      "compress video",
+      "reduce video size",
+      "video compressor"
+    ],
+    "tool": "/tools/video-sikistirma"
+  },
+  "https://www.pdfplatform.app/en/tools/compress-video": {
+    "tr": [
+      "video sıkıştırma",
+      "video boyutu küçültme",
+      "video mb düşürme",
+      "video küçültme"
+    ],
+    "en": [
+      "compress video",
+      "reduce video size",
+      "video compressor"
+    ],
+    "tool": "/tools/video-sikistirma"
+  },
+  "https://www.pdfplatform.app/tools/video-donusturucu": {
+    "tr": [
+      "video dönüştürücü",
+      "video format değiştirme",
+      "mp4 dönüştürücü"
+    ],
+    "en": [
+      "video converter",
+      "change video format",
+      "mp4 converter"
+    ],
+    "tool": "/tools/video-donusturucu"
+  },
+  "https://www.pdfplatform.app/en/tools/video-converter": {
+    "tr": [
+      "video dönüştürücü",
+      "video format değiştirme",
+      "mp4 dönüştürücü"
+    ],
+    "en": [
+      "video converter",
+      "change video format",
+      "mp4 converter"
+    ],
+    "tool": "/tools/video-donusturucu"
+  },
+  "https://www.pdfplatform.app/tools/mov-mp4-cevirme": {
+    "tr": [
+      "mov mp4 çevirme",
+      "mov to mp4",
+      "iphone video mp4"
+    ],
+    "en": [
+      "mov to mp4",
+      "convert mov",
+      "iphone video to mp4"
+    ],
+    "tool": "/tools/mov-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/mov-to-mp4": {
+    "tr": [
+      "mov mp4 çevirme",
+      "mov to mp4",
+      "iphone video mp4"
+    ],
+    "en": [
+      "mov to mp4",
+      "convert mov",
+      "iphone video to mp4"
+    ],
+    "tool": "/tools/mov-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/webm-mp4-cevirme": {
+    "tr": [
+      "webm mp4 çevirme",
+      "webm to mp4",
+      "webm dönüştürücü"
+    ],
+    "en": [
+      "webm to mp4",
+      "convert webm",
+      "webm converter"
+    ],
+    "tool": "/tools/webm-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/webm-to-mp4": {
+    "tr": [
+      "webm mp4 çevirme",
+      "webm to mp4",
+      "webm dönüştürücü"
+    ],
+    "en": [
+      "webm to mp4",
+      "convert webm",
+      "webm converter"
+    ],
+    "tool": "/tools/webm-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/mkv-mp4-cevirme": {
+    "tr": [
+      "mkv mp4 çevirme",
+      "mkv to mp4",
+      "mkv dönüştürücü"
+    ],
+    "en": [
+      "mkv to mp4",
+      "convert mkv",
+      "mkv converter"
+    ],
+    "tool": "/tools/mkv-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/mkv-to-mp4": {
+    "tr": [
+      "mkv mp4 çevirme",
+      "mkv to mp4",
+      "mkv dönüştürücü"
+    ],
+    "en": [
+      "mkv to mp4",
+      "convert mkv",
+      "mkv converter"
+    ],
+    "tool": "/tools/mkv-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/video-boyutlandirma": {
+    "tr": [
+      "video boyutlandırma",
+      "video boyutu ayarlama",
+      "dikey video yapma",
+      "video çözünürlük değiştirme"
+    ],
+    "en": [
+      "resize video",
+      "change video resolution",
+      "video aspect ratio changer"
+    ],
+    "tool": "/tools/video-boyutlandirma"
+  },
+  "https://www.pdfplatform.app/en/tools/resize-video": {
+    "tr": [
+      "video boyutlandırma",
+      "video boyutu ayarlama",
+      "dikey video yapma",
+      "video çözünürlük değiştirme"
+    ],
+    "en": [
+      "resize video",
+      "change video resolution",
+      "video aspect ratio changer"
+    ],
+    "tool": "/tools/video-boyutlandirma"
+  },
+  "https://www.pdfplatform.app/tools/video-fps-degistirme": {
+    "tr": [
+      "video fps değiştirme",
+      "kare hızı",
+      "fps düşürme"
+    ],
+    "en": [
+      "change video fps",
+      "frame rate converter",
+      "reduce fps"
+    ],
+    "tool": "/tools/video-fps-degistirme"
+  },
+  "https://www.pdfplatform.app/en/tools/change-video-fps": {
+    "tr": [
+      "video fps değiştirme",
+      "kare hızı",
+      "fps düşürme"
+    ],
+    "en": [
+      "change video fps",
+      "frame rate converter",
+      "reduce fps"
+    ],
+    "tool": "/tools/video-fps-degistirme"
+  },
+  "https://www.pdfplatform.app/tools/video-kesme": {
+    "tr": [
+      "video kesme",
+      "video kırp",
+      "online video kesici"
+    ],
+    "en": [
+      "trim video",
+      "video cutter",
+      "cut video online"
+    ],
+    "tool": "/tools/video-kesme"
+  },
+  "https://www.pdfplatform.app/en/tools/trim-video": {
+    "tr": [
+      "video kesme",
+      "video kırp",
+      "online video kesici"
+    ],
+    "en": [
+      "trim video",
+      "video cutter",
+      "cut video online"
+    ],
+    "tool": "/tools/video-kesme"
+  },
+  "https://www.pdfplatform.app/tools/video-birlestirme": {
+    "tr": [
+      "video birleştirme",
+      "video birleştir",
+      "online video birleştirme"
+    ],
+    "en": [
+      "merge videos",
+      "video joiner",
+      "combine videos"
+    ],
+    "tool": "/tools/video-birlestirme"
+  },
+  "https://www.pdfplatform.app/en/tools/merge-videos": {
+    "tr": [
+      "video birleştirme",
+      "video birleştir",
+      "online video birleştirme"
+    ],
+    "en": [
+      "merge videos",
+      "video joiner",
+      "combine videos"
+    ],
+    "tool": "/tools/video-birlestirme"
+  },
+  "https://www.pdfplatform.app/tools/video-bolme": {
+    "tr": [
+      "video bölme",
+      "video parçalara ayırma",
+      "durum için video bölme"
+    ],
+    "en": [
+      "split video",
+      "video splitter",
+      "split video for status"
+    ],
+    "tool": "/tools/video-bolme"
+  },
+  "https://www.pdfplatform.app/en/tools/split-video": {
+    "tr": [
+      "video bölme",
+      "video parçalara ayırma",
+      "durum için video bölme"
+    ],
+    "en": [
+      "split video",
+      "video splitter",
+      "split video for status"
+    ],
+    "tool": "/tools/video-bolme"
+  },
+  "https://www.pdfplatform.app/tools/video-tekrarlama": {
+    "tr": [
+      "video döngü yapma",
+      "video tekrarlama",
+      "loop video"
+    ],
+    "en": [
+      "loop video",
+      "repeat video",
+      "video looper"
+    ],
+    "tool": "/tools/video-tekrarlama"
+  },
+  "https://www.pdfplatform.app/en/tools/loop-video": {
+    "tr": [
+      "video döngü yapma",
+      "video tekrarlama",
+      "loop video"
+    ],
+    "en": [
+      "loop video",
+      "repeat video",
+      "video looper"
+    ],
+    "tool": "/tools/video-tekrarlama"
+  },
+  "https://www.pdfplatform.app/tools/video-kirpma": {
+    "tr": [
+      "video kırpma",
+      "video kenar kesme",
+      "crop video"
+    ],
+    "en": [
+      "crop video",
+      "video cropper",
+      "cut video edges"
+    ],
+    "tool": "/tools/video-kirpma"
+  },
+  "https://www.pdfplatform.app/en/tools/crop-video": {
+    "tr": [
+      "video kırpma",
+      "video kenar kesme",
+      "crop video"
+    ],
+    "en": [
+      "crop video",
+      "video cropper",
+      "cut video edges"
+    ],
+    "tool": "/tools/video-kirpma"
+  },
+  "https://www.pdfplatform.app/tools/video-dondurme": {
+    "tr": [
+      "video döndürme",
+      "video çevirme",
+      "ters video düzeltme"
+    ],
+    "en": [
+      "rotate video",
+      "flip video",
+      "mirror video"
+    ],
+    "tool": "/tools/video-dondurme"
+  },
+  "https://www.pdfplatform.app/en/tools/rotate-video": {
+    "tr": [
+      "video döndürme",
+      "video çevirme",
+      "ters video düzeltme"
+    ],
+    "en": [
+      "rotate video",
+      "flip video",
+      "mirror video"
+    ],
+    "tool": "/tools/video-dondurme"
+  },
+  "https://www.pdfplatform.app/tools/video-hizlandirma": {
+    "tr": [
+      "video hızlandırma",
+      "video yavaşlatma",
+      "ağır çekim yapma"
+    ],
+    "en": [
+      "video speed",
+      "speed up video",
+      "slow motion video"
+    ],
+    "tool": "/tools/video-hizlandirma"
+  },
+  "https://www.pdfplatform.app/en/tools/change-video-speed": {
+    "tr": [
+      "video hızlandırma",
+      "video yavaşlatma",
+      "ağır çekim yapma"
+    ],
+    "en": [
+      "video speed",
+      "speed up video",
+      "slow motion video"
+    ],
+    "tool": "/tools/video-hizlandirma"
+  },
+  "https://www.pdfplatform.app/tools/video-ters-cevirme": {
+    "tr": [
+      "video ters çevirme",
+      "videoyu tersten oynatma",
+      "bumerang yapma"
+    ],
+    "en": [
+      "reverse video",
+      "video reverser",
+      "boomerang video"
+    ],
+    "tool": "/tools/video-ters-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/reverse-video": {
+    "tr": [
+      "video ters çevirme",
+      "videoyu tersten oynatma",
+      "bumerang yapma"
+    ],
+    "en": [
+      "reverse video",
+      "video reverser",
+      "boomerang video"
+    ],
+    "tool": "/tools/video-ters-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/video-renk-ayari": {
+    "tr": [
+      "video parlaklık ayarlama",
+      "video filtre",
+      "video renk ayarı"
+    ],
+    "en": [
+      "video brightness",
+      "video filters",
+      "color correct video"
+    ],
+    "tool": "/tools/video-renk-ayari"
+  },
+  "https://www.pdfplatform.app/en/tools/adjust-video-color": {
+    "tr": [
+      "video parlaklık ayarlama",
+      "video filtre",
+      "video renk ayarı"
+    ],
+    "en": [
+      "video brightness",
+      "video filters",
+      "color correct video"
+    ],
+    "tool": "/tools/video-renk-ayari"
+  },
+  "https://www.pdfplatform.app/tools/videolari-yan-yana-koyma": {
+    "tr": [
+      "video yan yana koyma",
+      "video kolaj",
+      "iki videoyu aynı ekranda"
+    ],
+    "en": [
+      "side by side video",
+      "video collage",
+      "split screen video"
+    ],
+    "tool": "/tools/videolari-yan-yana-koyma"
+  },
+  "https://www.pdfplatform.app/en/tools/side-by-side-video": {
+    "tr": [
+      "video yan yana koyma",
+      "video kolaj",
+      "iki videoyu aynı ekranda"
+    ],
+    "en": [
+      "side by side video",
+      "video collage",
+      "split screen video"
+    ],
+    "tool": "/tools/videolari-yan-yana-koyma"
+  },
+  "https://www.pdfplatform.app/tools/video-bulaniklastirma": {
+    "tr": [
+      "videoda yüz bulanıklaştırma",
+      "video sansürleme",
+      "plaka kapatma"
+    ],
+    "en": [
+      "blur face in video",
+      "censor video",
+      "pixelate video"
+    ],
+    "tool": "/tools/video-bulaniklastirma"
+  },
+  "https://www.pdfplatform.app/en/tools/blur-video": {
+    "tr": [
+      "videoda yüz bulanıklaştırma",
+      "video sansürleme",
+      "plaka kapatma"
+    ],
+    "en": [
+      "blur face in video",
+      "censor video",
+      "pixelate video"
+    ],
+    "tool": "/tools/video-bulaniklastirma"
+  },
+  "https://www.pdfplatform.app/tools/videoya-yazi-ekleme": {
+    "tr": [
+      "videoya yazı ekleme",
+      "video üzerine yazı",
+      "videoya başlık ekleme"
+    ],
+    "en": [
+      "add text to video",
+      "video title maker",
+      "write on video"
+    ],
+    "tool": "/tools/videoya-yazi-ekleme"
+  },
+  "https://www.pdfplatform.app/en/tools/add-text-to-video": {
+    "tr": [
+      "videoya yazı ekleme",
+      "video üzerine yazı",
+      "videoya başlık ekleme"
+    ],
+    "en": [
+      "add text to video",
+      "video title maker",
+      "write on video"
+    ],
+    "tool": "/tools/videoya-yazi-ekleme"
+  },
+  "https://www.pdfplatform.app/tools/videoya-filigran-ekleme": {
+    "tr": [
+      "videoya logo ekleme",
+      "video filigran ekleme",
+      "videoya imza ekleme"
+    ],
+    "en": [
+      "watermark video",
+      "add logo to video",
+      "video watermark maker"
+    ],
+    "tool": "/tools/videoya-filigran-ekleme"
+  },
+  "https://www.pdfplatform.app/en/tools/add-watermark-to-video": {
+    "tr": [
+      "videoya logo ekleme",
+      "video filigran ekleme",
+      "videoya imza ekleme"
+    ],
+    "en": [
+      "watermark video",
+      "add logo to video",
+      "video watermark maker"
+    ],
+    "tool": "/tools/videoya-filigran-ekleme"
+  },
+  "https://www.pdfplatform.app/tools/videoya-altyazi-ekleme": {
+    "tr": [
+      "videoya altyazı ekleme",
+      "srt gömme",
+      "altyazı oluşturma"
+    ],
+    "en": [
+      "add subtitles to video",
+      "burn srt",
+      "subtitle maker"
+    ],
+    "tool": "/tools/videoya-altyazi-ekleme"
+  },
+  "https://www.pdfplatform.app/en/tools/add-subtitles-to-video": {
+    "tr": [
+      "videoya altyazı ekleme",
+      "srt gömme",
+      "altyazı oluşturma"
+    ],
+    "en": [
+      "add subtitles to video",
+      "burn srt",
+      "subtitle maker"
+    ],
+    "tool": "/tools/videoya-altyazi-ekleme"
+  },
+  "https://www.pdfplatform.app/tools/altyazi-donusturucu": {
+    "tr": [
+      "altyazı kaydırma",
+      "srt vtt çevirme",
+      "altyazı dönüştürücü"
+    ],
+    "en": [
+      "subtitle converter",
+      "srt to vtt",
+      "shift subtitles"
+    ],
+    "tool": "/tools/altyazi-donusturucu"
+  },
+  "https://www.pdfplatform.app/en/tools/subtitle-converter": {
+    "tr": [
+      "altyazı kaydırma",
+      "srt vtt çevirme",
+      "altyazı dönüştürücü"
+    ],
+    "en": [
+      "subtitle converter",
+      "srt to vtt",
+      "shift subtitles"
+    ],
+    "tool": "/tools/altyazi-donusturucu"
+  },
+  "https://www.pdfplatform.app/tools/videodan-ses-cikarma": {
+    "tr": [
+      "videodan ses çıkarma",
+      "mp4 mp3 dönüştürücü",
+      "video mp3 çevirme"
+    ],
+    "en": [
+      "video to mp3",
+      "mp4 to mp3",
+      "extract audio"
+    ],
+    "tool": "/tools/videodan-ses-cikarma"
+  },
+  "https://www.pdfplatform.app/en/tools/extract-audio-from-video": {
+    "tr": [
+      "videodan ses çıkarma",
+      "mp4 mp3 dönüştürücü",
+      "video mp3 çevirme"
+    ],
+    "en": [
+      "video to mp3",
+      "mp4 to mp3",
+      "extract audio"
+    ],
+    "tool": "/tools/videodan-ses-cikarma"
+  },
+  "https://www.pdfplatform.app/tools/video-ses-kaldirma": {
+    "tr": [
+      "video ses kaldırma",
+      "videoyu sessize alma",
+      "mute video"
+    ],
+    "en": [
+      "mute video",
+      "remove audio from video",
+      "silent video"
+    ],
+    "tool": "/tools/video-ses-kaldirma"
+  },
+  "https://www.pdfplatform.app/en/tools/mute-video": {
+    "tr": [
+      "video ses kaldırma",
+      "videoyu sessize alma",
+      "mute video"
+    ],
+    "en": [
+      "mute video",
+      "remove audio from video",
+      "silent video"
+    ],
+    "tool": "/tools/video-ses-kaldirma"
+  },
+  "https://www.pdfplatform.app/tools/videoya-muzik-ekleme": {
+    "tr": [
+      "videoya müzik ekleme",
+      "videoya ses ekleme",
+      "video arkasına müzik"
+    ],
+    "en": [
+      "add music to video",
+      "add audio to video",
+      "video background music"
+    ],
+    "tool": "/tools/videoya-muzik-ekleme"
+  },
+  "https://www.pdfplatform.app/en/tools/add-music-to-video": {
+    "tr": [
+      "videoya müzik ekleme",
+      "videoya ses ekleme",
+      "video arkasına müzik"
+    ],
+    "en": [
+      "add music to video",
+      "add audio to video",
+      "video background music"
+    ],
+    "tool": "/tools/videoya-muzik-ekleme"
+  },
+  "https://www.pdfplatform.app/tools/video-ses-yukseltme": {
+    "tr": [
+      "video sesi yükseltme",
+      "video ses arttırma",
+      "video ses düzeyi"
+    ],
+    "en": [
+      "increase video volume",
+      "louder video",
+      "volume booster"
+    ],
+    "tool": "/tools/video-ses-yukseltme"
+  },
+  "https://www.pdfplatform.app/en/tools/boost-video-volume": {
+    "tr": [
+      "video sesi yükseltme",
+      "video ses arttırma",
+      "video ses düzeyi"
+    ],
+    "en": [
+      "increase video volume",
+      "louder video",
+      "volume booster"
+    ],
+    "tool": "/tools/video-ses-yukseltme"
+  },
+  "https://www.pdfplatform.app/tools/videodan-gif-yapma": {
+    "tr": [
+      "videodan gif yapma",
+      "mp4 gif çevirme",
+      "gif yapma"
+    ],
+    "en": [
+      "video to gif",
+      "mp4 to gif",
+      "gif maker"
+    ],
+    "tool": "/tools/videodan-gif-yapma"
+  },
+  "https://www.pdfplatform.app/en/tools/video-to-gif": {
+    "tr": [
+      "videodan gif yapma",
+      "mp4 gif çevirme",
+      "gif yapma"
+    ],
+    "en": [
+      "video to gif",
+      "mp4 to gif",
+      "gif maker"
+    ],
+    "tool": "/tools/videodan-gif-yapma"
+  },
+  "https://www.pdfplatform.app/tools/gif-mp4-cevirme": {
+    "tr": [
+      "gif mp4 çevirme",
+      "gif to video",
+      "gif videoya dönüştürme"
+    ],
+    "en": [
+      "gif to mp4",
+      "gif to video",
+      "convert gif"
+    ],
+    "tool": "/tools/gif-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/gif-to-mp4": {
+    "tr": [
+      "gif mp4 çevirme",
+      "gif to video",
+      "gif videoya dönüştürme"
+    ],
+    "en": [
+      "gif to mp4",
+      "gif to video",
+      "convert gif"
+    ],
+    "tool": "/tools/gif-mp4-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/videodan-fotograf-alma": {
+    "tr": [
+      "videodan fotoğraf alma",
+      "videodan kare çıkarma",
+      "video screenshot"
+    ],
+    "en": [
+      "extract frames",
+      "video to jpg",
+      "video screenshot"
+    ],
+    "tool": "/tools/videodan-fotograf-alma"
+  },
+  "https://www.pdfplatform.app/en/tools/extract-frames-from-video": {
+    "tr": [
+      "videodan fotoğraf alma",
+      "videodan kare çıkarma",
+      "video screenshot"
+    ],
+    "en": [
+      "extract frames",
+      "video to jpg",
+      "video screenshot"
+    ],
+    "tool": "/tools/videodan-fotograf-alma"
+  },
+  "https://www.pdfplatform.app/tools/fotograftan-video-yapma": {
+    "tr": [
+      "fotoğraflardan video yapma",
+      "müzikli slayt yapma",
+      "fotoğraf video yapma"
+    ],
+    "en": [
+      "photos to video",
+      "slideshow maker",
+      "picture video with music"
+    ],
+    "tool": "/tools/fotograftan-video-yapma"
+  },
+  "https://www.pdfplatform.app/en/tools/photos-to-video": {
+    "tr": [
+      "fotoğraflardan video yapma",
+      "müzikli slayt yapma",
+      "fotoğraf video yapma"
+    ],
+    "en": [
+      "photos to video",
+      "slideshow maker",
+      "picture video with music"
+    ],
+    "tool": "/tools/fotograftan-video-yapma"
+  },
+  "https://www.pdfplatform.app/tools/sesten-video-yapma": {
+    "tr": [
+      "mp3 mp4 çevirme",
+      "sesten video yapma",
+      "mp3 to mp4"
+    ],
+    "en": [
+      "mp3 to mp4",
+      "audio to video",
+      "add image to mp3"
+    ],
+    "tool": "/tools/sesten-video-yapma"
+  },
+  "https://www.pdfplatform.app/en/tools/mp3-to-mp4": {
+    "tr": [
+      "mp3 mp4 çevirme",
+      "sesten video yapma",
+      "mp3 to mp4"
+    ],
+    "en": [
+      "mp3 to mp4",
+      "audio to video",
+      "add image to mp3"
+    ],
+    "tool": "/tools/sesten-video-yapma"
+  },
+  "https://www.pdfplatform.app/tools/ekran-kaydi": {
+    "tr": [
+      "ekran kaydı alma",
+      "ekran kaydedici",
+      "programsız ekran kaydı"
+    ],
+    "en": [
+      "screen recorder",
+      "record screen online",
+      "free screen capture"
+    ],
+    "tool": "/tools/ekran-kaydi"
+  },
+  "https://www.pdfplatform.app/en/tools/screen-recorder": {
+    "tr": [
+      "ekran kaydı alma",
+      "ekran kaydedici",
+      "programsız ekran kaydı"
+    ],
+    "en": [
+      "screen recorder",
+      "record screen online",
+      "free screen capture"
+    ],
+    "tool": "/tools/ekran-kaydi"
+  },
+  "https://www.pdfplatform.app/tools/kamera-kaydi": {
+    "tr": [
+      "kamera kaydı",
+      "webcam kayıt",
+      "kamera ile video çekme"
+    ],
+    "en": [
+      "webcam recorder",
+      "record video online",
+      "camera recorder"
+    ],
+    "tool": "/tools/kamera-kaydi"
+  },
+  "https://www.pdfplatform.app/en/tools/webcam-recorder": {
+    "tr": [
+      "kamera kaydı",
+      "webcam kayıt",
+      "kamera ile video çekme"
+    ],
+    "en": [
+      "webcam recorder",
+      "record video online",
+      "camera recorder"
+    ],
+    "tool": "/tools/kamera-kaydi"
+  },
+  "https://www.pdfplatform.app/tools/ses-kaydi": {
+    "tr": [
+      "ses kaydedici",
+      "ses kaydı alma",
+      "mp3 ses kaydı"
+    ],
+    "en": [
+      "voice recorder",
+      "record audio online",
+      "mp3 recorder"
+    ],
+    "tool": "/tools/ses-kaydi"
+  },
+  "https://www.pdfplatform.app/en/tools/voice-recorder": {
+    "tr": [
+      "ses kaydedici",
+      "ses kaydı alma",
+      "mp3 ses kaydı"
+    ],
+    "en": [
+      "voice recorder",
+      "record audio online",
+      "mp3 recorder"
+    ],
+    "tool": "/tools/ses-kaydi"
+  },
+  "https://www.pdfplatform.app/tools/video-bilgi-silme": {
+    "tr": [
+      "video konum bilgisi silme",
+      "video metadata silme",
+      "video üstveri temizleme"
+    ],
+    "en": [
+      "remove video metadata",
+      "strip location from video",
+      "video privacy"
+    ],
+    "tool": "/tools/video-bilgi-silme"
+  },
+  "https://www.pdfplatform.app/en/tools/remove-video-metadata": {
+    "tr": [
+      "video konum bilgisi silme",
+      "video metadata silme",
+      "video üstveri temizleme"
+    ],
+    "en": [
+      "remove video metadata",
+      "strip location from video",
+      "video privacy"
+    ],
+    "tool": "/tools/video-bilgi-silme"
+  },
+  "https://www.pdfplatform.app/tools/video-bilgisi": {
+    "tr": [
+      "video bilgisi",
+      "video codec öğrenme",
+      "video fps öğrenme"
+    ],
+    "en": [
+      "video info",
+      "check video codec",
+      "video metadata viewer"
+    ],
+    "tool": "/tools/video-bilgisi"
+  },
+  "https://www.pdfplatform.app/en/tools/video-info": {
+    "tr": [
+      "video bilgisi",
+      "video codec öğrenme",
+      "video fps öğrenme"
+    ],
+    "en": [
+      "video info",
+      "check video codec",
+      "video metadata viewer"
+    ],
+    "tool": "/tools/video-bilgisi"
+  },
+  "https://www.pdfplatform.app/tools/ses-donusturucu": {
+    "tr": [
+      "ses dönüştürücü",
+      "mp3 dönüştürücü",
+      "ses formatı değiştirme"
+    ],
+    "en": [
+      "audio converter",
+      "mp3 converter",
+      "change audio format"
+    ],
+    "tool": "/tools/ses-donusturucu"
+  },
+  "https://www.pdfplatform.app/en/tools/audio-converter": {
+    "tr": [
+      "ses dönüştürücü",
+      "mp3 dönüştürücü",
+      "ses formatı değiştirme"
+    ],
+    "en": [
+      "audio converter",
+      "mp3 converter",
+      "change audio format"
+    ],
+    "tool": "/tools/ses-donusturucu"
+  },
+  "https://www.pdfplatform.app/tools/m4a-mp3-cevirme": {
+    "tr": [
+      "m4a mp3 çevirme",
+      "m4a to mp3",
+      "iphone ses kaydı mp3"
+    ],
+    "en": [
+      "m4a to mp3",
+      "voice memo to mp3",
+      "convert m4a"
+    ],
+    "tool": "/tools/m4a-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/m4a-to-mp3": {
+    "tr": [
+      "m4a mp3 çevirme",
+      "m4a to mp3",
+      "iphone ses kaydı mp3"
+    ],
+    "en": [
+      "m4a to mp3",
+      "voice memo to mp3",
+      "convert m4a"
+    ],
+    "tool": "/tools/m4a-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/wav-mp3-cevirme": {
+    "tr": [
+      "wav mp3 çevirme",
+      "wav to mp3",
+      "wav dönüştürücü"
+    ],
+    "en": [
+      "wav to mp3",
+      "convert wav",
+      "wav converter"
+    ],
+    "tool": "/tools/wav-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/wav-to-mp3": {
+    "tr": [
+      "wav mp3 çevirme",
+      "wav to mp3",
+      "wav dönüştürücü"
+    ],
+    "en": [
+      "wav to mp3",
+      "convert wav",
+      "wav converter"
+    ],
+    "tool": "/tools/wav-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/whatsapp-ses-mp3-cevirme": {
+    "tr": [
+      "whatsapp ses mp3",
+      "opus mp3 çevirme",
+      "whatsapp ses kaydı dönüştürme"
+    ],
+    "en": [
+      "whatsapp audio to mp3",
+      "opus to mp3",
+      "ogg to mp3"
+    ],
+    "tool": "/tools/whatsapp-ses-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/whatsapp-audio-to-mp3": {
+    "tr": [
+      "whatsapp ses mp3",
+      "opus mp3 çevirme",
+      "whatsapp ses kaydı dönüştürme"
+    ],
+    "en": [
+      "whatsapp audio to mp3",
+      "opus to mp3",
+      "ogg to mp3"
+    ],
+    "tool": "/tools/whatsapp-ses-mp3-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/ses-kesme": {
+    "tr": [
+      "mp3 kesme",
+      "ses kesme",
+      "mp3 kesici"
+    ],
+    "en": [
+      "mp3 cutter",
+      "audio trimmer",
+      "cut audio"
+    ],
+    "tool": "/tools/ses-kesme"
+  },
+  "https://www.pdfplatform.app/en/tools/audio-cutter": {
+    "tr": [
+      "mp3 kesme",
+      "ses kesme",
+      "mp3 kesici"
+    ],
+    "en": [
+      "mp3 cutter",
+      "audio trimmer",
+      "cut audio"
+    ],
+    "tool": "/tools/ses-kesme"
+  },
+  "https://www.pdfplatform.app/tools/zil-sesi-yapma": {
+    "tr": [
+      "zil sesi yapma",
+      "iphone zil sesi",
+      "mp3 zil sesi"
+    ],
+    "en": [
+      "ringtone maker",
+      "iphone ringtone",
+      "mp3 ringtone"
+    ],
+    "tool": "/tools/zil-sesi-yapma"
+  },
+  "https://www.pdfplatform.app/en/tools/ringtone-maker": {
+    "tr": [
+      "zil sesi yapma",
+      "iphone zil sesi",
+      "mp3 zil sesi"
+    ],
+    "en": [
+      "ringtone maker",
+      "iphone ringtone",
+      "mp3 ringtone"
+    ],
+    "tool": "/tools/zil-sesi-yapma"
+  },
+  "https://www.pdfplatform.app/tools/ses-birlestirme": {
+    "tr": [
+      "mp3 birleştirme",
+      "ses birleştirme",
+      "şarkı birleştirme"
+    ],
+    "en": [
+      "merge mp3",
+      "audio joiner",
+      "combine audio"
+    ],
+    "tool": "/tools/ses-birlestirme"
+  },
+  "https://www.pdfplatform.app/en/tools/merge-audio": {
+    "tr": [
+      "mp3 birleştirme",
+      "ses birleştirme",
+      "şarkı birleştirme"
+    ],
+    "en": [
+      "merge mp3",
+      "audio joiner",
+      "combine audio"
+    ],
+    "tool": "/tools/ses-birlestirme"
+  },
+  "https://www.pdfplatform.app/tools/ses-sikistirma": {
+    "tr": [
+      "mp3 sıkıştırma",
+      "ses boyutu küçültme",
+      "ses sıkıştırma"
+    ],
+    "en": [
+      "compress mp3",
+      "reduce audio size",
+      "audio compressor"
+    ],
+    "tool": "/tools/ses-sikistirma"
+  },
+  "https://www.pdfplatform.app/en/tools/compress-audio": {
+    "tr": [
+      "mp3 sıkıştırma",
+      "ses boyutu küçültme",
+      "ses sıkıştırma"
+    ],
+    "en": [
+      "compress mp3",
+      "reduce audio size",
+      "audio compressor"
+    ],
+    "tool": "/tools/ses-sikistirma"
+  },
+  "https://www.pdfplatform.app/tools/ses-yukseltme": {
+    "tr": [
+      "ses yükseltme",
+      "mp3 ses artırma",
+      "ses yükseltici"
+    ],
+    "en": [
+      "volume booster",
+      "make mp3 louder",
+      "increase volume"
+    ],
+    "tool": "/tools/ses-yukseltme"
+  },
+  "https://www.pdfplatform.app/en/tools/volume-booster": {
+    "tr": [
+      "ses yükseltme",
+      "mp3 ses artırma",
+      "ses yükseltici"
+    ],
+    "en": [
+      "volume booster",
+      "make mp3 louder",
+      "increase volume"
+    ],
+    "tool": "/tools/ses-yukseltme"
+  },
+  "https://www.pdfplatform.app/tools/ses-hizi-degistirme": {
+    "tr": [
+      "ses hızlandırma",
+      "ses yavaşlatma",
+      "mp3 hızlandırma"
+    ],
+    "en": [
+      "change audio speed",
+      "speed up mp3",
+      "slow down audio"
+    ],
+    "tool": "/tools/ses-hizi-degistirme"
+  },
+  "https://www.pdfplatform.app/en/tools/change-audio-speed": {
+    "tr": [
+      "ses hızlandırma",
+      "ses yavaşlatma",
+      "mp3 hızlandırma"
+    ],
+    "en": [
+      "change audio speed",
+      "speed up mp3",
+      "slow down audio"
+    ],
+    "tool": "/tools/ses-hizi-degistirme"
+  },
+  "https://www.pdfplatform.app/tools/ses-degistirici": {
+    "tr": [
+      "ses değiştirici",
+      "ses kalınlaştırma",
+      "robot sesi"
+    ],
+    "en": [
+      "voice changer",
+      "deep voice",
+      "robot voice"
+    ],
+    "tool": "/tools/ses-degistirici"
+  },
+  "https://www.pdfplatform.app/en/tools/voice-changer": {
+    "tr": [
+      "ses değiştirici",
+      "ses kalınlaştırma",
+      "robot sesi"
+    ],
+    "en": [
+      "voice changer",
+      "deep voice",
+      "robot voice"
+    ],
+    "tool": "/tools/ses-degistirici"
+  },
+  "https://www.pdfplatform.app/tools/ses-ters-cevirme": {
+    "tr": [
+      "sesi ters çevirme",
+      "tersten çalma",
+      "reverse audio"
+    ],
+    "en": [
+      "reverse audio",
+      "play backwards",
+      "reverse mp3"
+    ],
+    "tool": "/tools/ses-ters-cevirme"
+  },
+  "https://www.pdfplatform.app/en/tools/reverse-audio": {
+    "tr": [
+      "sesi ters çevirme",
+      "tersten çalma",
+      "reverse audio"
+    ],
+    "en": [
+      "reverse audio",
+      "play backwards",
+      "reverse mp3"
+    ],
+    "tool": "/tools/ses-ters-cevirme"
+  },
+  "https://www.pdfplatform.app/tools/sessizlik-silme": {
+    "tr": [
+      "sessizlik silme",
+      "ses boşluk silme",
+      "podcast kısaltma"
+    ],
+    "en": [
+      "remove silence",
+      "silence remover",
+      "shorten podcast"
+    ],
+    "tool": "/tools/sessizlik-silme"
+  },
+  "https://www.pdfplatform.app/en/tools/remove-silence": {
+    "tr": [
+      "sessizlik silme",
+      "ses boşluk silme",
+      "podcast kısaltma"
+    ],
+    "en": [
+      "remove silence",
+      "silence remover",
+      "shorten podcast"
+    ],
+    "tool": "/tools/sessizlik-silme"
+  },
+  "https://www.pdfplatform.app/tools/gurultu-azaltma": {
+    "tr": [
+      "gürültü azaltma",
+      "ses temizleme",
+      "dip sesi silme"
+    ],
+    "en": [
+      "noise reduction",
+      "clean audio",
+      "remove background noise"
+    ],
+    "tool": "/tools/gurultu-azaltma"
+  },
+  "https://www.pdfplatform.app/en/tools/noise-reduction": {
+    "tr": [
+      "gürültü azaltma",
+      "ses temizleme",
+      "dip sesi silme"
+    ],
+    "en": [
+      "noise reduction",
+      "clean audio",
+      "remove background noise"
+    ],
+    "tool": "/tools/gurultu-azaltma"
   }
 }

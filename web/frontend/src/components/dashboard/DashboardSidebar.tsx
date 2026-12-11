@@ -1,4 +1,5 @@
 import { ACCOUNT_PANEL_TITLES } from "../../lib/accountPaths";
+import { FlowsButton } from "../chain/ChainBar";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -18,7 +19,7 @@ import { SidebarToolGlyph } from "./sidebarToolLucide";
 import { useFavoriteTools } from "../../hooks/useFavoriteTools";
 import { matchesSearch, normalizeSearch } from "../../lib/toolSearch";
 import { TOOLS as TOOL_CATALOG } from "../../lib/toolCatalog";
-import { MediaSwitch, PhotoToolsNav, VideoSoon, type WorkspaceMedia } from "./WorkspaceMediaNav";
+import { MediaSwitch, PhotoToolsNav, type WorkspaceMedia } from "./WorkspaceMediaNav";
 
 /** Araç satırının sağındaki favori (yıldız) düğmesi. Buton-içinde-buton olmaması için span. */
 export function FavoriteStar({
@@ -168,7 +169,7 @@ const CUSTOM_TOOLS: {
   { key: "resize-image", favId: "resize-image", group: "optimize", tr: "Fotoğraf Boyutlandır", en: "Resize Photo", Icon: Scaling, iconClass: "text-cyan-300" },
   { key: "application-photo-maker", favId: "application-photo-maker", group: "optimize", tr: "Başvuru Fotoğrafı Hazırla", en: "Application Photo Maker", Icon: ScanFace, iconClass: "text-teal-300" },
   { key: "searchable", favId: "searchable-pdf", group: "convert", tr: "Aranabilir PDF", en: "Searchable PDF", Icon: FileSearch, iconClass: "text-cyan-300" },
-  { key: "docwriter", favId: "yazi-editoru", group: "organize", tr: "PDF Yaz (Yazı Editörü)", en: "Write PDF (Document Editor)", Icon: FilePen, iconClass: "text-violet-300" },
+  { key: "docwriter", favId: "yazi-editoru", group: "organize", tr: "PDF Oluştur", en: "Create PDF", Icon: FilePen, iconClass: "text-violet-300" },
   { key: "cv", favId: "cv-maker", group: "organize", tr: "CV Oluştur", en: "CV Maker", Icon: FileUser, iconClass: "text-sky-300" },
   { key: "layout", favId: "page-layout", group: "organize", tr: "Sayfa Düzeni", en: "Page Layout", Icon: LayoutGrid, iconClass: "text-cyan-300" },
   { key: "formfill", favId: "form-fill", group: "annotate", tr: "Form Doldur", en: "Fill Form", Icon: TextCursorInput, iconClass: "text-cyan-300" },
@@ -812,7 +813,7 @@ export function DashboardSidebar({
         {media === "photo" ? (
           <PhotoToolsNav fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} onOpen={(slug) => onOpenPhoto?.(slug)} onOpenAi={onOpenAi ? () => onOpenAi("photo") : undefined} />
         ) : media === "video" ? (
-          <VideoSoon language={language} />
+          <PhotoToolsNav video fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} onOpen={(slug) => onOpenPhoto?.(slug)} />
         ) : null}
         {media !== "pdf" ? null : searching ? (
           searchHits.length > 0 ? (
@@ -956,6 +957,13 @@ export function DashboardSidebar({
         </div>
       ) : null}
 
+      <div className="border-t border-white/[0.06] px-3 py-3">
+        <FlowsButton
+          language={language}
+          className="nb-transition flex w-full items-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2.5 text-left text-sm font-semibold text-emerald-200 hover:bg-emerald-500/14"
+        />
+      </div>
+
       {onScansClick ? (
         <div className="border-t border-white/[0.06] px-3 py-3">
           <button
@@ -1089,7 +1097,7 @@ export function DashboardSidebarMobileLauncher({
       : contentPanel === "signrequest"
       ? tr ? "İmza İste" : "Request Signature"
       : contentPanel === "docwriter"
-      ? tr ? "PDF Yaz (Yazı Editörü)" : "Write PDF (Document Editor)"
+      ? tr ? "PDF Oluştur" : "Create PDF"
       : contentPanel === "qr"
       ? tr ? "PDF'ye QR Kod Ekle" : "Add QR Code to PDF"
       : contentPanel === "docconv"
@@ -1381,7 +1389,9 @@ export function DashboardSidebarMobileLauncher({
                 <PhotoToolsNav fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} bigRows onOpen={(slug) => { onOpenPhoto?.(slug); setOpen(false); }} onOpenAi={onOpenAi ? () => { onOpenAi("photo"); setOpen(false); } : undefined} />
               </div>
             ) : media === "video" ? (
-              <div className="px-3 py-3 sm:px-4"><VideoSoon language={language} /></div>
+              <div className="px-3 py-3 sm:px-4">
+                <PhotoToolsNav video fav={{ isFavorite, toggle: toggleFavorite, Star: FavoriteStar }} language={language} query={query} activeSlug={photoActiveSlug} bigRows onOpen={(slug) => { onOpenPhoto?.(slug); setOpen(false); }} />
+              </div>
             ) : null}
             <div className={media === "pdf" ? "px-3 py-3 sm:px-4" : "hidden"}>
               {hasResults ? (

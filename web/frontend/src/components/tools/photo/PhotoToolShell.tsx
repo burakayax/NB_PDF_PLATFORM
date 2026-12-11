@@ -6,7 +6,6 @@ import { WorkspaceUploadField } from "../../common/WorkspaceUploadField";
 import { useToolPageContext } from "../../common/toolPageContext";
 import { ToolResultPanel } from "../../common/ToolResultPanel";
 import { ValueMomentNudge } from "../ValueMomentNudge";
-import { PhotoNextSteps } from "./PhotoNextSteps";
 import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
 import { PhotoFileCard, PhotoResultSummary, SizeGainTiles } from "./photoKit";
 import { ProBatchHint, ProBatchNotice, ProRemainingCard } from "../ProBatchNotice";
@@ -275,7 +274,6 @@ export function PhotoToolShell({
           </div>
         )}
         {resultExtra?.(result.out, result.ctx)}
-        <PhotoNextSteps toolId={toolId} language={language} outputs={result.outputs} originals={result.ctx.files} />
         <ProRemainingCard language={language} remaining={files.length - result.ctx.files.length} source={`photo_${toolId}`} />
         <ValueMomentNudge language={language} source={nudge ?? "photo_success"} />
       </ToolResultPanel>

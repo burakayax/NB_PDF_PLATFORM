@@ -225,10 +225,16 @@ def _frame_line(doc, l: Dict[str, Any], k: float, size: float, text: str, page_w
             r._element.get_or_add_rPr().append(sp)
 
         space_nat = _natural_width([(" ", False)], size)
+        # Harf aralığı kelimeden kelimeye aşırı oynamasın (OCR kutusu komşu kelimeyi
+        # kapsayınca tek kelime açık çıkıyordu): satırın medyanına yakın tut.
+        sps = []
+        for tok, w, i in zip(words, ow, range(len(ow))):
+            b = flags[i] if i < len(flags) else False
+            sps.append((w["width"] * k - _natural_width([(tok, b)], size)) / max(1, len(tok)))
+        med = sorted(sps)[len(sps) // 2] if sps else 0.0
         for i, (tok, w) in enumerate(zip(words, ow)):
             b = flags[i] if i < len(flags) else False
-            nat = _natural_width([(tok, b)], size)
-            sp = (w["width"] * k - nat) / max(1, len(tok))
+            sp = max(med - 0.25, min(med + 0.25, sps[i]))
             _add(tok, b, max(-0.6, min(1.0, sp)))
             if i + 1 < len(ow):
                 gap = (ow[i + 1]["left"] - (w["left"] + w["width"])) * k

@@ -99,7 +99,7 @@ export function DailyPoolChip({
           </span>
           {left}/{limit}
           {/* Telefonda üst çubuk dar: "kaldı" yalnız geniş ekranda görünür. */}
-          <span>{tr ? " hak" : ""}<span className={tr ? "hidden sm:inline" : ""}>{tr ? " kaldı" : " left"}</span></span>
+          <span>{tr ? " sunucu hakkı" : ""}<span className={tr ? "hidden sm:inline" : ""}>{tr ? " kaldı" : " left"}</span></span>
         </span>
       </button>
 
@@ -110,7 +110,7 @@ export function DailyPoolChip({
           className="fixed inset-x-3 top-16 z-[70] rounded-2xl border border-white/[0.12] bg-nb-bg-elevated/98 p-4 text-left shadow-[0_18px_44px_-10px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80"
         >
           <p className="text-[13px] font-bold text-white">
-            {monthlyMode ? (tr ? "Aylık sunucu işlem hakkın" : "Your monthly server allowance") : tr ? "Günlük işlem hakkın" : "Your daily allowance"}
+            {monthlyMode ? (tr ? "Aylık sunucu işlem hakkın" : "Your monthly server allowance") : tr ? "Günlük sunucu işlem hakkın" : "Your daily server allowance"}
           </p>
           <div className="mt-2 flex items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
