@@ -3076,6 +3076,14 @@ def _fast_image_compress_pipeline(
             except Exception:
                 continue
 
+        # Birleştirilmiş belgelerdeki birebir aynı yazı tipi / görüntü kopyaları teke iner (kayıpsız).
+        try:
+            from src.pdfcore.dedupe import kopyalari_birlestir
+
+            kopyalari_birlestir(pdf)
+        except Exception as e:
+            logger.warning("kopya birlestirme atlandi: %s", e)
+
         # Thumbnail'ları temizle
         try:
             for page in pdf.pages:
