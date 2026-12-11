@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Crop } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import {
   aspectValue,
@@ -116,7 +117,7 @@ export function ImageCropTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Crop}
             label={tr ? "Kalacak parça hangi şekilde olsun?" : "What shape should the kept part be?"}
             value={aspectId}
             onChange={setAspectId}

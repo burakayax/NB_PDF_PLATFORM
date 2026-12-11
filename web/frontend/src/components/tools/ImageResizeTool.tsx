@@ -3,11 +3,11 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import {
   ArrowRight, BadgeCheck, CircleUserRound, Clapperboard, Facebook, GraduationCap, IdCard, Image as ImageIcon, Instagram, Link2,
   Linkedin, Loader2, Monitor, PanelTop, PencilRuler, Plane, RectangleVertical, Ruler, Smartphone, Square,
-  Check, LayoutGrid, Lock, LockOpen, Twitter, Youtube, type LucideIcon,
-  X,
+  Lock, LockOpen, Twitter, Youtube, type LucideIcon,
 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { OptionCard } from "../common/OptionCard";
 import { PickerDialog, type PickerGroup, type PickerItem } from "../common/PickerDialog";
 import { useToolPageContext } from "../common/toolPageContext";
 import { PhotoFileCard } from "./photo/photoKit";
@@ -45,17 +45,6 @@ const PRESET_ICONS: Record<string, LucideIcon> = {
   "yt-thumb": Clapperboard, "yt-banner": PanelTop,
   "web-fullhd": Monitor, "web-og": Link2,
 };
-
-/** Sayfada tek tıkla seçilen sık ölçüler (id → kutudaki kısa ad). Gerisi "Tüm ölçüler" penceresinde. */
-const QUICK_PRESETS: { id: string; tr: string; en: string }[] = [
-  { id: "ig-square", tr: "Instagram kare", en: "Instagram square" },
-  { id: "ig-story", tr: "Hikâye / Reels", en: "Story / Reels" },
-  { id: "biyometrik-50x60", tr: "Biyometrik", en: "Biometric" },
-  { id: "vize-35x45", tr: "Vize fotoğrafı", en: "Visa photo" },
-  { id: "yt-thumb", tr: "YouTube resmi", en: "YouTube thumbnail" },
-  { id: "fb-shared", tr: "Facebook paylaşım", en: "Facebook share" },
-  { id: "web-fullhd", tr: "Web (Full HD)", en: "Web (Full HD)" },
-];
 
 /**
  * GÖRSEL BOYUTLANDIR — çalışma alanındaki diğer araçlarla AYNI kabuk:
@@ -103,26 +92,15 @@ export function ImageResizeTool({ language }: { language: Language }) {
   const [lockRatio, setLockRatio] = useState(true);
   const [preset, setPreset] = useState("custom");
   const [presetOpen, setPresetOpen] = useState(false);
+  const [fitOpen, setFitOpen] = useState(false);
   const [fit, setFit] = useState<FitMode>("cover");
-  const [fitHelp, setFitHelp] = useState(false);
   const [background, setBackground] = useState("#ffffff");
   const quality = 100; // kullanıcıya sorulmaz: her zaman en iyi kalite
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
-  const helpRef = useRef<HTMLDivElement>(null);
   // Açıklama kutusu dışarı tıklayınca ya da Esc ile kapanır.
-  useEffect(() => {
-    if (!fitHelp) return;
-    // Kutu ekranın altında kalırsa tamamı görünecek kadar kaydır.
-    helpRef.current?.querySelector('[role="dialog"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    const onDown = (e: PointerEvent) => { if (!helpRef.current?.contains(e.target as Node)) setFitHelp(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFitHelp(false); };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [fitHelp]);
 
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -311,7 +289,6 @@ export function ImageResizeTool({ language }: { language: Language }) {
 
   /** Hedefin şekli fotoğrafınkinden farklı mı? Aynıysa "ne yapalım" sorusu hiç sorulmaz. */
   const shapeDiffers = !!srcDims && width > 0 && height > 0 && Math.abs((width / height) / (srcDims.w / srcDims.h) - 1) > 0.01;
-  const shapeName = (w: number, h: number) => (w > h * 1.01 ? (tr ? "yatay" : "landscape") : h > w * 1.01 ? (tr ? "dikey" : "portrait") : tr ? "kare" : "square");
   const fitChoices: { id: FitMode; title: string; text: string; img: string }[] = [
     { id: "cover", title: tr ? "Kenarları kes" : "Crop the edges", text: tr ? "Boşluk kalmaz, kenarlardan biraz gider. Önerilen." : "No gaps; a bit is lost at the edges. Recommended.", img: "object-cover" },
     { id: "contain", title: tr ? "Boşluk ekle" : "Add bands", text: tr ? "Fotoğrafın tamamı görünür, kalan yer boyanır." : "The whole photo shows; the rest is filled with colour.", img: "object-contain" },
@@ -352,47 +329,15 @@ export function ImageResizeTool({ language }: { language: Language }) {
             </div>
 
             <div className="field--full space-y-2">
-              <p className="text-[14px] font-extrabold text-slate-100">{tr ? "Hazır ölçü seçin" : "Pick a ready-made size"}</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={tr ? "Hazır ölçüler" : "Ready-made sizes"}>
-                {[
-                  ...QUICK_PRESETS,
-                  // Pencereden seçilen ölçü hızlı listede yoksa burada da seçili görünsün.
-                  ...SIZE_PRESETS.filter((x) => x.id === preset && !QUICK_PRESETS.some((q) => q.id === preset)),
-                ].map((q) => {
-                  const p = SIZE_PRESETS.find((x) => x.id === q.id)!;
-                  const on = preset === q.id;
-                  const QIcon = PRESET_ICONS[q.id] ?? Ruler;
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => applyPreset(q.id)}
-                      className={`flex min-h-[60px] cursor-pointer items-center gap-2.5 rounded-xl border-2 px-2.5 py-2 text-left transition ${
-                        on ? "border-teal-300 bg-teal-400/20" : "border-white/15 bg-white/[0.06] hover:border-teal-300/60 hover:bg-white/[0.12]"
-                      }`}
-                    >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-gradient-to-br from-teal-300 to-sky-500 text-slate-950" : "bg-white/10 text-teal-300"}`}>
-                        {on ? <Check className="h-5 w-5" aria-hidden /> : <QIcon className="h-5 w-5" aria-hidden />}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] font-bold leading-tight text-slate-100">{tr ? q.tr : q.en}</span>
-                        <span className="block text-[11.5px] text-slate-400">{p.w} × {p.h}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setPresetOpen(true)}
-                  className="flex min-h-[60px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-300/60 px-2.5 py-2 text-[13px] font-bold text-teal-300 transition hover:bg-teal-400/10"
-                >
-                  <LayoutGrid className="h-5 w-5 shrink-0" aria-hidden />
-                  {tr ? `Tüm ölçüler (${SIZE_PRESETS.length})` : `All sizes (${SIZE_PRESETS.length})`}
-                </button>
-              </div>
-              <span className="field-hint block">{tr ? "Aradığınız yoksa aşağıya kendi ölçünüzü yazın." : "Not listed? Type your own size below."}</span>
+              <OptionCard
+                visual={(() => { const I = PRESET_ICONS[preset] ?? Ruler; return <I className="h-7 w-7" />; })()}
+                title={tr ? "Hazır ölçü" : "Ready-made size"}
+                summary={(() => { const x = SIZE_PRESETS.find((v) => v.id === preset); return x ? `${tr ? x.tr : x.en} · ${x.w} × ${x.h}` : tr ? "Kendi ölçünüz" : "Your own size"; })()}
+                open={false}
+                onToggle={() => setPresetOpen(true)}
+                onClose={() => setPresetOpen(false)}
+                closeLabel={tr ? "Kapat" : "Close"}
+              >{null}</OptionCard>
               <PickerDialog
                 open={presetOpen}
                 onClose={() => setPresetOpen(false)}
@@ -446,7 +391,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
                 ))}
                 <label
                   title={tr ? "Birini yazınca diğeri kendiliğinden hesaplanır; fotoğraf yamulmaz." : "Typing one side computes the other, so the photo is not distorted."}
-                  className={`flex min-h-[2.5rem] cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-[13px] font-bold transition ${
+                  className={`flex !min-h-[50px] cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-[13px] font-bold transition ${
                     lockRatio ? "border-teal-300 bg-teal-400/20 text-teal-200" : "border-white/15 bg-white/[0.06] text-slate-300 hover:border-teal-300/60"
                   }`}
                 >
@@ -458,53 +403,16 @@ export function ImageResizeTool({ language }: { language: Language }) {
             </div>
 
             {shapeDiffers && previewUrl ? (
-              <div className="field--full space-y-2">
-                <div ref={helpRef} className="relative flex w-fit max-w-full items-center gap-2">
-                  <p className="text-[14px] font-extrabold text-slate-100">{tr ? "Fotoğrafınız bu ölçüye tam sığmıyor. Nasıl olsun?" : "Your photo does not fit this size exactly. How should it look?"}</p>
-                  <button
-                    type="button"
-                    onClick={() => setFitHelp((v) => !v)}
-                    aria-expanded={fitHelp}
-                    aria-label={tr ? "Bu ne demek?" : "What does this mean?"}
-                    className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-teal-300/60 text-[14px] font-extrabold transition ${fitHelp ? "bg-teal-300 text-slate-900" : "text-teal-300 hover:bg-teal-400/15"}`}
-                  >
-                    ?
-                  </button>
-                  {fitHelp && srcDims ? (
-                    <div role="dialog" aria-label={tr ? "Neden soruyoruz?" : "Why are we asking?"} className="absolute right-0 top-full z-30 mt-3 w-[20rem] max-w-full rounded-2xl border border-teal-300/30 bg-slate-900 p-4 text-left shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75)]">
-                      <span aria-hidden className="absolute -top-[7px] right-2 h-3 w-3 rotate-45 border-l border-t border-teal-300/30 bg-slate-900" />
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-[14px] font-extrabold text-teal-300">{tr ? "Neden soruyoruz?" : "Why are we asking?"}</p>
-                        <button type="button" onClick={() => setFitHelp(false)} aria-label={tr ? "Kapat" : "Close"} className="-m-1 cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white">
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        {[
-                          { title: tr ? "Fotoğrafınız" : "Your photo", w: srcDims.w, h: srcDims.h },
-                          { title: tr ? "İstediğiniz" : "You want", w: width, h: height },
-                        ].map((box) => (
-                          <div key={box.title} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/[0.05] px-2 py-3">
-                            <div className="flex h-10 items-center justify-center">
-                              <div aria-hidden className="rounded-[3px] border-2 border-teal-300/80 bg-teal-300/15" style={box.w >= box.h ? { width: 40, height: Math.max(8, (40 * box.h) / box.w) } : { height: 40, width: Math.max(8, (40 * box.w) / box.h) }} />
-                            </div>
-                            <p className="text-[12px] font-bold text-slate-100">{box.title}</p>
-                            <p className="text-[11.5px] text-slate-400">{shapeName(box.w, box.h)} · {box.w} × {box.h}</p>
-                          </div>
-                        ))}
-                      </div>
-                      <p className="mt-3 text-[13px] leading-relaxed text-slate-200">
-                        {tr ? "İkisinin biçimi farklı. Bir resmi, kendisine uymayan bir çerçeveye koymak gibi: olduğu gibi oturmaz." : "The two shapes differ. Like putting a picture into a frame that does not match: it will not sit as it is."}
-                      </p>
-                      <p className="mt-2.5 text-[13px] leading-relaxed text-slate-200">
-                        {tr ? "Alttaki üç küçük resim, sonucu sizin fotoğrafınızla gösteriyor. Beğendiğinize tıklamanız yeterli." : "The three small pictures below show the result with your own photo. Just tap the one you like."}
-                      </p>
-                      <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] font-semibold leading-relaxed text-amber-300">
-                        {tr ? "Emin değilseniz «Kenarları kes» seçili kalsın." : "Not sure? Keep “Crop the edges”."}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
+              <div className="field--full">
+                <OptionCard
+                  visual={<img src={previewUrl} alt="" className={`max-h-full max-w-full ${fitChoices.find((c) => c.id === fit)?.img ?? ""}`} style={{ aspectRatio: `${width} / ${height}`, ...(width >= height ? { width: "100%" } : { height: "100%" }), backgroundColor: fit === "contain" ? background : undefined }} />}
+                  title={tr ? "Fotoğraf bu ölçüye tam sığmıyor" : "The photo does not fit this size"}
+                  summary={fitChoices.find((c) => c.id === fit)?.title ?? ""}
+                  open={fitOpen}
+                  onToggle={() => setFitOpen(true)}
+                  onClose={() => setFitOpen(false)}
+                  closeLabel={tr ? "Kapat" : "Close"}
+                >
                 <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tr ? "Fotoğraf ölçüye nasıl uysun" : "How the photo fits"}>
                   {fitChoices.map((ch) => {
                     const on = fit === ch.id;
@@ -514,7 +422,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
                         type="button"
                         role="radio"
                         aria-checked={on}
-                        onClick={() => setFit(ch.id)}
+                        onClick={() => { setFit(ch.id); setFitOpen(false); }}
                         className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-2.5 text-center transition ${
                           on ? "border-teal-300 bg-teal-400/20" : "border-white/15 bg-white/[0.06] hover:border-teal-300/60"
                         }`}
@@ -538,6 +446,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
                     );
                   })}
                 </div>
+                </OptionCard>
                 {fit === "contain" ? (
                   <label className="flex items-center gap-2 text-[13px] font-semibold text-slate-300">
                     {tr ? "Boşluk rengi" : "Band colour"}

@@ -159,7 +159,7 @@ function ToolsSection({ visits }: { visits: InsightVisit[] }) {
   const columns: Array<Column<ToolRow>> = [
     { header: "Araç", cell: (r) => <span className="font-semibold text-[var(--pv-yazi)]">{r.name}</span> },
     { header: "Kullandı (sonuç ekranı geldi)", numeric: true, cell: (r) => r.used },
-    { header: "Bitirdi (üye ol ekranı çıktı)", numeric: true, cell: (r) => r.finished },
+    { header: "İndirdi (üye ol daveti çıktı)", numeric: true, cell: (r) => r.finished },
     { header: "Üye olmaya tıkladı", numeric: true, cell: (r) => r.clicked },
     { header: "Hakkı bitti", numeric: true, cell: (r) => r.wall },
     { header: "Fiyat ekranını bu araçtan açtı", numeric: true, cell: (r) => r.pricing },

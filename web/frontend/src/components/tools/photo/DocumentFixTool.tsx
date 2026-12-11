@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Contrast } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, documentLook, fileToCanvas, warpPerspective, type Pt } from "../../../lib/imageOps";
@@ -62,7 +63,7 @@ export function DocumentFixTool({ language }: { language: Language }) {
               </div>
             )}
           </div>
-          <Chips label={tr ? "Sonuç nasıl görünsün?" : "How should the result look?"} value={look} onChange={setLook} options={[{ id: "color", text: tr ? "Renkli" : "Colour", hint: tr ? "Belgenin renkleri kalır" : "Colours stay" }, { id: "gray", text: tr ? "Gri" : "Grey", hint: tr ? "Renkler gider, yazı daha rahat okunur" : "No colour, easier to read" }, { id: "bw", text: tr ? "Siyah-beyaz" : "Black and white", hint: tr ? "Fotokopi gibi: siyah yazı, beyaz kâğıt" : "Like a photocopy" }]} />
+          <Chips icon={Contrast} label={tr ? "Sonuç nasıl görünsün?" : "How should the result look?"} value={look} onChange={setLook} options={[{ id: "color", text: tr ? "Renkli" : "Colour", hint: tr ? "Belgenin renkleri kalır" : "Colours stay" }, { id: "gray", text: tr ? "Gri" : "Grey", hint: tr ? "Renkler gider, yazı daha rahat okunur" : "No colour, easier to read" }, { id: "bw", text: tr ? "Siyah-beyaz" : "Black and white", hint: tr ? "Fotokopi gibi: siyah yazı, beyaz kâğıt" : "Like a photocopy" }]} />
         </>
       )}
     </PhotoToolShell>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WandSparkles } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { ADJUST_DEFAULT, applyAdjust, canvasToBlob, fileToCanvas, type Adjust } from "../../../lib/imageOps";
@@ -45,7 +46,7 @@ export function ImageAdjustTool({ language }: { language: Language }) {
               </button>
             </div>
           )}
-          <Chips
+          <Chips icon={WandSparkles}
             label={tr ? "Tek dokunuşla hazır görünüm" : "One-tap look"}
             value={a.filter}
             onChange={(v) => set("filter", v)}

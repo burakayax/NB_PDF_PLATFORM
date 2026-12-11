@@ -1,5 +1,6 @@
+import { initialCropRect } from "../components/tools/IdCropDialog";
 import { describe, expect, it } from "vitest";
-import { A4_MM, CARD_MM, alignmentsConflict, defaultAligns, layoutSheet, sideBySideAligns } from "../lib/idCardSheet";
+import { A4_MM, CARD_MM, CUSTOM_LIMITS, alignmentsConflict, defaultAligns, layoutSheet, sideBySideAligns } from "../lib/idCardSheet";
 
 const mm = (pt: number) => (pt * 25.4) / 72;
 
@@ -61,5 +62,32 @@ describe("kimlik kartı A4 yerleşimi", () => {
     const mid = { h: "center", v: "middle" } as const;
     const { page, cards } = layoutSheet("id1", "two", { front: mid, back: mid });
     expect(cards[0]!.y).toBeCloseTo(page.h - (cards[1]!.y + cards[1]!.h), 1);
+  });
+
+  it("elle girilen en büyük ölçüde iki yüz alt alta yine sayfaya sığar", () => {
+    const size = { w: CUSTOM_LIMITS.maxW, h: CUSTOM_LIMITS.maxH };
+    const { page, cards } = layoutSheet(size, "two", defaultAligns(size));
+    expect(mm(cards[0]!.w)).toBeCloseTo(size.w, 1);
+    expect(cards[0]!.x).toBeGreaterThan(0);
+    expect(cards[1]!.y + cards[1]!.h).toBeLessThan(page.h);
+  });
+});
+
+describe("kırpma başlangıç kutusu", () => {
+  const A = 85.6 / 54;
+  it("belge oranındaki fotoğrafta hiçbir kenar kesilmez", () => {
+    for (const [w, h] of [[1712, 1080], [1600, 1060], [856, 520]] as const) {
+      const r = initialCropRect(w, h, A);
+      expect(r.x).toBeLessThanOrEqual(1e-6);
+      expect(r.y).toBeLessThanOrEqual(1e-6);
+      expect(r.x + r.w).toBeGreaterThanOrEqual(w - 1e-6);
+      expect(r.y + r.h).toBeGreaterThanOrEqual(h - 1e-6);
+      expect(r.w / r.h).toBeCloseTo(A);
+    }
+  });
+  it("masada çekilmiş fotoğrafta kutu içeride başlar", () => {
+    const r = initialCropRect(3000, 4000, A);
+    expect(r.w).toBeCloseTo(2700);
+    expect(r.x).toBeCloseTo(150);
   });
 });

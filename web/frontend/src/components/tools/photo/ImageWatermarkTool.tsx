@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Move, Stamp } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, resolveOutFormat, watermarkImage, type WmPosition } from "../../../lib/imageEdit";
 import { outputQuality } from "../../../lib/outputQuality";
@@ -72,7 +73,7 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Stamp}
             label={tr ? "Fotoğrafın üstüne ne basılsın?" : "What to stamp on the photo?"}
             value={kind}
             onChange={setKind}
@@ -115,7 +116,7 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
             </div>
           )}
 
-          <Chips
+          <Chips icon={Move}
             label={tr ? "Nerede dursun?" : "Where should it go?"}
             value={position}
             onChange={(v) => { setPosition(v); if (v === "tile" && angle === 0) setAngle(-30); }}

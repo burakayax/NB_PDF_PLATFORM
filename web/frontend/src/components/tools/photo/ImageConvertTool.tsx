@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FileImage } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { convertToTarget, type ConvertTargetId } from "../../../lib/imageFormats";
@@ -32,7 +33,7 @@ export function ImageConvertTool({ language }: { language: Language }) {
       }}
     >
       {() => (
-        <Chips
+        <Chips icon={FileImage}
           label={tr ? "Hangi dosya türüne çevrilsin?" : "Convert to which file type?"}
           value={target}
           onChange={setTarget}
