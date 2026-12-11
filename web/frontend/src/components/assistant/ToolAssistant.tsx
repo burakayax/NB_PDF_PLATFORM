@@ -17,6 +17,7 @@ import { findTools } from "../../lib/toolFinder/engine";
 import { NOT_OFFERED, type TopicId } from "../../lib/toolFinder/lexicon";
 import { SITUATIONS } from "../../lib/toolFinder/situations";
 import { RobotMascot } from "./RobotMascot";
+import { useTuckAway } from "./useTuckAway";
 import "./assistant.css";
 
 /** Ziyaret boyunca bir kez kendiliğinden açılır; kapatılırsa o ziyarette tekrar açılmaz. */
@@ -74,6 +75,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
   const [draft, setDraft] = useState("");
   const [plans, setPlans] = useState<PlanDefinition[] | null>(null);
   const nextId = useRef(1);
+  const [launcher, setLauncher] = useState<HTMLDivElement | null>(null);
+  const tuck = useTuckAway(launcher);
   const lastQuestion = useRef<HTMLParagraphElement>(null);
 
   const open = useCallback(() => {
@@ -271,7 +274,7 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
   return (
     <div data-theme="dark">
       {mode !== "open" ? (
-        <div className="nb-assistant-launcher nb-above-cookie fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+4rem))] right-3 z-[56] flex items-end gap-2 sm:bottom-24 sm:right-6">
+        <div ref={setLauncher} style={mode === "closed" && tuck ? { transform: `translateX(${tuck}px)` } : undefined} className="nb-assistant-launcher nb-above-cookie transition-transform duration-200 fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+4rem))] right-3 z-[56] flex items-end gap-2 sm:bottom-24 sm:right-6">
           {mode === "teaser" ? (
             <div className="nb-assistant-in mb-1 flex max-w-[220px] items-start gap-1 rounded-2xl rounded-br-sm border border-white/15 bg-slate-900 py-2 pl-3 pr-1 shadow-xl">
               <button type="button" onClick={open} className="text-left text-[13px] font-semibold leading-snug text-white">

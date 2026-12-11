@@ -99,7 +99,14 @@ export function DailyPoolChip({
           </span>
           {left}/{limit}
           {/* Telefonda üst çubuk dar: "kaldı" yalnız geniş ekranda görünür. */}
-          <span>{tr ? " sunucu hakkı" : ""}<span className={tr ? "hidden sm:inline" : ""}>{tr ? " kaldı" : " left"}</span></span>
+          {tr ? (
+            <>
+              <span className="hidden sm:inline"> sunucu</span> {"hak"}
+              <span className="hidden sm:inline">kı kaldı</span>
+            </>
+          ) : (
+            " left"
+          )}
         </span>
       </button>
 
