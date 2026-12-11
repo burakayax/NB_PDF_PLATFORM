@@ -1,9 +1,9 @@
 /** Ses araçları ve videonun sesiyle yapılan işlemler. */
+import { AudioStage, Compare, type SoundFx } from "./stage";
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, AudioWaveform, BellRing, Combine, Drama, FastForward, Gauge, Music, Rewind, Scissors, SlidersHorizontal, Smartphone, Volume2, VolumeX, Wind, Waves } from "lucide-react";
 import { MediaShell, matchesKind, type ShellCtx } from "./MediaShell";
-import { TrimEditor } from "./editors";
-import { Key, Keys, Note, Panel, Pick, Range, fmtTime } from "./kit";
+import { Key, Keys, Note, Panel, Pick, Range, fmtTime, SecondsRange } from "./kit";
 import { AudioFormatPick, FormatText, longerThan, named, sameFormat, type ToolProps } from "./shared";
 import * as dsp from "../../../lib/media/audioDsp";
 import { convert, decodePcm, encodePcm, extractAudio } from "../../../lib/media/convert";
@@ -55,6 +55,7 @@ export function ExtractAudioTool({ language }: ToolProps) {
       toolId="videodan-ses-cikarma"
       language={language}
       kind="video"
+      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} />}
       onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setWhole(true); }}
       runLabel={{ tr: "Sesi Çıkar", en: "Extract Audio" }}
       blocker={(ctx) => (ctx.info!.audio ? null : tr ? "Bu videoda ses yok." : "This video has no audio.")}
@@ -67,7 +68,7 @@ export function ExtractAudioTool({ language }: ToolProps) {
             <Pick lang={language} label={tr ? "Hangi kısım" : "Which part"} icon={<Scissors className="h-6 w-6" />} value={whole ? "all" : "part"} onChange={(v) => setWhole(v === "all")}
               options={[{ id: "all", text: tr ? "Videonun tamamı" : "Whole video" }, { id: "part", text: tr ? "Seçtiğim aralık" : "A range I pick" }]} />
           </Keys>
-          {!whole ? <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} hidePlayer={false} /> : null}
+          {!whole ? <SecondsRange lang={language} start={range.start} end={range.end} duration={ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} /> : null}
         </>
       )}
     </MediaShell>
@@ -177,9 +178,12 @@ const outFor = (name: string): AudioFormat => {
   return e === "wav" || e === "flac" || e === "ogg" ? e : e === "m4a" || e === "aac" ? "m4a" : "mp3";
 };
 
-function CutBody({ ctx, range, setRange, language }: { ctx: ShellCtx; range: { start: number; end: number }; setRange: (r: { start: number; end: number }) => void } & ToolProps) {
+function CutStage({ ctx, range, setRange, language, fx, hint, mode }: { ctx: ShellCtx; range: { start: number; end: number }; setRange: (r: { start: number; end: number }) => void; fx?: SoundFx; hint: string; mode: "keep" | "remove" } & ToolProps) {
   const wave = useWave(ctx.file);
-  return <TrimEditor lang={language} kind="audio" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end || ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} wave={wave ?? Array.from({ length: 160 }, () => 0.06)} />;
+  return (
+    <AudioStage file={ctx.file} url={ctx.url} lang={language} duration={ctx.info!.duration} wave={wave ?? Array.from({ length: 160 }, () => 0.06)} fx={fx} ends hint={hint}
+      range={{ start: range.start, end: range.end || ctx.info!.duration, mode, onChange: (start, end) => setRange({ start, end }) }} />
+  );
 }
 
 export function AudioCutterTool({ language }: ToolProps) {
@@ -204,10 +208,14 @@ export function AudioCutterTool({ language }: ToolProps) {
         out = dsp.fade(out, fadeIn, fadeOut);
         return { blob: await encodePcm(out, format, 192_000, part(opts, 0.4, 1)), filename: named(ctx.file, tr ? "kesilmis" : "cut", format), note: fmtTime(dsp.pcmDuration(out)) };
       }}
+      stage={(ctx) => (
+        <CutStage language={language} ctx={ctx} range={range} setRange={setRange} mode={mode}
+          fx={mode === "keep" && (fadeIn || fadeOut) ? { key: `${fadeIn}|${fadeOut}`, process: (p) => dsp.fade(p, fadeIn, fadeOut) } : undefined}
+          hint={mode === "keep" ? (tr ? "Tutamakları sürükleyin: arada kalan kısım alınacak." : "Drag the handles: the part between them is kept.") : tr ? "Tutamakları sürükleyin: arada kalan kısım silinecek." : "Drag the handles: the part between them is removed."} />
+      )}
     >
       {(ctx) => (
         <>
-          <CutBody language={language} ctx={ctx} range={range} setRange={setRange} />
           <Keys>
             <Pick lang={language} label={tr ? "Seçilen kısım" : "Selected part"} icon={<Scissors className="h-6 w-6" />} value={mode} onChange={setMode}
               options={[
@@ -244,10 +252,14 @@ export function RingtoneTool({ language }: ToolProps) {
         const blob = await encodePcm(out, m4a ? "m4a" : "mp3", 192_000, part(opts, 0.4, 1));
         return { blob, filename: named(ctx.file, tr ? "zil-sesi" : "ringtone", m4a ? "m4r" : "mp3"), note: m4a ? (tr ? "M4R dosyasını Finder / Apple Aygıtları ya da GarageBand ile iPhone'a ekleyin." : "Add the M4R to your iPhone with Finder, Apple Devices or GarageBand.") : tr ? "Telefonda Ayarlar > Ses > Zil sesi bölümünden seçin." : "Pick it in Settings > Sound > Ringtone." };
       }}
+      stage={(ctx) => (
+        <CutStage language={language} ctx={ctx} range={range} setRange={setRange} mode="keep"
+          fx={fadeIn && ctx.info!.audio ? { key: `${fadeIn}`, process: (p) => dsp.fade(p, fadeIn, 0.5) } : undefined}
+          hint={tr ? "Zil sesi olacak kısmı tutamaklarla seçin." : "Pick the ringtone part with the handles."} />
+      )}
     >
       {(ctx) => (
         <>
-          <CutBody language={language} ctx={ctx} range={range} setRange={setRange} />
           <Keys>
             <Pick lang={language} label={tr ? "Telefon" : "Phone"} icon={<Smartphone className="h-6 w-6" />} value={phone} onChange={setPhone}
               options={[
@@ -288,6 +300,18 @@ export function MergeAudioTool({ language }: ToolProps) {
         const all = dsp.concat(parts);
         return { blob: await encodePcm(all, format, 192_000, part(opts, 0.5, 1)), filename: named(ctx.file, tr ? "birlestirilmis" : "merged", format), note: fmtTime(dsp.pcmDuration(all)) };
       }}
+      stage={(ctx) => (ctx.files.length > 1 ? <SoundStage ctx={ctx} lang={language} fx={{ key: `${gap}|${ctx.files.map((f) => f.name + f.size).join()}`, process: async () => {
+        // İlk birleşim yeri: birincinin son 4, ikincinin ilk 4 saniyesi.
+        const end = ctx.infos[0]?.duration ?? 4;
+        const parts: Pcm[] = [];
+        for (const [i, range] of [{ start: Math.max(0, end - 4), end }, { start: 0, end: 4 }].entries()) {
+          let p = dsp.resample(dsp.toChannels(await decodePcm(ctx.files[i]!, range), 2), 48000);
+          if (gap === "fade") p = dsp.fade(p, 0.4, 0.4);
+          if (gap === "pause" && i) parts.push(dsp.silence(1, 48000, 2));
+          parts.push(p);
+        }
+        return dsp.concat(parts);
+      } }} /> : null)}
     >
       {() => (
         <Keys>
@@ -324,6 +348,7 @@ function VolumeShell({ language, toolId, video, runLabel }: ToolProps & { toolId
         const out = level === "auto" ? dsp.normalize(pcm) : dsp.gain(pcm, Number(level) / 100);
         return writeSound(ctx, out, format, tr ? "ses-ayarli" : "volume", part(opts, 0.35, 1));
       }}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} fx={{ key: level, process: (p) => (level === "auto" ? dsp.normalize(p) : dsp.gain(p, Number(level) / 100)) }} /> : null)}
     >
       {(ctx) => (
         <Keys>
@@ -362,6 +387,7 @@ export function AudioSpeedTool({ language }: ToolProps) {
         const out = keep ? dsp.timeStretch(pcm, speed) : dsp.playbackRate(pcm, speed);
         return writeSound(ctx, out, format, `${speed}x`, part(opts, 0.5, 1), `${speed}× · ${fmtTime(dsp.pcmDuration(out))}`);
       }}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} fx={{ key: `${speed}|${keep}`, process: (p) => (keep ? dsp.timeStretch(p, speed) : dsp.playbackRate(p, speed)) }} /> : null)}
     >
       {(ctx) => (
         <>
@@ -414,6 +440,7 @@ export function VoiceChangerTool({ language }: ToolProps) {
         await new Promise((r) => setTimeout(r, 30));
         return writeSound(ctx, apply(pcm), format, tr ? "efektli" : "effect", part(opts, 0.5, 1));
       }}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} fx={{ key: `${effect}|${semi}`, process: apply }} /> : null)}
     >
       {(ctx) => (
         <Keys>
@@ -443,6 +470,7 @@ export function ReverseAudioTool({ language }: ToolProps) {
       runLabel={{ tr: "Sesi Ters Çevir", en: "Reverse Audio" }}
       blocker={tooLong}
       run={async (ctx, opts) => writeSound(ctx, dsp.reverse(await decodePcm(ctx.file, undefined, part(opts, 0, 0.4))), format, tr ? "ters" : "reversed", part(opts, 0.4, 1))}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} soundRange={{ start: Math.max(0, ctx.info!.duration - 20), end: ctx.info!.duration }} fx={{ key: "ters", process: (p) => dsp.reverse(p) }} /> : null)}
     >
       {(ctx) => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} only={(["mp3", "m4a", "wav", "ogg", "flac"] as const).filter((f) => f !== ownAudio(ctx.file.name))} /></Keys>}
     </MediaShell>
@@ -474,6 +502,10 @@ export function RemoveSilenceTool({ language }: ToolProps) {
         const cut = dsp.pcmDuration(pcm) - dsp.pcmDuration(out);
         return writeSound(ctx, out, format, tr ? "sessizliksiz" : "trimmed", part(opts, 0.4, 1), cut < 0.2 ? (tr ? "Silinecek uzun bir boşluk bulunamadı." : "No long pauses were found.") : tr ? `${fmtTime(cut)} boşluk silindi; yeni süre ${fmtTime(dsp.pcmDuration(out))}.` : `${fmtTime(cut)} of silence removed; new length ${fmtTime(dsp.pcmDuration(out))}.`);
       }}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} soundRange={{ start: 0, end: Math.min(60, ctx.info!.duration) }} fx={{ key: level, process: (p) => {
+          const ranges = dsp.findSoundRanges(p, SILENCE[level].db + Math.min(0, 20 * Math.log10(Math.max(0.01, dsp.peak(p)))), SILENCE[level].min);
+          return ranges.length ? dsp.keepRanges(p, ranges) : p;
+        } }} /> : null)}
     >
       {() => (
         <Keys>
@@ -508,6 +540,7 @@ export function NoiseReductionTool({ language }: ToolProps) {
         const out = await denoise(pcm, strength, part(opts, 0.1, 0.8));
         return writeSound(ctx, out, format, tr ? "temiz" : "clean", part(opts, 0.8, 1));
       }}
+      stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} fx={{ key: strength, process: async (p) => (await import("../../../lib/media/denoise")).denoise(p, strength, {}) }} /> : null)}
     >
       {(ctx) => (
         <>
@@ -534,6 +567,7 @@ export function MuteVideoTool({ language }: ToolProps) {
       toolId="video-ses-kaldirma"
       language={language}
       kind="video"
+      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} />}
       onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setWhole(true); }}
       runLabel={{ tr: "Sesi Kaldır", en: "Remove Audio" }}
       blocker={(ctx) => (!ctx.info!.audio ? (tr ? "Bu videoda zaten ses yok." : "This video already has no audio.") : whole ? null : tooLong(ctx))}
@@ -554,7 +588,7 @@ export function MuteVideoTool({ language }: ToolProps) {
             <Pick lang={language} label={tr ? "Ne kaldırılsın" : "What to mute"} icon={<VolumeX className="h-6 w-6" />} value={whole ? "all" : "part"} onChange={(v) => setWhole(v === "all")}
               options={[{ id: "all", text: tr ? "Videonun tüm sesi" : "All the sound" }, { id: "part", text: tr ? "Yalnız seçtiğim aralık" : "Only the selected range" }]} />
           </Keys> : null}
-          {!whole ? <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} /> : null}
+          {!whole ? <SecondsRange lang={language} start={range.start} end={range.end} duration={ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} /> : null}
         </>
       )}
     </MediaShell>
@@ -592,6 +626,14 @@ export function AddMusicTool({ language }: ToolProps) {
         const format = sameFormat(ctx.file.name);
         return { blob: await replaceAudio(ctx.file, mixed, format, part(opts, 0.4, 1)), filename: named(ctx.file, tr ? "muzikli" : "music", format) };
       }}
+      stage={(ctx) => (
+        <SoundStage ctx={ctx} lang={language} hint={music ? undefined : tr ? "Önce sağdan müzik dosyasını seçin." : "First choose the music file on the right."}
+          fx={music ? { key: `${music.name}|${music.size}|${orig}|${vol}|${offset}|${loop}`, process: async (p) => {
+            const add = await decodePcm(music, { start: offset, end: offset + 60 });
+            const base = ctx.info!.audio && orig > 0 ? dsp.toChannels(p, 2) : dsp.silence(dsp.pcmDuration(p), p.sampleRate, 2);
+            return dsp.mix(base, add, orig / 100, vol / 100, loop);
+          } } : undefined} />
+      )}
     >
       {(ctx) => (
         <>
@@ -630,4 +672,12 @@ export function AddMusicTool({ language }: ToolProps) {
       )}
     </MediaShell>
   );
+}
+
+/** Ses ayarı: ses dosyasında tek dalga çubuğu, videoda tek video; ikisinde de orijinal/yeni anahtarı. */
+function SoundStage({ ctx, lang, fx, soundRange, hint }: { ctx: ShellCtx; lang: ToolProps["language"]; fx?: SoundFx; soundRange?: { start: number; end: number }; hint?: string }) {
+  const duration = ctx.info!.duration;
+  if (!ctx.info!.video) return <AudioStage file={ctx.file} url={ctx.url} lang={lang} duration={duration} fx={fx} soundRange={soundRange} hint={hint} />;
+  // Önizleme örneği: en çok ilk bir dakika.
+  return <Compare file={ctx.file} url={ctx.url} lang={lang} sound={fx} soundRange={soundRange ?? { start: 0, end: Math.min(60, duration) }} hint={hint} />;
 }

@@ -44,7 +44,7 @@ export function obscure(ctx: Ctx, canvas: Source, x: number, y: number, w: numbe
   ctx.restore();
 }
 
-export type TextStyle = { size: number; color: string; box: boolean; bold?: boolean };
+export type TextStyle = { at?: { x: number; y: number } | null; size: number; color: string; box: boolean; bold?: boolean };
 
 export function wrapLines(ctx: Ctx, text: string, maxWidth: number): string[] {
   const out: string[] = [];
@@ -73,10 +73,14 @@ export function drawText(ctx: Ctx, text: string, W: number, H: number, pos: stri
   const lines = wrapLines(ctx, text.trim(), W - pad * 2);
   const lh = size * 1.25;
   const total = lh * lines.length;
-  const top = pos[0] === "t" ? pad : pos[0] === "b" ? H - total - pad : (H - total) / 2;
-  const align = pos[1] === "l" ? "left" : pos[1] === "r" ? "right" : "center";
+  // `at` verilirse yazı o noktaya ortalanır (önizlemede sürükleyerek konum).
+  const at = style.at;
+  const widest = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size * 0.7;
+  const clampTo = (v: number, half: number, max: number) => Math.min(Math.max(v, half), Math.max(half, max - half));
+  const top = at ? clampTo(at.y * H, total / 2, H) - total / 2 : pos[0] === "t" ? pad : pos[0] === "b" ? H - total - pad : (H - total) / 2;
+  const align = at ? "center" : pos[1] === "l" ? "left" : pos[1] === "r" ? "right" : "center";
   ctx.textAlign = align;
-  const x = align === "left" ? pad : align === "right" ? W - pad : W / 2;
+  const x = at ? clampTo(at.x * W, widest / 2, W) : align === "left" ? pad : align === "right" ? W - pad : W / 2;
   lines.forEach((line, i) => {
     const cy = top + lh * i + lh / 2;
     if (style.box) {

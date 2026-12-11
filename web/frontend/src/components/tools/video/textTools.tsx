@@ -2,8 +2,8 @@
 import { useRef, useState } from "react";
 import { Captions, Droplet, FileText, ImagePlus, Palette, Plus, Stamp, Trash2, Type, Clock } from "lucide-react";
 import { MediaShell, type ShellCtx } from "./MediaShell";
-import { FramePreview } from "./editors";
-import { Key, Keys, Panel, Pick, PositionPick, Range, fmtTime, parseClock, type Position } from "./kit";
+import { Compare, identity, type View } from "./stage";
+import { Key, Keys, Panel, Pick, PositionPick, Range, fmtTime, parseClock, type Position, SecondsRange } from "./kit";
 import { FormatText, named, type ToolProps } from "./shared";
 import { convert } from "../../../lib/media/convert";
 import { even } from "../../../lib/media/core";
@@ -45,26 +45,40 @@ const burn = (ctx: ShellCtx, paint: (c: Ctx, W: number, H: number, t: number) =>
   }, opts);
 };
 
+/** Yazı/logo çizimini canlı gösteren sahne. */
+const overlayStage = (ctx: ShellCtx, language: ToolProps["language"], paint: (c: Ctx, W: number, H: number, t: number) => void, onPlace?: (x: number, y: number) => void, onTime?: (t: number) => void) => {
+  const v = ctx.info!.video!;
+  const W = even(v.width);
+  const H = even(v.height);
+  const view = { ...identity(W, H), draw: (c: Ctx, src: CanvasImageSource, _sw: number, _sh: number, t: number) => { c.drawImage(src, 0, 0, W, H); paint(c, W, H, t); } };
+  const hint = onPlace ? (language === "tr" ? "Yerini değiştirmek için sağdaki görüntüde sürükleyin." : "Drag on the result to move it.") : undefined;
+  return <Compare file={ctx.file} url={ctx.url} lang={language} view={view as View} onPlace={onPlace} onTime={onTime} hint={hint} />;
+};
+
 export function AddTextTool({ language }: ToolProps) {
   const tr = language === "tr";
   const [text, setText] = useState("");
   const [pos, setPos] = useState<Position>("bc");
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [timed, setTimed] = useState(false);
   const [size, setSize] = useState(6);
   const [color, setColor] = useState("#ffffff");
   const [box, setBox] = useState(true);
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(0);
-  const paint = (c: Ctx, W: number, H: number) => drawText(c, text, W, H, pos, { size: (Math.min(W, H) * size) / 100, color, box });
+  const paint = (c: Ctx, W: number, H: number) => drawText(c, text, W, H, pos, { size: (Math.min(W, H) * size) / 100, color, box, at });
+  const shown = (t: number) => t >= from - 0.001 && t <= to + 0.001;
   return (
     <MediaShell
       toolId="videoya-yazi-ekleme"
       language={language}
       kind="video"
-      onFiles={(_, infos) => { setFrom(0); setTo(infos[0]?.duration ?? 0); }}
+      onFiles={(_, infos) => { setTimed(false); setFrom(0); setTo(infos[0]?.duration ?? 0); }}
+      stage={(ctx) => overlayStage(ctx, language, (c, W, H, t) => { if (shown(t)) paint(c, W, H); }, (x, y) => setAt({ x, y }))}
       runLabel={{ tr: "Yazıyı Videoya Ekle", en: "Add Text" }}
       blocker={() => (!text.trim() ? (tr ? "Videoya eklenecek yazıyı girin." : "Type the text to add.") : null)}
       run={async (ctx, opts) => {
-        const blob = await burn(ctx, (c, W, H, t) => { if (t >= from - 0.001 && t <= to + 0.001) paint(c, W, H); }, opts);
+        const blob = await burn(ctx, (c, W, H, t) => { if (shown(t)) paint(c, W, H); }, opts);
         return { blob, filename: named(ctx.file, tr ? "yazili" : "text", "mp4") };
       }}
     >
@@ -74,18 +88,16 @@ export function AddTextTool({ language }: ToolProps) {
             <span>{tr ? "Yazınız" : "Your text"}</span>
             <textarea rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr ? "Örn. Yeni sezon başladı" : "e.g. New season is here"} />
           </label>
-          <FramePreview lang={language} url={ctx.url} draw={(c, frame, W, H) => { c.drawImage(frame, 0, 0, W, H); paint(c, W, H); }} />
           <Keys>
-            <PositionPick lang={language} value={pos} onChange={setPos} />
             <Panel lang={language} label={tr ? "Boyut ve arka plan" : "Size and background"} icon={<Type className="h-6 w-6" />} value={`%${size}${box ? (tr ? " · kutulu" : " · boxed") : ""}`}>
               <Range label={tr ? "Yazı boyutu" : "Text size"} value={size} min={3} max={16} onChange={setSize} show={`%${size}`} />
               <label className="vt-check"><input type="checkbox" checked={box} onChange={(e) => setBox(e.target.checked)} /> {tr ? "Yazının arkasına koyu kutu" : "Dark box behind text"}</label>
             </Panel>
             <ColorPick language={language} value={color} onChange={setColor} />
-            <Panel lang={language} label={tr ? "Görünme süresi" : "When it shows"} icon={<Clock className="h-6 w-6" />} value={from <= 0.05 && to >= ctx.info!.duration - 0.05 ? (tr ? "Video boyunca" : "Whole video") : `${fmtTime(from)} - ${fmtTime(to)}`}>
-              <Range label={tr ? "Başlangıç" : "From"} value={from} min={0} max={ctx.info!.duration} step={0.1} onChange={(v) => setFrom(Math.min(v, to - 0.1))} show={fmtTime(from)} />
-              <Range label={tr ? "Bitiş" : "To"} value={to} min={0} max={ctx.info!.duration} step={0.1} onChange={(v) => setTo(Math.max(v, from + 0.1))} show={fmtTime(to)} />
-            </Panel>
+            <PositionPick lang={language} value={at ? null : pos} onChange={(p) => { setPos(p); setAt(null); }} />
+            <Pick lang={language} label={tr ? "Ne zaman görünsün" : "When it shows"} icon={<Clock className="h-6 w-6" />} value={timed ? "part" : "all"} onChange={(v) => { setTimed(v === "part"); setFrom(0); setTo(ctx.info!.duration); }}
+              options={[{ id: "all", text: tr ? "Video boyunca" : "Whole video" }, { id: "part", text: tr ? "Yalnız bir aralıkta" : "Only in a range" }]} />
+            {timed ? <SecondsRange lang={language} start={from} end={to} duration={ctx.info!.duration} onChange={(start, end) => { setFrom(start); setTo(end); }} /> : null}
           </Keys>
         </>
       )}
@@ -99,6 +111,7 @@ export function WatermarkVideoTool({ language }: ToolProps) {
   const [logo, setLogo] = useState<{ img: ImageBitmap; name: string } | null>(null);
   const [text, setText] = useState("");
   const [pos, setPos] = useState<Position>("br");
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [size, setSize] = useState(18);
   const [opacity, setOpacity] = useState(80);
   const [color, setColor] = useState("#ffffff");
@@ -110,11 +123,11 @@ export function WatermarkVideoTool({ language }: ToolProps) {
     if (kind === "logo" && logo) {
       const w = (W * size) / 100;
       const h = (w * logo.img.height) / logo.img.width;
-      const x = pos[1] === "l" ? pad : pos[1] === "r" ? W - w - pad : (W - w) / 2;
-      const y = pos[0] === "t" ? pad : pos[0] === "b" ? H - h - pad : (H - h) / 2;
+      const x = at ? Math.min(Math.max(0, at.x * W - w / 2), W - w) : pos[1] === "l" ? pad : pos[1] === "r" ? W - w - pad : (W - w) / 2;
+      const y = at ? Math.min(Math.max(0, at.y * H - h / 2), H - h) : pos[0] === "t" ? pad : pos[0] === "b" ? H - h - pad : (H - h) / 2;
       c.drawImage(logo.img, x, y, w, h);
     } else if (kind === "text") {
-      drawText(c, text, W, H, pos, { size: Math.min(W, H) * size * 0.004, color, box: false });
+      drawText(c, text, W, H, pos, { size: Math.min(W, H) * size * 0.004, color, box: false, at });
     }
     c.restore();
   };
@@ -126,6 +139,7 @@ export function WatermarkVideoTool({ language }: ToolProps) {
       runLabel={{ tr: "Filigranı Ekle", en: "Add Watermark" }}
       blocker={() => (kind === "logo" && !logo ? (tr ? "Logonuzu seçin." : "Choose your logo.") : kind === "text" && !text.trim() ? (tr ? "Filigran yazısını girin." : "Type the watermark text.") : null)}
       run={async (ctx, opts) => ({ blob: await burn(ctx, paint, opts), filename: named(ctx.file, tr ? "logolu" : "watermarked", "mp4") })}
+      stage={(ctx) => overlayStage(ctx, language, paint, (x, y) => setAt({ x, y }))}
     >
       {(ctx) => (
         <>
@@ -154,13 +168,12 @@ export function WatermarkVideoTool({ language }: ToolProps) {
               <input maxLength={80} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr ? "Adınız ya da site adresiniz" : "Your name or website"} />
             </label>
           ) : null}
-          <FramePreview lang={language} url={ctx.url} draw={(c, frame, W, H) => { c.drawImage(frame, 0, 0, W, H); paint(c, W, H); }} />
           <Keys>
-            <PositionPick lang={language} value={pos} onChange={setPos} />
             <Panel lang={language} label={tr ? "Büyüklük ve saydamlık" : "Size and opacity"} icon={<Droplet className="h-6 w-6" />} value={`%${size} · %${opacity}`}>
               <Range label={tr ? "Büyüklük" : "Size"} value={size} min={5} max={60} onChange={setSize} show={`%${size}`} />
               <Range label={tr ? "Görünürlük" : "Opacity"} value={opacity} min={10} max={100} onChange={setOpacity} show={`%${opacity}`} />
             </Panel>
+            <PositionPick lang={language} value={at ? null : pos} onChange={(p) => { setPos(p); setAt(null); }} />
           </Keys>
         </>
       )}
@@ -184,12 +197,13 @@ export function AddSubtitleTool({ language }: ToolProps) {
   const [color, setColor] = useState("#ffffff");
   const [box, setBox] = useState(true);
   const [time, setTime] = useState(0);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const cues = rowsToCues(rows);
   const paint = (c: Ctx, W: number, H: number, t: number) => {
     const cue = cueAt(cues, t);
-    if (cue) drawText(c, cue.text, W, H, "bc", { size: (Math.min(W, H) * size) / 100, color, box });
+    if (cue) drawText(c, cue.text, W, H, "bc", { size: (Math.min(W, H) * size) / 100, color, box, at });
   };
   const load = async (f: File) => {
     const parsed = parseSubtitles(decodeSubtitleBytes(await f.arrayBuffer()));
@@ -220,6 +234,7 @@ export function AddSubtitleTool({ language }: ToolProps) {
       language={language}
       kind="video"
       runLabel={{ tr: "Altyazıyı Videoya Göm", en: "Burn Subtitles" }}
+      stage={(ctx) => overlayStage(ctx, language, paint, (x, y) => setAt({ x, y }), setTime)}
       blocker={() => (!cues.length ? (tr ? "Altyazı dosyası ekleyin ya da en az bir satır yazın." : "Load a subtitle file or write at least one line.") : null)}
       run={async (ctx, opts) => ({ blob: await burn(ctx, paint, opts), filename: named(ctx.file, tr ? "altyazili" : "subtitled", "mp4"), note: tr ? `${cues.length} altyazı satırı gömüldü` : `${cues.length} subtitle lines burned in` })}
     >
@@ -231,7 +246,6 @@ export function AddSubtitleTool({ language }: ToolProps) {
           </Keys>
           <input ref={input} type="file" accept=".srt,.vtt,text/vtt" className="vt-hidden" aria-label={tr ? "Altyazı dosyası" : "Subtitle file"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void load(f); }} />
           {fileError ? <p role="alert" className="field--full ph-alert ph-alert--error">{fileError}</p> : null}
-          <FramePreview lang={language} url={ctx.url} time={time} onTime={setTime} draw={(c, frame, W, H, t) => { c.drawImage(frame, 0, 0, W, H); paint(c, W, H, t); }} />
           {rows.length > 0 && (
             <ol className="field--full vt-cues">
               {rows.slice(0, 200).map((r, i) => (

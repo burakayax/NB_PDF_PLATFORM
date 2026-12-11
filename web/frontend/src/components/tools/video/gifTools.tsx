@@ -1,11 +1,11 @@
 /** GIF, kare alma, fotoğraflardan video, sesten video. */
-import { useRef, useState } from "react";
+import { Compare, LiveCanvas, identity } from "./stage";
+import { useRef, useState, useEffect } from "react";
 import { Camera, Disc3, Film, Image as ImageIcon, Images, Music, Repeat2, Scaling, Timer, Gauge, Sparkles } from "lucide-react";
 import { zipSync } from "fflate";
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import { decompressFrames, parseGIF } from "gifuct-js";
 import { MediaShell, type ShellCtx } from "./MediaShell";
-import { TrimEditor } from "./editors";
 import { Key, Keys, Pick, baseName, fmtTime } from "./kit";
 import { FormatText, longerThan, named, type ToolProps } from "./shared";
 import * as dsp from "../../../lib/media/audioDsp";
@@ -62,10 +62,17 @@ export function VideoToGifTool({ language }: ToolProps) {
           clip.close();
         }
       }}
+      stage={(ctx) => {
+        const v = ctx.info!.video!;
+        const w = even(Math.min(width, v.width));
+        const h = even((w * v.height) / v.width);
+        return <Compare file={ctx.file} url={ctx.url} lang={language} view={identity(w, h)} fps={fps} silent
+          range={{ start: range.start, end: range.end || ctx.info!.duration, mode: "keep", onChange: (start, end) => setRange({ start, end }) }}
+          hint={tr ? "GIF olacak kısmı tutamaklarla seçin." : "Pick the part for the GIF with the handles."} />;
+      }}
     >
       {(ctx) => (
         <>
-          <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end || ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} />
           <Keys>
             <Pick lang={language} label={tr ? "Genişlik" : "Width"} icon={<Scaling className="h-6 w-6" />} value={width} onChange={setWidth} valueText={`${Math.min(width, ctx.info!.video!.width)} px`}
               options={[240, 320, 480, 640, 800].filter((n) => n <= Math.max(240, ctx.info!.video!.width)).map((n) => ({ id: n, text: `${n} px`, hint: n === 320 ? (tr ? "Mesajlaşma için" : "For chats") : n === 800 ? (tr ? "Büyük dosya" : "Large file") : undefined, visual: <FormatText t={String(n)} /> }))} />
@@ -203,15 +210,13 @@ export function FramesTool({ language }: ToolProps) {
           clip.close();
         }
       }}
+      stage={(ctx) => (mode === "one" ? (
+        <Compare file={ctx.file} url={ctx.url} lang={language} onTime={setAt}
+          hint={tr ? "Zaman çubuğunu istediğiniz ana getirin; o an fotoğraf olur." : "Move the timeline to the moment you want."} />
+      ) : null)}
     >
       {(ctx) => (
         <>
-          {mode === "one" ? (
-            <div className="field--full">
-              <video ref={video} className="vt-player" src={ctx.url} controls playsInline preload="metadata" onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} onSeeked={(e) => setAt(e.currentTarget.currentTime)} />
-              <p className="field-hint mt-1.5">{tr ? `Videoyu istediğiniz anda durdurun. Alınacak an: ${fmtTime(at)}` : `Pause at the moment you want. Selected: ${fmtTime(at)}`}</p>
-            </div>
-          ) : null}
           <Keys>
             <Pick lang={language} label={tr ? "Kaç fotoğraf" : "How many"} icon={<Camera className="h-6 w-6" />} value={mode} onChange={setMode}
               options={[{ id: "one", text: tr ? "Seçtiğim an" : "The chosen moment", visual: <ImageIcon className="h-6 w-6" /> }, { id: "every", text: tr ? "Belirli aralıklarla" : "At intervals", hint: tr ? "ZIP olarak iner" : "Downloads as ZIP", visual: <Images className="h-6 w-6" /> }]} />
@@ -246,7 +251,7 @@ function ShapePick({ value, onChange, language }: { value: Shape; onChange: (s: 
 }
 
 /** Görseli kareye ortalar; boş kalan yeri aynı görselin bulanığıyla doldurur. */
-function paintImage(c: OffscreenCanvasRenderingContext2D, img: ImageBitmap, W: number, H: number, zoom = 1) {
+function paintImage(c: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, img: ImageBitmap, W: number, H: number, zoom = 1) {
   const cover = Math.max(W / img.width, H / img.height);
   c.drawImage(img, (W - img.width * cover) / 2, (H - img.height * cover) / 2, img.width * cover, img.height * cover);
   obscure(c, c.canvas, 0, 0, W, H, "blur", 2);
@@ -330,6 +335,7 @@ export function PhotosToVideoTool({ language }: ToolProps) {
         }, part(opts, 0.1, 1));
         return { blob, filename: tr ? "slayt-videosu.mp4" : "slideshow.mp4", note: `${W}×${H} · ${fmtTime(duration)}` };
       }}
+      stage={(ctx) => <PhotosStage files={ctx.files} each={each} shape={shape} motion={motion} lang={language} />}
     >
       {(ctx) => (
         <>
@@ -375,19 +381,7 @@ export function AudioToVideoTool({ language }: ToolProps) {
           audio,
           videoBitrate: 1_200_000,
           produce: async ({ ctx: c, push }) => {
-            if (img) paintImage(c, img, W, H);
-            else {
-              const g = c.createLinearGradient(0, 0, W, H);
-              g.addColorStop(0, "#312e81");
-              g.addColorStop(1, "#0f766e");
-              c.fillStyle = g;
-              c.fillRect(0, 0, W, H);
-              c.fillStyle = "#fff";
-              c.textAlign = "center";
-              c.textBaseline = "middle";
-              c.font = `700 ${Math.round(Math.min(W, H) / 18)}px system-ui, Arial, sans-serif`;
-              c.fillText(baseName(ctx.file.name), W / 2, H / 2, W * 0.86);
-            }
+            paintCover(c, img, W, H, baseName(ctx.file.name));
             const total = Math.ceil(duration * fps);
             for (let i = 0; i < total; i++) await push(i / fps, Math.min(1 / fps, duration - i / fps));
           },
@@ -395,6 +389,7 @@ export function AudioToVideoTool({ language }: ToolProps) {
         img?.close();
         return { blob, filename: named(ctx.file, "video", "mp4"), note: `${W}×${H} · ${fmtTime(duration)}` };
       }}
+      stage={(ctx) => <CoverStage cover={cover.file} name={baseName(ctx.file.name)} shape={shape} lang={language} />}
     >
       {() => (
         <>
@@ -410,3 +405,73 @@ export function AudioToVideoTool({ language }: ToolProps) {
 }
 
 
+
+function paintCover(c: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, img: ImageBitmap | null, W: number, H: number, name: string) {
+  if (img) return paintImage(c, img, W, H);
+  const g = c.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#312e81");
+  g.addColorStop(1, "#0f766e");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = "#fff";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = `700 ${Math.round(Math.min(W, H) / 18)}px system-ui, Arial, sans-serif`;
+  c.fillText(name, W / 2, H / 2, W * 0.86);
+}
+
+/** Seçilen fotoğrafların küçük kopyaları (önizleme için). */
+function useBitmaps(files: File[]): ImageBitmap[] {
+  const [images, setImages] = useState<ImageBitmap[]>([]);
+  const key = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join("|");
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      const out: ImageBitmap[] = [];
+      for (const f of files) {
+        try {
+          const full = await loadImage(f);
+          const k = Math.min(1, 960 / Math.max(full.width, full.height));
+          out.push(await createImageBitmap(full, { resizeWidth: Math.max(1, Math.round(full.width * k)), resizeHeight: Math.max(1, Math.round(full.height * k)) }));
+          full.close();
+        } catch {
+          /* açılamayan görsel önizlemede atlanır */
+        }
+      }
+      if (!gone) setImages(out);
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [key]);
+  return images;
+}
+
+function PhotosStage({ files, each, shape, motion, lang }: { files: File[]; each: number; shape: Shape; motion: "zoom" | "fade" | "none"; lang: ToolProps["language"] }) {
+  const images = useBitmaps(files);
+  const W = SHAPES[shape][0] / 2;
+  const H = SHAPES[shape][1] / 2;
+  if (!images.length) return null;
+  const trans = motion === "none" ? 0 : Math.min(0.7, each / 3);
+  return (
+    <LiveCanvas w={W} h={H} duration={images.length * each} lang={lang} draw={(c, at) => {
+      const i = Math.min(images.length - 1, Math.floor(at / each));
+      const t = at - i * each;
+      const zoom = (k: number) => (motion === "zoom" ? 1 + 0.06 * k : 1);
+      c.globalAlpha = 1;
+      paintImage(c, images[i]!, W, H, zoom(t / each));
+      if (trans && i && t < trans) {
+        c.globalAlpha = 1 - t / trans;
+        paintImage(c, images[i - 1]!, W, H, zoom(1));
+        c.globalAlpha = 1;
+      }
+    }} />
+  );
+}
+
+function CoverStage({ cover, name, shape, lang }: { cover: File | null; name: string; shape: Shape; lang: ToolProps["language"] }) {
+  const images = useBitmaps(cover ? [cover] : []);
+  const W = SHAPES[shape][0] / 2;
+  const H = SHAPES[shape][1] / 2;
+  return <LiveCanvas w={W} h={H} duration={0} lang={lang} draw={(c) => paintCover(c, cover ? (images[0] ?? null) : null, W, H, name)} />;
+}

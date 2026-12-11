@@ -1,9 +1,9 @@
 /** Kes, birleştir, böl, tekrarla, kırp, döndür, hız, ters, renk, yan yana, bulanıklaştır. */
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, useEffect } from "react";
 import { Columns2, Combine, Crop, EyeOff, FastForward, Maximize, Rewind, RotateCw, Scissors, SlidersHorizontal, Split, Sunrise, Repeat2, Volume2, Contrast } from "lucide-react";
 import { MediaShell, type ShellCtx } from "./MediaShell";
-import { AreaEditor, FramePreview, TrimEditor, type Box } from "./editors";
-import { Keys, Note, Panel, Pick, Range, baseName, fmtTime } from "./kit";
+import { AreaBox, Compare, fitDraw, identity, type Box } from "./stage";
+import { Keys, Panel, Pick, Range, baseName, fmtTime, SecondsRange } from "./kit";
 import { FormatText, longerThan, named, sameFormat, type ToolProps } from "./shared";
 import { concat, playbackRate, reverse as reversePcm, silence, timeStretch, toChannels, resample } from "../../../lib/media/audioDsp";
 import { convert, decodePcm } from "../../../lib/media/convert";
@@ -111,10 +111,13 @@ export function TrimVideoTool({ language }: ToolProps) {
         const blob = blobs.length === 1 ? blobs[0]! : await joinVideos(blobs, "contain", part(opts, 0.5, 1), ctx.limits.maxComposeSec, tr);
         return { blob, filename: named(ctx.file, tr ? "kesilmis" : "trimmed", "mp4"), note: fmtTime(dur - (range.end - range.start)) };
       }}
+      stage={(ctx) => (
+        <Compare file={ctx.file} url={ctx.url} lang={language} range={{ start: range.start, end: range.end || ctx.info!.duration, mode, onChange: (start, end) => setRange({ start, end }) }}
+          hint={mode === "keep" ? (tr ? "Tutamakları sürükleyin: arada kalan kısım alınacak." : "Drag the handles: the part between them is kept.") : tr ? "Tutamakları sürükleyin: arada kalan kısım silinecek." : "Drag the handles: the part between them is removed."} />
+      )}
     >
       {(ctx) => (
         <>
-          <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end || ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} />
           <Keys>
             <Pick
               lang={language}
@@ -147,6 +150,7 @@ export function MergeVideoTool({ language }: ToolProps) {
       minFiles={2}
       runLabel={{ tr: "Videoları Birleştir", en: "Merge Videos" }}
       run={async (ctx, opts) => ({ blob: await joinVideos(ctx.files, fit, opts, ctx.limits.maxComposeSec, tr), filename: named(ctx.file, tr ? "birlestirilmis" : "merged", "mp4"), note: `${ctx.files.length} video` })}
+      stage={(ctx) => (mixed(ctx.infos) ? <MergeStage ctx={ctx} fit={fit} lang={language} /> : null)}
     >
       {(ctx) => (mixed(ctx.infos) ? <Keys>
           <Pick
@@ -290,10 +294,18 @@ export function CropVideoTool({ language }: ToolProps) {
         const crop = px(ctx);
         return { blob: await convert(ctx.file, { format, crop }, opts), filename: named(ctx.file, tr ? "kirpilmis" : "cropped", format), note: `${crop.width}×${crop.height}` };
       }}
+      stage={(ctx) => {
+        const c = px(ctx);
+        return (
+          <Compare file={ctx.file} url={ctx.url} lang={language}
+            overlay={<AreaBox lang={language} box={box} onChange={setBox} ratio={RATIO[ratio]} />}
+            hint={tr ? "Kalacak yeri kutuyla seçin: kutuyu sürükleyin, köşesinden büyütün." : "Pick what to keep: drag the box, resize it from the corner."}
+            view={{ w: c.width, h: c.height, draw: (g, src) => g.drawImage(src, c.left, c.top, c.width, c.height, 0, 0, c.width, c.height) }} />
+        );
+      }}
     >
       {(ctx) => (
         <>
-          <AreaEditor lang={language} url={ctx.url} box={box} onChange={setBox} ratio={RATIO[ratio]} />
           <Keys>
             <Pick lang={language} label={tr ? "Oran" : "Ratio"} icon={<Crop className="h-6 w-6" />} value={ratio} onChange={(r) => fitRatio(r, ctx.info!.video!.width, ctx.info!.video!.height)}
               options={[
@@ -329,12 +341,28 @@ export function RotateVideoTool({ language }: ToolProps) {
         const spec = turn === "r" ? { rotate: 90 as const } : turn === "l" ? { rotate: 270 as const } : turn === "u" ? { rotate: 180 as const } : turn === "h" ? { flip: true } : { flip: true, rotate: 180 as const };
         return { blob: await convert(ctx.file, { format, ...spec }, opts), filename: named(ctx.file, tr ? "dondurulmus" : "rotated", format) };
       }}
+      stage={(ctx) => {
+        const v = ctx.info!.video!;
+        const W = even(v.width);
+        const H = even(v.height);
+        const side = turn === "r" || turn === "l";
+        return (
+          <Compare file={ctx.file} url={ctx.url} lang={language}
+            view={{ w: side ? H : W, h: side ? W : H, draw: (g, src) => {
+              g.save();
+              g.translate((side ? H : W) / 2, (side ? W : H) / 2);
+              if (turn === "r") g.rotate(Math.PI / 2);
+              if (turn === "l") g.rotate(-Math.PI / 2);
+              if (turn === "u") g.rotate(Math.PI);
+              g.scale(turn === "h" ? -1 : 1, turn === "v" ? -1 : 1);
+              g.drawImage(src, -W / 2, -H / 2, W, H);
+              g.restore();
+            } }} />
+        );
+      }}
     >
       {(ctx) => (
         <>
-          <div className="field--full vt-turnstage">
-            <video src={ctx.url} controls playsInline muted preload="metadata" style={{ transform: css[turn], ...(turn === "r" || turn === "l" ? { maxWidth: 320, maxHeight: 320 } : {}) }} />
-          </div>
           <Keys>
             <Pick lang={language} label={tr ? "Yön" : "Direction"} icon={<RotateCw className="h-6 w-6" />} value={turn} onChange={setTurn}
               options={[
@@ -395,6 +423,7 @@ export function SpeedVideoTool({ language }: ToolProps) {
           clip.close();
         }
       }}
+      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} view={identity(even(ctx.info!.video!.width), even(ctx.info!.video!.height))} rate={speed} keepPitch={sound !== "natural"} silent={sound === "none"} />}
     >
       {(ctx) => (
         <>
@@ -476,6 +505,15 @@ export function ReverseVideoTool({ language }: ToolProps) {
           clip.close();
         }
       }}
+      stage={(ctx) => {
+        const d = ctx.info!.duration;
+        const hear = ctx.info!.audio && sound === "reverse";
+        return (
+          <Compare file={ctx.file} url={ctx.url} lang={language} view={identity(even(ctx.info!.video!.width), even(ctx.info!.video!.height))} reverse={style} silent={sound === "none"}
+            sound={hear ? { key: style, process: (p) => (style === "boomerang" ? concat([p, reversePcm(p)]) : reversePcm(p)) } : undefined}
+            soundRange={{ start: Math.max(0, d - 20), end: d }} />
+        );
+      }}
     >
       {(ctx) => (
         <Keys>
@@ -522,6 +560,14 @@ export function ColorVideoTool({ language }: ToolProps) {
       applyLookPixels(c, W, H, look);
     }
   };
+  const frameFx = (c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, W: number, H: number, t: number, total: number, image: () => void) => {
+    paint(c, W, H, image);
+    const k = fade ? Math.min(1, t / fade, Math.max(0, total - t) / fade) : 1;
+    if (k < 1) {
+      c.fillStyle = `rgba(0,0,0,${1 - Math.max(0, k)})`;
+      c.fillRect(0, 0, W, H);
+    }
+  };
   return (
     <MediaShell
       toolId="video-renk-ayari"
@@ -539,24 +585,19 @@ export function ColorVideoTool({ language }: ToolProps) {
           overlay: {
             width: W,
             height: H,
-            draw: (c, sample, t) => {
-              paint(c, W, H, () => sample.draw(c, 0, 0, W, H));
-              if (fade) {
-                const k = Math.min(1, t / fade, Math.max(0, total - t) / fade);
-                if (k < 1) {
-                  c.fillStyle = `rgba(0,0,0,${1 - Math.max(0, k)})`;
-                  c.fillRect(0, 0, W, H);
-                }
-              }
-            },
+            draw: (c, sample, t) => frameFx(c, W, H, t, total, () => sample.draw(c, 0, 0, W, H)),
           },
         }, opts);
         return { blob, filename: named(ctx.file, tr ? "renk" : "color", "mp4") };
       }}
+      stage={(ctx) => {
+        const W = even(ctx.info!.video!.width);
+        const H = even(ctx.info!.video!.height);
+        return <Compare compare file={ctx.file} url={ctx.url} lang={language} view={{ w: W, h: H, draw: (g, src, _w, _h, t) => frameFx(g, W, H, t, ctx.info!.duration, () => g.drawImage(src, 0, 0, W, H)) }} />;
+      }}
     >
       {(ctx) => (
         <>
-          <FramePreview lang={language} url={ctx.url} draw={(c, frame, W, H) => paint(c, W, H, () => c.drawImage(frame, 0, 0, W, H))} />
           <Keys>
             <Pick lang={language} label={tr ? "Filtre" : "Filter"} icon={<Contrast className="h-6 w-6" />} value={look.preset} onChange={(preset) => set({ preset })}
               options={PRESETS.map((p) => ({ id: p.id, text: tr ? p.tr : p.en, visual: <span className="vt-swatch" style={{ filter: lookFilter({ brightness: 100, contrast: 100, saturation: 100, preset: p.id }) || "none" }} /> }))} />
@@ -647,6 +688,7 @@ export function SideBySideTool({ language }: ToolProps) {
           clips.forEach((c) => c.close());
         }
       }}
+      stage={(ctx) => (ctx.files.length >= 2 && ctx.files.length <= 4 ? <SideStage ctx={ctx} layout={layout} lang={language} /> : null)}
     >
       {(ctx) => (
         <Keys>
@@ -679,7 +721,7 @@ export function BlurVideoTool({ language }: ToolProps) {
       toolId="video-bulaniklastirma"
       language={language}
       kind="video"
-      onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setAll(true); }}
+      onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setAll(true); setBox({ x: 0.35, y: 0.3, w: 0.3, h: 0.3 }); }}
       runLabel={{ tr: "Alanı Bulanıklaştır", en: "Blur Area" }}
       run={async (ctx, opts) => {
         const v = ctx.info!.video!;
@@ -699,10 +741,22 @@ export function BlurVideoTool({ language }: ToolProps) {
         }, opts);
         return { blob, filename: named(ctx.file, tr ? "kapatilmis" : "blurred", format) };
       }}
+      stage={(ctx) => {
+        const W = even(ctx.info!.video!.width);
+        const H = even(ctx.info!.video!.height);
+        return (
+          <Compare file={ctx.file} url={ctx.url} lang={language}
+            hint={tr ? "Gizlemek istediğiniz yeri kutuyla örtün: kutuyu sürükleyin, köşesinden büyütün." : "Cover what you want to hide: drag the box, resize it from the corner."}
+            overlay={<AreaBox lang={language} box={box} onChange={setBox} blur />}
+            view={{ w: W, h: H, draw: (g, src, _w, _h, t) => {
+              g.drawImage(src, 0, 0, W, H);
+              if (all || (t >= range.start - 0.05 && t <= range.end + 0.05)) obscure(g, g.canvas, box.x * W, box.y * H, box.w * W, box.h * H, mode);
+            } }} />
+        );
+      }}
     >
       {(ctx) => (
         <>
-          <AreaEditor lang={language} url={ctx.url} box={box} onChange={setBox} blur />
           <Keys>
             <Pick lang={language} label={tr ? "Kapatma türü" : "Effect"} icon={<EyeOff className="h-6 w-6" />} value={mode} onChange={setMode}
               options={[
@@ -716,8 +770,7 @@ export function BlurVideoTool({ language }: ToolProps) {
                 { id: "part", text: tr ? "Yalnız bir aralıkta" : "Only in a range" },
               ]} />
           </Keys>
-          {!all ? <TrimEditor lang={language} kind="video" url={ctx.url} duration={ctx.info!.duration} start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} /> : null}
-          <Note>{tr ? "Alan sabit kalır; hareket eden bir yüzü takip etmez. Hareketin tamamını kaplayacak büyüklükte seçin ve indirmeden önce sonucu izleyin." : "The area stays in place and does not follow movement. Make it large enough and check the result."}</Note>
+          {!all ? <SecondsRange lang={language} start={range.start} end={range.end} duration={ctx.info!.duration} onChange={(start, end) => setRange({ start, end })} /> : null}
         </>
       )}
     </MediaShell>
@@ -725,3 +778,52 @@ export function BlurVideoTool({ language }: ToolProps) {
 }
 
 
+
+/** Farklı ölçüdeki videonun ilk videonun ölçüsüne nasıl oturacağını gösterir. */
+function MergeStage({ ctx, fit, lang }: { ctx: ShellCtx; fit: "contain" | "cover"; lang: ToolProps["language"] }) {
+  const first = ctx.infos[0]!.video!;
+  const shape = (i: number) => Math.round((ctx.infos[i]!.video!.width / ctx.infos[i]!.video!.height) * 50);
+  const other = ctx.files[ctx.infos.findIndex((i, k) => !!i?.video && shape(k) !== shape(0))] ?? ctx.file;
+  const [url] = useUrls([other]);
+  const W = even(first.width);
+  const H = even(first.height);
+  if (!url) return null;
+  return <Compare key={url} file={other} url={url} lang={lang} view={{ w: W, h: H, draw: (g, src, sw, sh) => { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); fitDraw(g, src, sw, sh, W, H, fit); } }} />;
+}
+
+function SideStage({ ctx, layout, lang }: { ctx: ShellCtx; layout: Layout; lang: ToolProps["language"] }) {
+  const urls = useUrls(ctx.files.slice(1));
+  const n = ctx.files.length;
+  const cols = layout === "row" ? n : layout === "col" ? 1 : 2;
+  const rows = Math.ceil(n / cols);
+  const v = ctx.infos[0]!.video!;
+  const scale = Math.min(1, 1920 / Math.max(v.width * cols, v.height * rows));
+  const cw = even(v.width * scale);
+  const ch = even(v.height * scale);
+  if (urls.length !== n - 1) return null;
+  return (
+    <Compare key={urls.join()} file={ctx.file} url={ctx.url} lang={lang} extraUrls={urls}
+      view={{ w: cw * cols, h: ch * rows, draw: () => {} }}
+      drawAll={(g, videos) => videos.forEach((video, k) => {
+        if (video.readyState < 2) return;
+        g.save();
+        g.beginPath();
+        g.rect((k % cols) * cw, Math.floor(k / cols) * ch, cw, ch);
+        g.clip();
+        g.translate((k % cols) * cw, Math.floor(k / cols) * ch);
+        fitDraw(g, video, video.videoWidth, video.videoHeight, cw, ch, "cover");
+        g.restore();
+      })} />
+  );
+}
+
+function useUrls(files: File[]): string[] {
+  const [urls, setUrls] = useState<string[]>([]);
+  const key = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join("|");
+  useEffect(() => {
+    const made = files.map((f) => URL.createObjectURL(f));
+    setUrls(made);
+    return () => made.forEach((u) => URL.revokeObjectURL(u));
+  }, [key]);
+  return urls;
+}

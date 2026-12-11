@@ -101,10 +101,12 @@ type Props = {
   run: (ctx: ShellCtx, opts: RunOpts) => Promise<ShellOut>;
   runLabel: { tr: string; en: string };
   onFiles?: (files: File[], infos: (MediaInfo | null)[]) => void;
+  /** Önizleme sahnesi: verilirse solda sahne, sağda tek ayar paneli kurulur. */
+  stage?: (ctx: ShellCtx) => ReactNode;
 };
 
 export function MediaShell({
-  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, initialFiles, children, blocker, run, runLabel, onFiles,
+  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, initialFiles, children, blocker, run, runLabel, onFiles, stage,
 }: Props) {
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
@@ -123,6 +125,12 @@ export function MediaShell({
   const abort = useRef<AbortController | null>(null);
   const urlsRef = useRef<string[]>([]);
   urlsRef.current = urls;
+  const work = useRef<HTMLDivElement>(null);
+  const had = files.length > 0;
+  // Dosya yüklenince çalışma alanı ekranın başına gelir: sahne, ayarlar ve ana düğme birlikte görünür.
+  useEffect(() => {
+    if (had) window.setTimeout(() => work.current?.scrollIntoView({ block: "start" }), 80);
+  }, [had]);
   const onFilesRef = useRef(onFiles);
   onFilesRef.current = onFiles;
   const stateRef = useRef({ files, infos });
@@ -268,6 +276,7 @@ export function MediaShell({
     : null;
   const stop = ctx ? blocker?.(ctx) ?? null : null;
   const enough = files.length >= (multiple ? minFiles : 1);
+  const stageNode = ctx && stage ? stage(ctx) : null;
   const batching = batch && files.length > 1;
   /** Girdi dosyaları için geçerli boyut: paket ile cihazın küçüğü. */
   const maxBytes = kind === "image" || kind === "any" ? limits.maxInputBytes : Math.min(plan.maxBytes, limits.maxInputBytes);
@@ -337,7 +346,9 @@ export function MediaShell({
   const limitText = (tr ? `En fazla ${maxText}` : `Up to ${maxText}`) + (batch && plan.batch > 1 ? (tr ? ` · tek seferde ${plan.batch} dosya` : ` · ${plan.batch} files at once`) : "") + (tr ? " · cihazınızda işlenir" : " · processed on your device");
   return (
     <div className="photo-skin" data-tool={toolId}>
-      <div className="tool-form">
+      <div ref={work} className={`tool-form ${stageNode ? "vt-work" : ""}`}>
+        {stageNode ? <div className="field--full vt-work__stage" data-stage>{stageNode}</div> : null}
+        <div className={stageNode ? "field--full vt-work__panel" : "vt-work__flow"} data-panel>
         <WorkspaceUploadField
           toolId={toolId}
           language={language}
@@ -411,6 +422,7 @@ export function MediaShell({
         {files.length > 0 && !enough && multiple && (
           <p className="field--full vt-note"><Plus className="h-4 w-4 shrink-0" aria-hidden /> {tr ? `En az ${minFiles} dosya ekleyin.` : `Add at least ${minFiles} files.`}</p>
         )}
+        </div>
       </div>
     </div>
   );

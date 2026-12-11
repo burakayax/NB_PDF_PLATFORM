@@ -1,4 +1,5 @@
 /** Küçült, dönüştür, boyutlandır, kare hızı, bilgi, üstveri. */
+import { Compare, fitDraw, identity } from "./stage";
 import { useState } from "react";
 import { Gauge, Minimize2, PaintBucket, Scaling } from "lucide-react";
 import { MediaShell, type ShellCtx } from "./MediaShell";
@@ -184,6 +185,27 @@ export function ResizeVideoTool({ language }: ToolProps) {
         }, opts);
         return { blob, filename, note: `${W}×${H}` };
       }}
+      stage={(ctx) => {
+        const v = ctx.info!.video!;
+        const dim = frame ? { width: frame[0], height: frame[1] } : capShort(v.width, v.height, Number(size));
+        const W = dim.width;
+        const H = dim.height;
+        return (
+          <Compare file={ctx.file} url={ctx.url} lang={language} view={{ w: W, h: H, draw: (g, src, sw, sh) => {
+            g.fillStyle = "#000";
+            g.fillRect(0, 0, W, H);
+            if (!frame) return g.drawImage(src, 0, 0, W, H);
+            if (fill === "crop") return fitDraw(g, src, sw, sh, W, H, "cover");
+            if (fill === "blur") {
+              fitDraw(g, src, sw, sh, W, H, "cover");
+              obscure(g, g.canvas, 0, 0, W, H, "blur", 1.6);
+              g.fillStyle = "rgba(0,0,0,0.25)";
+              g.fillRect(0, 0, W, H);
+            }
+            fitDraw(g, src, sw, sh, W, H, "contain");
+          } }} />
+        );
+      }}
     >
       {(ctx) => (
         <Keys>
@@ -242,6 +264,7 @@ export function VideoFpsTool({ language }: ToolProps) {
         const blob = await convert(ctx.file, { format, fps, videoBitrate: rate }, opts);
         return { blob, filename: named(ctx.file, `${fps}fps`, format), note: `${fps} FPS` };
       }}
+      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} view={identity(even(ctx.info!.video!.width), even(ctx.info!.video!.height))} fps={fps} />}
     >
       {(ctx) => (
         <>
