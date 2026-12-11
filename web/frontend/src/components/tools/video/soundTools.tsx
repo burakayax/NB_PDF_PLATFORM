@@ -624,7 +624,7 @@ export function AddMusicTool({ language }: ToolProps) {
         return { blob: await replaceAudio(ctx.file, mixed, format, part(opts, 0.4, 1)), filename: named(ctx.file, tr ? "muzikli" : "music", format) };
       }}
       stage={(ctx) => (
-        <SoundStage ctx={ctx} lang={language} hint={music ? undefined : tr ? "Önce sağdan müzik dosyasını seçin." : "First choose the music file on the right."}
+        <SoundStage ctx={ctx} lang={language} hint={music ? undefined : tr ? "Önce müzik dosyasını seçin." : "First choose the music file."}
           fx={music ? { key: `${music.name}|${music.size}|${orig}|${vol}|${offset}|${loop}`, process: async (p) => {
             const add = await decodePcm(music, { start: offset, end: offset + 60 });
             const base = ctx.info!.audio && orig > 0 ? dsp.toChannels(p, 2) : dsp.silence(dsp.pcmDuration(p), p.sampleRate, 2);

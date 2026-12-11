@@ -353,7 +353,7 @@ export function MediaShell({
           toolId={toolId}
           language={language}
           accept={accept ?? ACCEPT[kind]}
-          multiple={multiple || batch}
+          multiple={multiple || (batch && (plan.batch > 1 || files.length === 0))}
           disabled={busy}
           appendMode={files.length > 0}
           label={dropText ? (tr ? dropText.tr : dropText.en) : multiple ? names[1] : names[0]}

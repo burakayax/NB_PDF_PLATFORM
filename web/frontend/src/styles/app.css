@@ -5478,3 +5478,19 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
 .vt-work__panel textarea { min-height: 0; height: 52px; }
 .vt-work__panel .vt-note { padding: 6px 10px; }
 .vt-work__panel .primary-action { min-height: 42px; }
+
+/* Telefonda pasif ana düğme ayarların üstüne binmesin */
+@media (max-width: 1023px) { .vt-work__panel > .primary-action:disabled { position: static; } }
+/* Kayıt ekranı: Başlat düğmesi 1366x768'de görünsün */
+@media (min-width: 1024px) {
+  .vt-rec { min-height: 0; padding-top: 8px; padding-bottom: 8px; gap: 4px; }
+  .vt-rec > svg { width: 28px; height: 28px; }
+}
+
+/* Dar panelde dosya kartı: küçük resim ve düğmeler sığsın */
+.vt-work__panel .vt-files { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.vt-work__panel .vt-file { min-width: 0; gap: 6px; padding: 6px 8px; }
+.vt-work__panel .vt-file__no { width: 22px; height: 22px; font-size: 11px; }
+.vt-work__panel .vt-file .ph-file__thumb { width: 40px; height: 40px; }
+.vt-work__panel .vt-file .ph-file__chips { margin-top: 2px; gap: 3px; }
+.vt-work__panel .vt-file .ph-iconbtn { width: 28px; height: 28px; flex: none; }

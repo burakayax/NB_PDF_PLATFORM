@@ -10,7 +10,7 @@ import { Eye, Loader2, Pause, Play } from "lucide-react";
 import { fmtTime, type Lang } from "./kit";
 import { nearestFrame, useSeek, useStrip } from "./scrub";
 import { decodePcm, encodePcm } from "../../../lib/media/convert";
-import { concat, pcmDuration } from "../../../lib/media/audioDsp";
+import { concat, pcmDuration, silence } from "../../../lib/media/audioDsp";
 import type { Pcm } from "../../../lib/media/types";
 
 export type Frame = CanvasImageSource;
@@ -71,7 +71,7 @@ function useProcessed(file: Blob, fx: SoundFx | undefined, range?: { start: numb
         // Uzun seçimde geçişler duyulsun diye baştan ve sondan birer parça alınır.
         const pcm = ends && to - from > 30
           ? concat([await decodePcm(file, { start: from, end: from + 10 }), await decodePcm(file, { start: to - 10, end: to })])
-          : await decodePcm(file, { start: from, end: Math.min(to, from + 60) });
+          : await decodePcm(file, { start: from, end: Math.min(to, from + 60) }).catch(() => silence(Math.min(to - from, 60), 48000, 2));
         const out = await latest.current!.process(pcm);
         const blob = await encodePcm(out, "wav");
         if (gone) return;

@@ -212,7 +212,7 @@ export const VIDEO_HOME_SEO = {
     [
       { q: "Video araçları ücretsiz mi?", a: "Evet. Üyelik gerekmez ve çıktıya filigran eklenmez." },
       { q: "Videom sunucuya yüklenir mi?", a: "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez." },
-      { q: "Ne kadar büyük video işleyebilirim?", a: "Bilgisayarda 2 GB'a, telefonda 500 MB'a kadar. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer." },
+      { q: "Ne kadar büyük video işleyebilirim?", a: "Üyeliksiz 100 MB, ücretsiz üyelikte 200 MB, Başlangıç ve Plus'ta 1 GB, Pro ve İşletme'de 2 GB; telefonda en fazla 500 MB. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer." },
     ],
   ),
   en: T(
@@ -224,7 +224,7 @@ export const VIDEO_HOME_SEO = {
     [
       { q: "Are the video tools free?", a: "Yes. No account is needed and no watermark is added." },
       { q: "Is my video uploaded to a server?", a: "No. Processing happens in your browser on your device; the file is never sent over the internet." },
-      { q: "How large can my video be?", a: "Up to 2 GB on computers and 500 MB on phones. Long, high-resolution videos take longer on weak devices." },
+      { q: "How large can my video be?", a: "100 MB without an account, 200 MB with a free account, 1 GB on Starter and Plus, 2 GB on Pro and Business; up to 500 MB on phones. Long, high-resolution videos take longer on weak devices." },
     ],
   ),
 };

@@ -26,11 +26,11 @@ const faqCommon = (tr) =>
   tr
     ? [
         ["Dosyam sunucuya yüklenir mi?", "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez."],
-        ["Ücretsiz mi, boyut sınırı var mı?", "Ücretsizdir ve üyelik gerektirmez; filigran eklenmez. İşlem cihazınızda yapıldığı için sınır cihaza bağlıdır: bilgisayarda 2 GB, telefonda 500 MB."],
+        ["Ücretsiz mi, boyut sınırı var mı?", "Ücretsizdir ve üyelik gerektirmez; filigran eklenmez. Dosya boyutu sınırı pakete göre değişir: üyeliksiz 100 MB, ücretsiz üyelikte 200 MB, Başlangıç ve Plus'ta 1 GB, Pro ve İşletme'de 2 GB. İşlem cihazınızda yapıldığı için telefonlarda en fazla 500 MB işlenir."],
       ]
     : [
         ["Is my file uploaded to a server?", "No. Everything runs in your browser on your device; your file is never sent over the internet."],
-        ["Is it free, is there a size limit?", "It is free, needs no account and adds no watermark. Because it runs on your device the limit depends on it: 2 GB on computers, 500 MB on phones."],
+        ["Is it free, is there a size limit?", "It is free to start, needs no account and adds no watermark. The size limit depends on your plan: 100 MB without an account, 200 MB with a free account, 1 GB on Starter and Plus, 2 GB on Pro and Business. Files are processed on your device, so phones handle up to 500 MB."],
       ];
 
 const faq = (tr, own) => [...own, ...faqCommon(tr)].map(([q, a]) => ({ q, a }));
