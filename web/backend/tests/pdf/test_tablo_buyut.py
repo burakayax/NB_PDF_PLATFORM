@@ -346,3 +346,56 @@ def test_eylem_ve_baglanti_ciktiya_tasinmaz(tmp_path):
     with pikepdf.open(out) as p:
         assert "/OpenAction" not in p.Root
         assert all("/AA" not in s.obj and "/Annots" not in s.obj for s in p.pages)
+
+
+def _bolumlu(yol, bolum=6, adet=14, donus=()):
+    """Her sayfada özgün bir bölüm yazısı ve kendi başlık satırı olan tablo."""
+    c = canvas.Canvas(str(yol), pagesize=A4)
+    for s in range(bolum):
+        c.setFont("Helvetica", 8)
+        c.drawString(SOL, A4[1] - 35, f"Bolum {s + 1}")
+        _tablo(c, A4[1] - 45, [BASLIK] + _satirlar(s * adet, adet))
+        c.showPage()
+    c.save()
+    if donus:
+        with pikepdf.open(yol, allow_overwriting_input=True) as p:
+            for i, aci in donus:
+                p.pages[i].obj["/Rotate"] = aci
+            p.save(yol)
+
+
+@pytest.mark.parametrize("donus", [(), ((1, 90), (2, 180), (4, 270))])
+def test_her_tablonun_basligi_kendi_bolumunde_kalir(tmp_path, donus):
+    """Başlıklar silinmez, bölüm yazısının altında durur; yan/ters sayfalar düzelir."""
+    src, out = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    _bolumlu(src, donus=donus)
+    r = tablo_buyut(str(src), str(out))
+    assert r["tablosuz_sayfa"] == 0 and r["satir"] == 6 * 14
+    _veri_tam(out, 6 * 14)
+    metin = _hepsi(out)
+    assert metin.count("KURUM ADI") >= 6
+    parcalar = metin.split("Bolum ")[1:]
+    assert len(parcalar) == 6
+    for s, parca in enumerate(parcalar):
+        assert parca.index("KURUM ADI") < parca.index(f"R{s * 14:04d}")
+    with PdfiumReader(str(out)) as o:
+        for i in range(o.page_count):
+            for k in o.search_rects(i, "KURUM ADI"):
+                assert k[2] - k[0] > k[3] - k[1]      # yazı yatay
+
+
+def test_ikinci_tablo_tasinca_kendi_basligi_tekrarlanir(tmp_path):
+    src, out = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    ikinci = ("KOD", "ILCE", "ACIKLAMA", "ADET")
+    c = canvas.Canvas(str(src), pagesize=A4)
+    alt = _tablo(c, A4[1] - 45, [BASLIK] + _satirlar(0, 10))
+    c.drawString(SOL, alt - 12, "Ikinci liste")
+    _tablo(c, alt - 20, [ikinci] + _satirlar(10, 45))
+    c.save()
+    r = tablo_buyut(str(src), str(out))
+    assert r["cikis_sayfa"] > 1
+    sayfalar = _metinler(out)
+    assert sayfalar[0].count("KURUM ADI") == 1
+    for m in sayfalar[1:]:
+        assert "ACIKLAMA" in m and "KURUM ADI" not in m
+    _veri_tam(out, 55)
