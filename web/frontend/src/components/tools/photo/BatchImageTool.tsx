@@ -3,6 +3,7 @@ import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, type WmPosition } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas } from "../../../lib/imageOps";
 import { extForFormat, type OutputFormat } from "../../../lib/imageCompress";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
 import { Collapsible } from "../../common/Collapsible";
 import { Chips, ColorField, PosIcon, Slider, Warn } from "./fields";
@@ -12,7 +13,6 @@ export function BatchImageTool({ language }: { language: Language }) {
   const tr = language === "tr";
   const [maxSide, setMaxSide] = useState(2048);
   const [fmt, setFmt] = useState<OutputFormat>("image/jpeg");
-  const quality = 100; // her zaman en iyi kalite
   const [wm, setWm] = useState("");
   const [kind, setKind] = useState<"text" | "logo">("text");
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
@@ -37,7 +37,8 @@ export function BatchImageTool({ language }: { language: Language }) {
         const c = await fileToCanvas(file!, maxSide || undefined);
         const hasWm = kind === "logo" ? !!logo : !!wm.trim();
         if (hasWm) drawWatermark(c.getContext("2d")!, c.width, c.height, { text: wm, color: wmColor, opacity: wmOpacity / 100, sizePct: wmSize, angle: pos === "tile" ? -30 : 0, position: pos, logo: kind === "logo" ? logo : null, logoPct });
-        const blob = await canvasToBlob(c, fmt, quality / 100);
+        const downscaled = maxSide > 0 && Math.max(c.width, c.height) === maxSide;
+        const blob = await canvasToBlob(c, fmt, await outputQuality(file!, fmt, downscaled));
         return { blob, filename: `${baseName(file!.name)}${suffix}.${extForFormat(fmt)}` };
       }}
     >

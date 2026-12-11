@@ -1,24 +1,20 @@
 /**
  * GÖRSEL DÜZENLEME ÇEKİRDEĞİ — çevir, kırp, döndür, filigran. Tamamen cihazda.
  *
- * Ortak kural: HEIC/HEIF (iPhone) tarayıcıların çoğunda çözülemez; `heic-to`
- * (libheif/WASM) YALNIZ böyle bir dosya eklenince yüklenir. Çıktı biçimi
+ * Ortak kural: HEIC/HEIF (iPhone) `lib/heic.ts` ile açılır. Çıktı biçimi
  * tarayıcı tarafından kodlanamıyorsa sessizce başka biçime düşülmez, hata verilir.
  */
+import { heicToJpeg, isHeic } from "./heic";
 import { decodeImage, extForFormat, type OutputFormat } from "./imageCompress";
 import { isTiffFile, tiffToPngPages } from "./tiffPages";
 
 export type { OutputFormat };
+export { isHeic };
 
 export const MAX_INPUT_BYTES = 80 * 1024 * 1024;
 
 export function baseName(name: string): string {
   return (name || "gorsel").replace(/\.[^.]+$/, "") || "gorsel";
-}
-
-export function isHeic(file: File): boolean {
-  const t = (file.type || "").toLowerCase();
-  return t === "image/heic" || t === "image/heif" || /\.(heic|heif)$/i.test(file.name || "");
 }
 
 export function isSvg(file: File): boolean {
@@ -68,8 +64,7 @@ export async function normalizeInput(file: File): Promise<File> {
     return new File([pages[0]!], `${baseName(file.name)}.png`, { type: "image/png" });
   }
   if (!isHeic(file)) return file;
-  const { heicTo } = await import("heic-to");
-  const blob = await heicTo({ blob: file, type: "image/jpeg", quality: 0.95 });
+  const blob = await heicToJpeg(file);
   return new File([blob], `${baseName(file.name)}.jpg`, { type: "image/jpeg" });
 }
 

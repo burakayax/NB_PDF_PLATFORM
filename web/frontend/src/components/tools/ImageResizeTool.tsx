@@ -18,6 +18,8 @@ import { planGeometry, resizeImage, SIZE_PRESETS, type FitMode, type SizePreset 
 import { localizedPath } from "../../seo/enSlugs.mjs";
 import { PhotoNextSteps } from "./photo/PhotoNextSteps";
 import { usePhotoHandoff } from "../../lib/usePhotoHandoff";
+import { isHeic, normalizeForPreview } from "../../lib/heic";
+import { damagedMessage } from "../../lib/imageCheck";
 
 const PRESET_GROUPS: { id: SizePreset["group"] | "custom"; tr: string; en: string }[] = [
   { id: "custom", tr: "Kendi ölçüm", en: "My own size" },
@@ -126,26 +128,34 @@ export function ImageResizeTool({ language }: { language: Language }) {
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
-  const addFiles = useCallback((incoming: File[]) => {
+  const addFiles = useCallback(async (incoming: File[]) => {
     setError(null);
-    const img = incoming.find((f) => f.type.startsWith("image/"));
+    const img = incoming.find((f) => f.type.startsWith("image/") || isHeic(f));
     if (!img) {
-      setError(tr ? "Lütfen görsel (JPG/PNG/WebP) ekleyin." : "Please add an image (JPG/PNG/WebP).");
+      setError(tr ? "Lütfen görsel (JPG/PNG/WebP/HEIC) ekleyin." : "Please add an image (JPG/PNG/WebP/HEIC).");
       return;
     }
     if (img.size > MAX_BYTES) {
       setError(tr ? "Görsel 80 MB'ı aşıyor." : "The image exceeds 80 MB.");
       return;
     }
+    // HEIC tarayıcıda görünmez: önizleme ve ölçü okuma JPEG'e çevrilmiş kopyadan yapılır.
+    let shown: Blob;
+    try {
+      shown = await normalizeForPreview(img);
+    } catch {
+      setError(damagedMessage([img], tr));
+      return;
+    }
     setPreviewUrl((old) => {
       if (old) URL.revokeObjectURL(old);
-      return URL.createObjectURL(img);
+      return URL.createObjectURL(shown);
     });
     setFile(img);
     setResult(null);
     // Kaynak ölçüsünü oku → varsayılan hedef olarak kendi ölçüsünü öner.
     const probe = new Image();
-    const probeUrl = URL.createObjectURL(img);
+    const probeUrl = URL.createObjectURL(shown);
     probe.onload = () => {
       setSrcDims({ w: probe.naturalWidth, h: probe.naturalHeight });
       setWidth(probe.naturalWidth);
@@ -316,11 +326,11 @@ export function ImageResizeTool({ language }: { language: Language }) {
         <WorkspaceUploadField
             toolId="gorsel-boyutlandir"
           language={language}
-          accept="image/png,image/jpeg,image/jpg,image/webp"
+          accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
           disabled={busy}
           appendMode={!!file}
           label={tr ? "Görseli buraya sürükle" : "Drag your image here"}
-          note="JPG, PNG, WebP"
+          note="JPG, PNG, WebP, HEIC"
           limitMB={MAX_BYTES / (1024 * 1024)}
           hideHeader={describesTool}
           onFiles={addFiles}
