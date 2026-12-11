@@ -521,8 +521,8 @@ export function PdfSign({ language, accessToken, initialFile }: { language: Lang
           <div className="fixed inset-0 z-[100] flex flex-col bg-[#0b1020]/97 backdrop-blur-sm">
             {/* Üst araç çubuğu */}
             <div className="border-b border-white/[0.08] bg-nb-bg-elevated/80">
-            <div className="flex items-start gap-2 px-3 py-2.5">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-start gap-2 px-3 py-2.5 sm:flex-nowrap">
+            <div className="flex min-w-0 grow basis-full flex-wrap items-center gap-2 sm:basis-0">
               <button
                 type="button"
                 onClick={() => setSigModalOpen(true)}
@@ -584,7 +584,7 @@ export function PdfSign({ language, accessToken, initialFile }: { language: Lang
                 <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-slate-100">Ctrl+V</kbd>
               </span>
             </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-1.5 py-1">
                   <button type="button" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.2) * 100) / 100))} title={tr ? "Uzaklaştır" : "Zoom out"} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white">
                     <ZoomOut className="h-4 w-4" />
