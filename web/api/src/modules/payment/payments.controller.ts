@@ -10,7 +10,7 @@ import { isCheckoutCurrency, type CheckoutCurrency } from "./pricing-matrix.js";
 import { prisma } from "../../lib/prisma.js";
 import { getSeatQuote, monthSeatQuote, SEAT_MIN_BILLED_DAYS, type SeatQuote } from "../../lib/seat-pricing.js";
 import { memberSeatCapacity, totalExtraSeats } from "../../lib/team-entitlement.js";
-import { validateCouponForUser } from "../coupon/coupon.service.js";
+import { COUPON_HELD_MESSAGE, validateCouponForUser } from "../coupon/coupon.service.js";
 
 const planPaymentBodySchema = z.object({
   planId: z.enum(["STARTER", "PLUS", "PRO", "BUSINESS"]),
@@ -284,7 +284,11 @@ export async function initializePaymentsController(request: Request, response: R
     if (!v.ok) {
       throw new HttpError(
         400,
-        v.reason === "limit" ? "Bu promosyon kodunun kullanım limitine ulaştınız." : "Geçersiz veya pasif promosyon kodu.",
+        v.reason === "limit"
+          ? "Bu promosyon kodunun kullanım limitine ulaştınız."
+          : v.reason === "held"
+            ? COUPON_HELD_MESSAGE
+            : "Geçersiz veya pasif promosyon kodu.",
       );
     }
     appliedCouponId = v.coupon.id;
