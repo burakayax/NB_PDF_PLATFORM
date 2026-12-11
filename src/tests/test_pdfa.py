@@ -134,6 +134,24 @@ class PdfaGercekDonusumTest(unittest.TestCase):
             with pikepdf.open(cikti) as p:
                 self.assertFalse(p.is_encrypted)
 
+    def test_kullanilmayan_yazi_tipi_tam_gomulmez(self):
+        # Tanımlı ama hiç kullanılmayan Helvetica eskiden ~560 KB olarak tamamıyla gömülüyordu.
+        import pikepdf
+
+        with tempfile.TemporaryDirectory() as d:
+            kaynak = os.path.join(d, "k.pdf")
+            cikti = os.path.join(d, "o.pdf")
+            pdf = pikepdf.new()
+            sayfa = pdf.add_blank_page(page_size=(200, 200))
+            ad = pikepdf.Name
+            yazi = pikepdf.Dictionary(
+                Type=ad.Font, Subtype=ad.Type1, BaseFont=ad.Helvetica, Encoding=ad.WinAnsiEncoding
+            )
+            sayfa.obj.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=pdf.make_indirect(yazi)))
+            pdf.save(kaynak)
+            ptx.pdf_to_pdfa(kaynak, cikti, surum="2b")
+            self.assertLess(os.path.getsize(cikti), 150_000)
+
 
 if __name__ == "__main__":
     unittest.main()
