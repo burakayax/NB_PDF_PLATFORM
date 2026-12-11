@@ -368,7 +368,8 @@ export function MediaShell({
           </p>
         )}
 
-        {files.length > 0 && (
+        {/* Tek dosyalı sahnede görüntünün kendisi dosyayı gösterir; ayrıca kart gerekmez. */}
+        {files.length > 0 && !(stageNode && !multiple && files.length === 1) && (
           <ul className="field--full vt-files">
             {files.map((f, i) => (
               <FileRow

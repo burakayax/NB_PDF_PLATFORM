@@ -156,7 +156,6 @@ export function PositionPick({ value, onChange, lang }: { value: Position | null
           </button>
         ))}
       </div>
-      <p className="vt-set__hint">{lang === "tr" ? "Ya da önizlemede sürükleyin." : "Or drag it on the preview."}</p>
     </div>
   );
 }

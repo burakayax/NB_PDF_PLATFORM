@@ -268,7 +268,6 @@ export function RingtoneTool({ language }: ToolProps) {
               ]} />
             <FadePick language={language} label={tr ? "Yumuşak başlangıç" : "Fade in"} value={fadeIn} onChange={setFadeIn} />
           </Keys>
-          <p className="field--full field-hint">{tr ? "Zil sesi en çok 30 saniye olabilir." : "A ringtone can be up to 30 seconds."}</p>
         </>
       )}
     </MediaShell>
@@ -398,7 +397,6 @@ export function AudioSpeedTool({ language }: ToolProps) {
               options={[{ id: "keep", text: tr ? "Tonu koru" : "Keep pitch", hint: tr ? "Konuşma doğal kalır" : "Voices stay natural" }, { id: "move", text: tr ? "Ton da değişsin" : "Change pitch too" }]} />
             <AudioFormatPick lang={language} value={format} onChange={setFormat} />
           </Keys>
-          <p className="field--full field-hint">{tr ? "Yeni süre" : "New length"}: {fmtTime(ctx.info!.duration / speed)}</p>
         </>
       )}
     </MediaShell>
@@ -549,7 +547,6 @@ export function NoiseReductionTool({ language }: ToolProps) {
               options={[{ id: "normal", text: "Normal", hint: tr ? "Sesi en doğal bırakır" : "Most natural" }, { id: "strong", text: tr ? "Güçlü" : "Strong", hint: tr ? "Gürültülü kayıtlar" : "Noisy recordings" }]} />
             {!ctx.info!.video ? <AudioFormatPick lang={language} value={format} onChange={setFormat} /> : null}
           </Keys>
-          <Note>{tr ? "Konuşma kayıtları içindir; müzikte kullanmayın." : "Made for speech; do not use it on music."}</Note>
         </>
       )}
     </MediaShell>

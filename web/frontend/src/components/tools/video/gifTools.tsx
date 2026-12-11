@@ -348,7 +348,6 @@ export function PhotosToVideoTool({ language }: ToolProps) {
             <Key icon={<Music className="h-6 w-6" />} label={tr ? "Müzik (isteğe bağlı)" : "Music (optional)"} value={music.file?.name ?? (tr ? "Seçin" : "Choose")} onClick={music.open} />
           </Keys>
           {music.el}
-          <p className="field--full field-hint">{tr ? "Video süresi" : "Video length"}: {fmtTime(ctx.files.length * each)}</p>
         </>
       )}
     </MediaShell>

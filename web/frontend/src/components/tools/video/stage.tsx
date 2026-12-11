@@ -38,9 +38,23 @@ export type SoundFx = {
 
 const EXCERPT = 20;
 
+/** Dalga çizimi için 160 dilimlik tepe değerleri. */
+function peaks(pcm: Pcm): number[] {
+  const data = pcm.channels[0] ?? new Float32Array(0);
+  const step = Math.max(1, Math.floor(data.length / 160));
+  const out: number[] = [];
+  for (let i = 0; i < 160; i++) {
+    let max = 0;
+    for (let k = i * step; k < Math.min(data.length, (i + 1) * step); k += 16) max = Math.max(max, Math.abs(data[k]!));
+    out.push(max);
+  }
+  const top = Math.max(0.05, ...out);
+  return out.map((v) => v / top);
+}
+
 /** Seçili ayarla işlenmiş kısa ses örneğinin adresi (ilk 20 saniye). */
 function useProcessed(file: Blob, fx: SoundFx | undefined, range?: { start: number; end: number }, ends = false) {
-  const [state, setState] = useState<{ url: string | null; busy: boolean; seconds: number }>({ url: null, busy: false, seconds: 0 });
+  const [state, setState] = useState<{ url: string | null; busy: boolean; seconds: number; wave?: number[] }>({ url: null, busy: false, seconds: 0 });
   const latest = useRef(fx);
   latest.current = fx;
   const from = range?.start ?? 0;
@@ -62,7 +76,7 @@ function useProcessed(file: Blob, fx: SoundFx | undefined, range?: { start: numb
         const blob = await encodePcm(out, "wav");
         if (gone) return;
         url = URL.createObjectURL(blob);
-        setState({ url, busy: false, seconds: pcmDuration(out) });
+        setState({ url, busy: false, seconds: pcmDuration(out), wave: peaks(out) });
       } catch {
         if (!gone) setState({ url: null, busy: false, seconds: 0 });
       }
@@ -185,28 +199,31 @@ export function AudioStage({ file, url, lang, duration, fx, range, wave, hint, s
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const processed = useProcessed(file, fx, soundRange ?? (range ? { start: range.start, end: range.end } : undefined), ends);
-  const isNew = !!fx && which === "new";
-  const length = isNew ? processed.seconds || 0 : duration;
+  // Aralık seçilen araçlarda çubuk hep kaynağın çubuğudur; ayarlı örnek seçimin başından çalar.
+  const isNew = !!fx && (range ? !!processed.url : which === "new");
+  const length = range || !isNew ? duration : processed.seconds || 0;
+  const offset = isNew && range ? range.start : 0;
   const el = () => (isNew ? made.current : orig.current);
-  const live = useRef({ range, isNew });
-  live.current = { range, isNew };
+  const live = useRef({ range, isNew, offset });
+  live.current = { range, isNew, offset };
+  const own = useOwnWave(file, !wave && !isNew);
   useEffect(() => {
     orig.current?.pause();
     made.current?.pause();
     setPlaying(false);
-    setTime(0);
+    setTime(live.current.offset);
   }, [which, processed.url]);
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const a = live.current.isNew ? made.current : orig.current;
+      const { range: r, isNew: fresh, offset: from } = live.current;
+      const a = fresh ? made.current : orig.current;
       if (!a) return;
-      const r = live.current.isNew ? undefined : live.current.range;
-      if (r?.mode === "keep" && (a.currentTime >= r.end || a.currentTime < r.start - 0.2)) a.currentTime = r.start;
-      if (r?.mode === "remove" && a.currentTime >= r.start && a.currentTime < r.end) a.currentTime = r.end;
-      setTime(a.currentTime);
+      if (!fresh && r?.mode === "keep" && (a.currentTime >= r.end || a.currentTime < r.start - 0.2)) a.currentTime = r.start;
+      if (!fresh && r?.mode === "remove" && a.currentTime >= r.start && a.currentTime < r.end) a.currentTime = r.end;
+      setTime(from + a.currentTime);
     };
     tick();
     return () => cancelAnimationFrame(raf);
@@ -224,18 +241,33 @@ export function AudioStage({ file, url, lang, duration, fx, range, wave, hint, s
       {hint ? <p className="vt-hint">{hint}</p> : null}
       <audio ref={orig} src={url} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       {processed.url ? <audio ref={made} data-after src={processed.url} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /> : null}
-      {fx ? <Which value={which} onChange={setWhich} lang={lang} busy={processed.busy} /> : null}
+      {fx && !range ? <Which value={which} onChange={setWhich} lang={lang} busy={processed.busy} /> : null}
       <div className="vt-transport">
-        <button type="button" className="vt-play" onClick={toggle} disabled={isNew && !processed.url} aria-label={playing ? (tr ? "Durdur" : "Pause") : tr ? "Oynat" : "Play"}>
+        <button type="button" className="vt-play" onClick={toggle} disabled={!range && which === "new" && !!fx && !processed.url} aria-label={playing ? (tr ? "Durdur" : "Pause") : tr ? "Oynat" : "Play"}>
           {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
         </button>
-        <Timeline lang={lang} duration={length} time={time} range={isNew ? undefined : range} wave={isNew ? null : wave} onDrag={() => {}} onSeek={(t) => { setTime(t); const a = el(); if (a) a.currentTime = t; }} />
+        <Timeline lang={lang} duration={length} time={time} range={range} wave={wave ?? (isNew ? processed.wave : own)} onDrag={() => {}}
+          onSeek={(t) => { setTime(t); const a = el(); if (a) a.currentTime = Math.max(0, t - offset); }} />
         <span className="ph-chip">{fmtTime(time)} / {fmtTime(length)}</span>
       </div>
-      {range && !isNew ? <RangeText range={range} lang={lang} /> : null}
+      {range ? <RangeText range={range} lang={lang} /> : null}
       {isNew && !range && !soundRange && duration > EXCERPT + 1 ? <small className="vt-set__hint">{tr ? "Yeni halinde ilk 20 saniyeyi dinlersiniz." : "The result preview plays the first 20 seconds."}</small> : null}
     </div>
   );
+}
+
+function useOwnWave(file: Blob, wanted: boolean): number[] | undefined {
+  const [wave, setWave] = useState<number[]>();
+  useEffect(() => {
+    if (!wanted) return;
+    let gone = false;
+    // Çok uzun kayıtlarda dalga için tamamı çözülmez.
+    decodePcm(file, { start: 0, end: 600 }).then((p) => !gone && setWave(peaks(p)), () => {});
+    return () => {
+      gone = true;
+    };
+  }, [file, wanted]);
+  return wave;
 }
 
 type Props = {
@@ -565,7 +597,6 @@ export function LiveCanvas({ w, h, draw, duration, lang }: { w: number; h: numbe
   return (
     <div className="vt-compare" data-preview>
       <figure className="vt-pane vt-pane--solo">
-        <figcaption>{tr ? "Yeni hali" : "Result"}</figcaption>
         <div className="vt-pane__box" style={{ aspectRatio: `${w} / ${h}`, "--ar": w / h } as React.CSSProperties}>
           <canvas ref={canvas} data-after />
         </div>

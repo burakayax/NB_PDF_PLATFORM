@@ -254,20 +254,6 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
                 {fmtTime(seconds, false)}
               </p>
             </div>
-            {!recording && state !== "saving" && (
-              <Keys>
-                {kind !== "mic" ? (
-                  <Pick lang={language} label={tr ? "Mikrofon" : "Microphone"} icon={<Mic className="h-6 w-6" />} value={mic ? "on" : "off"} onChange={(v) => { setMic(v === "on"); if (kind === "camera") { release(); setState("idle"); } }}
-                    options={[{ id: "on", text: tr ? "Mikrofon açık" : "Microphone on" }, { id: "off", text: tr ? "Mikrofon kapalı" : "Microphone off" }]} />
-                ) : (
-                  <AudioFormatPick lang={language} value={format} onChange={setFormat} only={["mp3", "m4a", "wav"]} />
-                )}
-                {kind === "camera" ? (
-                  <Pick lang={language} label={tr ? "Kamera" : "Camera"} icon={<SwitchCamera className="h-6 w-6" />} value={facing} onChange={(f) => { setFacing(f); if (state === "ready") void openCamera(f); }}
-                    options={[{ id: "user", text: tr ? "Ön kamera" : "Front camera" }, { id: "environment", text: tr ? "Arka kamera" : "Back camera" }]} />
-                ) : null}
-              </Keys>
-            )}
             {warn && <div className="field--full"><Note>{warn}</Note></div>}
             {error && <p role="alert" className="field--full ph-alert ph-alert--error">{error}</p>}
             {state === "saving" ? (
@@ -288,6 +274,20 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
               <button type="button" data-run className="primary-action" onClick={() => void start()}>
                 <span className="inline-flex items-center justify-center gap-2"><Circle className="h-4 w-4 fill-current" aria-hidden />{tr ? "Kaydı Başlat" : "Start Recording"}</span>
               </button>
+            )}
+            {!recording && state !== "saving" && (
+              <Keys>
+                {kind !== "mic" ? (
+                  <Pick lang={language} label={tr ? "Mikrofon" : "Microphone"} icon={<Mic className="h-6 w-6" />} value={mic ? "on" : "off"} onChange={(v) => { setMic(v === "on"); if (kind === "camera") { release(); setState("idle"); } }}
+                    options={[{ id: "on", text: tr ? "Mikrofon açık" : "Microphone on" }, { id: "off", text: tr ? "Mikrofon kapalı" : "Microphone off" }]} />
+                ) : (
+                  <AudioFormatPick lang={language} value={format} onChange={setFormat} only={["mp3", "m4a", "wav"]} />
+                )}
+                {kind === "camera" ? (
+                  <Pick lang={language} label={tr ? "Kamera" : "Camera"} icon={<SwitchCamera className="h-6 w-6" />} value={facing} onChange={(f) => { setFacing(f); if (state === "ready") void openCamera(f); }}
+                    options={[{ id: "user", text: tr ? "Ön kamera" : "Front camera" }, { id: "environment", text: tr ? "Arka kamera" : "Back camera" }]} />
+                ) : null}
+              </Keys>
             )}
             <p className="field--full field-hint">{tr ? `En uzun kayıt: ${Math.round(limits.maxRecordSec / 60)} dakika.` : `Longest recording: ${Math.round(limits.maxRecordSec / 60)} minutes.`}</p>
           </>

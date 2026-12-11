@@ -51,7 +51,7 @@ const overlayStage = (ctx: ShellCtx, language: ToolProps["language"], paint: (c:
   const W = even(v.width);
   const H = even(v.height);
   const view = { ...identity(W, H), draw: (c: Ctx, src: CanvasImageSource, _sw: number, _sh: number, t: number) => { c.drawImage(src, 0, 0, W, H); paint(c, W, H, t); } };
-  const hint = onPlace ? (language === "tr" ? "Yerini değiştirmek için sağdaki görüntüde sürükleyin." : "Drag on the result to move it.") : undefined;
+  const hint = onPlace ? (language === "tr" ? "Yerini değiştirmek için videonun üstünde sürükleyin." : "Drag on the video to move it.") : undefined;
   return <Compare file={ctx.file} url={ctx.url} lang={language} view={view as View} onPlace={onPlace} onTime={onTime} hint={hint} />;
 };
 

@@ -126,8 +126,8 @@ export function TrimVideoTool({ language }: ToolProps) {
               value={mode}
               onChange={setMode}
               options={[
-                { id: "keep", text: tr ? "Seçilen kısmı al" : "Keep the selection", hint: tr ? "Gerisi atılır" : "The rest is dropped", visual: <span className="vt-cut vt-cut--keep"><i /></span> },
-                { id: "remove", text: tr ? "Seçilen kısmı çıkar" : "Remove the selection", hint: tr ? "Kalan parçalar birleşir" : "Remaining parts are joined", visual: <span className="vt-cut vt-cut--remove"><i /></span> },
+                { id: "keep", text: tr ? "Seçilen kısmı al" : "Keep the selection", visual: <span className="vt-cut vt-cut--keep"><i /></span> },
+                { id: "remove", text: tr ? "Seçilen kısmı çıkar" : "Remove the selection", visual: <span className="vt-cut vt-cut--remove"><i /></span> },
               ]}
             />
           </Keys>
@@ -316,7 +316,6 @@ export function CropVideoTool({ language }: ToolProps) {
                 { id: "4:5", text: "4:5", visual: <span className="vt-shape" style={{ width: 24, height: 30 }} /> },
               ]} />
           </Keys>
-          <p className="field--full field-hint">{tr ? "Kalacak alan" : "Kept area"}: {px(ctx).width}×{px(ctx).height}</p>
         </>
       )}
     </MediaShell>
@@ -439,7 +438,6 @@ export function SpeedVideoTool({ language }: ToolProps) {
                 ]} />
             ) : null}
           </Keys>
-          <p className="field--full field-hint">{tr ? "Yeni süre" : "New length"}: {fmtTime(ctx.info!.duration / speed)}</p>
         </>
       )}
     </MediaShell>

@@ -5356,7 +5356,7 @@ audio.vt-player, .vt-trim audio { width: 100%; max-height: none; background: tra
 
 /* ── Video/ses çalışma alanı: sahne + tek ayar paneli ───────────────── */
 .vt-work__flow { display: contents; }
-.tool-form[class] { scroll-margin-top: 12px; }
+.tool-form[class] { scroll-margin-top: 68px; }
 .photo-skin .tool-form.vt-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .vt-work__stage, .vt-work__panel { min-width: 0; }
 .vt-work__panel { display: flex; flex-direction: column; gap: 10px; }
@@ -5448,3 +5448,33 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
 .vt-seconds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vt-seconds label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
 .vt-seconds input { width: 100%; min-width: 0; padding: 6px 8px; border-radius: 10px; border: 1.5px solid rgba(148,163,184,.4); background: transparent; color: inherit; font-size: 14px; }
+
+/* Dosya yüklüyken: küçük "Dosya değiştir" satırı, sitenin sabit üst çubuğu payı */
+.vt-work__panel .nb-dropzone { padding: 6px 10px; border-radius: 12px; }
+.vt-work__panel .nb-dropzone > .pointer-events-none { display: none; }
+.vt-work__panel .nb-dropzone span.h-9 { width: 24px; height: 24px; }
+.vt-work__panel .tool-upload-extra, .vt-work__panel .nb-dropzone p { margin: 0; }
+.tool-form.vt-work[class] { scroll-margin-top: 68px; }
+@media (min-width: 1024px) {
+  .vt-work > .vt-work__stage, .vt-work > .vt-work__panel { top: 68px; }
+  .vt-work > .vt-work__panel { max-height: calc(100vh - 76px); }
+  .vt-pane__box { width: min(100%, calc((100vh - 270px) * var(--ar, 1.78))); }
+}
+@media (max-width: 1023px) {
+  .vt-work > .vt-work__stage { top: 56px; }
+  .vt-pane__box { width: min(100%, calc(34vh * var(--ar, 1.78))); }
+}
+
+/* Panel 1366x768'e kaydırmadan sığsın */
+.vt-work__panel { gap: 7px; }
+.vt-work__panel .vt-set { padding: 7px 10px; gap: 5px; border-radius: 12px; }
+.vt-work__panel .vt-set__hint { display: none; }
+.vt-work__panel .vt-chips { gap: 4px; }
+.vt-work__panel .vt-chip-btn { min-height: 27px; padding: 2px 8px; gap: 4px; }
+.vt-work__panel .vt-key { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+.vt-work__panel .vt-set .vt-form { gap: 4px; }
+.vt-work__panel .vt-set .vt-posgrid { max-width: 120px; gap: 3px; }
+.vt-work__panel .vt-set .vt-posgrid button { height: 23px; }
+.vt-work__panel textarea { min-height: 0; height: 52px; }
+.vt-work__panel .vt-note { padding: 6px 10px; }
+.vt-work__panel .primary-action { min-height: 42px; }
