@@ -7,6 +7,7 @@
  */
 import { VIDEO_RAW } from "./videoToolsData.mjs";
 import { AUDIO_RAW } from "./audioToolsData.mjs";
+import { VIDEO_EXTRA_FAQ } from "./videoToolsExtra.mjs";
 
 export const VIDEO_GROUPS = [
   { id: "vd-size", tr: "Küçült & Dönüştür", en: "Shrink & Convert", items: ["video-sikistirma", "video-donusturucu", "mov-mp4-cevirme", "webm-mp4-cevirme", "mkv-mp4-cevirme", "video-boyutlandirma"] },
@@ -26,20 +27,20 @@ const faqCommon = (tr) =>
   tr
     ? [
         ["Dosyam sunucuya yüklenir mi?", "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez."],
-        ["Ücretsiz mi, boyut sınırı var mı?", "Ücretsizdir ve üyelik gerektirmez; filigran eklenmez. İşlem cihazınızda yapıldığı için sınır cihaza bağlıdır: bilgisayarda 2 GB, telefonda 500 MB."],
+        ["Ücretsiz mi, boyut sınırı var mı?", "Üyeliksiz dosya başına 100 MB'a kadar ücretsizdir; ücretsiz üyelikle 200 MB, Başlangıç ve Plus pakette 1 GB, Pro ve İşletme'de 2 GB. Telefonda cihaz sınırı 500 MB'tır. Filigran eklenmez."],
       ]
     : [
         ["Is my file uploaded to a server?", "No. Everything runs in your browser on your device; your file is never sent over the internet."],
-        ["Is it free, is there a size limit?", "It is free, needs no account and adds no watermark. Because it runs on your device the limit depends on it: 2 GB on computers, 500 MB on phones."],
+        ["Is it free, is there a size limit?", "Free without an account up to 100 MB per file; 200 MB with a free account, 1 GB on Starter and Plus, 2 GB on Pro and Business. Phones are limited to 500 MB by the device. No watermark is added."],
       ];
 
-const faq = (tr, own) => [...own, ...faqCommon(tr)].map(([q, a]) => ({ q, a }));
+const faq = (tr, own, extra) => [...own, extra, ...faqCommon(tr)].map(([q, a]) => ({ q, a }));
 const T = (c) => ({ title: c.title, description: c.meta, h1: c.h1, intro: c.intro, keywords: c.kw });
 
 const RAW = [...VIDEO_RAW, ...AUDIO_RAW];
 
 export const VIDEO_TOOL_SEO_RAW = Object.fromEntries(
-  RAW.map((r) => [r.slug, { tr: { ...T(r.tr), faq: faq(true, r.tr.qa) }, en: { ...T(r.en), faq: faq(false, r.en.qa) } }]),
+  RAW.map((r) => [r.slug, { tr: { ...T(r.tr), faq: faq(true, r.tr.qa, VIDEO_EXTRA_FAQ[r.slug].slice(0, 2)) }, en: { ...T(r.en), faq: faq(false, r.en.qa, VIDEO_EXTRA_FAQ[r.slug].slice(2)) } }]),
 );
 export const VIDEO_TOOL_SLUGS = RAW.map((r) => r.slug);
 export const VIDEO_TOOL_EN_SLUGS = Object.fromEntries(RAW.map((r) => [r.slug, r.enSlug]));

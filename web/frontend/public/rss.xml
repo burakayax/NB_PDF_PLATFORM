@@ -2656,7 +2656,7 @@
       <media:thumbnail url="https://www.pdfplatform.app/covers/udf-dosyasi-nasil-acilir.png" />
     </item>
     <item>
-      <title>e-Devlet Belgelerini Tek PDF Yap: Adli Sicil, İkametgâh, SGK</title>
+      <title>e-Devlet&apos;ten PDF İndirme ve Belgeleri Tek PDF Yapma</title>
       <link>https://www.pdfplatform.app/blog/edevlet-belgelerini-tek-pdf-yapma</link>
       <guid isPermaLink="true">https://www.pdfplatform.app/blog/edevlet-belgelerini-tek-pdf-yapma</guid>
       <pubDate>Tue, 22 Sep 2026 09:15:00 GMT</pubDate>
@@ -2664,11 +2664,14 @@
       <atom:link rel="alternate" hreflang="en" href="https://www.pdfplatform.app/en/blog/combine-government-documents-into-one-pdf" />
       <description><![CDATA[Bir başvuru için e-Devlet'ten beş ayrı belge indirdiniz ve karşı taraf «hepsini tek PDF olarak gönderin» diyor. Bu işin bir inceliği var: barkodlu belgelerin doğrulanabilirliğini bozmamak.]]></description>
       <content:encoded><![CDATA[<p>Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var.</p>
+<h2>e-Devlet'ten belge PDF olarak nasıl indirilir?</h2>
+<p>Adımlar çoğu barkodlu belgede benzerdir. Ekrandaki düğme adları hizmetten hizmete biraz değişebilir.</p>
+<ol><li><strong>e-Devlet'e giriş yapın</strong> — turkiye.gov.tr adresine girin ve size uygun yöntemle kimliğinizi doğrulayın.</li><li><strong>Hizmeti arayın</strong> — Arama kutusuna belgenin adını yazın: örneğin «adli sicil», «yerleşim yeri» ya da «hizmet dökümü».</li><li><strong>Belgeyi oluşturun</strong> — Sayfa sizden belgenin verileceği kurum gibi bir bilgi isterse doldurun ve belgeyi oluşturun.</li><li><strong>PDF olarak kaydedin</strong> — Oluşan belgenin sayfasındaki indirme bağlantısını kullanın. Ekran görüntüsü almayın.</li><li><strong>Dosyayı bulun</strong> — İnen dosya genellikle bilgisayarda «İndirilenler» klasöründe, telefonda ise dosya yöneticisinin indirmeler bölümünde durur.</li></ol>
 <h2>Önce şunu bilin: barkod belgenin kimliğidir</h2>
 <p>e-Devlet'ten aldığınız belgelerin üzerinde bir barkod ya da karekod ile bir doğrulama kodu bulunur. Belgeyi alan kurum, bu kodu okutarak ya da e-Devlet'in doğrulama sayfasına girerek belgenin gerçekten sizin adınıza üretildiğini teyit eder.</p>
 <p>Bu yüzden belgeye yapacağınız her işlemde tek bir kural geçerlidir: barkod okunabilir kalmalı. Kırpma, aşırı sıkıştırma ya da düşük çözünürlükte yeniden tarama barkodu okunamaz hâle getirebilir ve belge geçersiz sayılır.</p>
 <blockquote><p>e-Devlet belgesini asla yazdırıp tekrar taramayın. Elinizdeki PDF zaten dijital ve nettir; yazdırıp taramak hem boyutu şişirir hem barkodun okunma ihtimalini düşürür. Orijinal PDF'i olduğu gibi kullanın.</p></blockquote>
-<h2>Adım adım: belgeleri tek dosyada toplama</h2>
+<h2>İndirdiğiniz belgeleri tek PDF yapma</h2>
 <ol><li><strong>Belgeleri e-Devlet'ten PDF olarak indirin</strong> — Ekran görüntüsü almayın, «PDF olarak indir» seçeneğini kullanın. Ekran görüntüsünde barkod çoğu zaman okunmaz.</li><li><strong>Hepsini birleştirme aracına ekleyin</strong> — Dosyaları tek seferde seçebilirsiniz. Birleştirme tarayıcınızda çalışır; belgeleriniz sunucuya yüklenmez.</li><li><strong>Sırayı kurumun istediği gibi düzenleyin</strong> — Listedeki dosyaları sürükleyerek sıralayın. Kurum bir sıra belirtmişse ona uyun; belirtmemişse en önemli belge başa gelsin.</li><li><strong>Birleştirip indirin</strong> — Tek PDF olarak iner. Açıp sayfaları hızlıca kontrol edin: hepsi var mı, sıra doğru mu?</li></ol>
 <p><strong>PDF Birleştir</strong> — e-Devlet belgelerini sıraya dizip tek dosyada toplayın — üyeliksiz, cihazınızda. <a href="https://www.pdfplatform.app/tools/merge-pdf">Aracı aç</a></p>
 <h2>Dosya çok büyükse</h2>
@@ -2683,7 +2686,7 @@
       <category>e-Devlet</category>
       <category>Resmî Evrak</category>
       <category>Birleştirme</category>
-      <enclosure url="https://www.pdfplatform.app/covers/edevlet-belgelerini-tek-pdf-yapma.png" type="image/png" length="63099" />
+      <enclosure url="https://www.pdfplatform.app/covers/edevlet-belgelerini-tek-pdf-yapma.png" type="image/png" length="59777" />
       <media:content url="https://www.pdfplatform.app/covers/edevlet-belgelerini-tek-pdf-yapma.png" medium="image" type="image/png" width="1200" height="630" />
       <media:content url="https://www.pdfplatform.app/covers/square/edevlet-belgelerini-tek-pdf-yapma.png" medium="image" type="image/png" width="1080" height="1080" />
       <media:content url="https://www.pdfplatform.app/covers/tall/edevlet-belgelerini-tek-pdf-yapma.png" medium="image" type="image/png" width="1000" height="1500" />
