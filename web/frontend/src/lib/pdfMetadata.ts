@@ -120,9 +120,16 @@ function dctFiltresiVar(dict: PDFDict): boolean {
   return false;
 }
 
+/** Şifreli ya da kısıtlama (sahip parolası) korumalı belge: cihazda güvenle temizlenemez. */
+export class SifreliBelgeHatasi extends Error {}
+
 async function belgeAc(bytes: ArrayBuffer | Uint8Array): Promise<PDFDocument> {
   // updateMetadata: false — yoksa kütüphane kendi adını ve o anın tarihini yazar.
-  return PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  // pdf-lib şifreyi ÇÖZEMEZ: içerik şifreli kalırken belge kimliği silinirse (eski tip
+  // şifrelemede anahtarın parçasıdır) çıktı bir daha açılmaz. Hiç dokunulmaz.
+  if (pdf.isEncrypted) throw new SifreliBelgeHatasi("encrypted");
+  return pdf;
 }
 
 /** Dosyada hangi izlerin bulunduğunu çıkarır (hiçbir şey değiştirmez). */

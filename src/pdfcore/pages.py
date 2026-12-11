@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 import pikepdf
@@ -301,6 +302,189 @@ def rebuild_acroform(pdf: pikepdf.Pdf, defaults: Optional[Dict[str, Any]] = None
         return 0
 
 
+# ── çıkarılan içeriğin sızmaması ────────────────────────────────────────────
+# Sayfayı kopyalamak, sayfadan ULAŞILABİLEN her nesneyi kopyalar. Ortak kaynak sözlüğündeki
+# görseller, silinen sayfadaki form alanları ve yorumlar (yanıt/üst alan bağıyla) bu yoldan
+# çıktıya gizlice taşınıyordu: ekranda yoklar, dosyanın içindeler.
+_NOT_TURLERI = frozenset(
+    "/" + t for t in (
+        "Text", "Link", "FreeText", "Line", "Square", "Circle", "Polygon", "PolyLine", "Highlight",
+        "Underline", "Squiggly", "StrikeOut", "Stamp", "Caret", "Ink", "FileAttachment", "Sound",
+        "Redact", "Popup", "Widget",
+    )
+)
+
+
+def _sayfada_olmayan_not(o: Any, canli: set) -> bool:
+    return (
+        isinstance(o, pikepdf.Dictionary)
+        and o.is_indirect
+        and o.objgen not in canli
+        and "/Rect" in o
+        and str(o.get("/Subtype", "")) in _NOT_TURLERI
+    )
+
+
+def _olu_alan(o: Any, canli: set, derinlik: int = 0) -> bool:
+    """Sayfalarda kalan hiçbir kutusu olmayan not, form kutusu ya da ara form alanı."""
+    if _sayfada_olmayan_not(o, canli):
+        return True
+    if not (isinstance(o, pikepdf.Dictionary) and o.is_indirect) or o.objgen in canli:
+        return False
+    if "/T" not in o and "/FT" not in o and "/Kids" not in o:
+        return False
+    if "/Type" in o and str(o["/Type"]) != "/Annot":
+        return False
+    return derinlik < 32 and all(_olu_alan(k, canli, derinlik + 1) for k in o.get("/Kids", []))
+
+
+def _atiflari_sil(kap: Any, canli: set) -> None:
+    """`kap` içindeki (iç içe doğrudan nesneler dahil) ölü not/alan atıflarını kaldırır."""
+    if isinstance(kap, pikepdf.Array):
+        for i in range(len(kap) - 1, -1, -1):
+            v = kap[i]
+            if not isinstance(v, pikepdf.Object):
+                continue
+            if _olu_alan(v, canli):
+                del kap[i]
+            elif not v.is_indirect:
+                _atiflari_sil(v, canli)
+    elif isinstance(kap, (pikepdf.Dictionary, pikepdf.Stream)):
+        for anahtar in list(kap.keys()):
+            v = kap[anahtar]
+            if not isinstance(v, pikepdf.Object):
+                continue
+            # /Parent yukarı bağdır: kalan kutunun üst alanı ölü sayılmaz.
+            olu = _sayfada_olmayan_not(v, canli) if anahtar == "/Parent" else _olu_alan(v, canli)
+            if olu:
+                del kap[anahtar]
+            elif not v.is_indirect:
+                _atiflari_sil(v, canli)
+
+
+# Adı içerikte geçmeyen girdisi atılan kaynak grupları.
+_BUDANAN_GRUPLAR = ("/XObject", "/Font", "/Pattern", "/Shading", "/ExtGState")
+_AD_DESENI = re.compile(rb"/([^\s/\[\]<>(){}%]+)")
+
+
+def _adlari_topla(akis: Any, adlar: set) -> bool:
+    """İçerikte geçen adları toplar; akış açılamazsa False. Fazladan ad bulunması zararsızdır."""
+    try:
+        veri = akis.read_bytes()
+    except Exception:
+        return False
+    for ham in _AD_DESENI.findall(veri):
+        ad = re.sub(rb"#([0-9A-Fa-f]{2})", lambda m: bytes([int(m.group(1), 16)]), ham)
+        adlar.add("/" + ad.decode("utf-8", "replace"))
+    return True
+
+
+def _budanmis_kaynak(kaynak: Any, icerikler: List[Any], gorulen: set) -> Optional[Any]:
+    """`icerikler`in kullandığı girdileri bırakan yeni kaynak sözlüğü; içerik okunamazsa None
+    (hiçbir şey atılmaz). Özgün sözlük değişmez: öteki sayfalarla ortak olabilir."""
+    adlar: set = set()
+    if not all(_adlari_topla(i, adlar) for i in icerikler):
+        return None
+    # Kendi kaynağı olmayan form ve Type3 harfleri bu sözlüğü kullanır.
+    islenen: set = set()
+    degisti = True
+    while degisti:
+        degisti = False
+        for grup_adi in ("/XObject", "/Font"):
+            grup = kaynak.get(grup_adi)
+            for anahtar in list(grup.keys()) if grup is not None else []:
+                nesne = grup[anahtar]
+                if anahtar not in adlar or "/Resources" in nesne:
+                    continue
+                if isinstance(nesne, pikepdf.Stream):
+                    akislar = [nesne] if str(nesne.get("/Subtype", "")) == "/Form" else []
+                else:
+                    harfler = nesne.get("/CharProcs")
+                    akislar = [harfler[h] for h in harfler.keys()] if harfler is not None else []
+                for akis in akislar:
+                    if akis.objgen in islenen:
+                        continue
+                    islenen.add(akis.objgen)
+                    if not _adlari_topla(akis, adlar):
+                        return None
+                    degisti = True
+
+    yeni = pikepdf.Dictionary()
+    for k in kaynak.keys():
+        yeni[k] = kaynak[k]
+    for grup_adi in _BUDANAN_GRUPLAR:
+        grup = kaynak.get(grup_adi)
+        if grup is None:
+            continue
+        kalan = pikepdf.Dictionary()
+        for anahtar in grup.keys():
+            if anahtar in adlar or not anahtar.isascii():
+                kalan[anahtar] = grup[anahtar]
+                _ic_kaynagi_buda(grup[anahtar], gorulen)
+        yeni[grup_adi] = kalan
+    return yeni
+
+
+def _ic_kaynagi_buda(nesne: Any, gorulen: set) -> None:
+    """Kendi /Resources'ı olan form, desen, Type3 yazı tipi ve saydamlık maskesini de budar."""
+    if not isinstance(nesne, (pikepdf.Dictionary, pikepdf.Stream)):
+        return
+    if nesne.is_indirect:
+        if nesne.objgen in gorulen:
+            return
+        gorulen.add(nesne.objgen)
+    maske = nesne.get("/SMask") if str(nesne.get("/Type", "")) != "/XObject" else None
+    if isinstance(maske, pikepdf.Dictionary):
+        _ic_kaynagi_buda(maske.get("/G"), gorulen)
+    kaynak = nesne.get("/Resources")
+    if kaynak is None:
+        return
+    harfler = nesne.get("/CharProcs")
+    icerikler = [harfler[h] for h in harfler.keys()] if harfler is not None else [nesne]
+    yeni = _budanmis_kaynak(kaynak, icerikler, gorulen)
+    if yeni is not None:
+        nesne["/Resources"] = yeni
+
+
+def _sayfa_kaynagini_buda(page: pikepdf.Page, gorulen: set) -> None:
+    kaynak = page.obj.get("/Resources")
+    if kaynak is not None:
+        icerik = page.obj.get("/Contents")
+        icerikler = list(icerik) if isinstance(icerik, pikepdf.Array) else [icerik] if icerik is not None else []
+        yeni = _budanmis_kaynak(kaynak, icerikler, gorulen)
+        if yeni is not None:
+            page.obj["/Resources"] = yeni
+    for not_ in page.obj.get("/Annots", []):
+        gorunum = not_.get("/AP") if isinstance(not_, pikepdf.Dictionary) else None
+        for k in list(gorunum.keys()) if gorunum is not None else []:
+            v = gorunum[k]
+            if isinstance(v, pikepdf.Stream):
+                _ic_kaynagi_buda(v, gorulen)
+            else:
+                for durum in v.keys():
+                    _ic_kaynagi_buda(v[durum], gorulen)
+
+
+def strip_unselected_content(pdf: pikepdf.Pdf) -> None:
+    """Sayfaları seçilerek kurulan belgeden, çıkarılan sayfalara ait kalıntıları siler.
+    Sayfalar eklendikten sonra, kaydetmeden önce çağrılır."""
+    gorulen: set = set()
+    for page in pdf.pages:
+        for anahtar in ("/B", "/PieceInfo", "/Thumb", "/Metadata"):
+            if anahtar in page.obj:
+                del page.obj[anahtar]
+        # Ortak kaynak sözlüğünden bu sayfanın kullanmadığı görsel ve yazı tipleri.
+        _sayfa_kaynagini_buda(page, gorulen)
+    canli = {
+        a.objgen
+        for page in pdf.pages
+        for a in page.obj.get("/Annots", [])
+        if a.is_indirect
+    }
+    for nesne in pdf.objects:
+        _atiflari_sil(nesne, canli)
+
+
 # ── sayfa kopyalama / seçme ─────────────────────────────────────────────────
 def append_pages(dest: pikepdf.Pdf, src: pikepdf.Pdf, indices: Iterable[int]) -> None:
     """Kaynaktan belirtilen (0 tabanlı) sayfaları, verilen sırayla hedefin sonuna ekler."""
@@ -326,6 +510,7 @@ def write_selected_pages(
     out = new_pdf()
     try:
         append_pages(out, src, keep_indices)
+        strip_unselected_content(out)
         defaults: Dict[str, Any] = {}
         collect_form_defaults(out, src, defaults)
         rebuild_acroform(out, defaults)
