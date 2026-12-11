@@ -11,6 +11,7 @@ import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { usePhotoHandoff } from "../../lib/usePhotoHandoff";
 import { zipStore } from "../../lib/zipStore";
+import { isHeic, normalizeForPreview } from "../../lib/heic";
 import {
   compressImage,
   extForFormat,
@@ -138,22 +139,24 @@ export function ImageCompressTool({ language }: { language: Language }) {
 
   const addFiles = useCallback(async (incoming: FileList | File[]) => {
     setError(null);
-    const imgs = Array.from(incoming).filter((f) => f.type.startsWith("image/"));
+    const imgs = Array.from(incoming).filter((f) => f.type.startsWith("image/") || isHeic(f));
     if (imgs.length === 0) {
-      setError(tr ? "Lütfen görsel (JPG/PNG/WebP) ekleyin." : "Please add image files (JPG/PNG/WebP).");
+      setError(tr ? "Lütfen görsel (JPG/PNG/WebP/HEIC) ekleyin." : "Please add image files (JPG/PNG/WebP/HEIC).");
       return;
     }
     const { good, damaged } = await splitDamaged(imgs);
     if (damaged.length) setError(damagedMessage(damaged, tr));
     if (!good.length) return;
-    setFiles((prev) => {
-      const next = [...prev];
-      for (const f of good) {
-        if (next.length >= MAX_FILES) break;
-        next.push({ id: uid(), file: f, previewUrl: URL.createObjectURL(f) });
+    // HEIC küçük resmi tarayıcıda görünmez; önizleme için JPEG'e çevrilmiş kopya kullanılır.
+    const picked: Picked[] = [];
+    for (const f of good) {
+      try {
+        picked.push({ id: uid(), file: f, previewUrl: URL.createObjectURL(await normalizeForPreview(f)) });
+      } catch {
+        setError(damagedMessage([f], tr));
       }
-      return next;
-    });
+    }
+    setFiles((prev) => [...prev, ...picked].slice(0, MAX_FILES));
   }, [tr]);
 
   usePhotoHandoff("gorsel-sikistir", (incoming) => void addFiles(incoming));
@@ -285,8 +288,12 @@ export function ImageCompressTool({ language }: { language: Language }) {
         {saved > 0 ? null : saved < 0 ? (
           <p className="ph-alert ph-alert--warn mt-4 text-left">
             {tr
-              ? `Dosya küçülmedi, büyüdü: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}. Seçtiğiniz biçim bu görsel için daha büyük dosya üretiyor. Daha küçük sonuç için biçimi «Yüklenenle aynı biçim» seçip tekrar deneyin.`
-              : `The file did not shrink, it grew: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}. The chosen format makes a larger file for this image. For a smaller result, choose “Same format as uploaded” and try again.`}
+              ? files.some((f) => isHeic(f.file))
+                ? `HEIC zaten çok küçük bir biçimdir; her yerde açılan dosyaya çevirince büyüdü: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}.`
+                : `Dosya küçülmedi, büyüdü: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}. Seçtiğiniz biçim bu görsel için daha büyük dosya üretiyor. Daha küçük sonuç için biçimi «Yüklenenle aynı biçim» seçip tekrar deneyin.`
+              : files.some((f) => isHeic(f.file))
+                ? `HEIC is already a very compact format; converting it to a file that opens everywhere made it larger: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}.`
+                : `The file did not shrink, it grew: ${humanSize(result.inBytes)} → ${humanSize(result.outBytes)}. The chosen format makes a larger file for this image. For a smaller result, choose “Same format as uploaded” and try again.`}
           </p>
         ) : (
           <p className="mt-4 text-[13px] font-semibold text-slate-300">
@@ -349,12 +356,12 @@ export function ImageCompressTool({ language }: { language: Language }) {
         <WorkspaceUploadField
             toolId="gorsel-sikistir"
           language={language}
-          accept="image/png,image/jpeg,image/jpg,image/webp"
+          accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
           multiple
           disabled={busy}
           appendMode={files.length > 0}
           label={tr ? "Görselleri buraya sürükle" : "Drag your images here"}
-          note="JPG, PNG, WebP"
+          note="JPG, PNG, WebP, HEIC"
           limitMB={limitMB}
           hideHeader={describesTool}
           onFiles={(fl) => void addFiles(fl)}

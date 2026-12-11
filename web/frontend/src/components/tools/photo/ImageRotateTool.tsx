@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, nextTurn, resolveOutFormat, transformImage, type Turn } from "../../../lib/imageEdit";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
 
 /** DÖNDÜR VE ÇEVİR — 90° adımlar, yatay/dikey ayna. Önizleme anında döner. */
@@ -10,7 +11,6 @@ export function ImageRotateTool({ language }: { language: Language }) {
   const [turn, setTurn] = useState<Turn>(0);
   const [flipH, setFlipH] = useState(false);
   const [flipV, setFlipV] = useState(false);
-  const quality = 100; // kullanıcıya sorulmaz: her zaman en iyi kalite
 
   const btn = "ph-btn";
 
@@ -23,7 +23,7 @@ export function ImageRotateTool({ language }: { language: Language }) {
       busyLabel={{ tr: "Uygulanıyor…", en: "Applying…" }}
       run={async (file) => {
         const out = resolveOutFormat("auto", file!);
-        const r = await transformImage(file!, { turn, flipH, flipV, format: out, quality: quality / 100, background: "#ffffff" });
+        const r = await transformImage(file!, { turn, flipH, flipV, format: out, quality: await outputQuality(file!, out), background: "#ffffff" });
         return { blob: r.blob, filename: `${baseName(file!.name)}-duzeltilmis.${r.ext}`, note: `${r.width} × ${r.height} px` };
       }}
     >

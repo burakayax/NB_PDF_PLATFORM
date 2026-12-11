@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, resolveOutFormat, watermarkImage, type WmPosition } from "../../../lib/imageEdit";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
 import { Chips, PosIcon, Slider, Warn } from "./fields";
 
@@ -49,7 +50,6 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
   const [sizePct, setSizePct] = useState(7);
   const [angle, setAngle] = useState(0);
   const [position, setPosition] = useState<WmPosition>("br");
-  const quality = 100; // kullanıcıya sorulmaz: her zaman en iyi kalite
 
   const wm = { text, color, opacity: opacity / 100, sizePct, angle, position, logo: kind === "logo" ? logo : null, logoPct };
 
@@ -66,7 +66,7 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
         if (kind === "text" && !text.trim()) throw new Error(tr ? "user:Önce basılacak yazıyı yazın." : "user:Enter the watermark text first.");
         if (kind === "logo" && !logo) throw new Error(tr ? "user:Önce logo dosyasını seçin." : "user:Choose the logo file first.");
         const out = resolveOutFormat("auto", file!);
-        const r = await watermarkImage(file!, { ...wm, format: out, quality: quality / 100, background: "#ffffff" });
+        const r = await watermarkImage(file!, { ...wm, format: out, quality: await outputQuality(file!, out), background: "#ffffff" });
         return { blob: r.blob, filename: `${baseName(file!.name)}-filigranli.${r.ext}`, note: `${r.width} × ${r.height} px` };
       }}
     >

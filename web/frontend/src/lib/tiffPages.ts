@@ -5,6 +5,8 @@
  * yalnızca TIFF seçilince yüklenir) sayfalarına ayrılır. Her sayfa PNG olur, sırası korunur. Dosya sunucuya gitmez.
  */
 
+import { heicToJpeg, isHeic } from "./heic";
+
 /** Dosya TIFF mi? (Bazı sistemlerde `type` boş gelir; uzantıya da bakılır.) */
 export function isTiffFile(file: { name: string; type: string }): boolean {
   return /^image\/tiff?$/i.test(file.type) || /\.tiff?$/i.test(file.name);
@@ -53,6 +55,8 @@ export async function filesToImageInputs(files: File[]): Promise<{ bytes: ArrayB
   for (const f of files) {
     if (isTiffFile(f)) {
       for (const page of await tiffToPages(await f.arrayBuffer())) out.push({ bytes: page.png, mime: "image/png", dpi: page.dpi });
+    } else if (isHeic(f)) {
+      out.push({ bytes: await (await heicToJpeg(f, 0.92)).arrayBuffer(), mime: "image/jpeg" });
     } else if (/^image\/(png|jpe?g)$/i.test(f.type)) {
       out.push({ bytes: await f.arrayBuffer(), mime: f.type });
     } else {
