@@ -265,6 +265,8 @@ import {
   clearPendingTool,
 } from "./lib/appNavigation";
 import { isDocToolSlug } from "./lib/docToolSlugs";
+import type { DocMode } from "./components/tools/DocConvertTool";
+import type { UdfHubMode } from "./components/tools/UdfHub";
 import type {
   AppView,
   ContentPanel,
@@ -665,6 +667,15 @@ function App() {
   // Sekmeli bölümlerde (UDF, belge dönüştürme) açık sekmenin adı; başlık onu gösterir.
   const [udfTab, setUdfTab] = useState<string>("udf-to-pdf");
   const [docTab, setDocTab] = useState<string>("txt-to-pdf");
+  /** Metin ve UDF ailesi tek panelde sekmeli: hangi araca gidildiyse o sekme açılsın. */
+  const selectFamilyTab = useCallback((slug: string) => {
+    if (SPECIAL_TOOL_PANELS[slug] === "docconv") setDocTab(slug);
+    else if (SPECIAL_TOOL_PANELS[slug] === "udf") setUdfTab(slug);
+  }, []);
+  const openFamilyTab = (slug: string) => {
+    selectFamilyTab(slug);
+    window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
+  };
   const [contentPanel, setContentPanel] = useState<ContentPanel>(() =>
     typeof window !== "undefined" ? (accountPanelFromPath(window.location.pathname) ?? "tool") : "tool",
   );
@@ -3505,6 +3516,7 @@ function App() {
       saveWorkspaceMedia("photo");
     }
     const aiMode = AI_TOOL_MODES[slug];
+    selectFamilyTab(slug);
     setSelectedFeatureId(slug as FeatureId);
     setActiveSidebar(slug as unknown as SidebarToolId);
     if (aiMode) {
@@ -3515,7 +3527,7 @@ function App() {
     }
     setView("web");
     return true;
-  }, []);
+  }, [selectFamilyTab]);
 
   // useLayoutEffect: geçiş ekran BOYANMADAN yapılır. useEffect ile üyeye bir an varsayılan araç
   // (PDF Böl) görünüyordu; o anda seçilen/sürüklenen dosya yanlış araca gidip kayboluyordu.
@@ -4392,6 +4404,7 @@ function App() {
     }
     const special = SPECIAL_TOOL_PANEL[featureId as string];
     const aiMode = AI_TOOL_MODE[featureId as string];
+    selectFamilyTab(featureId as string);
     setSelectedFeatureId(featureId);
     setActiveSidebar(featureId as unknown as SidebarToolId);
     if (aiMode) {
@@ -4534,6 +4547,7 @@ function App() {
    */
   function pushToolPath(slug: string | undefined) {
     if (!slug) return;
+    selectFamilyTab(slug);
     const target = `/tools/${slug}`;
     if (window.location.pathname !== target) {
       window.history.pushState({}, "", target);
@@ -7858,7 +7872,7 @@ function App() {
             {contentPanel === "docconv" ? (
               <WorkspaceToolShell id={docTab} language={language}>
                 <Suspense fallback={<PageSkeleton />}>
-                  <DocHub language={language} onMode={setDocTab} />
+                  <DocHub language={language} mode={docTab as DocMode} onMode={openFamilyTab} />
                 </Suspense>
               </WorkspaceToolShell>
             ) : null}
@@ -7866,7 +7880,7 @@ function App() {
             {contentPanel === "udf" ? (
               <WorkspaceToolShell id={udfTab} language={language}>
                 <Suspense fallback={<PageSkeleton />}>
-                  <UdfHub language={language} onMode={setUdfTab} />
+                  <UdfHub language={language} mode={udfTab as UdfHubMode} onMode={openFamilyTab} />
                 </Suspense>
               </WorkspaceToolShell>
             ) : null}
