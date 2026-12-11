@@ -61,6 +61,8 @@ export function ProBatchNotice({
           </p>
           <a
             href={fiyatYolu}
+            target="_blank"
+            rel="noopener"
             onClick={() => trackGAEvent("batch_gate_click", { source })}
             className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-[12px] font-bold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
           >
@@ -83,6 +85,8 @@ export function ProBatchHint({ language, source }: { language: Language; source:
       <span>{tr ? "Tek fotoğraf ücretsiz." : "One photo is free."}</span>
       <a
         href={localizedPath("/pricing", tr ? "tr" : "en")}
+        target="_blank"
+        rel="noopener"
         onClick={() => trackGAEvent("batch_gate_click", { source: `hint_${source}` })}
         className="inline-flex items-center gap-1 font-semibold text-violet-300 underline-offset-2 hover:underline"
       >
