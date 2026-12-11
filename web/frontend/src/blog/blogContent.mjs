@@ -6476,27 +6476,37 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-11-24",
+      updated: "2026-12-11",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
       tool: "/tools/merge-pdf",
     },
     {
-      title: "e-Devlet Belgelerini Tek PDF Yap: Adli Sicil, İkametgâh, SGK",
+      title: "e-Devlet'ten PDF İndirme ve Belgeleri Tek PDF Yapma",
       description:
-        "İkametgâh, adli sicil, nüfus kayıt örneği ve SGK dökümünü karekodu bozmadan tek PDF yapın; sıralama ve boyutu sınırın altında tutma rehberi.",
+        "e-Devlet'ten belge PDF olarak nasıl indirilir, indirilen dosya nerede bulunur ve adli sicil, ikametgâh, SGK belgeleri tek PDF nasıl yapılır.",
       excerpt:
         "Bir başvuru için e-Devlet'ten beş ayrı belge indirdiniz ve karşı taraf «hepsini tek PDF olarak gönderin» diyor. Bu işin bir inceliği var: barkodlu belgelerin doğrulanabilirliğini bozmamak.",
       blocks: [
         { t: "lead", x: "Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var." },
+
+        { t: "h2", x: "e-Devlet'ten belge PDF olarak nasıl indirilir?" },
+        { t: "p", x: "Adımlar çoğu barkodlu belgede benzerdir. Ekrandaki düğme adları hizmetten hizmete biraz değişebilir." },
+        { t: "steps", items: [
+          { title: "e-Devlet'e giriş yapın", x: "turkiye.gov.tr adresine girin ve size uygun yöntemle kimliğinizi doğrulayın." },
+          { title: "Hizmeti arayın", x: "Arama kutusuna belgenin adını yazın: örneğin «adli sicil», «yerleşim yeri» ya da «hizmet dökümü»." },
+          { title: "Belgeyi oluşturun", x: "Sayfa sizden belgenin verileceği kurum gibi bir bilgi isterse doldurun ve belgeyi oluşturun." },
+          { title: "PDF olarak kaydedin", x: "Oluşan belgenin sayfasındaki indirme bağlantısını kullanın. Ekran görüntüsü almayın." },
+          { title: "Dosyayı bulun", x: "İnen dosya genellikle bilgisayarda «İndirilenler» klasöründe, telefonda ise dosya yöneticisinin indirmeler bölümünde durur." },
+        ] },
 
         { t: "h2", x: "Önce şunu bilin: barkod belgenin kimliğidir" },
         { t: "p", x: "e-Devlet'ten aldığınız belgelerin üzerinde bir barkod ya da karekod ile bir doğrulama kodu bulunur. Belgeyi alan kurum, bu kodu okutarak ya da e-Devlet'in doğrulama sayfasına girerek belgenin gerçekten sizin adınıza üretildiğini teyit eder." },
         { t: "p", x: "Bu yüzden belgeye yapacağınız her işlemde tek bir kural geçerlidir: barkod okunabilir kalmalı. Kırpma, aşırı sıkıştırma ya da düşük çözünürlükte yeniden tarama barkodu okunamaz hâle getirebilir ve belge geçersiz sayılır." },
         { t: "tip", x: "e-Devlet belgesini asla yazdırıp tekrar taramayın. Elinizdeki PDF zaten dijital ve nettir; yazdırıp taramak hem boyutu şişirir hem barkodun okunma ihtimalini düşürür. Orijinal PDF'i olduğu gibi kullanın." },
 
-        { t: "h2", x: "Adım adım: belgeleri tek dosyada toplama" },
+        { t: "h2", x: "İndirdiğiniz belgeleri tek PDF yapma" },
         { t: "steps", items: [
           { title: "Belgeleri e-Devlet'ten PDF olarak indirin", x: "Ekran görüntüsü almayın, «PDF olarak indir» seçeneğini kullanın. Ekran görüntüsünde barkod çoğu zaman okunmaz." },
           { title: "Hepsini birleştirme aracına ekleyin", x: "Dosyaları tek seferde seçebilirsiniz. Birleştirme tarayıcınızda çalışır; belgeleriniz sunucuya yüklenmez." },

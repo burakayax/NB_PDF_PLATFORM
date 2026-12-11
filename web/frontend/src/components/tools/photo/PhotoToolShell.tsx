@@ -269,7 +269,7 @@ export function PhotoToolShell({
           </PhotoResultSummary>
         ) : (
           <div className="ph-result">
-            <SizeGainTiles tr={tr} beforeBytes={result.ctx.files.reduce((sum, f) => sum + f.size, 0)} afterBytes={result.out.blob.size} />
+            {result.ctx.files.length > 0 ? <SizeGainTiles tr={tr} beforeBytes={result.ctx.files.reduce((sum, f) => sum + f.size, 0)} afterBytes={result.out.blob.size} /> : null}
             {result.out.note && !/^\d+\s*[×x]\s*\d+\s*px$/i.test(result.out.note.trim()) ? <p className="ph-result__note">{result.out.note}</p> : null}
           </div>
         )}
