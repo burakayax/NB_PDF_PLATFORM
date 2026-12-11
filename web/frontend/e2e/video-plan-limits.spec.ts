@@ -33,6 +33,7 @@ for (const [plan, label] of [["GUEST", "100 MB"], ["FREE", "200 MB"], ["STARTER"
 }
 
 test("zincirle tasinan buyuk dosya misafir sinirini atlatamaz", async ({ page }) => {
+  test.skip(!!process.env.CI, "/src modulunu cagirir: yalniz dev server'da calisir");
   await as(page, "GUEST");
   await page.goto("/tools/video-donusturucu");
   await expect(page.locator('[data-tool="video-donusturucu"]')).toBeVisible();

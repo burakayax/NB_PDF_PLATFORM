@@ -9,6 +9,9 @@ const baseURL =
 
 export default defineConfig({
   testDir: "./e2e",
+  // Tüm araç taraması kaynak modülünü (/src/...) doğrudan çağırır; bu yalnız dev server'da
+  // vardır, CI'nın servis ettiği üretim derlemesinde yoktur. Yerelde `npm run e2e` çalıştırır.
+  testIgnore: isCI ? ["**/chain-tools.spec.ts"] : [],
   fullyParallel: false,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
