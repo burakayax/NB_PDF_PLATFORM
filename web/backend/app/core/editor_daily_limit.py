@@ -23,6 +23,8 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from app.core.client_ip import quota_ip
+
 try:  # Py3.9+ stdlib
     from zoneinfo import ZoneInfo
 
@@ -84,7 +86,7 @@ def hash_ip(ip: str) -> str:
 
 
 def guest_key(ip: str) -> str:
-    return f"g:{hash_ip(ip)}"
+    return f"g:{hash_ip(quota_ip(ip))}"
 
 
 def user_key(user_id: str) -> str:

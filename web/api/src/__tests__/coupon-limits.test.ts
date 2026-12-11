@@ -18,6 +18,7 @@ vi.mock("../lib/prisma.js", () => ({
   prisma: {
     coupon: { findFirst: (...a: unknown[]) => couponFindFirst(...a) },
     couponUse: { count: (...a: unknown[]) => couponUseCount(...a) },
+    paymentCheckout: { count: async () => 0 },
   },
 }));
 

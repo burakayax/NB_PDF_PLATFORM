@@ -15,6 +15,7 @@ import { env } from "../../config/env.js";
 import { HttpError } from "../../lib/http-error.js";
 import { logSuspiciousActivity } from "../../lib/app-logger.js";
 import { prisma } from "../../lib/prisma.js";
+import { COUPON_HELD_MESSAGE, isCouponStillAvailable } from "../coupon/coupon.service.js";
 import { syncTeamSafely } from "../../lib/team-entitlement.js";
 import { applyRefundToAccount, nextSubscriptionExpiry } from "./subscription-period.js";
 import { hashToken } from "../../lib/token.js";
@@ -635,6 +636,15 @@ export async function createPaymentCheckoutSession(params: {
       guardianDeclaredAt: consentSource?.guardianDeclaredAt ?? null,
     },
   });
+
+  // Kupon ayırma: sınır doluysa ödeme sayfası hiç açılmaz (henüz para alınmadı).
+  if (params.couponId && !(await isCouponStillAvailable(params.couponId, user.id, conversationId))) {
+    await prisma.paymentCheckout.updateMany({
+      where: { conversationId, status: "pending" },
+      data: { status: "failed" },
+    });
+    throw new HttpError(400, COUPON_HELD_MESSAGE);
+  }
 
   // PayTR seçiliyse ödeme oturumunu PayTR başlatır; iyzico kodu aşağıda yedek olarak durur.
   if (isPaytrSelected()) {

@@ -30,6 +30,8 @@ import threading
 import time
 from pathlib import Path
 
+from app.core.client_ip import quota_ip
+
 try:  # Py3.9+ stdlib
     from zoneinfo import ZoneInfo
 
@@ -98,7 +100,7 @@ def hash_ip(ip: str) -> str:
 
 
 def guest_key(ip: str) -> str:
-    return f"g:{hash_ip(ip)}"
+    return f"g:{hash_ip(quota_ip(ip))}"
 
 
 def peek(ns: str, key: str) -> int:

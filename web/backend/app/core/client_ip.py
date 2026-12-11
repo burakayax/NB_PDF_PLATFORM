@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 
 from starlette.requests import Request
@@ -12,6 +13,22 @@ def _int_env(name: str, default: int) -> int:
         return int(os.getenv(name, str(default)))
     except ValueError:
         return default
+
+
+def quota_ip(ip: str) -> str:
+    """Günlük hak sayımında kullanılacak adres: IPv6'da /64 bloğu, IPv4'te adresin kendisi.
+
+    Tek bir IPv6 abonesine koca bir /64 verilir; tam adresle saymak her adres değişiminde hakkı yeniden
+    doğururdu. IPv4'e eşlenmiş adres (``::ffff:a.b.c.d``) IPv4 sayılır. Çözülemeyen değer aynen döner."""
+    try:
+        addr = ipaddress.ip_address(ip.split("%", 1)[0])
+    except ValueError:
+        return ip
+    if addr.version == 4:
+        return ip
+    if addr.ipv4_mapped:
+        return str(addr.ipv4_mapped)
+    return str(ipaddress.ip_network((int(addr), 64), strict=False))
 
 
 def client_ip(request: Request) -> str:

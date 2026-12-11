@@ -53,6 +53,8 @@ export async function requestPasswordResetCode(email: string, preferredLanguage:
       },
     }),
   ]);
+  // Yeni kod yeni deneme hakkıyla gelir; eski koddaki yanlışlar yeni kodu erken iptal etmesin.
+  failedCodeAttempts.delete(user.id);
 
   const lang = user.preferredLanguage === "tr" ? "tr" : preferredLanguage === "tr" ? "tr" : "en";
   const tpl = createPasswordResetCodeEmailTemplate({ code, lang });
@@ -109,7 +111,11 @@ export async function verifyPasswordResetCode(email: string, code: string): Prom
   if (!record) {
     const failed = (failedCodeAttempts.get(user.id) ?? 0) + 1;
     if (failed >= MAX_CODE_ATTEMPTS) {
-      await prisma.passwordResetCode.deleteMany({ where: { userId: user.id, consumedAt: null } });
+      // Silinmez, iptal edilir: kayıtlar saatlik kod sınırında (MAX_CODES_PER_HOUR) sayılmaya devam etsin.
+      await prisma.passwordResetCode.updateMany({
+        where: { userId: user.id, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
       failedCodeAttempts.delete(user.id);
     } else {
       failedCodeAttempts.set(user.id, failed);
