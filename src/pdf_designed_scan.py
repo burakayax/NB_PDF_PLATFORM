@@ -20,6 +20,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageOps
 
+from src.pdfcore import scan_text
+
 _LINE_FACTOR = 1.17      # Word'de tek satır yüksekliği ≈ 1.17 × punto
 _GLYPH_TO_PT = 1.0 / 0.92  # OCR kelime kutusu yüksekliği ≈ 0.8 × punto
 _MAX_PAGES = 6
@@ -237,7 +239,10 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
     up = 2.0 if crop.width < 1100 else (1.5 if crop.width < 1600 else 1.0)
     if up != 1.0:
         crop = crop.resize((int(crop.width * up), int(crop.height * up)), Image.LANCZOS)
-    crop = ImageOps.autocontrast(crop, cutoff=1)
+    # koyu uç kırpılmaz: yazısı az sayfada (tablo çıkarılınca) mürekkebin %1'den azı kalır ve silinirdi
+    crop = ImageOps.autocontrast(crop, cutoff=(0, 1))
+    # Tesseract ₺ harfini tanımıyor: şekli bulunup OCR sonrası geri konur
+    crop, liras = scan_text.mask_lira(crop)
 
     data = None
     for lang in ("tur+eng", "eng"):
@@ -259,6 +264,7 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
             conf = -1.0
         if not t or conf < 25:
             continue
+        t = scan_text.restore_lira(t, data["left"][i], data["top"][i], data["width"][i], data["height"][i], liras)
         w = {
             "text": t, "conf": conf,
             "left": x0 + int(data["left"][i] / up), "top": int(data["top"][i] / up),
@@ -293,7 +299,9 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
                 segs[-1].append(w)
         for seg in segs:
             text = " ".join(w["text"] for w in seg)
-            if sum(c.isalnum() for c in text) < 2:
+            # tek başına duran rakam (adet sütunu gibi) güvenle okunduysa kalır
+            if sum(c.isalnum() for c in text) < 2 and not (
+                    (text.isdigit() and seg[0]["conf"] >= 60) or "₺" in text):
                 continue
             # düşük güvenli okuma (mühür, el yazısı, logo yazısı): satır yapma, görüntüde kalsın
             if statistics.mean(w["conf"] for w in seg) < 50:
