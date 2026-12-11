@@ -37,7 +37,7 @@ function hedefSayfa(src: PDFDocument, item: PDFDict, sayfaIdx: Map<string, numbe
 }
 
 /** Adlandırılmış hedefi (Word, LibreOffice, LaTeX çıktıları) çözer: katalogdaki /Dests ya da /Names ağacı. */
-function adliHedef(src: PDFDocument, ad: PDFName | PDFString | PDFHexString): PDFObject | undefined {
+export function adliHedef(src: PDFDocument, ad: PDFName | PDFString | PDFHexString): PDFObject | undefined {
   const metin = ad.decodeText();
   const ac = (v: PDFObject | undefined) => (v instanceof PDFDict ? v.lookup(PDFName.of("D")) : v);
 

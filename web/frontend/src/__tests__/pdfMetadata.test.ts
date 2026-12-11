@@ -160,9 +160,10 @@ describe("gömülü görsel EXIF temizliği", () => {
   it("seçenek kapalıyken görsellere dokunmaz", async () => {
     const pdf = await PDFDocument.create();
     pdf.addPage([100, 100]);
-    pdf.context.register(
+    const gorsel = pdf.context.register(
       PDFRawStream.of(pdf.context.obj({ Filter: "DCTDecode" }), exifliJpeg()),
     );
+    pdf.getPage(0).node.set(PDFName.of("Resources"), pdf.context.obj({ XObject: { G: gorsel } }));
     const { bytes, temizlenenGorsel } = await ustveriTemizle(await pdf.save());
     expect(temizlenenGorsel).toBe(0);
     expect((await ustveriOku(bytes)).exifliGorsel).toBe(1);
