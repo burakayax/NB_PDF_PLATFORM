@@ -398,6 +398,16 @@ export const PANEL_TO_TOOL_SLUG: Partial<Record<ContentPanel, string>> = (() => 
   return out;
 })();
 
+/** Menüden açılan panelin adresi. Sekmeli panellerde (UDF, belge dönüştürme) açık sekme. */
+export function panelToolSlug(
+  panel: ContentPanel,
+  tabs: { docTab: string; udfTab: string },
+): string | undefined {
+  if (panel === "docconv") return tabs.docTab;
+  if (panel === "udf") return tabs.udfTab;
+  return PANEL_TO_TOOL_SLUG[panel];
+}
+
 /** AI modu → araç slug'ı (AI_TOOL_MODES'un tersi). */
 export const AI_MODE_TO_TOOL_SLUG: Record<string, string> = (() => {
   const out: Record<string, string> = {};
