@@ -5,6 +5,7 @@
  * karesi canlı çizilir; aralık seçimi aynı çubuktaki iki tutamakla, alan seçimi görüntünün
  * üstünde yapılır. Ayar paneli MediaShell'dedir.
  */
+import { FrameStrip } from "./frameStrip";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Eye, Loader2, Pause, Play } from "lucide-react";
 import { fmtTime, type Lang } from "./kit";
@@ -101,8 +102,8 @@ export type Range = {
 const MIN_RANGE = 0.1;
 
 /** Tek zaman çubuğu: gezinme imleci ve (verilirse) başlangıç/bitiş tutamakları. */
-function Timeline({ duration, time, range, wave, onSeek, onDrag, lang }: {
-  duration: number; time: number; range?: Range; wave?: number[] | null; lang: Lang;
+function Timeline({ duration, time, range, wave, strip, onSeek, onDrag, lang }: {
+  duration: number; time: number; range?: Range; wave?: number[] | null; strip?: string; lang: Lang;
   onSeek: (t: number) => void; onDrag: (dragging: boolean) => void;
 }) {
   const tr = lang === "tr";
@@ -141,7 +142,7 @@ function Timeline({ duration, time, range, wave, onSeek, onDrag, lang }: {
   );
   return (
     <div
-      ref={bar} className="vt-line" data-timeline
+      ref={bar} className={strip ? "vt-line vt-line--strip" : "vt-line"} data-timeline
       onPointerDown={(e) => {
         const which = (e.target as HTMLElement).dataset.handle as "a" | "b" | undefined;
         drag.current = which ?? "t";
@@ -154,6 +155,7 @@ function Timeline({ duration, time, range, wave, onSeek, onDrag, lang }: {
       onPointerCancel={stop}
     >
       <div className="vt-line__track">
+        {strip ? <FrameStrip url={strip} duration={duration} /> : null}
         {wave ? <div className="vt-line__wave" aria-hidden>{wave.map((v, i) => <i key={i} style={{ height: `${Math.max(6, v * 100)}%` }} />)}</div> : null}
         {range ? <div className={`vt-line__sel vt-line__sel--${range.mode}`} style={{ left: pct(range.start), width: pct(range.end - range.start) }} /> : <div className="vt-line__done" style={{ width: pct(time) }} />}
       </div>
@@ -510,7 +512,7 @@ export function Compare({ file, url, lang, view, compare, rate = 1, keepPitch = 
         <button type="button" className="vt-play" onClick={toggle} aria-label={playing ? (tr ? "Durdur" : "Pause") : tr ? "Oynat" : "Play"}>
           {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
         </button>
-        <Timeline lang={lang} duration={duration} time={time} range={range} onSeek={go} onDrag={(d) => (dragging.current = d)} />
+        <Timeline lang={lang} duration={duration} time={time} range={range} strip={range ? url : undefined} onSeek={go} onDrag={(d) => (dragging.current = d)} />
         <span className="ph-chip">{fmtTime(time)} / {fmtTime(duration)}</span>
       </div>
       {range ? <RangeText range={range} lang={lang} /> : null}

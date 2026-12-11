@@ -278,6 +278,8 @@ export function MediaShell({
   const enough = files.length >= (multiple ? minFiles : 1);
   const stageNode = ctx && stage ? stage(ctx) : null;
   const batching = batch && files.length > 1;
+  /** İkinci dosya alamayan durum: büyük yükleme kutusu yerine tek satır (Değiştir, sil). */
+  const single = !multiple && !(batch && plan.batch > 1);
   /** Girdi dosyaları için geçerli boyut: paket ile cihazın küçüğü. */
   const maxBytes = kind === "image" || kind === "any" ? limits.maxInputBytes : Math.min(plan.maxBytes, limits.maxInputBytes);
 
@@ -349,6 +351,19 @@ export function MediaShell({
       <div ref={work} className={`tool-form ${stageNode ? "vt-work" : ""}`}>
         {stageNode ? <div className="field--full vt-work__stage" data-stage>{stageNode}</div> : null}
         <div className={stageNode ? "field--full vt-work__panel" : "vt-work__flow"} data-panel>
+        {single && files.length === 1 ? (
+          <ul className="field--full vt-files" data-onefile onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) void addFiles(Array.from(e.dataTransfer.files)); }}>
+            <FileRow
+              file={files[0]!}
+              info={infos[0] ?? null}
+              url={urls[0]}
+              tr={tr}
+              accept={accept ?? ACCEPT[kind]}
+              onReplace={busy ? undefined : (f) => void addFiles(f)}
+              onRemove={busy ? undefined : () => remove(0)}
+            />
+          </ul>
+        ) : (
         <WorkspaceUploadField
           toolId={toolId}
           language={language}
@@ -361,6 +376,7 @@ export function MediaShell({
           hideHeader={describesTool}
           onFiles={(f) => void addFiles(f)}
         />
+        )}
 
         {reading && (
           <p className="field--full vt-reading" role="status">
@@ -368,8 +384,7 @@ export function MediaShell({
           </p>
         )}
 
-        {/* Tek dosyalı sahnede görüntünün kendisi dosyayı gösterir; ayrıca kart gerekmez. */}
-        {files.length > 0 && !(stageNode && !multiple && files.length === 1) && (
+        {files.length > 0 && !(single && files.length === 1) && (
           <ul className="field--full vt-files">
             {files.map((f, i) => (
               <FileRow
@@ -381,8 +396,7 @@ export function MediaShell({
                 index={(multiple || batching) && files.length > 1 ? i : undefined}
                 onUp={multiple && i > 0 ? () => reorder(i, i - 1) : undefined}
                 onDown={multiple && i < files.length - 1 ? () => reorder(i, i + 1) : undefined}
-                // Tek dosyalık araçta "Dosya değiştir" zaten var; ayrıca silme düğmesi gerekmez.
-                onRemove={busy || !(multiple || batching) ? undefined : () => remove(i)}
+                onRemove={busy ? undefined : () => remove(i)}
               />
             ))}
           </ul>
@@ -462,9 +476,10 @@ function PlanCard({ kind, plan, tr }: { kind: Blocked["kind"]; plan: MediaPlanId
 }
 
 function FileRow({
-  file, info, url, tr, index, onUp, onDown, onRemove,
+  file, info, url, tr, index, onUp, onDown, onRemove, onReplace, accept,
 }: {
   file: File; info: MediaInfo | null; url?: string; tr: boolean; index?: number; onUp?: () => void; onDown?: () => void; onRemove?: () => void;
+  onReplace?: (files: File[]) => void; accept?: string;
 }) {
   const image = matchesKind(file, "image");
   const Icon = info?.video ? FileVideo : image ? FileImage : /\.(srt|vtt)$/i.test(file.name) ? FileText : FileAudio;
@@ -482,6 +497,12 @@ function FileRow({
           <span className="ph-chip ph-chip--soft">{fmtSize(file.size)}</span>
         </div>
       </div>
+      {onReplace ? (
+        <label className="vt-replace">
+          {tr ? "Değiştir" : "Replace"}
+          <input type="file" className="vt-hidden" accept={accept} aria-label={tr ? "Dosyayı değiştir" : "Replace file"} onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) onReplace(f); }} />
+        </label>
+      ) : null}
       {onUp ? <button type="button" onClick={onUp} className="ph-iconbtn" aria-label={tr ? "Yukarı taşı" : "Move up"}><ArrowUp className="h-4 w-4" aria-hidden /></button> : null}
       {onDown ? <button type="button" onClick={onDown} className="ph-iconbtn" aria-label={tr ? "Aşağı taşı" : "Move down"}><ArrowDown className="h-4 w-4" aria-hidden /></button> : null}
       {onRemove ? <button type="button" onClick={onRemove} className="ph-iconbtn ph-iconbtn--danger" aria-label={tr ? "Kaldır" : "Remove"}><Trash2 className="h-4 w-4" aria-hidden /></button> : null}

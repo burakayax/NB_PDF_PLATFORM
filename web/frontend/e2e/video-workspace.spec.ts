@@ -14,7 +14,7 @@ type Case = { slug: string; files: string[]; compare?: boolean };
 const one = (key: string, slugs: string): Case[] => slugs.split(" ").map((slug) => ({ slug, files: [key] }));
 
 const CASES: Case[] = [
-  ...one("mp4", "video-sikistirma video-donusturucu video-boyutlandirma video-fps-degistirme video-bilgi-silme video-kesme video-bolme video-tekrarlama video-kirpma video-dondurme video-hizlandirma video-ters-cevirme video-bulaniklastirma videoya-yazi-ekleme videoya-filigran-ekleme videoya-altyazi-ekleme videodan-ses-cikarma video-ses-kaldirma videoya-muzik-ekleme video-ses-yukseltme videodan-gif-yapma videodan-fotograf-alma"),
+  ...one("mp4", "video-sikistirma video-donusturucu video-boyutlandirma video-bilgi-silme video-kesme video-bolme video-tekrarlama video-kirpma video-dondurme video-hizlandirma video-ters-cevirme video-bulaniklastirma videoya-yazi-ekleme videoya-filigran-ekleme videoya-altyazi-ekleme videoya-muzik-ekleme video-ses-yukseltme videodan-gif-yapma videodan-fotograf-alma"),
   { slug: "video-renk-ayari", files: ["mp4"], compare: true },
   { slug: "video-birlestirme", files: ["mp4", "mov"] },
   { slug: "videolari-yan-yana-koyma", files: ["mp4", "mov"] },
@@ -106,3 +106,39 @@ for (const c of CASES) {
     expect(await problems(page, !!c.compare)).toEqual([]);
   });
 }
+
+test("video bilgisi: ana dugme kaydirmadan gorunur", async ({ page }) => {
+  const tool = await open(page, { slug: "video-bilgisi", files: ["mp4"] });
+  await expect(tool.locator("[data-run]")).toBeInViewport({ ratio: 1 });
+});
+
+for (const slug of ["ekran-kaydi", "kamera-kaydi", "ses-kaydi"]) {
+  test(`kayit ekrani kaydirmadan sigar: ${slug}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("nb-language", "tr");
+      localStorage.setItem("nbpdf-cookie-consent-v3", JSON.stringify({ decided: true, analytics: false }));
+    });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`/tools/${slug}`);
+    const tool = page.locator(`[data-tool="${slug}"]`);
+    await expect(tool.locator("[data-run]")).toBeVisible();
+    for (const el of [tool.locator("[data-run]"), ...(await tool.locator("[data-setting]").all())]) await expect(el).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("sesi tumden kaldirmada onizleme yok, aralik secilince var", async ({ page }) => {
+  const tool = await open(page, { slug: "video-ses-kaldirma", files: ["mp4"] });
+  await expect(tool.locator("[data-stage]")).toHaveCount(0);
+  await tool.getByRole("radio", { name: /Yalnız seçtiğim aralık/ }).click();
+  await expect(tool.locator("[data-stage] video")).toBeVisible();
+});
+
+test("tek dosyalik aracta tek dosya satiri: Degistir ve sil", async ({ page }) => {
+  const tool = await open(page, { slug: "video-bolme", files: ["mp4"] });
+  await expect(tool.locator("[data-onefile]")).toHaveCount(1);
+  await expect(tool.locator(".nb-dropzone")).toHaveCount(0);
+  await tool.locator('[data-onefile] input[type="file"]').setInputFiles({ name: "yeni.mp4", mimeType: "video/mp4", buffer: Buffer.from(MEDIA.mp4!, "base64") });
+  await expect(tool.locator("[data-onefile]")).toContainText("yeni.mp4");
+  await tool.locator("[data-onefile]").getByRole("button", { name: "Kaldır" }).click();
+  await expect(tool.locator(".nb-dropzone")).toBeVisible();
+});

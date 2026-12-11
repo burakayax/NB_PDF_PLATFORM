@@ -55,7 +55,7 @@ export function ExtractAudioTool({ language }: ToolProps) {
       toolId="videodan-ses-cikarma"
       language={language}
       kind="video"
-      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} />}
+      stage={(ctx) => (whole ? null : <Compare file={ctx.file} url={ctx.url} lang={language} />)}
       onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setWhole(true); }}
       runLabel={{ tr: "Sesi Çıkar", en: "Extract Audio" }}
       blocker={(ctx) => (ctx.info!.audio ? null : tr ? "Bu videoda ses yok." : "This video has no audio.")}
@@ -470,7 +470,7 @@ export function ReverseAudioTool({ language }: ToolProps) {
       run={async (ctx, opts) => writeSound(ctx, dsp.reverse(await decodePcm(ctx.file, undefined, part(opts, 0, 0.4))), format, tr ? "ters" : "reversed", part(opts, 0.4, 1))}
       stage={(ctx) => (ctx.info!.audio ? <SoundStage ctx={ctx} lang={language} soundRange={{ start: Math.max(0, ctx.info!.duration - 20), end: ctx.info!.duration }} fx={{ key: "ters", process: (p) => dsp.reverse(p) }} /> : null)}
     >
-      {(ctx) => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} only={(["mp3", "m4a", "wav", "ogg", "flac"] as const).filter((f) => f !== ownAudio(ctx.file.name))} /></Keys>}
+      {() => <Keys><AudioFormatPick lang={language} value={format} onChange={setFormat} /></Keys>}
     </MediaShell>
   );
 }
@@ -564,7 +564,7 @@ export function MuteVideoTool({ language }: ToolProps) {
       toolId="video-ses-kaldirma"
       language={language}
       kind="video"
-      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} />}
+      stage={(ctx) => (whole ? null : <Compare file={ctx.file} url={ctx.url} lang={language} />)}
       onFiles={(_, infos) => { setRange({ start: 0, end: infos[0]?.duration ?? 0 }); setWhole(true); }}
       runLabel={{ tr: "Sesi Kaldır", en: "Remove Audio" }}
       blocker={(ctx) => (!ctx.info!.audio ? (tr ? "Bu videoda zaten ses yok." : "This video already has no audio.") : whole ? null : tooLong(ctx))}

@@ -8056,11 +8056,9 @@ function App() {
                   </div>
 
                   {/* Nasıl çalışır? — her araçta aynı yerde, formun hemen üstünde. */}
-                  <ToolHowTo
-                    slug={toolSlugForFeature(selectedFeature.id)}
-                    language={language}
-                    className="mb-5"
-                  />
+                  {!/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                    <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mb-5" />
+                  )}
 
                   <div className="relative min-h-[180px] md:min-h-[220px] xl:min-h-[260px]">
                     <div
@@ -9871,6 +9869,9 @@ function App() {
                             : selectedFeature.buttonText}
                         </button>
                       </form>
+                      {/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                        <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mt-5" />
+                      )}
                     </div>
                     {!selectedFeatureAllowed && !demoLockShown ? (
                       <div className="absolute inset-0 z-20 flex flex-col items-center bg-nb-bg/70 px-5 text-center backdrop-blur-sm">

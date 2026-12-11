@@ -264,7 +264,6 @@ export function VideoFpsTool({ language }: ToolProps) {
         const blob = await convert(ctx.file, { format, fps, videoBitrate: rate }, opts);
         return { blob, filename: named(ctx.file, `${fps}fps`, format), note: `${fps} FPS` };
       }}
-      stage={(ctx) => <Compare file={ctx.file} url={ctx.url} lang={language} view={identity(even(ctx.info!.video!.width), even(ctx.info!.video!.height))} fps={fps} />}
     >
       {(ctx) => (
         <>
