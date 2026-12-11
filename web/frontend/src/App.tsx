@@ -255,7 +255,7 @@ import {
   getInitialViewFromLocation,
   isFullPageSeoToolPath,
   SPECIAL_TOOL_PANELS,
-  PANEL_TO_TOOL_SLUG,
+  panelToolSlug,
   AI_MODE_TO_TOOL_SLUG,
   AI_TOOL_MODES,
   hasInAppPanelForSeoSlug,
@@ -712,8 +712,11 @@ function App() {
   const changeWorkspaceMedia = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
     saveWorkspaceMedia(m);
-    if (m !== "pdf" && (!photoActiveSlug || sectionOfSlug(photoActiveSlug) !== m)) openPhotoTool(loadLastMediaTool(m));
-    if (m === "pdf" && photoActiveSlug) setContentPanel("tool");
+    if (m !== "pdf" && (!photoActiveSlug || sectionOfSlug(photoActiveSlug) !== m)) openPhotoFromMenu(loadLastMediaTool(m));
+    if (m === "pdf" && photoActiveSlug) {
+      pushToolPath(toolSlugForFeature(selectedFeatureId));
+      setContentPanel("tool");
+    }
   };
   const rememberSection = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
@@ -3510,10 +3513,14 @@ function App() {
       return true;
     }
     if (!slug || !hasInAppPanelForSeoSlug(slug)) return false;
-    // Kendi paneli olan fotoğraf araçlarında da sol liste Fotoğraf olsun.
+    // Kendi paneli olan fotoğraf araçlarında da sol liste Fotoğraf olsun; PDF panellerinde PDF
+    // (geri tuşuyla fotoğraf aracından dönüşte). Kimlik aracı iki listede de var: dokunma.
     if (slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla") {
       setWorkspaceMedia("photo");
       saveWorkspaceMedia("photo");
+    } else if (slug !== "kimlik-karti-tek-sayfa") {
+      setWorkspaceMedia("pdf");
+      saveWorkspaceMedia("pdf");
     }
     const aiMode = AI_TOOL_MODES[slug];
     selectFamilyTab(slug);
@@ -3674,12 +3681,20 @@ function App() {
         setView((v) => (v === "landing" || v === "photo-home" || v === "video-home" ? target : v));
         if (mediaPath !== "/") return;
       }
+      // Hesap ekranları (profil, taramalarım…) kendi adresine sahip.
+      const account = accountPanelFromPath(window.location.pathname);
+      if (isAuthenticated && account) {
+        setContentPanel(account);
+        setView("web");
+        return;
+      }
       // Panel araçları (editör/imza/yorum/kırp/AI) FeatureKey değil → önce onları dene.
       if (isAuthenticated && syncPanelFromSeoToolPath()) {
         return;
       }
       const next = parseWorkspaceToolPath(window.location.pathname);
       if (next) {
+        rememberSection(isPhotoSectionSlug(next) ? sectionOfSlug(next) : "pdf");
         setSelectedFeatureId(next);
         setActiveSidebar(next);
         setContentPanel("tool");
@@ -4397,7 +4412,7 @@ function App() {
     if (isPhotoHostSlug(featureId as string) || isVideoHostSlug(featureId as string)) {
       openPhotoTool(featureId as string);
       setAuthError("");
-      window.history.pushState({}, "", withLangPrefix(`/tools/${featureId}`, language));
+      pushToolPath(featureId as string);
       setView("web");
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
@@ -4414,7 +4429,7 @@ function App() {
       setContentPanel(special ?? "tool");
     }
     setAuthError("");
-    window.history.pushState({}, "", `/tools/${toolSlugForFeature(featureId)}`);
+    pushToolPath(toolSlugForFeature(featureId));
     setView("web");
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -4548,10 +4563,27 @@ function App() {
   function pushToolPath(slug: string | undefined) {
     if (!slug) return;
     selectFamilyTab(slug);
-    const target = `/tools/${slug}`;
+    const target = withLangPrefix(`/tools/${slug}`, language);
     if (window.location.pathname !== target) {
       window.history.pushState({}, "", target);
     }
+  }
+
+  /**
+   * Menüden panel açmanın TEK yolu: önce adres, sonra panel. Adres eski araçta kalırsa
+   * sekme başlığı da yanlış olur, yenileme başka araca düşer, geri tuşu şaşar.
+   */
+  function openMenuPanel(panel: ContentPanel) {
+    setMergeShareReady(null);
+    setMergeShare(null);
+    pushToolPath(panelToolSlug(panel, { docTab, udfTab }));
+    setContentPanel(panel);
+  }
+
+  /** Menüden fotoğraf aracı: `openPhotoTool` açılışta da koştuğu için adresi burada yazarız. */
+  function openPhotoFromMenu(slug: string) {
+    pushToolPath(slug);
+    openPhotoTool(slug);
   }
 
   async function openPanelWithOpenPdf(panel: ContentPanel) {
@@ -4560,7 +4592,7 @@ function App() {
     setMergeShareReady(null);
     setMergeShare(null);
     if (!carried) setPendingToolFile(null);
-    pushToolPath(PANEL_TO_TOOL_SLUG[panel]);
+    pushToolPath(panelToolSlug(panel, { docTab, udfTab }));
     setContentPanel(panel);
   }
 
@@ -4772,6 +4804,8 @@ function App() {
       setContentPanel("subscription");
       return;
     }
+    // Adres de seçilen araca geçer (yenileme ve geri tuşu bunu okur).
+    pushToolPath(toolSlugForFeature(id as FeatureKey));
     // Açık dosya(lar) varken başka bir araca geçiliyorsa dosyayı YENİDEN YÜKLETME:
     // hedef araç bu türü kabul ediyorsa olduğu gibi taşı (araç değişince koşan
     // reset effect'i dosyayı silmesin diye carryFilesToTool/rAF yolunu kullanır).
@@ -7508,31 +7542,31 @@ function App() {
           onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
           media={workspaceMedia}
           onMediaChange={changeWorkspaceMedia}
-          onOpenPhoto={openPhotoTool}
+          onOpenPhoto={openPhotoFromMenu}
           photoActiveSlug={photoActiveSlug}
           hiddenAiModes={demoHiddenAiModes}
           onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
           onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
           onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
           onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
-          onOpenCompressImage={demoMenu("gorsel-sikistir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("compress-image"); })}
-          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("resize-image"); })}
-          onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("application-photo-maker"); })}
-          onOpenUdf={demoMenu("udf-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("udf"); })}
-          onOpenDocConv={demoMenu("txt-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("docconv"); })}
-          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("idcard"); })}
-          onOpenTts={demoMenu("pdf-sesli-oku", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tts"); })}
-          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("headerfooter"); })}
-          onOpenTiff={demoMenu("tiff-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tiff"); })}
-          onOpenCv={demoMenu("cv-olustur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("cv-olustur"); setContentPanel("cv"); })}
-          onOpenSearchable={demoMenu("aranabilir-pdf", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("aranabilir-pdf"); setContentPanel("searchable"); })}
-          onOpenLayout={demoMenu("sayfa-duzeni", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("sayfa-duzeni"); setContentPanel("layout"); })}
-          onOpenFormFill={demoMenu("form-doldur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("form-doldur"); setContentPanel("formfill"); })}
-          onOpenSignRequest={demoMenu("imza-iste", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("imza-iste"); setContentPanel("signrequest"); })}
-          onOpenMetadata={demoMenu("ustveri-temizle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("ustveri-temizle"); setContentPanel("metadata"); })}
-          onOpenQr={demoMenu("pdf-qr-ekle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-qr-ekle"); setContentPanel("qr"); })}
-          onOpenDocWriter={demoMenu("yazi-editoru", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("yazi-editoru"); setContentPanel("docwriter"); })}
-          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-birlestir-icindekiler"); setContentPanel("toc"); })}
+          onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
+          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
+          onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
+          onOpenUdf={demoMenu("udf-to-pdf", () => openMenuPanel("udf"))}
+          onOpenDocConv={demoMenu("txt-to-pdf", () => openMenuPanel("docconv"))}
+          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => openMenuPanel("idcard"))}
+          onOpenTts={demoMenu("pdf-sesli-oku", () => openMenuPanel("tts"))}
+          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => openMenuPanel("headerfooter"))}
+          onOpenTiff={demoMenu("tiff-to-pdf", () => openMenuPanel("tiff"))}
+          onOpenCv={demoMenu("cv-olustur", () => openMenuPanel("cv"))}
+          onOpenSearchable={demoMenu("aranabilir-pdf", () => openMenuPanel("searchable"))}
+          onOpenLayout={demoMenu("sayfa-duzeni", () => openMenuPanel("layout"))}
+          onOpenFormFill={demoMenu("form-doldur", () => openMenuPanel("formfill"))}
+          onOpenSignRequest={demoMenu("imza-iste", () => openMenuPanel("signrequest"))}
+          onOpenMetadata={demoMenu("ustveri-temizle", () => openMenuPanel("metadata"))}
+          onOpenQr={demoMenu("pdf-qr-ekle", () => openMenuPanel("qr"))}
+          onOpenDocWriter={demoMenu("yazi-editoru", () => openMenuPanel("docwriter"))}
+          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => openMenuPanel("toc"))}
           onOpenScan={demoMenu("belge-tara", openScannerFromMenu)}
           onScansClick={accessToken ? handleNavScans : undefined}
           contentPanel={contentPanel}
@@ -7566,31 +7600,31 @@ function App() {
             onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
             media={workspaceMedia}
             onMediaChange={changeWorkspaceMedia}
-            onOpenPhoto={openPhotoTool}
+            onOpenPhoto={openPhotoFromMenu}
             photoActiveSlug={photoActiveSlug}
             hiddenAiModes={demoHiddenAiModes}
           onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
           onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
           onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
           onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
-          onOpenCompressImage={demoMenu("gorsel-sikistir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("compress-image"); })}
-          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("resize-image"); })}
-            onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("application-photo-maker"); })}
-          onOpenUdf={demoMenu("udf-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("udf"); })}
-          onOpenDocConv={demoMenu("txt-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("docconv"); })}
-          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("idcard"); })}
-          onOpenTts={demoMenu("pdf-sesli-oku", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tts"); })}
-          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("headerfooter"); })}
-          onOpenTiff={demoMenu("tiff-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tiff"); })}
-          onOpenCv={demoMenu("cv-olustur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("cv-olustur"); setContentPanel("cv"); })}
-          onOpenSearchable={demoMenu("aranabilir-pdf", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("aranabilir-pdf"); setContentPanel("searchable"); })}
-          onOpenLayout={demoMenu("sayfa-duzeni", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("sayfa-duzeni"); setContentPanel("layout"); })}
-          onOpenFormFill={demoMenu("form-doldur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("form-doldur"); setContentPanel("formfill"); })}
-          onOpenSignRequest={demoMenu("imza-iste", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("imza-iste"); setContentPanel("signrequest"); })}
-          onOpenMetadata={demoMenu("ustveri-temizle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("ustveri-temizle"); setContentPanel("metadata"); })}
-          onOpenQr={demoMenu("pdf-qr-ekle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-qr-ekle"); setContentPanel("qr"); })}
-          onOpenDocWriter={demoMenu("yazi-editoru", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("yazi-editoru"); setContentPanel("docwriter"); })}
-          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-birlestir-icindekiler"); setContentPanel("toc"); })}
+          onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
+          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
+            onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
+          onOpenUdf={demoMenu("udf-to-pdf", () => openMenuPanel("udf"))}
+          onOpenDocConv={demoMenu("txt-to-pdf", () => openMenuPanel("docconv"))}
+          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => openMenuPanel("idcard"))}
+          onOpenTts={demoMenu("pdf-sesli-oku", () => openMenuPanel("tts"))}
+          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => openMenuPanel("headerfooter"))}
+          onOpenTiff={demoMenu("tiff-to-pdf", () => openMenuPanel("tiff"))}
+          onOpenCv={demoMenu("cv-olustur", () => openMenuPanel("cv"))}
+          onOpenSearchable={demoMenu("aranabilir-pdf", () => openMenuPanel("searchable"))}
+          onOpenLayout={demoMenu("sayfa-duzeni", () => openMenuPanel("layout"))}
+          onOpenFormFill={demoMenu("form-doldur", () => openMenuPanel("formfill"))}
+          onOpenSignRequest={demoMenu("imza-iste", () => openMenuPanel("signrequest"))}
+          onOpenMetadata={demoMenu("ustveri-temizle", () => openMenuPanel("metadata"))}
+          onOpenQr={demoMenu("pdf-qr-ekle", () => openMenuPanel("qr"))}
+          onOpenDocWriter={demoMenu("yazi-editoru", () => openMenuPanel("docwriter"))}
+          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => openMenuPanel("toc"))}
           onOpenScan={demoMenu("belge-tara", openScannerFromMenu)}
           onScansClick={accessToken ? handleNavScans : undefined}
           />
