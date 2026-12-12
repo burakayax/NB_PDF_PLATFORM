@@ -36,9 +36,12 @@ test("hedef boyut modu dosyayı istenen sınırın altına indiriyor", async ({ 
     buffer: kaynak,
   });
 
-  // Hedef boyut moduna geç ve 50 KB seç.
+  // Hedef boyut moduna geç ve 50 KB seç. Seçenekler açılır kartın penceresinde durur:
+  // önce kart açılır, seçim yapılınca pencere kendiliğinden kapanır.
+  await page.getByRole("button", { name: /Nasıl küçültelim|How should we shrink it/i }).click();
   await page.getByRole("radio", { name: /Belli bir boyutun altına insin|Fit under a size limit/i }).click();
-  await page.getByRole("radio", { name: /^50 KB$/ }).click();
+  await page.getByRole("button", { name: /Dosya en fazla kaç KB olsun|How many KB at most/i }).click();
+  await page.getByRole("radio", { name: /^50 KB/ }).click();
 
   await page.getByRole("button", { name: /^Sıkıştır$|^Compress$/ }).click();
 
