@@ -1,4 +1,5 @@
 import { ToolText } from "../common/ToolName";
+import { ChainResult } from "../chain/ChainResult";
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Pause, Play, Square } from "lucide-react";
@@ -279,6 +280,7 @@ export function TtsReadTool({ language }: { language: Language }) {
         )}
       </div>
 
+      {wav && <div className="field--full"><ChainResult blob={wav} filename={`${fileName.replace(/\.pdf$/i, "") || "sesli-okuma"}.wav`} source="pdf-sesli-oku" language={language} /></div>}
       <p className="field--full text-center text-[12px] text-slate-400">
         {tr
           ? "Yapay zekâ sesi tarayıcınızda çalışır — metniniz sunucumuza gönderilmez. Ses yapay olarak üretilmiştir; birini taklit etmek ya da dinleyiciyi yanıltmak için kullanmayın."

@@ -1,8 +1,6 @@
-/** Bir çıktı (bir ya da birkaç dosya) hangi araçlara gidebilir ve hangi sırayla önerilir. */
+/** Bir çıktı (bir ya da birkaç dosya) hangi araçlara gidebilir. */
 import { unzipSync } from "fflate";
-import { CHAIN_SUGGESTIONS } from "../toolChaining";
-import { PHOTO_NEXT } from "../photoNext";
-import type { FeatureKey } from "../../api/subscription";
+import { NEXT } from "./next";
 import { ANY, TOOL_IO, fileKind, toolAccepts } from "./toolIo";
 
 const MIME: Record<string, string> = {
@@ -18,21 +16,6 @@ Object.assign(MIME, {
   mp4: "video/mp4", mov: "video/quicktime", mkv: "video/x-matroska", webm: "video/webm",
   mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", m4r: "audio/mp4", ogg: "audio/ogg", flac: "audio/flac",
 });
-
-/** Video ve ses araçlarında araca özgü öneri sırası. */
-const MEDIA_NEXT: Record<string, string[]> = {
-  "video-sikistirma": ["videodan-ses-cikarma", "video-kesme", "video-boyutlandirma", "video-bilgisi"],
-  "video-kesme": ["video-sikistirma", "videodan-ses-cikarma", "videoya-yazi-ekleme", "videodan-gif-yapma"],
-  "videodan-ses-cikarma": ["ses-kesme", "gurultu-azaltma", "ses-sikistirma", "zil-sesi-yapma"],
-  "videodan-gif-yapma": ["gif-mp4-cevirme"],
-  "videodan-fotograf-alma": ["fotograftan-video-yapma", "gorsel-sikistir", "fotograf-kirpma", "resme-yazi-ekleme"],
-  "ekran-kaydi": ["video-kesme", "video-sikistirma", "videodan-gif-yapma", "video-kirpma"],
-  "kamera-kaydi": ["video-kesme", "video-sikistirma", "videoya-yazi-ekleme", "videoya-muzik-ekleme"],
-  "ses-kaydi": ["ses-kesme", "gurultu-azaltma", "sessizlik-silme", "ses-degistirici"],
-  "ses-kesme": ["ses-sikistirma", "ses-yukseltme", "zil-sesi-yapma", "sesten-video-yapma"],
-  "gurultu-azaltma": ["sessizlik-silme", "ses-yukseltme", "ses-kesme", "video-sikistirma"],
-  "videoya-altyazi-ekleme": ["video-sikistirma", "video-boyutlandirma", "video-kesme"],
-};
 
 const MAX_ZIP_ENTRIES = 100;
 
@@ -59,44 +42,19 @@ export async function expandOutputs(files: File[]): Promise<File[]> {
   return out;
 }
 
-const FIRST_BY_KIND: Record<string, string[]> = {
-  video: ["video-sikistirma", "video-kesme", "videodan-ses-cikarma", "video-boyutlandirma", "videoya-yazi-ekleme", "videoya-muzik-ekleme", "videoya-altyazi-ekleme", "videodan-gif-yapma"],
-  audio: ["ses-kesme", "ses-sikistirma", "ses-donusturucu", "gurultu-azaltma", "sessizlik-silme", "ses-yukseltme", "ses-birlestirme", "zil-sesi-yapma"],
-  pdf: ["compress", "merge", "pdf-imzala", "organize-pdf", "pdf-to-image", "pdf-to-word", "e-basvuru-uyumluluk", "encrypt"],
-  image: ["image-to-pdf", "gorsel-sikistir", "gorsel-boyutlandir", "fotograf-kirpma", "basvuru-fotografi-hazirla", "online-fotograf-duzenleme", "resim-donusturucu", "resimden-yaziya-cevir"],
-  docx: ["word-to-pdf", "word-to-udf"],
-  xlsx: ["excel-to-pdf"],
-  pptx: ["ppt-to-pdf"],
-  udf: ["udf-to-pdf", "udf-to-word", "udf-viewer"],
-};
-
-const groupOf = (name: string) => {
-  const k = fileKind(name);
-  if (TOOL_IO["video-kesme"]!.in.includes(k)) return "video";
-  if (TOOL_IO["ses-kesme"]!.in.includes(k)) return "audio";
-  return TOOL_IO["gorsel-boyutlandir"]!.in.includes(k) || ["gif", "bmp", "heic", "tif", "tiff"].includes(k) ? "image" : k;
-};
-
 /**
- * Uygun TÜM hedefler, öneri sırasıyla. `exclude`: çıktıyı üreten araç.
- * Birden çok dosyada yalnız toplu çalışan araçlar listelenir.
+ * `source` çıktısıyla yapılabilecek işler, öneri sırasıyla: yalnız `NEXT` tablosunda yazanlardan,
+ * dosyayı gerçekten alabilenler. Birden çok dosyada yalnız toplu çalışan araçlar kalır.
  */
-export function targetsFor(source: string, files: { name: string }[], exclude: string = source): string[] {
+export function targetsFor(source: string, files: { name: string }[]): string[] {
   if (!files.length) return [];
   const many = files.length > 1;
-  const fits = (slug: string) => {
+  return (NEXT[source] ?? []).filter((slug) => {
     const io = TOOL_IO[slug];
-    if (!io || slug === exclude || !io.in.length) return false;
+    if (!io || slug === source || !io.in.length) return false;
     // "Her dosya" kabul eden araç (toplu ad değiştirme) yalnız toplu çıktıda anlamlıdır.
     if (io.in.includes(ANY) && !many) return false;
     if (many && !io.multi) return false;
     return files.every((f) => toolAccepts(slug, f.name));
-  };
-  const preferred = [
-    ...(CHAIN_SUGGESTIONS[source as FeatureKey] ?? []),
-    ...(PHOTO_NEXT[source] ?? []),
-    ...(MEDIA_NEXT[source] ?? []),
-    ...(FIRST_BY_KIND[groupOf(files[0]!.name)] ?? []),
-  ];
-  return [...new Set([...preferred, ...Object.keys(TOOL_IO)])].filter(fits);
+  });
 }

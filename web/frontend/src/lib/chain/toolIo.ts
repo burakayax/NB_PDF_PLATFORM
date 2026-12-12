@@ -61,7 +61,7 @@ export const TOOL_IO: Record<string, ToolIo> = {
   watermark: pdfPdf,
   "imza-iste": pdfPdf,
   "pdf-ust-alt-bilgi": pdfPdf,
-  "pdf-sesli-oku": t(PDF, []),
+  "pdf-sesli-oku": t(PDF, ["wav"]),
   "sayfa-duzeni": t(PDF, PDF, true),
   "pdf-to-pdfa": pdfPdf,
   "pdf-qr-ekle": pdfPdf,

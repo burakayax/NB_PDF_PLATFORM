@@ -4,6 +4,7 @@ import { zipSync } from "fflate";
 import { TOOL_IO, fileKind, toolAccepts } from "../lib/chain/toolIo";
 import { expandOutputs, targetsFor } from "../lib/chain/targets";
 import { FLOWS } from "../lib/chain/flows";
+import { NEXT } from "../lib/chain/next";
 import { addOutput, getChain, markSent, resetChain, startFlow } from "../lib/chain/store";
 import { installChainCapture } from "../lib/chain/capture";
 import { findToolInput, putFiles } from "../lib/chain/deliver";
@@ -38,29 +39,44 @@ describe("zincirleme: hiçbir araç eşlenmemiş kalmaz", () => {
     expect(Object.keys(TOOL_IO).filter((s) => !ALL.includes(s))).toEqual([]);
   });
 
-  it("dosya üreten her aracın çıktısı en az bir araca gidebilir", () => {
-    // Veri dosyası (json) ve son biçimler (avif, ico) için sıradaki araç yoktur.
-    const dead: string[] = [];
-    for (const [slug, io] of Object.entries(TOOL_IO)) {
-      for (const ext of io.out) {
-        // Altyazı dosyasının tek aracı dönüştürücünün kendisidir.
-        if (["zip", "json", "avif", "ico"].includes(ext) || slug === "altyazi-donusturucu") continue;
-        if (!targetsFor(slug, [file(`x.${ext}`)]).length) dead.push(`${slug}:${ext}`);
+  it("her aracın sıradaki işlem listesi tek tek yazılıdır ve her öneri o aracın çıktısını alabilir", () => {
+    expect(Object.keys(TOOL_IO).filter((s) => TOOL_IO[s]!.out.length && !NEXT[s])).toEqual([]);
+    const bad: string[] = [];
+    for (const [slug, list] of Object.entries(NEXT)) {
+      if (new Set(list).size !== list.length) bad.push(`${slug}: tekrar`);
+      for (const to of list) {
+        if (to === slug) bad.push(`${slug}: kendisi`);
+        if (!TOOL_IO[slug]!.out.some((e) => e === "zip" || toolAccepts(to, `x.${e}`))) bad.push(`${slug} -> ${to}`);
       }
     }
-    expect(dead).toEqual([]);
+    expect(bad).toEqual([]);
   });
 
-  it("dosya alan her araca başka bir aracın çıktısından ulaşılır", () => {
-    // Bu biçimleri hiçbir aracımız üretmez; yalnız kullanıcının kendi dosyasıyla çalışırlar.
-    const onlyFromUser = ["rtf-to-pdf", "odt-to-pdf", "raw-jpg-cevirme"];
-    const produced = [...new Set(Object.values(TOOL_IO).flatMap((io) => io.out))].filter((e) => e !== "zip");
-    const unreachable = Object.entries(TOOL_IO)
-      .filter(([slug, io]) => io.in.length && !onlyFromUser.includes(slug))
-      // Toplu araçlar iki dosyalık çıktıyla da denenir (ör. toplu ad değiştirme).
-      .filter(([slug]) => !produced.some((e) => [1, 2].some((n) => targetsFor("", Array.from({ length: n }, () => file(`x.${e}`))).includes(slug))))
-      .map(([slug]) => slug);
-    expect(unreachable).toEqual([]);
+  it("önerisi olmayan araçlar bilinçli olarak bellidir", () => {
+    expect(Object.keys(NEXT).filter((s) => !NEXT[s]!.length).sort()).toEqual(
+      ["altyazi-donusturucu", "encrypt", "pdf-to-epub", "pdf-to-excel", "pdf-to-markdown", "pdf-to-ppt", "pdf-to-text", "videodan-gif-yapma"],
+    );
+  });
+
+  it("işi tekrarlatan ya da geri alan öneri yoktur", () => {
+    const REVERSE = [
+      ["pdf-to-word", "word-to-pdf"], ["pdf-to-excel", "excel-to-pdf"], ["pdf-to-ppt", "ppt-to-pdf"], ["pdf-to-image", "image-to-pdf"],
+      ["pdf-to-udf", "udf-to-pdf"], ["pdf-to-epub", "epub-to-pdf"], ["pdf-to-markdown", "markdown-to-pdf"], ["pdf-to-text", "txt-to-pdf"],
+      ["word-to-udf", "udf-to-word"], ["encrypt", "unlock-pdf"], ["videodan-gif-yapma", "gif-mp4-cevirme"],
+    ];
+    for (const [a, b] of REVERSE) {
+      expect(NEXT[a!], `${a} -> ${b}`).not.toContain(b);
+      expect(NEXT[b!], `${b} -> ${a}`).not.toContain(a);
+    }
+    expect(targetsFor("encrypt", [file("a.pdf")])).toEqual([]);
+  });
+
+  it("dosya alan her araca başka bir aracın önerisinden ulaşılır", () => {
+    // Bu biçimleri üreten araç yoktur ya da tek üreten işin tersidir; kullanıcının kendi dosyasıyla çalışırlar.
+    const onlyFromUser = ["rtf-to-pdf", "odt-to-pdf", "ppt-to-pdf", "epub-to-pdf", "markdown-to-pdf", "tiff-to-pdf", "raw-jpg-cevirme", "altyazi-donusturucu", "whatsapp-ses-mp3-cevirme", "repair-pdf", "unlock-pdf"];
+    const offered = new Set(Object.values(NEXT).flat());
+    const unreachable = Object.keys(TOOL_IO).filter((s) => TOOL_IO[s]!.in.length && !offered.has(s));
+    expect(unreachable.filter((s) => !onlyFromUser.includes(s))).toEqual([]);
   });
 
   it("PDF ile fotoğraf araçları arasında iki yönde geçiş vardır", () => {
@@ -71,7 +87,7 @@ describe("zincirleme: hiçbir araç eşlenmemiş kalmaz", () => {
 
   it("birden çok dosya yalnız toplu çalışan araçlara gider", () => {
     for (const slug of targetsFor("split", [file("a.pdf"), file("b.pdf")])) expect(TOOL_IO[slug]!.multi, slug).toBe(true);
-    expect(targetsFor("split", [file("a.pdf"), file("b.pdf")])).toContain("merge");
+    expect(targetsFor("split", [file("a.pdf"), file("b.pdf")])).toContain("sayfa-duzeni");
   });
 
   it("ZIP çıktısı cihazda açılıp dosyalar tek tek taşınır", async () => {

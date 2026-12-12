@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChainResult } from "../chain/ChainResult";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -1876,6 +1877,7 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                   {tr ? "Yeni belge tara" : "Scan a new document"}
                 </button>
                 <ToolRating toolSlug="belge-tara" language={language} />
+                <ChainResult blob={result.blob} filename={result.filename} source="belge-tara" language={language} />
               </div>
             </motion.div>
           )}

@@ -6447,6 +6447,7 @@ function App() {
         <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
           <Suspense fallback={<PageSkeleton />}>
             <AiPdfTool
+              key={aiMode}
               mode={aiMode}
               language={language}
               accessToken={accessToken}
@@ -7723,6 +7724,7 @@ function App() {
                     />
                   ) : (
                     <AiPdfTool
+                      key={aiModal}
                       mode={aiModal}
                       language={language}
                       accessToken={accessToken}

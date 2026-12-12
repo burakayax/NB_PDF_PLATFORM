@@ -1,4 +1,5 @@
 import { touchifyDropText } from "../../lib/touchCopy";
+import { ChainResult } from "../chain/ChainResult";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -1012,6 +1013,9 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
                 <div className="max-h-[62vh] overflow-y-auto px-5 py-5 sm:px-8 sm:py-7">
                   <SimpleMarkdown text={summary} />
                 </div>
+                <div className="px-5 pb-5 sm:px-8">
+                  <ChainResult blob={new Blob([summary], { type: "text/plain" })} filename={`${(fileName || "ozet").replace(/\.pdf$/i, "")}-ozet.txt`} source="pdf-ozetle" language={language} />
+                </div>
               </div>
             ) : busy ? (
               <StatusStrip label={tr ? "Özet hazırlanıyor…" : "Preparing summary…"} ratio={null} />
@@ -1107,6 +1111,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
                   <button type="button" onClick={() => void shareTranslation()} className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-bold text-white transition hover:bg-white/[0.08]"><Share2 className="h-4 w-4" />{tr ? "Paylaş" : "Share"}</button>
                   <button type="button" onClick={() => setTranslatedBlob(null)} className="rounded-2xl border border-white/15 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.06]">{tr ? "Farklı dile çevir" : "Different language"}</button>
                 </div>
+                <ChainResult blob={translatedBlob} filename={`${(fileName || "ceviri").replace(/\.pdf$/i, "")}-ceviri.pdf`} source="pdf-ceviri" language={language} />
               </div>
             ) : busy ? (
               <StatusStrip label={tr ? "Çevriliyor…" : "Translating…"} ratio={null} />

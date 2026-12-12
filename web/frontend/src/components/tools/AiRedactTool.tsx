@@ -1,4 +1,5 @@
 import { touchifyDropText } from "../../lib/touchCopy";
+import { ChainResult } from "../chain/ChainResult";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -223,6 +224,7 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
             <button type="button" onClick={() => { setResult(null); setFile(null); setItems([]); setDocText(""); setAiDone(false); }} className="rounded-2xl border border-white/15 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.06]">{tr ? "Yeni belge" : "New document"}</button>
           </div>
           <ToolRating toolSlug="hassas-veri-gizle" language={language} />
+          <ChainResult blob={result} filename={`${file?.name.replace(/\.pdf$/i, "") ?? "belge"}-gizlenmis.pdf`} source="hassas-veri-gizle" language={language} />
         </div>
       ) : (
         <>

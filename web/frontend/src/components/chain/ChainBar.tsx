@@ -13,6 +13,7 @@ import { resetChain, startFlow } from "../../lib/chain/store";
 import { ChainHistory, ChainNext, FlowProgress, toolName, useChain } from "./ChainNext";
 
 export const OPEN_FLOWS_EVENT = "nb:open-flows";
+export const OPEN_CHAIN_EVENT = "nb:open-chain";
 export const openFlows = () => window.dispatchEvent(new Event(OPEN_FLOWS_EVENT));
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -45,8 +46,13 @@ export function ChainBar({ language }: { language: Language }) {
 
   useEffect(() => {
     const open = () => setSheet("flows");
+    const openChain = () => setSheet("chain");
     window.addEventListener(OPEN_FLOWS_EVENT, open);
-    return () => window.removeEventListener(OPEN_FLOWS_EVENT, open);
+    window.addEventListener(OPEN_CHAIN_EVENT, openChain);
+    return () => {
+      window.removeEventListener(OPEN_FLOWS_EVENT, open);
+      window.removeEventListener(OPEN_CHAIN_EVENT, openChain);
+    };
   }, []);
   useEffect(() => {
     if (!chain.notice) return;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChainResult } from "../chain/ChainResult";
 import { Check, Download, FileCheck2, FileText, Loader2, Lock, Search, Share2, Sparkles, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { ToolRating } from "../common/ToolRating";
@@ -204,6 +205,7 @@ export function SearchablePdfTool({
           </button>
         </div>
         <ToolRating toolSlug="aranabilir-pdf" language={language} />
+        <ChainResult blob={result.blob} filename={result.filename} source="aranabilir-pdf" language={language} />
       </div>
     );
   }
