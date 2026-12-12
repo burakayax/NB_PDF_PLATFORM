@@ -54,7 +54,7 @@ describe("zincirleme: hiçbir araç eşlenmemiş kalmaz", () => {
 
   it("önerisi olmayan araçlar bilinçli olarak bellidir", () => {
     expect(Object.keys(NEXT).filter((s) => !NEXT[s]!.length).sort()).toEqual(
-      ["altyazi-donusturucu", "encrypt", "pdf-to-epub", "pdf-to-excel", "pdf-to-markdown", "pdf-to-ppt", "pdf-to-text", "videodan-gif-yapma"],
+      ["altyazi-donusturucu", "encrypt", "exif-goruntuleyici", "pdf-to-epub", "pdf-to-excel", "pdf-to-markdown", "pdf-to-ppt", "pdf-to-text", "videodan-gif-yapma"],
     );
   });
 

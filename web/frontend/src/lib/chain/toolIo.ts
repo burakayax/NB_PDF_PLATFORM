@@ -124,7 +124,7 @@ export const TOOL_IO: Record<string, ToolIo> = {
   "exif-silme": photo([...WEB, "zip"], true),
   "fotograf-bulaniklastirma": photo(),
   "fotografa-telif-hakki-ekleme": photo([...WEB, "zip"], true),
-  "exif-goruntuleyici": t(JPGPNG, ["jpg", "png"]),
+  "exif-goruntuleyici": t(JPGPNG, ["txt"]),
   "youtube-kucuk-resim-yapma": photo(["jpg", "png"]),
   "fotograf-kolaji-yapma": photo(["jpg", "png"], true),
   "instagram-fotograf-bolme": photo(["zip"]),

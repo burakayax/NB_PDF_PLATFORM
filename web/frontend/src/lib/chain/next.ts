@@ -97,7 +97,7 @@ const SES_EK = ["ses-hizi-degistirme", "ses-ters-cevirme", "ses-degistirici", "m
 const uniq = (a: string[], b: string[]) => [...new Set([...a, ...b])];
 const not = (list: string[], ...out: string[]) => list.filter((s) => !out.includes(s));
 
-export const NEXT: Record<string, string[]> = {
+const RAW: Record<string, string[]> = {
   // ── Yapay zekâ (txt / docx / pdf / tablo çıktıları) ──
   "pdf-ozetle": ["word-to-pdf", "txt-to-pdf", M, E],
   "pdf-sohbet": ["txt-to-pdf", M, E],
@@ -195,7 +195,8 @@ export const NEXT: Record<string, string[]> = {
   "exif-silme": [SIKISTIR, BOYUT, BULANIK, FILIGRAN, PDFYAP, ADLANDIR],
   "fotograf-bulaniklastirma": [KONUM_SIL, SIKISTIR, KIRP, BOYUT, PDFYAP],
   "fotografa-telif-hakki-ekleme": [SIKISTIR, FILIGRAN, BOYUT, ADLANDIR, KONTAK],
-  "exif-goruntuleyici": [KONUM_SIL, BULANIK, FILIGRAN, SIKISTIR],
+  // Çıktısı metin raporudur; fotoğrafın kendisi çıktı değildir.
+  "exif-goruntuleyici": [],
   "youtube-kucuk-resim-yapma": [SIKISTIR, CEVIR, FILIGRAN, DUZENLE],
   "fotograf-kolaji-yapma": [YAZI, CERCEVE, SIKISTIR, BOYUT, PDFYAP, BASKI],
   "instagram-fotograf-bolme": [DUZENLE, FILIGRAN, KIRP, YAZI, ADLANDIR],
@@ -275,3 +276,24 @@ export const NEXT: Record<string, string[]> = {
   "gurultu-azaltma": [SESSIZ, SYUKSELT, SKES, SSIK, SBIRLES, VS, VALT],
   "sesten-video-yapma": [VYAZI, VALT, VKES, VS, VBOYUT],
 };
+
+/**
+ * Her araç için ilk 12 öneri çıktıyla gerçekten yapılacak işlerdir (ilk 6 öne çıkar, kalanı "Tüm uygun
+ * araçlar" altında durur). Dosya türüne göre dökülmez. Dar kullanımlı araçlar yalnız ait oldukları
+ * işin devamında, aşağıdaki küçük listelerle eklenir.
+ */
+const MAX = 12;
+const EXTRA: Record<string, string[]> = {
+  "aranabilir-pdf": ["pdf-to-excel", "pdf-to-ppt", "pdf-to-text", "pdf-to-epub", "pdf-to-markdown", "pdf-to-udf", "pdf-kesit-al", "extract-images", "pdf-sesli-oku", "pdf-tablo-buyut"],
+  "rotate-pdf": ["flip-pdf", "pdf-yatay-yap", "resize-pdf"],
+  "organize-pdf": ["alternate-mix-pdf", "pdf-tablo-buyut"],
+  compress: ["pdf-to-pdfa"],
+  watermark: ["imza-iste"],
+  "page-numbers": ["imza-iste"],
+  "fotograf-kirpma": ["kupa-baski-hazirlama", "magnet-baski-sayfasi", "tasma-payi-verme", "fotograftan-gif-yapma", "belge-tara", "kimlik-karti-tek-sayfa"],
+  "gorsel-boyutlandir": ["urun-fotografi-hazirlama", "seffaf-imza-yapma", "resimden-renk-bulma", "ai-fotograf-studyosu"],
+  "video-kesme": ["video-dondurme", "video-hizlandirma", "video-ters-cevirme", "video-renk-ayari", "videolari-yan-yana-koyma", "video-bulaniklastirma", "videoya-filigran-ekleme", "video-ses-kaldirma", "video-ses-yukseltme"],
+};
+export const NEXT: Record<string, string[]> = Object.fromEntries(
+  Object.entries(RAW).map(([k, v]) => [k, uniq(v.slice(0, MAX), EXTRA[k] ?? [])]),
+);

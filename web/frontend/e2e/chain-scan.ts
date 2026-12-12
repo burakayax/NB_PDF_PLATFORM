@@ -5,7 +5,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect } from "./fixtures";
 import { TOOL_IO } from "../src/lib/chain/toolIo";
-import { asMember, sample } from "./chain-files";
+import { asMember, sample, imageZip } from "./chain-files";
 
 const flags = { maintenanceMode: false, betaFeatures: {}, featureFlags: { paymentsDisabled: false } };
 const RUNTIME = {
@@ -55,7 +55,7 @@ async function aiMock(r: Route, p: string) {
 export async function fakeServer(page: Page, slug: string, log: string[] = []) {
   const ext = TOOL_IO[slug]!.out[0] ?? "pdf";
   const name = `cikti.${ext}`;
-  const body = await sample(ext);
+  const body = ext === "zip" && TOOL_IO[slug]!.out.includes("png") ? imageZip() : await sample(ext);
   const headers = {
     "content-type": MIME[ext] ?? "application/octet-stream",
     "content-disposition": `attachment; filename="${name}"`,
@@ -160,7 +160,7 @@ export async function chainArea(page: Page, source: string) {
   if (steps[steps.length - 1]?.slug === source) return sheet.locator('[data-testid="chain-next"]').last();
   // Hedef araç kendiliğinden sonuç ürettiyse kaynağın adımından dallanılır.
   const step = sheet.locator(`li[data-step="${source}"]`).first();
-  if (!(await step.locator('[data-testid="chain-next"]').count())) await step.locator('[data-act="branch"]').click();
+  if (!(await step.locator('[data-testid="chain-next"]').count())) await step.locator('[data-act="branch"]').click({ timeout: 8000 });
   return step.locator('[data-testid="chain-next"]');
 }
 
@@ -168,7 +168,7 @@ export async function offered(page: Page, source: string): Promise<string[]> {
   const area = await chainArea(page, source);
   await area.locator("[data-next]").first().waitFor({ timeout: 10_000 });
   const all = area.getByTestId("chain-all");
-  if ((await all.count()) && /Tüm/.test(await all.innerText())) await all.click();
+  if ((await all.count()) && /Tüm/.test(await all.innerText())) await all.click({ timeout: 8000 });
   return area.locator("[data-next]").evaluateAll((els) => els.map((e) => e.getAttribute("data-next")!));
 }
 
@@ -189,12 +189,18 @@ const shows = (page: Page, stem: string) =>
 export async function follow(page: Page, source: string, target: string) {
   const area = await chainArea(page, source);
   const button = area.locator(`[data-next="${target}"]`);
-  if (!(await button.count())) await area.getByTestId("chain-all").click();
+  if (!(await button.count())) await area.getByTestId("chain-all").click({ timeout: 8000 });
   await page.evaluate(async () => {
     const store = await import(/* @vite-ignore */ "/src/lib/chain/store.ts" as string);
     store.getChain().notice = null;
   });
-  await button.click();
+  // Sonuç önizleme penceresi açıksa kullanıcı önce onu kapatır.
+  const cover = page.locator('div[role="presentation"].fixed.inset-0, [role="dialog"][aria-label="Ücretsiz hesap daveti"]');
+  if (await cover.first().isVisible().catch(() => false)) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+  }
+  await button.click({ timeout: 8000 });
   await expect.poll(() => page.url(), { timeout: 10_000 }).toMatch(new RegExp(`/tools/(${target}|${target}-pdf)$`));
   if (target === "basvuru-fotografi-hazirla") {
     await expect(page.getByTestId("chain-waiting")).toBeVisible({ timeout: 15_000 });
@@ -205,6 +211,11 @@ export async function follow(page: Page, source: string, target: string) {
     // CV'ye fotoğraf, dosya alanı değil CV fotoğrafı olarak taşınır (mevcut yol); araç bunu bildirir.
     await expect(page.getByText(/CV'nize eklendi|added to the CV/)).toBeVisible({ timeout: 15_000 });
     return;
+  }
+  if (process.env.CHAIN_VIEW === "misafir") {
+    // Üyelik isteyen araçta misafir önce üye olur: dosya bellekte bekler ("Dosyanız bekliyor") ya da hemen yüklenir.
+    await expect.poll(() => state(page).then((s) => s.notice ?? s.waiting), { timeout: 15_000, message: "dosya araca bırakılmadı, bekletilmedi" }).not.toBeNull();
+    if ((await state(page)).notice === null) return;
   }
   await expect.poll(() => state(page).then((s) => s.notice), { timeout: 15_000, message: "dosya araca bırakılmadı" }).not.toBeNull();
   const name = (await state(page)).notice!;

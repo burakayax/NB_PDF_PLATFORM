@@ -10,7 +10,7 @@ import { test, expect } from "./fixtures";
 import { TOOL_IO } from "../src/lib/chain/toolIo";
 import { NEXT } from "../src/lib/chain/next";
 import { MIME, chainSteps, follow, inputsFor, offered, openAsMember, produce } from "./chain-scan";
-import { sample } from "./chain-files";
+import { imageZip, sample } from "./chain-files";
 import { RECIPES } from "./chain-recipes";
 
 const SOURCES = Object.keys(NEXT).filter((s) => TOOL_IO[s]!.out.length && NEXT[s]!.length);
@@ -22,6 +22,7 @@ const report = (row: object) => {
 };
 
 const VIEW = process.env.CHAIN_VIEW ?? "uye";
+const ANSI = new RegExp(String.fromCharCode(27) + "\\[[0-9;]*m", "g");
 const LIMIT = Number(process.env.CHAIN_LIMIT ?? 0);
 test.use({ locale: "tr-TR", acceptDownloads: true, ...(VIEW === "telefon" ? { viewport: { width: 390, height: 844 }, hasTouch: true } : {}) });
 test.describe.configure({ mode: "parallel" });
@@ -52,13 +53,14 @@ for (const slug of SOURCES) {
       // (yalnız hedeflerin dosyayı alıp almadığı sınanır) ve satır "simulated" diye işaretlenir.
       if (process.env.CHAIN_SIMULATE === "0") throw e;
       simulated = true;
+      await openAsMember(page, slug, log, VIEW !== "misafir"); // aracın kendi hata penceresi zincir penceresini örtmesin
       const ext = TOOL_IO[slug]!.out[0]!;
       await page.evaluate(
         async ({ slug, ext, b64, type }) => {
           const store = await import(/* @vite-ignore */ "/src/lib/chain/store.ts" as string);
           store.addOutput(slug, [new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], `cikti.${ext}`, { type })]);
         },
-        { slug, ext, b64: (await sample(ext)).toString("base64"), type: MIME[ext] ?? "application/octet-stream" },
+        { slug, ext, b64: (ext === "zip" && TOOL_IO[slug]!.out.includes("png") ? imageZip() : await sample(ext)).toString("base64"), type: MIME[ext] ?? "application/octet-stream" },
       );
     }
     const files = (await chainSteps(page)).filter((s) => s.slug === slug).pop()!.files;
@@ -77,10 +79,25 @@ for (const slug of SOURCES) {
         ok.push(target);
         report({ slug, target, pass: true, ms: Date.now() - t0 });
       } catch (e) {
-        bad[target] = String(e).replace(/\u001b\[[0-9;]*m/g, "").replace(/\s+/g, " ").slice(0, 900);
+        bad[target] = String(e).replace(ANSI, "").replace(/\s+/g, " ").slice(0, 900);
         // Sonraki hedef temiz denensin: pencere açık kaldıysa kapatılır.
         report({ slug, target, pass: false, ms: Date.now() - t0, error: bad[target] });
         await page.keyboard.press("Escape");
+        // Hedef tam ekran bir düzenleyiciyse sonraki hedefler için kaynak ekranı yeniden kurulur
+        // (çıktı kaynağın kendi kayıt yoluyla yeniden verilir).
+        try {
+          await openAsMember(page, slug, log, VIEW !== "misafir");
+          const ext = TOOL_IO[slug]!.out[0]!;
+          await page.evaluate(
+            async ({ slug, ext, b64, type }) => {
+              const store = await import(/* @vite-ignore */ "/src/lib/chain/store.ts" as string);
+              store.addOutput(slug, [new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], `cikti.${ext}`, { type })]);
+            },
+            { slug, ext, b64: (ext === "zip" && TOOL_IO[slug]!.out.includes("png") ? imageZip() : await sample(ext)).toString("base64"), type: MIME[ext] ?? "application/octet-stream" },
+          );
+        } catch {
+          /* sonraki hedef kendi hatasını raporlar */
+        }
       }
     }
     report({ slug, produced: true, simulated, inline, files, ok, bad });
