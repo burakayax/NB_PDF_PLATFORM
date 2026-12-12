@@ -4,6 +4,7 @@ import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { mmToPx, withDpi } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, SizeInput, Slider, Warn } from "./fields";
 
 const PHOTO = [
@@ -90,6 +91,7 @@ export function IdPhotoSheetTool({ language }: { language: Language }) {
             <label className="field"><span>{tr ? "Kesme kolaylığı" : "Easy cutting"}</span><label className="flex items-center gap-2 text-[13px] text-nb-muted"><input type="checkbox" checked={marks} onChange={(e) => setMarks(e.target.checked)} style={{ width: "1rem" }} />{tr ? "Her fotoğrafın etrafına ince çizgi çiz" : "Draw a thin line around each photo"}</label></label>
           </div>
           {ctx.previewUrl && L.n > 0 && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={480} draw={(c, _w, _h, img) => {
@@ -98,6 +100,7 @@ export function IdPhotoSheetTool({ language }: { language: Language }) {
                 paint(c, k, img, img.naturalWidth, img.naturalHeight);
               }} />
             </div>
+            </PhotoPreview>
           )}
         </>
       )}

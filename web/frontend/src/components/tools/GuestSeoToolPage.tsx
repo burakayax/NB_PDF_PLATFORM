@@ -127,9 +127,9 @@ export function GuestSeoToolPage({ slug, language, onLogin, onRegister, children
         </div>
       </header>
 
-      <main className={`mx-auto ${wide ? "max-w-6xl" : "max-w-4xl"} px-5 pb-24 ${RECORDERS.has(slug) ? "pt-5" : "pt-10 sm:pt-14"}`}>
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-[12px] font-semibold text-cyan-300">
+      <main data-tool-main className={`mx-auto ${wide ? "max-w-6xl" : "max-w-4xl"} px-5 pb-24 ${RECORDERS.has(slug) ? "pt-5" : "pt-10 sm:pt-14"}`}>
+        <div className="text-center" data-tool-hero>
+          <span className="nbs-hide inline-flex items-center gap-1.5 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-[12px] font-semibold text-cyan-300">
             <Sparkles className="h-3.5 w-3.5" />
             {AI_MEMBER_SEO_TOOLS.has(slug)
               ? tr ? "Yapay zekâ · Üyelik gerekir · Kurulum yok" : "AI · Membership required · No install"
@@ -141,24 +141,25 @@ export function GuestSeoToolPage({ slug, language, onLogin, onRegister, children
             {seo?.h1 ?? slug}
           </h1>
           {seo?.intro && (
-            <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-slate-400">
+            <p className="nbs-hide mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-slate-400">
               {seo.intro}
             </p>
           )}
           {/* Puan satırı: hem oyunu değiştirmek isteyenin geri dönebileceği yer,
               hem de yıldızların sayfada GÖRÜNÜR olması (arama sonucunda yıldız
               çıkarmanın ön koşulu). */}
-          <ToolScore slug={slug} language={language} className="mt-5 justify-center" />
+          <ToolScore slug={slug} language={language} className="nbs-hide mt-5 justify-center" />
         </div>
-
-        {RECORDERS.has(slug) ? null : <ToolHowTo slug={slug} language={language} className="mt-8" />}
 
         {/* Aracın kendisi — sayfa zaten aracı anlattığı için içindeki yükleme
             paneli fayda kutularını tekrar çizmez (bkz. toolPageContext). */}
         <ToolPageContext.Provider value={{ describesTool: true }}>
-          <div className="mt-6">{children}</div>
+          <div className="mt-6" data-tool-slot>{children}</div>
         </ToolPageContext.Provider>
         {RECORDERS.has(slug) ? <ToolHowTo slug={slug} language={language} className="mt-6" /> : null}
+
+        {/* Adımlar aracın ALTINDA: yükleme alanını ve ana düğmeyi aşağı itmesin. Sayfada ayrıca "nasıl yapılır" varsa tekrar edilmez. */}
+        {!guide?.steps.length && <ToolHowTo slug={slug} language={language} className="mt-6" />}
 
         <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {(onDevice

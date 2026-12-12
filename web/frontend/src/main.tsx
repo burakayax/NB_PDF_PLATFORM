@@ -39,6 +39,7 @@ try {
 import "./styles/readability.css";
 import "./styles/theme-light.css";
 import "./styles/canlandirma.css";
+import "./styles/tool-ui.css";
 
 // Eski e-postalardaki doğrulama bağlantısı SPA'nın kendi alanına (/api/auth/verify-email) düşüyordu
 // ve ana sayfaya atıyordu. API adresi biliniyorsa isteği API'ye ilet; API doğrular ve

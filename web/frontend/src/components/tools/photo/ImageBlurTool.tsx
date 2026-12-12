@@ -5,6 +5,7 @@ import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, obscureRegion, type ObscureMode, type Region } from "../../../lib/imageOps";
 import { extForFormat } from "../../../lib/imageCompress";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, Slider } from "./fields";
 
 /** BULANIKLAŞTIR / SANSÜRLE — fotoğrafın üstünde dikdörtgen çizin; yüz, plaka, kimlik no gizlensin. */
@@ -60,6 +61,7 @@ export function ImageBlurTool({ language }: { language: Language }) {
             hint={tr ? "Plaka, kimlik numarası ve yüz için siyah kutu ya da iri mozaik önerilir." : "For plates, ID numbers and faces, a black box or coarse mosaic is recommended."}
           />
           {mode !== "box" && <div className="field--full"><Slider label={tr ? "Ne kadar kapansın?" : "How strongly?"} value={strength} min={8} max={48} onChange={setStrength} /></div>}
+          <PhotoPreview>
           <div className="field field--full">
             <span>{tr ? "Gizlenecek yerleri fotoğraf üzerinde sürükleyerek çizin" : "Drag on the photo to draw the areas to hide"}</span>
             {ctx.previewUrl && src && (
@@ -97,6 +99,7 @@ export function ImageBlurTool({ language }: { language: Language }) {
               <span className="field-hint">{tr ? `${regions.length} alan` : `${regions.length} area(s)`}</span>
             </div>
           </div>
+          </PhotoPreview>
         </>
       )}
     </PhotoToolShell>

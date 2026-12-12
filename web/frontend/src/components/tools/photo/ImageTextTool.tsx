@@ -4,6 +4,7 @@ import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { canvasToBlob, drawTextOverlay, fileToCanvas, type TextOverlay } from "../../../lib/imageOps";
 import { extForFormat } from "../../../lib/imageCompress";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, Slider } from "./fields";
 
 const EMOJI = ["😀", "😍", "🔥", "⭐", "❤️", "👍", "🎉", "✅", "📍", "💯"];
@@ -50,6 +51,7 @@ export function ImageTextTool({ language }: { language: Language }) {
             </div>
           </label>
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Yazıyı sürükleyerek yerleştirin" : "Drag to place the text"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={640} draw={(c, w, h, img) => { c.drawImage(img, 0, 0, w, h); drawTextOverlay(c, w, h, eff); }}>
@@ -61,6 +63,7 @@ export function ImageTextTool({ language }: { language: Language }) {
                 />
               </LiveCanvas>
             </div>
+            </PhotoPreview>
           )}
           <Chips
             label={tr ? "Yazı tipi" : "Font"}

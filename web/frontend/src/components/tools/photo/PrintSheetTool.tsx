@@ -5,6 +5,7 @@ import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { customPaper, CUSTOM_PAPER_OPTION, mmToPx, PAPERS, PRODUCTS, withDpi } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, Warn, SizeInput } from "./fields";
 
 function layout(sw: number, sh: number, pw: number, ph: number, gap: number, margin: number) {
@@ -118,6 +119,7 @@ export function PrintSheetTool({ language }: { language: Language }) {
           <Chips label={tr ? "Sayfa hangi dosya olarak insin?" : "Download the sheet as?"} value={out} onChange={setOut} options={[{ id: "pdf", text: "PDF", hint: tr ? "Yazıcıdan ya da baskıcıda basmak için (önerilir)" : "For printing (recommended)" }, { id: "jpg", text: "JPG", hint: tr ? "Resim dosyası olarak" : "As a picture file" }]} />
           <Warn>{tr ? "Bir baskı firmasına verecekseniz, istedikleri ölçü ve kesim düzenini önceden sorun." : "If a print shop will produce it, ask for their size and cutting layout first."}</Warn>
           {ctx.previewUrl && L.n > 0 && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"} — {L.W} × {L.H} mm</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={520} draw={(c, _w, _h, img) => {
@@ -127,6 +129,7 @@ export function PrintSheetTool({ language }: { language: Language }) {
               }} />
               {ctx.files.length > 1 && <span className="field-hint">{tr ? "Önizlemede ilk fotoğraf görünür; dosyada hepsi sırayla dağıtılır." : "The preview shows the first photo; the file spreads all of them in turn."}</span>}
             </div>
+            </PhotoPreview>
           )}
         </>
       )}

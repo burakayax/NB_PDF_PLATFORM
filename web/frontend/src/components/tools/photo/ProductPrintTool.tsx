@@ -5,6 +5,7 @@ import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { mmToPx, PRODUCTS, withDpi } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, Slider, Warn, SizeInput } from "./fields";
 
 type P = {
@@ -114,6 +115,7 @@ export function ProductPrintTool({ language }: { language: Language }) {
           <Warn>{tr ? "Baskı firmaları farklı ölçü kullanabilir. Siparişten önce firmanızın istediği ölçüyü sorun; onunki geçerlidir." : "Print shops may use different sizes. Ask yours before ordering; their size applies."}</Warn>
 
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"} — {trimW} × {trimH} mm{bleed ? (tr ? ` (+${bleed} mm taşma payı)` : ` (+${bleed} mm bleed)`) : ""}</span>
               <LiveCanvas
@@ -152,6 +154,7 @@ export function ProductPrintTool({ language }: { language: Language }) {
                 );
               })()}
             </div>
+            </PhotoPreview>
           )}
 
           <Chips label={tr ? "Fotoğraf ürünün şekline uymazsa ne olsun?" : "If the photo does not match the product shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz" : "No gaps" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show it all", hint: tr ? "Kalan yer seçtiğiniz renge boyanır" : "The rest is filled with your colour" }]} />

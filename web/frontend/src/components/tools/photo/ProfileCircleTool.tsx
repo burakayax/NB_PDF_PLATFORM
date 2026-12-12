@@ -3,6 +3,7 @@ import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, Slider } from "./fields";
 
 function paintCircle(ctx: CanvasRenderingContext2D, size: number, src: CanvasImageSource, sw: number, sh: number, zoom: number, px: number, py: number, ring: number, ringColor: string) {
@@ -52,6 +53,7 @@ export function ProfileCircleTool({ language }: { language: Language }) {
       {(ctx) => (
         <>
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={360} draw={(c, _w, _h, img) => {
@@ -59,6 +61,7 @@ export function ProfileCircleTool({ language }: { language: Language }) {
                 paintCircle(c, 360, img, img.naturalWidth, img.naturalHeight, zoom, px, py, (ring / 100) * 360, ringColor);
               }} />
             </div>
+            </PhotoPreview>
           )}
           <div className="field--full grid gap-4 sm:grid-cols-2">
             <Slider label={tr ? "Yakınlaştır" : "Zoom"} value={zoom} min={1} max={4} step={0.05} onChange={setZoom} unit="×" />

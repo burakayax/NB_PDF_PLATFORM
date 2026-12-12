@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Language } from "../../../i18n/landing";
 import { fileToCanvas, makeCanvas, drawFit, canvasToBlob } from "../../../lib/imageOps";
 import { PhotoToolShell, type ShellCtx } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, Slider, ShapeIcon } from "./fields";
 
 type Cell = [number, number, number, number];
@@ -105,6 +106,7 @@ function CollageBody({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Par
 
   return (
     <>
+      <PhotoPreview>
       <div className="field field--full">
         <span>{ctx.files.length > 9 ? (tr ? "İlk 9 görsel kullanılır" : "The first 9 images are used") : tr ? `${n} görsel` : `${n} images`}</span>
         <div className="rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-3">
@@ -116,6 +118,7 @@ function CollageBody({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Par
           />
         </div>
       </div>
+      </PhotoPreview>
       <Chips label={tr ? "Fotoğraflar nasıl dizilsin?" : "How to arrange the photos?"} value={active?.id ?? ""} onChange={(v) => upd({ layout: v })} options={layouts.map((l) => ({ id: l.id, text: tr ? l.tr : l.en, visual: <LayoutIcon cells={l.cells} /> }))} />
       <Chips label={tr ? "Kolajın şekli nasıl olsun?" : "What shape should the collage be?"} value={st.shape} onChange={(v) => upd({ shape: v })} options={SHAPES.map((x) => ({ id: x.id, text: SHAPE_TEXT[x.id]?.[tr ? 0 : 1] ?? x.id, hint: SHAPE_TEXT[x.id]?.[tr ? 2 : 3], visual: <ShapeIcon w={x.w} h={x.h} /> }))} />
       <div className="field--full grid gap-4 sm:grid-cols-3">

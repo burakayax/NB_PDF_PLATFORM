@@ -4,6 +4,7 @@ import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, ShapeIcon } from "./fields";
 
 const PIECE = [
@@ -46,6 +47,7 @@ export function PanoramaSplitTool({ language }: { language: Language }) {
           <Chips label={tr ? "Fotoğraf kaç parçaya bölünsün?" : "How many pieces?"} value={parts} onChange={setParts} options={[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ id: n, text: tr ? `${n} parça` : `${n} pieces` }))} hint={tr ? "Her parça, kaydırınca görünen bir sayfa olur." : "Each piece is one swipe."} />
           <Chips label={tr ? "Her parça hangi şekilde olsun?" : "What shape is each piece?"} value={piece} onChange={setPiece} options={PIECE.map((x) => ({ id: x.id, text: x.w === x.h ? (tr ? "Kare" : "Square") : tr ? `Dikey ${x.id}` : `Portrait ${x.id}`, hint: `${x.w} × ${x.h}`, visual: <ShapeIcon w={x.w} h={x.h} /> }))} hint={tr ? "Telefonda en büyük 4:5 görünür." : "4:5 looks biggest on phones."} />
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Kesim çizgileri" : "Cut lines"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={720} draw={(c, w, h, img) => {
@@ -58,6 +60,7 @@ export function PanoramaSplitTool({ language }: { language: Language }) {
               }} />
               <span className="field-hint">{tr ? "Fotoğraf parçalara tam sığsın diye kenarlarından bir miktar kesilebilir." : "A little of the edges may be cut so the pieces fit."}</span>
             </div>
+            </PhotoPreview>
           )}
         </>
       )}

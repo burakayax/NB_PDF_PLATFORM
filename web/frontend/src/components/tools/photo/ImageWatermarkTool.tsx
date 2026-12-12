@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, resolveOutFormat, watermarkImage, type WmPosition } from "../../../lib/imageEdit";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, PosIcon, Slider, Warn } from "./fields";
 
 
@@ -107,12 +108,14 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
           )}
 
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <div className="rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-3">
                 <LivePreview url={ctx.previewUrl} draw={(c, w, h) => drawWatermark(c, w, h, wm)} />
               </div>
             </div>
+            </PhotoPreview>
           )}
 
           <Chips

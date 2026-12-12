@@ -4,6 +4,7 @@ import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { mmToPx, PAPERS, withDpi, customPaper, CUSTOM_PAPER_OPTION } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, Warn, SizeInput, ShapeIcon } from "./fields";
 
 /** BASKI BOYUTU HAZIRLA — fotoğrafı seçtiğiniz kâğıt boyutuna (10×15, 13×18, A4…) ve 300 DPI'a getirir. */
@@ -56,6 +57,7 @@ export function PrintSizeTool({ language }: { language: Language }) {
             const need = { w: mmToPx(d.w, dpi), h: mmToPx(d.h, dpi) };
             const low = fit === "cover" ? ctx.dims.w < need.w * 0.75 && ctx.dims.h < need.h * 0.75 : Math.min(ctx.dims.w / need.w, ctx.dims.h / need.h) < 0.75;
             return (
+              <PhotoPreview>
               <div className="field field--full">
                 <span>{tr ? "Önizleme" : "Preview"} — {d.w / 10} × {d.h / 10} cm</span>
                 <LiveCanvas url={ctx.previewUrl} maxSide={520} draw={(c, _w, _h, img) => {
@@ -66,6 +68,7 @@ export function PrintSizeTool({ language }: { language: Language }) {
                 }} />
                 {low && <Warn>{tr ? `Fotoğrafınız (${ctx.dims.w} × ${ctx.dims.h} piksel) bu boy için küçük; baskı biraz bulanık çıkabilir. Daha küçük bir baskı boyu seçebilirsiniz.` : `This photo (${ctx.dims.w}×${ctx.dims.h} px) is small for ${dpi} DPI at this size; the print may look soft.`}</Warn>}
               </div>
+              </PhotoPreview>
             );
           })()}
         </>

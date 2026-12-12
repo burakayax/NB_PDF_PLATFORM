@@ -4,6 +4,7 @@ import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { buildFrame, canvasToBlob, fileToCanvas, type FrameStyle } from "../../../lib/imageOps";
 import { extForFormat } from "../../../lib/imageCompress";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, Slider } from "./fields";
 
 /** ÇERÇEVE VE KENARLIK EKLE — düz, polaroid, çift, yuvarlak köşe, gölgeli. */
@@ -31,6 +32,7 @@ export function ImageFrameTool({ language }: { language: Language }) {
       {(ctx) => (
         <>
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <LiveCanvas
@@ -46,6 +48,7 @@ export function ImageFrameTool({ language }: { language: Language }) {
                 }}
               />
             </div>
+            </PhotoPreview>
           )}
           <Chips
             label={tr ? "Nasıl bir çerçeve olsun?" : "What kind of frame?"}

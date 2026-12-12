@@ -146,6 +146,9 @@ import { ToolPublicLanding } from "./components/tools/ToolPublicLanding";
 import { GuestPdfTool, type GuestToolId } from "./components/tools/GuestPdfTool";
 import { GuestSeoToolPage } from "./components/tools/GuestSeoToolPage";
 import { ToolUploadPanel } from "./components/common/ToolUploadPanel";
+import { Button, IconButton } from "./components/ui/button";
+import { FilePickButton, useToolStage } from "./components/ui/toolStage";
+import { ArrowDown as StageDown, ArrowRight as StageArrow, ArrowUp as StageUp, Combine as StageCombine, FilePlus2 as StageAdd, Trash2 as StageTrash } from "lucide-react";
 const ToolFilePreview = lazyWithRetry(() =>
   import("./components/common/ToolFilePreview").then((m) => ({ default: m.ToolFilePreview })),
 );
@@ -4163,6 +4166,10 @@ function App() {
           language,
         )
       : null;
+  /* PDF Birleştir: dosya eklenince çalışma sahnesi (ortak düğmeler, başlık küçülür). */
+  const mergeStaged = contentPanel === "tool" && uploads.length > 0;
+  const mergeStageRef = useToolStage<HTMLElement>(mergeStaged);
+
   const submitDisabled =
     submitting ||
     totalSizeError !== null ||
@@ -8086,7 +8093,8 @@ function App() {
                   </section>
                 ) : null}
                 <section
-                  className={`workspace-card relative overflow-x-hidden${resultReady ? " hidden" : ""}`}
+                  ref={mergeStageRef}
+                  className={`workspace-card relative overflow-x-hidden${resultReady ? " hidden" : ""}${mergeStaged ? " nbs" : ""}`}
                 >
                   <div className="workspace-card__header">
                     <div>
@@ -8097,9 +8105,9 @@ function App() {
                       <ToolScore
                         slug={toolSlugForFeature(selectedFeature.id)}
                         language={language}
-                        className="mt-2.5"
+                        className="nbs-hide mt-2.5"
                       />
-                      <h2 className="mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
+                      <h2 className="nbs-hide mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
                         {selectedFeature.description}
                       </h2>
                     </div>
@@ -8133,7 +8141,7 @@ function App() {
                           resetAt={userBalance.daily?.resetAt ?? null}
                           monthly={userBalance.monthly ?? null}
                           onUpgrade={() => setContentPanel("pricing")}
-                          className="mb-4"
+                          className={`mb-4${mergeStaged && (userBalance?.daily?.limit == null || (userBalance.daily.limit - userBalance.daily.used) >= 2) ? " nbs-hide" : ""}`}
                         />
                       )}
                       <form
@@ -8255,7 +8263,22 @@ function App() {
                             </div>
                           )}
 
-                        {toolNeedsUpload ? (
+                        {mergeStaged ? (
+                          <div className="field--full nbs-bar nbs-bar--wide">
+                            <div className="nbs-bar__text">
+                              <p className="nbs-bar__name">{uploads.length === 1 ? uploads[0].file.name : `${uploads.length} ${language === "tr" ? "dosya" : "files"}`}</p>
+                              <p className="nbs-bar__meta">
+                                {uploads.length === 1 ? "" : language === "tr" ? "Toplam " : "Total "}{formatFileSize(uploads.reduce((sum, u) => sum + u.file.size, 0))}
+                              </p>
+                            </div>
+                            <FilePickButton accept={selectedFeature.accept || "*"} multiple={Boolean(selectedFeature.multiple)} disabled={submitting} onFiles={(picked) => { void handleNewFiles(picked); }} icon={<StageAdd />}>
+                              {selectedFeature.multiple ? (language === "tr" ? "Dosya ekle" : "Add files") : (language === "tr" ? "Dosyayı değiştir" : "Change file")}
+                            </FilePickButton>
+                            <Button variant="danger" size="sm" icon={<StageTrash />} disabled={submitting} onClick={clearAllUploads}>
+                              {language === "tr" ? "Tümünü sil" : "Clear all"}
+                            </Button>
+                          </div>
+                        ) : toolNeedsUpload ? (
                           /* Yükleme ekranı artık TÜM araçlarda ortak (ToolUploadPanel): aracın
                              rengi, ikonu, ne yaptığı ve nerede çalıştığı aynı düzende gösterilir.
                              Burada eskiden küçük bir "Dosya Seç" kutusu vardı; ana sayfadaki
@@ -9332,7 +9355,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-word" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "En iyi sonuç, yazı ağırlıklı belgelerde alınır. Karışık düzen, tablo ve resimler biraz kayabilir."
                               : "Works well for text-based PDFs. Complex layouts, tables, and images may not be fully preserved."}
@@ -9344,7 +9367,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-excel" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "İçinde tablo olan belgelerde en iyi sonucu verir. Hücreler kayabilir; sonucu gözden geçirin."
                               : "Best for PDFs with tables. Cell structure may not be perfectly preserved; review the result before use."}
@@ -9352,7 +9375,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-ppt" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Her sayfa bir slayt olur. Slaytlara resim olarak konur; yazıları değiştiremezsiniz."
                               : "Each page is converted to one slide. Animations and transitions are not supported; output may contain image-based slides."}
@@ -9360,7 +9383,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "word-to-pdf" ? (
-                          <div className="rounded-lg border border-green-400/20 bg-green-500/10 px-3 py-2 text-xs text-green-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Çok özel yazı tipleri ve karışık biçimler PDF'te biraz farklı görünebilir; sonucu kontrol edin."
                               : "Best results when Microsoft Word is available on the server. Some fonts or complex formatting may not transfer perfectly."}
@@ -9368,7 +9391,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "excel-to-pdf" ? (
-                          <div className="rounded-lg border border-green-400/20 bg-green-500/10 px-3 py-2 text-xs text-green-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Dosyadaki bütün sayfalar PDF olur. Geniş tablolar bölünebilir; Excel'de baskı önizlemesine bakmanız iyi olur."
                               : "All sheets are exported to PDF. Content outside print areas may be clipped; check your page layout first."}
@@ -9454,7 +9477,7 @@ function App() {
 
                         {toolNeedsUpload ? (
                           <div className="selected-files">
-                            <div className="selected-files__header">
+                            {mergeStaged ? null : <div className="selected-files__header">
                               <div className="selected-files__title-row">
                                 <p className="flex items-center gap-2.5">
                                   <span
@@ -9515,7 +9538,7 @@ function App() {
                                   {W.mergeReorderHint}
                                 </span>
                               ) : null}
-                            </div>
+                            </div>}
                             {uploads.length === 0 &&
                             selectedFeature.id === "html-to-pdf" ? (
                               <p className="px-1 py-4 text-sm text-nb-muted">
@@ -9545,7 +9568,7 @@ function App() {
                             ) : (
                               <div
                                 ref={mergeListScrollRef}
-                                className="selected-files__list"
+                                className={`selected-files__list${mergeStaged ? " nbs-list" : ""}${mergeStaged && uploads.length === 1 && selectedFeature.id !== "compress" && !uploadLimitMessage(uploads[0], selectedFeatureId, language) ? " nbs-off" : ""}`}
                               >
                                 {uploads.map((item, index) => {
                                   const compressEst =
@@ -9742,34 +9765,19 @@ function App() {
                                         <div className="selected-file-card__actions flex shrink-0 items-center gap-1">
                                           {selectedFeature.id === "merge" ? (
                                             <>
-                                              <button
-                                                type="button"
-                                                draggable={false}
-                                                className="nb-transition rounded-lg border border-white/[0.12] bg-nb-panel/80 px-2 py-1 text-xs font-semibold text-nb-text hover:border-nb-primary/40 disabled:opacity-35"
-                                                disabled={index === 0}
-                                                onClick={() =>
-                                                  moveUploadUp(index)
-                                                }
-                                                aria-label={W.up}
-                                              >
-                                                ↑
-                                              </button>
-                                              <button
-                                                type="button"
-                                                draggable={false}
-                                                className="nb-transition rounded-lg border border-white/[0.12] bg-nb-panel/80 px-2 py-1 text-xs font-semibold text-nb-text hover:border-nb-primary/40 disabled:opacity-35"
-                                                disabled={
-                                                  index >= uploads.length - 1
-                                                }
-                                                onClick={() =>
-                                                  moveUploadDown(index)
-                                                }
-                                                aria-label={W.down}
-                                              >
-                                                ↓
-                                              </button>
+                                              <IconButton variant="secondary" draggable={false} label={W.up} disabled={index === 0} onClick={() => moveUploadUp(index)}>
+                                                <StageUp aria-hidden />
+                                              </IconButton>
+                                              <IconButton variant="secondary" draggable={false} label={W.down} disabled={index >= uploads.length - 1} onClick={() => moveUploadDown(index)}>
+                                                <StageDown aria-hidden />
+                                              </IconButton>
                                             </>
                                           ) : null}
+                                          {mergeStaged ? (
+                                            <IconButton variant="danger" draggable={false} label={`${W.remove}: ${item.file.name}`} onClick={() => removeUpload(item.id)}>
+                                              <StageTrash aria-hidden />
+                                            </IconButton>
+                                          ) : (
                                           <button
                                             type="button"
                                             draggable={false}
@@ -9795,6 +9803,7 @@ function App() {
                                             </svg>
                                             <span>{W.remove}</span>
                                           </button>
+                                          )}
                                         </div>
                                       </div>
 
@@ -9908,15 +9917,17 @@ function App() {
                         <button
                           ref={primaryActionRef}
                           data-tour="process"
-                          className="primary-action"
+                          className={mergeStaged ? "nbtn nbtn--primary nbtn--lg nbs-run" : "primary-action"}
                           type="submit"
                           disabled={submitDisabled}
                         >
+                          {mergeStaged && selectedFeature.id === "merge" ? <span className="nbtn__icon" aria-hidden><StageCombine /></span> : null}
                           {submitting
                             ? premiumProcessingLane
                               ? W.processingPremium
                               : W.processing
                             : selectedFeature.buttonText}
+                          {mergeStaged ? <span className="nbtn__icon" aria-hidden><StageArrow /></span> : null}
                         </button>
                       </form>
                       {/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (

@@ -3,6 +3,7 @@ import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw } from "lucide-reac
 import type { Language } from "../../../i18n/landing";
 import { baseName, nextTurn, resolveOutFormat, transformImage, type Turn } from "../../../lib/imageEdit";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 
 /** DÖNDÜR VE ÇEVİR — 90° adımlar, yatay/dikey ayna. Önizleme anında döner. */
 export function ImageRotateTool({ language }: { language: Language }) {
@@ -29,6 +30,7 @@ export function ImageRotateTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
+          <PhotoPreview>
           <div className="field field--full">
             <span>{tr ? "Önizleme" : "Preview"}</span>
             <div className="flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-4">
@@ -42,6 +44,7 @@ export function ImageRotateTool({ language }: { language: Language }) {
               )}
             </div>
           </div>
+          </PhotoPreview>
           <div className="field field--full">
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} onClick={() => setTurn((t) => nextTurn(t, -1))}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, FileImage, FilePlus2, Loader2, Trash2 } from "lucide-react";
 import { zipSync } from "fflate";
 import type { Language } from "../../../i18n/landing";
 import { WorkspaceUploadField } from "../../common/WorkspaceUploadField";
@@ -8,6 +8,9 @@ import { ToolResultPanel } from "../../common/ToolResultPanel";
 import { ValueMomentNudge } from "../ValueMomentNudge";
 import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
 import { PhotoFileCard, PhotoResultSummary, SizeGainTiles } from "./photoKit";
+import { PhotoStageContext } from "./photoStage";
+import { Button } from "../../ui/button";
+import { FilePickButton, useToolStage } from "../../ui/toolStage";
 import { ProBatchHint, ProBatchNotice, ProRemainingCard } from "../ProBatchNotice";
 import { canBatchProcess, useCurrentPlan } from "../../../lib/currentPlan";
 import { batchAllowance } from "../../../lib/photoBatch";
@@ -109,6 +112,9 @@ export function PhotoToolShell({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ out: ShellOut; ctx: ShellCtx; outputs: File[] } | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
+  const staged = !noFile && files.length > 0;
+  const stageRef = useToolStage<HTMLDivElement>(staged);
   const onFileChangeRef = useRef(onFileChange);
   onFileChangeRef.current = onFileChange;
 
@@ -172,8 +178,8 @@ export function PhotoToolShell({
   usePhotoHandoff(toolId, (incoming) => void addFiles(incoming));
 
   useEffect(() => {
-    if (files.length) settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [files.length]);
+    if (files.length && !staged) settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [files.length, staged]);
 
   const reset = () => {
     setPreviewUrl((old) => {
@@ -280,6 +286,61 @@ export function PhotoToolShell({
     );
   }
 
+  const runButton = (
+    <button type="button" className={staged ? "nbtn nbtn--primary nbtn--lg nbs-run" : "primary-action"} data-busy={busy ? "true" : undefined} onClick={() => void doRun()} disabled={busy || (!noFile && !optionalFile && files.length === 0)}>
+      {busy ? (
+        <span className="inline-flex items-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tr ? busyLabel.tr : busyLabel.en}{progress ? ` ${progress.i} / ${progress.n}` : ""}
+        </span>
+      ) : (
+        <span className="inline-flex items-center justify-center gap-2">
+          {allow.limited ? (allow.process > 1 ? (tr ? `İlk ${allow.process} dosyayı işle (ücretsiz)` : `Process the first ${allow.process} files (free)`) : tr ? "İlk dosyayı işle (ücretsiz)" : "Process the first file (free)") : tr ? runLabel.tr : runLabel.en}
+          <ArrowRight className="ph-cta-arrow h-4 w-4" aria-hidden />
+        </span>
+      )}
+    </button>
+  );
+
+  if (staged) {
+    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+    return (
+      <PhotoStageContext.Provider value={previewSlot}>
+        <div className="photo-skin nbs nbp" ref={stageRef}>
+          <div className="nbs-bar nbs-bar--wide">
+            <div className="nbs-bar__thumb">
+              {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : <FileImage aria-hidden />}
+            </div>
+            <div className="nbs-bar__text">
+              <p className="nbs-bar__name">{files.length > 1 ? (tr ? `${files.length} görsel` : `${files.length} images`) : files[0]!.name}</p>
+              <p className="nbs-bar__meta">{files.length === 1 && dims ? `${dims.w} × ${dims.h} px · ` : ""}{humanSize(totalBytes)}</p>
+            </div>
+            <FilePickButton accept={accept} multiple={multiple} disabled={busy} onFiles={(f) => void addFiles(f)} icon={<FilePlus2 />}>
+              {multiple ? (tr ? "Ekle" : "Add") : tr ? "Değiştir" : "Change"}
+            </FilePickButton>
+            <Button variant="danger" size="sm" icon={<Trash2 />} disabled={busy} onClick={reset}>
+              {tr ? "Kaldır" : "Remove"}
+            </Button>
+          </div>
+          <div className="nbp-split">
+            <div className="nbp-preview" ref={setPreviewSlot} />
+            <div className="nbp-panel tool-form">
+              {extraBelowPreview}
+              {children?.(ctx)}
+              {allow.limited && <ProBatchNotice language={language} fileCount={files.length} freeCount={allow.process} toolName={tr ? "Bu araç" : "This tool"} source={`photo_${toolId}`} />}
+              {error && (
+                <p role="alert" className="field--full ph-alert ph-alert--error">
+                  {error}
+                </p>
+              )}
+              {runButton}
+            </div>
+          </div>
+        </div>
+      </PhotoStageContext.Provider>
+    );
+  }
+
   return (
     <div className="photo-skin">
       <div className="tool-form">
@@ -333,19 +394,7 @@ export function PhotoToolShell({
           </p>
         )}
 
-        <button type="button" className="primary-action" data-busy={busy ? "true" : undefined} onClick={() => void doRun()} disabled={busy || (!noFile && !optionalFile && files.length === 0)}>
-          {busy ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {tr ? busyLabel.tr : busyLabel.en}{progress ? ` ${progress.i} / ${progress.n}` : ""}
-            </span>
-          ) : (
-            <span className="inline-flex items-center justify-center gap-2">
-              {allow.limited ? (allow.process > 1 ? (tr ? `İlk ${allow.process} dosyayı işle (ücretsiz)` : `Process the first ${allow.process} files (free)`) : tr ? "İlk dosyayı işle (ücretsiz)" : "Process the first file (free)") : tr ? runLabel.tr : runLabel.en}
-              <ArrowRight className="ph-cta-arrow h-4 w-4" aria-hidden />
-            </span>
-          )}
-        </button>
+        {runButton}
       </div>
     </div>
   );

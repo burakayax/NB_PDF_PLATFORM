@@ -11,6 +11,7 @@ import {
   type Rect,
 } from "../../../lib/imageEdit";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ShapeIcon } from "./fields";
 
 const ASPECTS: { id: AspectId; tr: string; en: string }[] = [
@@ -134,6 +135,7 @@ export function ImageCropTool({ language }: { language: Language }) {
             </div>
           )}
 
+          <PhotoPreview>
           <div className="field field--full">
             <span>{tr ? "Çerçeveyi sürükleyin, köşelerinden büyütün" : "Drag the frame, resize from the corners"}</span>
             <div className="flex justify-center rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-3">
@@ -182,6 +184,7 @@ export function ImageCropTool({ language }: { language: Language }) {
               </span>
             )}
           </div>
+          </PhotoPreview>
 
         </>
       )}
