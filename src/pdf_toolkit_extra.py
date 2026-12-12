@@ -783,6 +783,7 @@ def _aralik_boyutu(src, a: int, b: int) -> int:
     d = _pc.new_pdf()
     try:
         _pc.append_pages(d, src, range(a, b + 1))
+        _pc.strip_unselected_content(d)
         return len(_pc.pdf_to_bytes(d))
     finally:
         d.close()
