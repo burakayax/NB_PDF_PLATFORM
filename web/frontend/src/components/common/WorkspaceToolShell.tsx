@@ -1,3 +1,4 @@
+import { ToolPlanGate } from "../tools/ToolPlanGate";
 import type { ReactNode } from "react";
 import { RunsWhereBadge } from "./RunsWhereBadge";
 import { isOnDeviceTool } from "../../lib/onDeviceTools";
@@ -69,7 +70,7 @@ export function WorkspaceToolShell({
 
         <ToolHowTo slug={id} language={language} className="mb-5" />
 
-        {children}
+        <ToolPlanGate slug={id} language={language}>{children}</ToolPlanGate>
       </div>
     </section>
   );

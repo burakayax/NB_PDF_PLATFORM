@@ -277,11 +277,11 @@ export function DemoDetailPanel({
             <>
               <AdminSection title="Kişi bilgileri">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <AdminField label="Ad" htmlFor="demo-edit-first"><input id="demo-edit-first" className={adminInputClass} value={draft.firstName} onChange={(e) => setDraft({ ...draft, firstName: e.target.value })} /></AdminField>
-                  <AdminField label="Soyad" htmlFor="demo-edit-last"><input id="demo-edit-last" className={adminInputClass} value={draft.lastName} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} /></AdminField>
+                  <AdminField label="Ad" htmlFor="demo-edit-first" description="Hesap sahibinin adı; yalnız listede ve e-postada görünür."><input id="demo-edit-first" className={adminInputClass} value={draft.firstName} onChange={(e) => setDraft({ ...draft, firstName: e.target.value })} /></AdminField>
+                  <AdminField label="Soyad" htmlFor="demo-edit-last" description="Hesap sahibinin soyadı."><input id="demo-edit-last" className={adminInputClass} value={draft.lastName} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} /></AdminField>
                 </div>
-                <AdminField label="Şirket / kurum" htmlFor="demo-edit-company"><input id="demo-edit-company" className={adminInputClass} value={draft.company ?? ""} onChange={(e) => setDraft({ ...draft, company: e.target.value })} /></AdminField>
-                <AdminField label="Özel not" htmlFor="demo-edit-note"><textarea id="demo-edit-note" rows={3} className={adminInputClass} value={draft.note ?? ""} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></AdminField>
+                <AdminField label="Şirket / kurum" htmlFor="demo-edit-company" description="Yalnız size görünen kurum adı."><input id="demo-edit-company" className={adminInputClass} value={draft.company ?? ""} onChange={(e) => setDraft({ ...draft, company: e.target.value })} /></AdminField>
+                <AdminField label="Özel not" htmlFor="demo-edit-note" description="Müşteri görmez; kendi hatırlatmanız."><textarea id="demo-edit-note" rows={3} className={adminInputClass} value={draft.note ?? ""} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></AdminField>
                 <button type="button" className={primary} disabled={busy || !draft.firstName.trim()} onClick={() => void run(async () => accept(await demoAdminApi.update(accessToken, id, { firstName: draft.firstName, lastName: draft.lastName, company: draft.company ?? "", note: draft.note ?? "" })))}>Bilgileri kaydet</button>
               </AdminSection>
 

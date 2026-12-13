@@ -350,7 +350,7 @@ export function SystemControlTab({ accessToken }: { accessToken: string }) {
       </AdminImpactCard>
 
       <AdminSection title="Sistem bildirimi (tüm site)" description="Üstte sabit ince duyuru; ziyaretçi diline göre EN veya TR metin gösterilir." variant="sky">
-        <AdminField label="Duyuruyu göster">
+        <AdminField label="Duyuruyu göster" description="Açık olunca sitenin en üstünde duyuru şeridi görünür; kapalıyken hiçbir ziyaretçi görmez. Yazıları silmez.">
           <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--pv-yazi)]">
             <input
               type="checkbox"
@@ -373,20 +373,20 @@ export function SystemControlTab({ accessToken }: { accessToken: string }) {
             <option value="success">success</option>
           </select>
         </AdminField>
-        <AdminField label="Metin (English)">
+        <AdminField label="Metin (English)" description="Şeritte İngilizce arayüzü kullanan ziyaretçilere görünen yazı.">
           <textarea className={`${adminInputClass} min-h-[56px]`} value={notif.messageEn} onChange={(e) => setNotif((n) => ({ ...n, messageEn: e.target.value }))} />
         </AdminField>
-        <AdminField label="Metin (Türkçe)">
+        <AdminField label="Metin (Türkçe)" description="Şeritte Türkçe arayüzü kullanan ziyaretçilere görünen yazı. Değiştirirseniz kaydedince şeritte hemen yeni yazı çıkar.">
           <textarea className={`${adminInputClass} min-h-[56px]`} value={notif.messageTr} onChange={(e) => setNotif((n) => ({ ...n, messageTr: e.target.value }))} />
         </AdminField>
-        <AdminField label="Bağlantı URL (isteğe bağlı)">
+        <AdminField label="Bağlantı URL (isteğe bağlı)" description="Doldurursanız şeritteki düğme bu adrese götürür; boşsa şeritte düğme çıkmaz.">
           <input className={adminInputClass} value={notif.linkUrl} onChange={(e) => setNotif((n) => ({ ...n, linkUrl: e.target.value }))} />
         </AdminField>
         <div className="grid gap-5 sm:grid-cols-2">
-          <AdminField label="Bağlantı etiketi (EN)">
+          <AdminField label="Bağlantı etiketi (EN)" description="Düğmenin İngilizce yazısı (ör. Learn more).">
             <input className={adminInputClass} value={notif.linkLabelEn} onChange={(e) => setNotif((n) => ({ ...n, linkLabelEn: e.target.value }))} />
           </AdminField>
-          <AdminField label="Bağlantı etiketi (TR)">
+          <AdminField label="Bağlantı etiketi (TR)" description="Düğmenin Türkçe yazısı (ör. Ayrıntılar).">
             <input className={adminInputClass} value={notif.linkLabelTr} onChange={(e) => setNotif((n) => ({ ...n, linkLabelTr: e.target.value }))} />
           </AdminField>
         </div>
@@ -623,7 +623,7 @@ export function SystemControlTab({ accessToken }: { accessToken: string }) {
       </AdminSection>
 
       <AdminSection title="Ayar geçmişi ve geri al" description="Her kayıttan önceki değer saklanır; geri alınca o JSON tekrar yazılır.">
-        <AdminField label="Kapsam">
+        <AdminField label="Kapsam" description="Duyurunun hangi sayfalarda görüneceğini seçer; değiştirirseniz şerit yalnız seçilen yerlerde çıkar.">
           <select value={revScope} onChange={(e) => setRevScope(e.target.value)} className={adminInputClass}>
             {REVISION_SCOPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>

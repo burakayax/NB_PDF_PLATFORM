@@ -1,3 +1,4 @@
+import { getGuestClosedTools, getGuestLimits } from "./plan-runtime.js";
 import { PLAN_CHECKOUT_WHERE } from "../payment/subscription-period.js";
 import { refundSeatsBoughtAfterPackage } from "../payment/package-refund-seats.service.js";
 import { resolvePurchaser } from "../../lib/purchaser.js";
@@ -68,6 +69,7 @@ function requireUserId(request: Request) {
 export async function listPlansController(_request: Request, response: Response) {
   response.json({
     plans: await listPlans(),
+    guest: { closedDeviceTools: await getGuestClosedTools(), limits: await getGuestLimits() },
   });
 }
 

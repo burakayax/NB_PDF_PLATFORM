@@ -45,6 +45,8 @@ const FREE_COUNT_DEFAULT = TOOLS.filter((t) => t.free).length;
 const LIVE = landingTranslations.tr;
 
 import { notifyRuntimeRefresh } from "../lib/runtimeRefreshEvents";
+import { buildToolAccessRows, groupRows } from "./lib/toolAccessRegistry";
+import { ToolUsageSummary } from "./analytics/ToolUsageSummary";
 import { AdminDashboardHome } from "./dashboard/AdminDashboardHome";
 import { AdminCouponManager } from "./coupons/AdminCouponManager";
 import { EmailCampaignManager } from "./emails/EmailCampaignManager";
@@ -95,15 +97,16 @@ import { describeAction } from "./activityText";
 import { ConfirmDialog } from "./payments/ConfirmDialog";
 import { BlockedEmailsTab } from "./users/BlockedEmailsTab";
 import { PanelShell } from "./shell/PanelShell";
-import { SubTabs, BackToSettings } from "./shell/SubTabs";
+import { PanelSearch } from "./search/PanelSearch";
+import { requestPanelFocus } from "./search/panelFocus";
+import type { SearchTarget } from "./search/searchIndex";
+import { SubTabs } from "./shell/SubTabs";
 import { MarketingKpis } from "./shell/MarketingKpis";
-import { SettingsHub } from "./shell/SettingsHub";
 import { TodayHome } from "./dashboard/TodayHome";
 import {
   firstTabOfPage,
   pageById,
   pageOfTab,
-  settingsEntryOfTab,
   type AdminTabId,
   type PanelPageId,
 } from "./shell/panelNav";
@@ -256,12 +259,13 @@ export function AdminPanel({
   userEmail,
   viewerRole = "ADMIN",
 }: AdminPanelProps) {
-  const [tab, setTab] = useState<AdminTabId>("dashboard");
+  const [tab, setTabRaw] = useState<AdminTabId>("dashboard");
+  /** Eski "Ayarlar menüsü" kimliği artık yok: oraya giden her bağlantı Site ayarlarına açılır. */
+  const setTab = useCallback((t: AdminTabId) => setTabRaw(t === "settings-hub" ? "settings" : t), []);
   const uiMode: AdminUiMode = "advanced";
   const activePage = pageOfTab(tab);
   const page = pageById(activePage);
-  const settingsEntry = settingsEntryOfTab(tab);
-  const subTabs = activePage === "ayarlar" ? (settingsEntry?.tabs ?? []) : page.tabs;
+  const subTabs = page.tabs;
   const goPage = useCallback((id: PanelPageId) => setTab(firstTabOfPage(id)), []);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -340,22 +344,25 @@ export function AdminPanel({
     })();
   }, [tab, accessToken]);
 
+  const goSearch = (t: SearchTarget) => {
+    if (t.sub || t.query) requestPanelFocus({ tab: t.tab, sub: t.sub, query: t.query });
+    setTab(t.tab);
+  };
+
   return (
     <PanelShell
       activePage={activePage}
       onNavigate={goPage}
-      title={activePage === "ayarlar" && settingsEntry ? settingsEntry.label : page.label}
-      subtitle={activePage === "ayarlar" && settingsEntry ? undefined : page.subtitle}
+      title={page.label}
+      subtitle={page.subtitle}
       userEmail={userEmail}
       onExit={onExit}
       onLogout={onLogout}
+      searchSlot={<PanelSearch accessToken={accessToken} onGo={goSearch} />}
     >
-      {activePage === "ayarlar" && tab !== "settings-hub" ? (
-        <BackToSettings label={settingsEntry?.label ?? ""} onBack={() => setTab("settings-hub")} />
-      ) : null}
       <SubTabs tabs={subTabs} active={tab} onChange={setTab} />
       <div className="px-4 py-6 md:px-8">
-        {tab !== "dashboard" && tab !== "settings-hub" ? <SectionIntro tab={tab} /> : null}
+        {tab !== "dashboard" ? <SectionIntro tab={tab} /> : null}
         {cmdErr && ["cmd-mkt", "cmd-coupons"].includes(tab) ? (
           <p className="mb-4 rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{cmdErr}</p>
         ) : null}
@@ -363,7 +370,7 @@ export function AdminPanel({
           <p className="mb-4 rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{loadErr}</p>
         ) : null}
 
-        {activePage === "pazarlama" && tab !== "cmd-social" ? <MarketingKpis accessToken={accessToken} /> : null}
+        {activePage === "kampanya" ? <MarketingKpis accessToken={accessToken} /> : null}
         {tab === "dashboard" ? (
           overview ? (
             <TodayHome
@@ -376,7 +383,6 @@ export function AdminPanel({
             <p className="text-[var(--pv-soluk)]">Özet yükleniyor…</p>
           )
         ) : null}
-        {tab === "settings-hub" ? <SettingsHub onOpen={setTab} /> : null}
         {tab === "users" ? <AdminUserManagement accessToken={accessToken} uiMode={uiMode} /> : null}
         {tab === "payments" ? <PaymentsTab accessToken={accessToken} /> : null}
         {tab === "demo" ? <DemoAccountsTab accessToken={accessToken} /> : null}
@@ -755,16 +761,13 @@ const cmsInputClass = adminInputClass;
 
 type AdminTOOLSApiPayload = {
   catalog?: string[];
-  planDefinitions?: Array<{ plan: string; dailyLimit: number | null; allowedFeatures: string[] }>;
   overrides?: Record<string, unknown> | null;
-  usageByTool?: Record<string, { today: number; week: number; allTime: number; distinctUsers90d: number }>;
 };
 
 /** `buildUpgradeCta` (web/api conversion-upgrade.ts) ile birebir aynı varsayılan — admin alanı boş bırakırsa gerçekte gösterilecek metin budur. */
 const DEFAULT_UPGRADE_CTA_LABEL = "Continue without waiting";
 const DEFAULT_UPGRADE_CTA_SUBTITLE =
   "Upgrade to Pro for instant processing, full quality, and no daily limit.";
-type UsagePeriod = "today" | "week" | "allTime";
 
 function readConversion(obj: Record<string, unknown>): Record<string, unknown> {
   const c = obj.conversion;
@@ -813,11 +816,6 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
   const [ctaLabel, setCtaLabel] = useState("");
   const [ctaSubtitle, setCtaSubtitle] = useState("");
   const [catalog, setCatalog] = useState<string[]>([]);
-  const [planDefinitions, setPlanDefinitions] = useState<AdminTOOLSApiPayload["planDefinitions"]>([]);
-  const [usageByTool, setUsageByTool] = useState<
-    Record<string, { today: number; week: number; allTime: number; distinctUsers90d: number }>
-  >({});
-  const [usagePeriod, setUsagePeriod] = useState<UsagePeriod>("week");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -833,8 +831,6 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
       setCtaLabel(String(conv.upgradeCtaLabel ?? ""));
       setCtaSubtitle(String(conv.upgradeCtaSubtitle ?? ""));
       setCatalog(Array.isArray(d.catalog) ? d.catalog : []);
-      setPlanDefinitions(Array.isArray(d.planDefinitions) ? d.planDefinitions : []);
-      setUsageByTool(d.usageByTool && typeof d.usageByTool === "object" ? d.usageByTool : {});
       setMsg(null);
     } catch (e) {
       setLoadErr(e instanceof Error ? e.message : "Yükleme başarısız");
@@ -846,16 +842,15 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
   }, [reload]);
 
   const advanced = uiMode === "advanced";
+  const allToolRows = useMemo(() => buildToolAccessRows(catalog), [catalog]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--pv-yazi)]">Araçlar — bakım & istatistik</h2>
+          <h2 className="text-lg font-semibold text-[var(--pv-yazi)]">Araç kapatma ve bakım</h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--pv-soluk)]">
-            {advanced
-              ? "Bir aracı geçici KAPATMA (bakım) ve her aracın kullanım istatistiği. Aşağıdaki liste TÜM araçları içerir; kullanım sayısı yalnız kullanılan araçlarda görünür."
-              : "Araç kullanım istatistikleri. Araç açma/kapama Gelişmiş moddadır. (Not: günlük kota kaldırıldı — araçlar sınırsız.)"}
+            Bir aracı herkes için geçici kapatın (bakım) ya da yalnız yöneticiye açık tutun (deneme). Tüm araçlar listededir. Kaydedince site birkaç saniyede güncellenir; işareti kaldırınca araç eski haline döner.
           </p>
         </div>
         <button
@@ -868,83 +863,10 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
       </div>
 
       <AdminMutedBox>
-        Hangi aracın hangi planda açık olduğu <strong className="text-[var(--pv-yazi)]">Paketler</strong> sekmesindedir; burada bakım için araç kapatma, yükseltme mesajları ve kullanım özeti yönetilir.
+        Hangi aracın hangi pakette ve misafirde açık olduğu <strong className="text-[var(--pv-yazi)]">Paketler ve haklar &gt; Fiyat, limit ve araç erişimi &gt; Araç erişimi</strong> tablosundadır. Araç kullanım sayıları <strong className="text-[var(--pv-yazi)]">İstatistikler &gt; İstatistikler</strong> sayfasındadır. Burada yalnız geçici kapatma ve masaüstü yükseltme mesajı vardır.
       </AdminMutedBox>
 
       {loadErr ? <p className="rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{loadErr}</p> : null}
-
-      {advanced ? (
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--pv-yazi)]">Araç kullanım özeti</h3>
-            <p className="mt-1 text-[12px] text-[var(--pv-soluk)]">
-              Yalnız <strong className="text-[var(--pv-yazi)]">giriş yapmış üyelerin</strong> sunucuya uğrayan işlemleri — misafirin cihazda çalışan araçları (birleştir/böl/döndür/sil/sırala/görsel→PDF) burada yoktur, <strong className="text-[var(--pv-yazi)]">Kullanıcı yolculuğu</strong> sekmesinde ayrıca gösterilir.
-            </p>
-          </div>
-          <div className="flex rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] p-1">
-            {(["today", "week", "allTime"] as UsagePeriod[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setUsagePeriod(p)}
-                className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold transition ${
-                  usagePeriod === p ? "bg-[var(--pv-yuzey2)] text-[var(--pv-yazi)]" : "text-[var(--pv-soluk)] hover:text-[var(--pv-yazi)]"
-                }`}
-              >
-                {p === "today" ? "Bugün" : p === "week" ? "Bu hafta" : "En çok kullanılan"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <KirilimGrafigi
-          baslik={
-            usagePeriod === "today" ? "Bugün · işlem sayısı" : usagePeriod === "week" ? "Son 7 gün · işlem sayısı" : "Tüm zaman · işlem sayısı"
-          }
-          veri={catalog.map((fk) => ({ ad: pdfToolLabelTr(fk), deger: usageByTool[fk]?.[usagePeriod] ?? 0 }))}
-          renk="#38bdf8"
-          bosMetin="Bu dönemde üye tarafında kaydedilmiş bir işlem yok. Misafir kullanımı ayrı olarak Kullanıcı yolculuğu sekmesinde."
-        />
-      </section>
-      ) : null}
-
-      {advanced && planDefinitions && planDefinitions.length > 0 ? (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-[var(--pv-yazi)]">Planlara göre izinli araçlar</h3>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pv-yesil)] bg-[var(--pv-yesil-z)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--pv-yesil)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Canlı · Paket &amp; fiyat ile aynı kaynak
-            </span>
-          </div>
-          <p className="text-[12px] text-[var(--pv-soluk)]">
-            Salt görüntüleme — burada değişiklik yapılmaz. Gösterilen erişim, sitedeki gerçek izin kontrolüyle birebir aynıdır. Bir planın erişimini değiştirmek için <strong className="text-[var(--pv-yazi)]">Paket &amp; fiyat</strong> sekmesini kullanın.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {planDefinitions.map((p) => (
-              <div key={p.plan} className="rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--pv-yazi)]">{p.plan}</span>
-                  <span className="shrink-0 rounded-full bg-[var(--pv-ana-z)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--pv-ana)] ring-1 ring-cyan-400/20">
-                    {p.dailyLimit === null ? "sınırsız" : `${p.dailyLimit}/gün`}
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {p.allowedFeatures.length === 0 ? (
-                    <span className="text-[11px] text-[var(--pv-soluk)]">Bu planda açık araç yok.</span>
-                  ) : (
-                    p.allowedFeatures.map((fk) => (
-                      <span key={fk} className="rounded-lg bg-[var(--pv-yuzey2)] px-2 py-1 text-[10.5px] text-[var(--pv-yazi)]">
-                        {pdfToolLabelTr(fk)}
-                      </span>
-                    ))
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       {advanced ? (
       <AdminSection
@@ -952,8 +874,13 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
         description="İşaretlediğiniz araç yalnızca yönetici hesabında görünür ve çalışır; diğer kullanıcılara listede hiç gösterilmez, istek gelirse sunucu reddeder. Yeni bir aracı herkese açmadan önce denemek için kullanın. Kaydedince etkili olur; işareti kaldırınca araç herkese açılır."
         variant="amber"
       >
-        <div className="flex flex-wrap gap-2">
-          {catalog.map((fk) => {
+        <div className="space-y-4">
+          {groupRows(allToolRows).map((group) => (
+            <div key={group.cat}>
+              <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-sari)]">{group.label}</p>
+              <div className="flex flex-wrap gap-2">
+          {group.rows.map((row) => {
+            const fk = row.id;
             const only = Array.isArray(full.adminOnlyFeatures) ? full.adminOnlyFeatures : [];
             const on = only.includes(fk);
             return (
@@ -974,10 +901,13 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
                   }}
                   className="h-3.5 w-3.5 rounded border-[var(--pv-cizgi)]"
                 />
-                {pdfToolLabelTr(fk)}
+                {row.name}
               </label>
             );
           })}
+              </div>
+            </div>
+          ))}
         </div>
       </AdminSection>
       ) : null}
@@ -989,11 +919,12 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
         variant="amber"
       >
         <div className="space-y-4">
-          {groupFeatureKeysByCategory(catalog).map((group) => (
+          {groupRows(allToolRows).map((group) => (
             <div key={group.cat}>
               <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-sari)]">{group.label}</p>
               <div className="flex flex-wrap gap-2">
-                {group.keys.map((fk) => {
+                {group.rows.map((row) => {
+                  const fk = row.id;
                   const dis = Array.isArray(full.disabledFeatures) ? full.disabledFeatures : [];
                   const off = dis.includes(fk);
                   return (
@@ -1014,7 +945,7 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
                         }}
                         className="h-3.5 w-3.5 rounded border-[var(--pv-cizgi)]"
                       />
-                      {pdfToolLabelTr(fk)}
+                      {row.name}
                     </label>
                   );
                 })}
@@ -1022,34 +953,12 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
             </div>
           ))}
         </div>
-        <AdminField
-          label="Ücretsiz günlük kota — sitede gösterilen sayı"
-          description="Karşılama / abonelik özetinde görünen rakam. Gerçek kota paket ayarlarıyla da uyumlu olmalıdır (boş bırakırsanız sunucu varsayılanı kullanılır)."
-        >
-          <input
-            type="number"
-            min={0}
-            className={adminInputClass}
-            placeholder="Örn. 5"
-            value={typeof full.displayFreeDailyLimit === "number" ? full.displayFreeDailyLimit : ""}
-            onChange={(e) => {
-              const v = e.target.value;
-              const next = { ...full };
-              if (v === "") {
-                delete next.displayFreeDailyLimit;
-              } else {
-                next.displayFreeDailyLimit = Number(v);
-              }
-              setFull(next);
-            }}
-          />
-        </AdminField>
       </AdminSection>
       ) : null}
 
       <AdminSection
-        title="Yükseltme mesajları"
-        description="Yalnızca MASAÜSTÜ uygulamasında, kullanıcı günlük ücretsiz hakkını aşıp bekleme ekranına düştüğünde kullanılır (TOOLS.config.conversion). Web sitesinde bu metin şu an hiçbir yerde gösterilmiyor."
+        title="Masaüstü uygulaması: bekleme ekranındaki yükseltme mesajı"
+        description="Yalnız MASAÜSTÜ programında, ücretsiz kullanıcı günlük hakkını bitirip bekleme ekranına düştüğünde görünür (lisans uçları bu metni programa gönderir). Web sitesinde gösterilmez; değiştirirseniz yalnız masaüstü kullanıcıları etkilenir. Sağdaki kutu, ekranın nasıl görüneceğinin önizlemesidir."
         variant="violet"
       >
         <div className="grid gap-5 lg:grid-cols-2">
@@ -1950,24 +1859,12 @@ function SettingsTab({
 
       <AdminMutedBox>
         {advanced
-          ? "Tema, dil, güvenlik sınırları ve genel metinler burada; kaydettiğinizde birkaç saniye içinde uygulanır. Ücretsiz kota gösterimi ile Paketler sekmesindeki gerçek limitlerin uyumlu olmasına dikkat edin."
-          : "Tema, dil ve bakım modu. API hız limitleri, ücretsiz kota gösterimi ve sistem araçları Gelişmiş moddadır."}
+          ? "Analitik, güvenlik sınırları ve genel metinler burada; kaydettiğinizde birkaç saniye içinde uygulanır."
+          : "Analitik ve bakım modu. API hız limitleri ve sistem araçları Gelişmiş moddadır."}
       </AdminMutedBox>
 
-      <AdminSection title="Görünüm ve dil" description="Ziyaretçilerin ilk gördüğü tema ve dil tercihi.">
+      <AdminSection title="Analitik" description="Sayfa görüntüleme raporlamasını açar veya kapatır.">
         <div className="grid gap-5 sm:grid-cols-2">
-          <AdminField label="Tema" description="Koyu veya açık arayüz (uygulama destekliyorsa uygulanır).">
-            <select value={theme} onChange={(e) => setTheme(e.target.value)} className={adminInputClass}>
-              <option value="dark">Koyu</option>
-              <option value="light">Açık</option>
-            </select>
-          </AdminField>
-          <AdminField label="Varsayılan dil" description="İlk ziyarette seçilen site dili.">
-            <select value={defaultLanguage} onChange={(e) => setDefaultLanguage(e.target.value)} className={adminInputClass}>
-              <option value="en">English</option>
-              <option value="tr">Türkçe</option>
-            </select>
-          </AdminField>
           <AdminField label="Sayfa analitiği" description="Açıksa oturum açmış kullanıcıların sayfa görüntülemeleri raporlanır (çerez onayı gerekir).">
             <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--pv-yazi)]">
               <input
@@ -1979,20 +1876,6 @@ function SettingsTab({
               Analitiği etkinleştir
             </label>
           </AdminField>
-          {advanced ? (
-            <AdminField
-              label="Ücretsiz günlük kota (gösterim)"
-              description="Sitede ‘günlük X işlem’ gibi metinlerde kullanılır; gerçek kota paket ayarlarından gelir."
-            >
-              <input
-                type="number"
-                min={0}
-                className={adminInputClass}
-                value={freeDailyLimitDisplay}
-                onChange={(e) => setFreeDailyLimitDisplay(Number(e.target.value))}
-              />
-            </AdminField>
-          ) : null}
         </div>
       </AdminSection>
 
@@ -2353,6 +2236,8 @@ function AnalyticsTab({
           fiyat değiştirmenin faydası olmaz.
         </p>
       </section>
+
+      <ToolUsageSummary accessToken={accessToken} />
 
       {/* ── 3. KADEME: kırılımlar ──────────────────────────────────────── */}
       <section>

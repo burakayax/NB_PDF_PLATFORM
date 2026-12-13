@@ -28,23 +28,23 @@ function PersonSection({ form, set }: { form: DemoForm; set: (patch: Partial<Dem
   return (
     <AdminSection title="Kişi ve giriş bilgileri" description="Demo yalnız sitede hesabı olmayan bir e-posta adresine açılır. E-posta onayı istenmez.">
       <div className="grid gap-4 sm:grid-cols-2">
-        <AdminField label="Ad" htmlFor="demo-first">
+        <AdminField label="Ad" htmlFor="demo-first" description="Hesap sahibinin adı; demo e-postasında ve listede görünür.">
           <input id="demo-first" className={adminInputClass} value={form.firstName} onChange={(e) => set({ firstName: e.target.value })} />
         </AdminField>
-        <AdminField label="Soyad" htmlFor="demo-last">
+        <AdminField label="Soyad" htmlFor="demo-last" description="Hesap sahibinin soyadı; listede aramak için kullanılır.">
           <input id="demo-last" className={adminInputClass} value={form.lastName} onChange={(e) => set({ lastName: e.target.value })} />
         </AdminField>
       </div>
-      <AdminField label="E-posta" htmlFor="demo-email">
+      <AdminField label="E-posta" htmlFor="demo-email" description="Demo hesabının giriş adresi ve davet e-postasının gideceği yer. Daha önce kayıtlı bir adres olamaz.">
         <input id="demo-email" type="email" autoComplete="off" className={adminInputClass} value={form.email} onChange={(e) => set({ email: e.target.value })} />
       </AdminField>
-      <AdminField label="Şirket / kurum (isteğe bağlı)" htmlFor="demo-company">
+      <AdminField label="Şirket / kurum (isteğe bağlı)" htmlFor="demo-company" description="Yalnız listede görünür; müşteriyi ayırt etmenize yarar.">
         <input id="demo-company" className={adminInputClass} value={form.company} onChange={(e) => set({ company: e.target.value })} />
       </AdminField>
-      <AdminField label="Özel not (yalnız siz görürsünüz)" htmlFor="demo-note">
+      <AdminField label="Özel not (yalnız siz görürsünüz)" htmlFor="demo-note" description="Müşteri bu notu hiçbir yerde görmez; kendi hatırlatmanız içindir.">
         <textarea id="demo-note" rows={2} className={adminInputClass} value={form.note} onChange={(e) => set({ note: e.target.value })} />
       </AdminField>
-      <AdminField label="Şifre" htmlFor="demo-password-mode">
+      <AdminField label="Şifre" htmlFor="demo-password-mode" description="Şifrenin nasıl verileceğini seçer; seçtiğiniz yola göre müşteri e-postayla giriş bilgisi alır.">
         <select id="demo-password-mode" className={selectClass} value={form.passwordMode} onChange={(e) => set({ passwordMode: e.target.value as DemoForm["passwordMode"] })}>
           <option value="auto" className={optionClass}>Güçlü şifre otomatik üretilsin</option>
           <option value="manual" className={optionClass}>Şifreyi ben yazacağım</option>
@@ -56,7 +56,7 @@ function PersonSection({ form, set }: { form: DemoForm; set: (patch: Partial<Dem
           </>
         ) : null}
       </AdminField>
-      <AdminField label="E-posta dili" htmlFor="demo-email-language">
+      <AdminField label="E-posta dili" htmlFor="demo-email-language" description="Müşteriye giden demo e-postasının dili.">
         <select id="demo-email-language" className={selectClass} value={form.emailLanguage} onChange={(e) => set({ emailLanguage: e.target.value as DemoForm["emailLanguage"] })}>
           <option value="tr" className={optionClass}>Türkçe</option>
           <option value="en" className={optionClass}>English</option>
@@ -87,12 +87,12 @@ function TimeSection({ form, set }: { form: DemoForm; set: (patch: Partial<DemoF
         ))}
       </fieldset>
       {form.startMode === "SCHEDULED" ? (
-        <AdminField label="Başlangıç tarihi" htmlFor="demo-starts">
+        <AdminField label="Başlangıç tarihi" htmlFor="demo-starts" description="Demo bu tarihte başlar; o zamana kadar müşteri araçları kullanamaz.">
           <input id="demo-starts" type="datetime-local" className={dateInput} value={form.startsAt} onChange={(e) => set({ startsAt: e.target.value })} />
         </AdminField>
       ) : null}
       {form.startMode !== "FIRST_LOGIN" ? (
-        <AdminField label="Bitiş nasıl belirlensin?" htmlFor="demo-end-mode">
+        <AdminField label="Bitiş nasıl belirlensin?" htmlFor="demo-end-mode" description="Demonun bitişini sabit bir tarih ya da başlangıçtan itibaren bir süre olarak verirsiniz.">
           <select id="demo-end-mode" className={selectClass} value={form.endMode} onChange={(e) => set({ endMode: e.target.value as DemoForm["endMode"] })}>
             <option value="duration" className={optionClass}>Süre yazacağım</option>
             <option value="date" className={optionClass}>Kesin bitiş tarihi seçeceğim</option>
@@ -100,11 +100,11 @@ function TimeSection({ form, set }: { form: DemoForm; set: (patch: Partial<DemoF
         </AdminField>
       ) : null}
       {byDate ? (
-        <AdminField label="Bitiş tarihi" htmlFor="demo-ends">
+        <AdminField label="Bitiş tarihi" htmlFor="demo-ends" description="Bu tarihten sonra demo biter ve hesap sıradan ücretsiz hesaba döner.">
           <input id="demo-ends" type="datetime-local" className={dateInput} value={form.endsAt} onChange={(e) => set({ endsAt: e.target.value })} />
         </AdminField>
       ) : (
-        <AdminField label="Süre" htmlFor="demo-duration">
+        <AdminField label="Süre" htmlFor="demo-duration" description="Başlangıçtan itibaren kaç gün sürecek; süre dolunca demo biter.">
           <div className="flex gap-2">
             <input id="demo-duration" type="number" min={1} className={`${adminInputClass} max-w-[8rem]`} value={form.duration} onChange={(e) => set({ duration: Number(e.target.value) })} />
             <select className={`${selectClass} max-w-[8rem]`} aria-label="Süre birimi" value={form.unit} onChange={(e) => set({ unit: e.target.value as DemoForm["unit"] })}>

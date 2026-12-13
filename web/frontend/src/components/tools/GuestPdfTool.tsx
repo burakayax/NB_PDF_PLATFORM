@@ -1,3 +1,4 @@
+import { ToolPlanGate } from "./ToolPlanGate";
 import { ToolLangLink } from "../common/ToolLangLink";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
@@ -83,7 +84,7 @@ export function GuestPdfTool({
         </div>
 
         <div className="mt-8" data-tool-slot>
-          <GuestToolCore tool={tool} language={language} onRegister={onRegister} />
+          <ToolPlanGate slug={tool} language={language}><GuestToolCore tool={tool} language={language} onRegister={onRegister} /></ToolPlanGate>
         </div>
 
         <ToolHowTo slug={slug} language={language} className="mt-6" />

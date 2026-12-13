@@ -30,7 +30,7 @@ import {
   PLAN_PRICES,
   YEARLY_BILLING_PLANS,
 } from "../../lib/plan-catalogue.js";
-import { getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
+import { GUEST_LIMIT_BOUNDS, getGuestClosedTools, getGuestLimits, getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
 import { updatePlanConfigAndPropagate } from "../organization/organization.service.js";
 import { getJourneyFunnelSummary } from "./journey/journey.service.js";
 
@@ -1042,6 +1042,7 @@ export async function getPlansAdminPayload() {
     description: p.description,
     dailyLimit: p.dailyLimit,
     allowedFeatures: p.allowedFeatures,
+    closedDeviceTools: p.closedDeviceTools,
     multiUser: p.multiUser,
   }));
 
@@ -1097,6 +1098,9 @@ export async function getPlansAdminPayload() {
     savedLimits: pkg.savedLimits,
     catalogue,
     featureCatalog: [...featureCatalog],
+    guestClosedTools: await getGuestClosedTools(),
+    guestLimits: await getGuestLimits(),
+    guestLimitBounds: GUEST_LIMIT_BOUNDS,
   };
 }
 

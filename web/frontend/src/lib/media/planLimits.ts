@@ -14,9 +14,15 @@ export function mediaPlanId(s = getCurrentPlan()): MediaPlanId {
   return p in MEDIA_PLAN_LIMITS ? (p as MediaPlanId) : "FREE";
 }
 
+/** Panelden değiştirilebilen misafir değerleri (kayıt yoksa bugünkü sabitler). */
+let guestMedia: { fileSizeLimitMB: number; batchLimit: number } = { ...MEDIA_PLAN_LIMITS.GUEST };
+export function applyGuestMediaLimits(l: { fileSizeLimitMB: number; batchLimit: number }): void {
+  if (Number.isFinite(l.fileSizeLimitMB) && l.fileSizeLimitMB >= 1 && Number.isFinite(l.batchLimit) && l.batchLimit >= 1) guestMedia = { ...l };
+}
+
 export function mediaPlan(s = getCurrentPlan()) {
   const id = mediaPlanId(s);
-  const l = MEDIA_PLAN_LIMITS[id];
+  const l: { fileSizeLimitMB: number; batchLimit: number } = id === "GUEST" ? guestMedia : MEDIA_PLAN_LIMITS[id];
   return { id, maxBytes: l.fileSizeLimitMB * 1024 * 1024, batch: l.batchLimit };
 }
 

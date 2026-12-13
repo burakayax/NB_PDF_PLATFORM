@@ -975,8 +975,8 @@ function App() {
   // ücretli aboneye çıkmasın (araçların çoğu kimlik bilgisini prop almıyor).
   useEffect(() => {
     // Admin her zaman en üst düzey (Business) özelliklerle çalışır.
-    setCurrentPlan(user?.role === "ADMIN" ? "BUSINESS" : (user?.plan ?? null), Boolean(user?.isTeamMember), user?.cvPassUntil ?? null);
-  }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil]);
+    setCurrentPlan(user?.role === "ADMIN" ? "BUSINESS" : (user?.plan ?? null), Boolean(user?.isTeamMember), user?.cvPassUntil ?? null, user?.role === "ADMIN" || demoActive, user?.role === "ADMIN");
+  }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil, demoActive]);
   // Boyut sınırını da duyur: kendi yükleme alanını çizen araçlar plana göre sınır göstersin.
   useEffect(() => {
     setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB);

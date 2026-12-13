@@ -96,6 +96,8 @@ export type PlanDefinition = {
   displayName: string;
   description: string;
   allowedFeatures: FeatureKey[];
+  /** Cihazda çalışan araçlardan bu pakette panelden KAPATILANLAR (varsayılan boş). */
+  closedDeviceTools?: string[];
   multiUser: boolean;
   /** Aylık abonelik fiyatı (TRY), ücretli planlar için API’den gelir. */
   monthlyPriceTry?: string | null;
@@ -135,6 +137,20 @@ export async function fetchPlans() {
   await ensureOk(response, "Plans could not be loaded.");
   const payload = (await response.json()) as { plans: PlanDefinition[] };
   return payload.plans;
+}
+
+export type GuestLimitsPayload = { pdfFileSizeMB: number; mediaFileSizeMB: number; mediaBatchLimit: number };
+
+/** Paketler + misafir (üyeliksiz) için panelden kapatılan cihaz araçları. */
+export async function fetchPlansWithGuest() {
+  const response = await fetch(`${getSaasApiBase()}/api/subscription/plans`);
+  await ensureOk(response, "Plans could not be loaded.");
+  const payload = (await response.json()) as { plans: PlanDefinition[]; guest?: { closedDeviceTools?: string[]; limits?: GuestLimitsPayload } };
+  return {
+    plans: payload.plans,
+    guestClosed: Array.isArray(payload.guest?.closedDeviceTools) ? payload.guest!.closedDeviceTools! : [],
+    guestLimits: payload.guest?.limits ?? null,
+  };
 }
 
 export async function fetchSubscriptionSummary(accessToken: string) {

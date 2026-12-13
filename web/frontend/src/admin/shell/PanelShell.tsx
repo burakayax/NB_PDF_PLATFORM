@@ -15,10 +15,13 @@ type Props = {
   onLogout: () => void;
   /** Başlığın sağına konan eylemler (ör. dönem seçici). */
   headerExtra?: ReactNode;
+  /** Her ekranın üstünde sabit duran arama çubuğu. */
+  searchSlot?: ReactNode;
 };
 
-const MAIN_PAGES = PANEL_PAGES.filter((p) => !["pazarlama", "ayarlar"].includes(p.id));
-const MORE_PAGES = PANEL_PAGES.filter((p) => ["pazarlama", "ayarlar"].includes(p.id));
+/** Mobil alt çubukta görünen ilk dört grup; kalanlar "Menü" çekmecesinde. */
+const MAIN_PAGES = PANEL_PAGES.filter((p) => ["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
+const MORE_PAGES = PANEL_PAGES.filter((p) => !["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
 
 function Brand() {
   return (
@@ -39,7 +42,7 @@ function SideItem({ page, active, onClick }: { page: PanelPage; active: boolean;
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-10 w-full items-center gap-3 rounded-[9px] px-3 text-left text-sm font-semibold transition ${
+      className={`relative flex min-h-10 w-full items-center gap-3 rounded-[9px] px-3 py-2 text-left text-sm font-semibold leading-snug transition ${
         active
           ? "bg-[var(--pv-ana-z)] text-[var(--pv-ana)]"
           : "text-[var(--pv-soluk)] hover:bg-[var(--pv-yuzey2)] hover:text-[var(--pv-yazi)]"
@@ -52,11 +55,11 @@ function SideItem({ page, active, onClick }: { page: PanelPage; active: boolean;
   );
 }
 
-export function PanelShell({ children, activePage, onNavigate, title, subtitle, userEmail, onExit, onLogout, headerExtra }: Props) {
+export function PanelShell({ children, activePage, onNavigate, title, subtitle, userEmail, onExit, onLogout, headerExtra, searchSlot }: Props) {
   const [sheet, setSheet] = useState(false);
   const initials = (userEmail.split("@")[0] ?? "ad").slice(0, 2).toUpperCase();
 
-  const bottomActive = activePage === "pazarlama" || activePage === "ayarlar" ? "menu" : activePage;
+  const bottomActive = MORE_PAGES.some((p) => p.id === activePage) ? "menu" : activePage;
 
   return (
     <div className="pv2 fixed inset-0 z-[60] flex font-sans antialiased">
@@ -65,12 +68,11 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
         <div className="px-2 pb-6">
           <Brand />
         </div>
-        {MAIN_PAGES.map((p) => (
+        {PANEL_PAGES.filter((p) => p.id !== "sistem").map((p) => (
           <SideItem key={p.id} page={p} active={activePage === p.id} onClick={() => onNavigate(p.id)} />
         ))}
-        <SideItem page={PANEL_PAGES.find((p) => p.id === "pazarlama")!} active={activePage === "pazarlama"} onClick={() => onNavigate("pazarlama")} />
         <div className="my-3 border-t border-[var(--pv-cizgi)]" />
-        <SideItem page={PANEL_PAGES.find((p) => p.id === "ayarlar")!} active={activePage === "ayarlar"} onClick={() => onNavigate("ayarlar")} />
+        <SideItem page={PANEL_PAGES.find((p) => p.id === "sistem")!} active={activePage === "sistem"} onClick={() => onNavigate("sistem")} />
         <div className="mt-auto border-t border-[var(--pv-cizgi)] pt-3">
           <div className="flex items-center gap-2.5 px-1">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--pv-yuzey2)] text-xs font-bold text-[var(--pv-yazi)]">{initials}</span>
@@ -94,6 +96,9 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
           <ThemeToggle tr />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0">
+          {searchSlot ? (
+            <div className="sticky top-0 z-40 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yan)]/95 px-4 py-2.5 backdrop-blur md:px-8">{searchSlot}</div>
+          ) : null}
           <div className="px-4 pt-5 md:px-8 lg:pt-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
