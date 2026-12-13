@@ -60,7 +60,7 @@ describe("karşılama satırı", () => {
     const { html } = renderCampaign(c, "tr", { name: "Burak", unsubscribeUrl: "https://ornek.test/u" });
     expect(html).toContain("PDF Birleştir");
     expect(html).toContain("E-posta aboneliğinden çık");
-    expect(html).toContain("Cihazında çalışır");
+    expect(html).toContain("Cihazınızda çalışır");
     expect(html).not.toContain("[PDF]");
   });
 

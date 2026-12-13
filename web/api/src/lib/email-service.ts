@@ -186,17 +186,17 @@ export function buildCheckoutRecoveryEmail(vars: {
   const plan = escapeHtml(vars.planLabel);
 
   const eyebrow = tr ? "Yarım kalan ödeme" : "Unfinished payment";
-  const title = tr ? "Plan geçişin yarım kaldı" : "Your plan change was left half-way";
+  const title = tr ? "Plan geçişiniz yarım kaldı" : "Your plan change was left half-way";
   const intro = tr
-    ? `${plan} planına geçişini tamamlamadın.`
+    ? `${plan} planına geçişinizi tamamlamadınız.`
     : `You didn't finish switching to ${plan}.`;
   const p1 = tr
-    ? `${plan} planına geçiş ödeme adımında yarıda kaldı. Hesabından hiçbir ödeme alınmadı.`
+    ? `${plan} planına geçiş ödeme adımında yarıda kaldı. Hesabınızdan hiçbir ödeme alınmadı.`
     : `Your switch to ${plan} stopped at the payment step. Nothing was charged to you.`;
   const p2 = tr
     ? "Plan; dosya boyutu sınırını, aylık işlem hakkını ve yapay zekâ hakkını artırır. Ayrıntılar planlar sayfasındadır. Abonelik kendiliğinden yenilenmez."
     : "A plan raises your file size limit, monthly operations and AI allowance. Details are on the plans page. Subscriptions never renew automatically.";
-  const cta = tr ? "Kaldığın yerden devam et" : "Pick up where you left off";
+  const cta = tr ? "Kaldığınız yerden devam edin" : "Pick up where you left off";
 
   const bodyHtml = `
     ${para(greetingHtml(locale, vars.name))}
@@ -213,11 +213,11 @@ export function buildCheckoutRecoveryEmail(vars: {
     footerText: t.newsletter_footer,
     productName: product(),
     unsubscribeUrl,
-    preheader: tr ? "Ödeme alınmadı. İstersen kaldığın yerden devam edebilirsin." : "Nothing was charged. You can continue whenever you like.",
+    preheader: tr ? "Ödeme alınmadı. İsterseniz kaldığınız yerden devam edebilirsiniz." : "Nothing was charged. You can continue whenever you like.",
     locale,
   });
   const subject = commercialSubject(
-    tr ? `${vars.planLabel} planına geçişin yarım kaldı` : `Your switch to ${vars.planLabel} was left half-way`,
+    tr ? `${vars.planLabel} planına geçişiniz yarım kaldı` : `Your switch to ${vars.planLabel} was left half-way`,
     locale,
   );
   return { subject, html, text: htmlToPlainText(html) };
@@ -262,9 +262,9 @@ export function buildLimitReachedEmail(vars: {
   const R = PLAN_LIMITS.PRO;
   const nf = (n: number) => n.toLocaleString(tr ? "tr-TR" : "en-US");
   const eyebrow = tr ? "Aylık hak" : "Monthly allowance";
-  const title = tr ? "Bu ayki ücretsiz hakkın doldu" : "Your free allowance for this month is used";
+  const title = tr ? "Bu ayki ücretsiz hakkınız doldu" : "Your free allowance for this month is used";
   const intro = tr
-    ? "Cihazında çalışan araçlar açık kalmaya devam ediyor."
+    ? "Cihazınızda çalışan araçlar açık kalmaya devam ediyor."
     : "The tools that run on your device stay available.";
   const meter = progressMeter({
     used: F.monthlyOperationLimit,
@@ -273,7 +273,7 @@ export function buildLimitReachedEmail(vars: {
     valueText: `${F.monthlyOperationLimit} / ${F.monthlyOperationLimit}`,
   });
   const p1 = tr
-    ? "Hakkın yeni ayda yenilenir. Birleştirme, bölme, döndürme, sayfa silme ve sıralama ile görselden PDF cihazında çalışır ve hak tüketmez; bunlara kaldığın yerden devam edebilirsin."
+    ? "Hakkınız yeni ayda yenilenir. Birleştirme, bölme, döndürme, sayfa silme ve sıralama ile görselden PDF cihazınızda çalışır ve hak tüketmez; bunlara kaldığınız yerden devam edebilirsiniz."
     : "Your allowance renews next month. Merge, split, rotate, delete and reorder pages and image to PDF run on your device and use no allowance, so you can keep going with them.";
   const p2 = tr
     ? "Bu ay daha fazla sunucu işlemi gerekiyorsa seçenekler şunlar:"
@@ -301,7 +301,7 @@ export function buildLimitReachedEmail(vars: {
         : `${nf(R.monthlyOperationLimit)} server operations a month, no daily limit; batch processing and API access.`,
     },
   ]);
-  const cta = tr ? "Planları gör" : "View plans";
+  const cta = tr ? "Planları görün" : "View plans";
 
   const bodyHtml = `
     ${para(greetingHtml(locale, vars.name))}
@@ -321,12 +321,12 @@ export function buildLimitReachedEmail(vars: {
     productName: product(),
     unsubscribeUrl,
     preheader: tr
-      ? "Hak yeni ayda yenilenir. Cihazında çalışan araçlar hak tüketmez, kullanmaya devam edebilirsin."
+      ? "Hak yeni ayda yenilenir. Cihazınızda çalışan araçlar hak tüketmez, kullanmaya devam edebilirsiniz."
       : "Your allowance renews next month. Tools that run on your device use none of it.",
     locale,
   });
   const subject = commercialSubject(
-    tr ? "Bu ayki ücretsiz işlem hakkın doldu" : "Your free monthly allowance is used up",
+    tr ? "Bu ayki ücretsiz işlem hakkınız doldu" : "Your free monthly allowance is used up",
     locale,
   );
   return { subject, html, text: htmlToPlainText(html) };

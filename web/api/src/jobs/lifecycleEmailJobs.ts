@@ -11,6 +11,7 @@ import {
   CommercialConsentError,
   commercialRecipientWhere,
 } from "../lib/commercial-email-gate.js";
+import { withinWeeklyMarketingCap } from "../modules/marketing/journey-emails.js";
 import {
   SenderIdentityError,
   missingSenderIdentityFields,
@@ -83,6 +84,8 @@ async function runCampaign(c: EmailCampaign): Promise<void> {
   for (const u of users) {
     if (!u.email) continue;
     if (await alreadySent(u.id, c.id)) continue;
+    // Haftada en çok 2 pazarlama e-postası: sınır doluysa bu seferlik atlanır.
+    if (!(await withinWeeklyMarketingCap(u.id))) continue;
     try {
       await sendCampaignToUser(c, u);
       await logAutomationEmailAudit(`email.campaign.${c.id}`, u.id, `Campaign "${c.name}" → ${u.email}`, {

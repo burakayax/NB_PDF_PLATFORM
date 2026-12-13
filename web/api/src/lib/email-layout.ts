@@ -131,7 +131,7 @@ export function renderCorporateEmail({
   const c = EMAIL_COLORS;
 
   const logoImg = resolvedLogo
-    ? `<img src="${resolvedLogo}" width="44" height="44" alt="${productName}" style="display:block;width:44px;height:44px;border:0;" />`
+    ? `<img src="${resolvedLogo}" width="44" height="44" alt="${productName}" style="display:block;width:44px;height:44px;border:0;color:#ffffff;font-size:11px;font-family:Arial,sans-serif;" />`
     : `<div style="width:44px;height:44px;border-radius:11px;background:#ffffff;text-align:center;line-height:44px;font-size:12px;font-weight:700;letter-spacing:0.06em;color:${c.brand};">PDF</div>`;
 
   // Fiziksel posta adresi — CAN-SPAM (ABD) ve CASL (Kanada) tanıtım e-postalarında

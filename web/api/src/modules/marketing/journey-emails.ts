@@ -91,11 +91,11 @@ function shell(args: {
 }
 
 /** Başlangıç → Plus: aylık işlem hakkının büyük kısmını kullanana. */
-export function buildPlanUpsellEmail(v: Common & { used: number; total: number }): JourneyMail {
+export function buildPlanUpsellEmail(v: Common & { used: number; total: number; upgradeUrl?: string }): JourneyMail {
   const tr = v.locale === "tr";
   const S = PLAN_LIMITS.STARTER;
   const P = PLAN_LIMITS.PLUS;
-  const ctaUrl = withUtm(`${site()}/workspace?upgrade=1`, emailUtm("baslangic-plus"));
+  const ctaUrl = withUtm(v.upgradeUrl || `${site()}/workspace?upgrade=1`, emailUtm("baslangic-plus"));
   const pct = Math.round((v.used / Math.max(1, v.total)) * 100);
   const compare = detailTable([
     {
@@ -125,19 +125,19 @@ export function buildPlanUpsellEmail(v: Common & { used: number; total: number }
     })}
     ${para(
       tr
-        ? `Bu ayki Başlangıç hakkının %${pct}'ini kullandın. Hak yeni ayda yenilenir; ihtiyacın bunu aşıyorsa Plus'ta neyin değiştiğini aşağıda sayılarla yazdık:`
+        ? `Bu ayki Başlangıç hakkınızın %${pct}'ini kullandınız. Hak yeni ayda yenilenir; ihtiyacınız bunu aşıyorsa Plus'ta neyin değiştiğini aşağıda sayılarla yazdık:`
         : `You have used ${pct}% of this month's Starter allowance. It renews next month; if you need more, here is exactly what changes with Plus:`,
     )}
     ${compare}
     <div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>
     ${para(tr ? "Abonelik kendiliğinden yenilenmez; fiyat planlar sayfasındadır." : "Subscriptions never renew automatically; the price is on the plans page.")}
-    ${ctaButton(ctaUrl, tr ? "Plus'u incele" : "See Plus")}
+    ${ctaButton(ctaUrl, tr ? "Plus'u inceleyin" : "See Plus")}
   `;
   const html = shell({
     tr,
     eyebrow: tr ? "Aylık hak" : "Monthly allowance",
-    title: tr ? "Başlangıç hakkın dolmak üzere" : "Your Starter allowance is almost used",
-    intro: tr ? `Bu ay ${v.used} / ${v.total} işlem kullandın.` : `You have used ${v.used} of ${v.total} operations this month.`,
+    title: tr ? "Başlangıç hakkınız dolmak üzere" : "Your Starter allowance is almost used",
+    intro: tr ? `Bu ay ${v.used} / ${v.total} işlem kullandınız.` : `You have used ${v.used} of ${v.total} operations this month.`,
     preheader: tr ? `Plus'ta ayda ${nf(P.monthlyOperationLimit, tr)} işlem var, günlük sınır yok.` : `Plus has ${nf(P.monthlyOperationLimit, tr)} operations a month and no daily limit.`,
     body,
     footer: tr ? "Bu e-postayı kayıtlı kullanıcı olarak alıyorsunuz." : "You are receiving this as a registered user.",
@@ -146,7 +146,7 @@ export function buildPlanUpsellEmail(v: Common & { used: number; total: number }
   });
   return {
     subject: commercialSubject(
-      tr ? `Bu ay ${v.used} / ${v.total} işlem kullandın: Plus ne veriyor?` : `You've used ${v.used} / ${v.total} operations: what does Plus add?`,
+      tr ? `Bu ay ${v.used} / ${v.total} işlem kullandınız: Plus ne veriyor?` : `You've used ${v.used} / ${v.total} operations: what does Plus add?`,
       v.locale,
     ),
     html,
@@ -168,11 +168,11 @@ export function buildPaidWinbackEmail(
   const tiles = toolTiles([
     {
       badge: "PDF",
-      title: tr ? "Cihazında çalışan araçlar" : "Tools that run on your device",
+      title: tr ? "Cihazınızda çalışan araçlar" : "Tools that run on your device",
       text: tr
         ? "Birleştirme, bölme, döndürme, sayfa silme ve sıralama, görselden PDF: ücretsiz hesapta da sınırsız."
         : "Merge, split, rotate, delete and reorder pages, image to PDF: unlimited on a free account too.",
-      tag: tr ? "Cihazında çalışır" : "Runs on your device",
+      tag: tr ? "Cihazınızda çalışır" : "Runs on your device",
     },
     {
       badge: "MB",
@@ -191,7 +191,7 @@ export function buildPaidWinbackEmail(
   ]);
   const couponHtml = coupon
     ? calloutBox(
-        tr ? "Kupon kodun hazır" : "Your coupon code",
+        tr ? "Kupon kodunuz hazır" : "Your coupon code",
         `<span style="font-size:20px;font-weight:800;letter-spacing:0.12em;">${escapeHtml(coupon)}</span><br>${tr ? "Butona basınca ödeme ekranında kendiliğinden uygulanır." : "It is applied automatically on the payment screen when you use the button."}`,
       )
     : "";
@@ -199,21 +199,21 @@ export function buildPaidWinbackEmail(
     ${para(greetingHtml(v.locale, v.name))}
     ${para(
       tr
-        ? `${plan} planın sona erdi ve hesabın ücretsiz plana döndü. Hesabın ve araçlar yerinde; şu an ücretsiz planda olanlar şunlar:`
+        ? `${plan} planınız sona erdi ve hesabınız ücretsiz plana döndü. Hesabınız ve araçlar yerinde; şu an ücretsiz planda olanlar şunlar:`
         : `Your ${plan} plan has ended and your account is back on the free plan. Your account and tools are still here; this is what the free plan includes:`,
     )}
     ${tiles}
     ${couponHtml}
     ${coupon ? '<div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>' : ""}
-    ${para(tr ? "İhtiyacın artarsa planlara dönebilirsin. Abonelik kendiliğinden yenilenmez." : "If your needs grow you can come back to a plan. Subscriptions never renew automatically.")}
-    ${ctaButton(ctaUrl, tr ? "Planlara bak" : "See the plans")}
+    ${para(tr ? "İhtiyacınız artarsa planlara dönebilirsiniz. Abonelik kendiliğinden yenilenmez." : "If your needs grow you can come back to a plan. Subscriptions never renew automatically.")}
+    ${ctaButton(ctaUrl, tr ? "Planlara bakın" : "See the plans")}
   `;
   const html = shell({
     tr,
     eyebrow: tr ? "Hesap" : "Account",
-    title: tr ? `${v.planLabel} planın sona erdi` : `Your ${v.planLabel} plan has ended`,
-    intro: tr ? "Hesabın ücretsiz planda devam ediyor." : "Your account continues on the free plan.",
-    preheader: tr ? "Cihazında çalışan araçlar sınırsız kalıyor. İstersen planlara dönebilirsin." : "Tools that run on your device stay unlimited. You can return to a plan if you like.",
+    title: tr ? `${v.planLabel} planınız sona erdi` : `Your ${v.planLabel} plan has ended`,
+    intro: tr ? "Hesabınız ücretsiz planda devam ediyor." : "Your account continues on the free plan.",
+    preheader: tr ? "Cihazınızda çalışan araçlar sınırsız kalıyor. İsterseniz planlara dönebilirsiniz." : "Tools that run on your device stay unlimited. You can return to a plan if you like.",
     body,
     footer: tr ? "Bu e-postayı kayıtlı kullanıcı olarak alıyorsunuz." : "You are receiving this as a registered user.",
     unsubscribeUrl: v.unsubscribeUrl,
@@ -221,7 +221,7 @@ export function buildPaidWinbackEmail(
   });
   return {
     subject: commercialSubject(
-      tr ? `${v.planLabel} planın sona erdi: hesabında neler kaldı?` : `Your ${v.planLabel} plan ended: what is still on your account?`,
+      tr ? `${v.planLabel} planınız sona erdi: hesabınızda neler kaldı?` : `Your ${v.planLabel} plan ended: what is still on your account?`,
       v.locale,
     ),
     html,
@@ -239,43 +239,43 @@ export function buildReengageEmail(v: Common): JourneyMail {
     {
       badge: "PDF",
       title: tr ? "Birleştir" : "Merge",
-      text: tr ? "Birden çok dosyayı tek PDF'te topla." : "Combine several files into one PDF.",
-      tag: tr ? "Cihazında çalışır" : "Runs on your device",
+      text: tr ? "Birden çok dosyayı tek PDF'te toplayın." : "Combine several files into one PDF.",
+      tag: tr ? "Cihazınızda çalışır" : "Runs on your device",
     },
     {
       badge: tr ? "BÖL" : "CUT",
       title: tr ? "Böl, sayfa sil ve sırala" : "Split, delete and reorder pages",
-      text: tr ? "Gereksiz sayfaları at, sırayı düzelt, parçalara ayır." : "Drop pages you don't need, fix the order, break a file into parts.",
-      tag: tr ? "Cihazında çalışır" : "Runs on your device",
+      text: tr ? "Gereksiz sayfaları atın, sırayı düzeltin, parçalara ayırın." : "Drop pages you don't need, fix the order, break a file into parts.",
+      tag: tr ? "Cihazınızda çalışır" : "Runs on your device",
     },
     {
       badge: "IMG",
       title: tr ? "Görselden PDF" : "Image to PDF",
-      text: tr ? "Fotoğrafları ve taramaları tek bir PDF'e çevir." : "Turn photos and scans into a single PDF.",
-      tag: tr ? "Cihazında çalışır" : "Runs on your device",
+      text: tr ? "Fotoğrafları ve taramaları tek bir PDF'e çevirin." : "Turn photos and scans into a single PDF.",
+      tag: tr ? "Cihazınızda çalışır" : "Runs on your device",
     },
   ]);
   const body = `
     ${para(greetingHtml(v.locale, v.name))}
     ${para(
       tr
-        ? "Bir süredir uğramadın. Elinde bir PDF varsa hesabın hazır; aşağıdaki araçlar ücretsiz hesapta da sınırsız ve hak harcamıyor:"
+        ? "Bir süredir uğramadınız. Elinizde bir PDF varsa hesabınız hazır; aşağıdaki araçlar ücretsiz hesapta da sınırsız ve hak harcamıyor:"
         : "It has been a while. If you have a PDF to deal with, your account is ready; the tools below are unlimited on a free account and use no allowance:",
     )}
     ${tiles}
-    ${ctaButton(ctaUrl, tr ? "PDF Birleştir'i aç" : "Open Merge PDF")}
+    ${ctaButton(ctaUrl, tr ? "PDF Birleştir'i açın" : "Open Merge PDF")}
     ${trustNote(
       tr
-        ? "Bu araçlarda dosyan cihazından çıkmaz (80 MB üstü ve parolalı dosyalarda sunucu kullanılır)."
+        ? "Bu araçlarda dosyanız cihazınızdan çıkmaz (80 MB üstü ve parolalı dosyalarda sunucu kullanılır)."
         : "With these tools your file stays on your device (files over 80 MB or password-protected use the server).",
     )}
   `;
   const html = shell({
     tr,
-    eyebrow: tr ? "Seni bekliyoruz" : "We kept your spot",
-    title: tr ? "PDF işin mi var? Hesabın hazır" : "Got a PDF to handle? Your account is ready",
-    intro: tr ? "Üç hızlı araç, hesabında seni bekliyor." : "Three quick tools are waiting in your account.",
-    preheader: tr ? "Bu araçlar cihazında çalışır, hak harcamaz, dosyan yüklenmez." : "These tools run on your device, use no allowance and upload nothing.",
+    eyebrow: tr ? "Sizi bekliyoruz" : "We kept your spot",
+    title: tr ? "PDF işiniz mi var? Hesabınız hazır" : "Got a PDF to handle? Your account is ready",
+    intro: tr ? "Üç hızlı araç, hesabınızda sizi bekliyor." : "Three quick tools are waiting in your account.",
+    preheader: tr ? "Bu araçlar cihazınızda çalışır, hak harcamaz, dosyanız yüklenmez." : "These tools run on your device, use no allowance and upload nothing.",
     body,
     footer: tr ? "Bu e-postayı kayıtlı kullanıcı olarak alıyorsunuz." : "You are receiving this as a registered user.",
     unsubscribeUrl: v.unsubscribeUrl,
@@ -283,7 +283,7 @@ export function buildReengageEmail(v: Common): JourneyMail {
   });
   return {
     subject: commercialSubject(
-      tr ? "PDF işin mi var? Hesabın hazır, dosyan cihazından çıkmaz" : "Got a PDF to handle? Your account is ready, your file stays on your device",
+      tr ? "PDF işiniz mi var? Hesabınız hazır, dosyanız cihazınızdan çıkmaz" : "Got a PDF to handle? Your account is ready, your file stays on your device",
       v.locale,
     ),
     html,

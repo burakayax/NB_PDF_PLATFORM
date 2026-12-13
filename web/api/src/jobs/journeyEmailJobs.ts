@@ -3,7 +3,7 @@ import { prisma } from "../lib/prisma.js";
 import { logError } from "../lib/app-logger.js";
 import { logger } from "../lib/file-log.js";
 import { commercialRecipientWhere, CommercialConsentError } from "../lib/commercial-email-gate.js";
-import { readEmailAutomationConfig } from "../modules/marketing/email-automation.js";
+import { readEmailAutomationConfig, resolveUpgradeUrl } from "../modules/marketing/email-automation.js";
 import { arePaymentsEnabled } from "../modules/payment/payments-gate.middleware.js";
 import {
   missingSenderIdentityFields,
@@ -137,6 +137,7 @@ async function runPlanUpsell(): Promise<void> {
           name: nameOf(u),
           locale: localeOf(u),
           used: Math.min(org.currentMonthOperations, total),
+          upgradeUrl: resolveUpgradeUrl(cfg),
           total,
           unsubscribeUrl: unsub,
         }),

@@ -48,6 +48,19 @@ function mergeConfig(raw: unknown): EmailAutomationConfig {
   };
 }
 
+/**
+ * "Yükselt düğmesi bağlantısı" ayarının çözümü: boşsa/geçersizse varsayılan yükseltme paneli
+ * (/workspace?upgrade=1). Göreli yol siteye eklenir, tam adres aynen kullanılır.
+ * "Hak doldu" ve "Başlangıç → Plus" e-postalarının düğmesi bunu kullanır.
+ */
+export function resolveUpgradeUrl(cfg: Pick<EmailAutomationConfig, "upgradeCtaUrl">): string {
+  const origin = env.FRONTEND_ORIGIN.replace(/\/$/, "");
+  const raw = cfg.upgradeCtaUrl.trim();
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return `${origin}${raw}`;
+  return `${origin}/workspace?upgrade=1`;
+}
+
 export async function readEmailAutomationConfig(): Promise<EmailAutomationConfig> {
   const v = await getSetting(SITE_SETTING_KEYS.EMAIL_AUTOMATION);
   return mergeConfig(v);

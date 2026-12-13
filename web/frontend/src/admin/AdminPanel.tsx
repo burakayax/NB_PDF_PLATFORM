@@ -398,7 +398,7 @@ export function AdminPanel({
                   <AdminToggle
                     id="mkt-lifecycle"
                     label="Otomatik hatırlatma serisi"
-                    description="Ücretsiz planda kalıp yükseltme yapmayan kullanıcılara, kayıttan sonraki 1., 2., 4., 6., 13. ve 30. günlerde otomatik gönderilen 6 e-postalık dizi (metinleri E-postalar sekmesinden düzenlenir; yalnız pazarlama izni verenlere gider)."
+                    description="Ücretsiz planda kalıp yükseltme yapmayan kullanıcılara, kayıttan sonraki 1., 4., 9., 13., 21. ve 30. günlerde otomatik gönderilen 6 e-postalık dizi (aynı kişiye haftada en çok 2 pazarlama e-postası gider) (metinleri E-postalar sekmesinden düzenlenir; yalnız pazarlama izni verenlere gider)."
                     checked={cmdMkt.lifecycleEnabled}
                     onChange={(lifecycleEnabled) => setCmdMkt({ ...cmdMkt, lifecycleEnabled })}
                   />
@@ -427,7 +427,7 @@ export function AdminPanel({
                 <div className="mt-5">
                   <AdminField
                     label="Yükselt düğmesi bağlantısı"
-                    description="Yukarıdaki otomatik hatırlatma e-postalarındaki 'Yükselt' düğmesine basınca kullanıcının gideceği adres. Boş bırakılırsa fiyatlandırma sayfası kullanılır."
+                    description="'Aylık hak doldu' ve 'Başlangıç → Plus' e-postalarındaki düğmeye basınca kullanıcının gideceği adres. Boş bırakılırsa plan seçim ekranı açılır. Seri e-postalarının düğmeleri E-postalar sekmesinden ayrı ayrı ayarlanır."
                   >
                     <input
                       className={adminInputClass}
