@@ -346,13 +346,13 @@ function DocWriterEditor({ language, onClose }: { language: Language; onClose: (
 
       {/* Şerit */}
       <div className="relative z-30 flex-none border-b border-white/10 bg-slate-900">
-        <div className="flex items-center gap-1 border-b border-white/10 px-2 pt-1.5">
+        <div className="flex flex-wrap items-center gap-1 border-b border-white/10 px-2 pt-1.5">
           <button type="button" onClick={onClose} className="mr-2 mb-1 inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/15" data-tip="Çık"><ArrowLeft className="h-3.5 w-3.5" />Çık</button>
           <span className="mr-3 hidden text-sm font-semibold text-white sm:inline">PDF Oluştur</span>
           {([["home", "Giriş"], ["insert", "Ekle"], ["table", "Tablo"], ["page", "Sayfa düzeni"]] as [Tab, string][]).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-t-md px-4 py-2 text-sm font-medium ${activeTab === id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"}`}>{label}</button>
+            <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-t-md px-2.5 py-2 text-sm font-medium sm:px-4 ${activeTab === id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"}`}>{label}</button>
           ))}
-          <div className="ml-auto flex items-center gap-1 pb-1">
+          <div className="ml-auto flex items-center gap-1 pb-1 max-sm:order-first max-sm:w-full max-sm:justify-end">
             <Btn icon={<Search className="h-[18px] w-[18px]" />} title="Bul ve değiştir (Ctrl+F)" onClick={() => setFind((f) => (f ? null : { q: "", r: "" }))} active={!!find} />
             <button type="button" onClick={newDoc} className="rounded-md px-2 py-1.5 text-xs text-slate-300 hover:bg-white/10">Yeni belge</button>
             <button type="button" onClick={() => void exportPdf()} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-60">

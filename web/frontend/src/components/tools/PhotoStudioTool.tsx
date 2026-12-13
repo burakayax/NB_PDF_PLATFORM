@@ -583,7 +583,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
             </Section>
 
             <div className="space-y-2">
-              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy} className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
+              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy} className="nbs-stick flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}{tr ? "Fotoğrafı indir" : "Download photo"}
               </button>
               {sheet !== "none" && preset.mmW ? (

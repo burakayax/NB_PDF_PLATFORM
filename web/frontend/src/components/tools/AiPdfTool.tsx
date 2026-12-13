@@ -971,7 +971,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
               <>
                 <QuizOptions tr={tr} count={quizCount} types={quizTypes} level={quizLevel} cost={quizCreditUnits(quizCount, docText.length)} onCount={setQuizCount} onTypes={setQuizTypes} onLevel={setQuizLevel} examTitle={quizExamTitle} label={quizLabel} showPoints={quizPoints} onExamTitle={setQuizExamTitle} onLabel={setQuizLabel} examDate={quizDate} onExamDate={setQuizDate} onShowPoints={setQuizPoints} />
                 <button type="button" onClick={() => void runQuiz()}
-                  className="group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
+                  className="nbs-stick group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
                   <ListChecks className="h-5 w-5" />
                   {tr ? "Soruları Oluştur" : "Generate Questions"}
                 </button>
@@ -1021,7 +1021,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
               <StatusStrip label={tr ? "Özet hazırlanıyor…" : "Preparing summary…"} ratio={null} />
             ) : (
               <button type="button" onClick={() => void runSummarize()}
-                className="group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
+                className="nbs-stick group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
                 <Sparkles className="h-5 w-5" />
                 {tr ? "Profesyonel Özet Oluştur" : "Generate Professional Summary"}
               </button>
@@ -1094,7 +1094,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
               <StatusStrip label={tr ? "Veri çıkarılıyor…" : "Extracting data…"} ratio={null} />
             ) : (
               <button type="button" onClick={() => void runExtract()}
-                className="group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
+                className="nbs-stick group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110">
                 <Table2 className="h-5 w-5" />
                 {tr ? "Veriyi Çıkar" : "Extract Data"}
               </button>
@@ -1142,7 +1142,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
                   </p>
                 )}
                 <button type="button" onClick={() => void runTranslate()} disabled={translateTooLong}
-                  className="group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                  className="nbs-stick group flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
                   <Languages className="h-5 w-5" />
                   {tr ? `${(TRANSLATE_TARGETS.find((l) => l.code === targetLang) || {}).tr} diline çevir` : `Translate to ${(TRANSLATE_TARGETS.find((l) => l.code === targetLang) || {}).en}`}
                 </button>
@@ -1189,7 +1189,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2 border-t border-white/[0.06] pt-3">
+              <div className="sticky bottom-0 z-[6] flex items-center gap-2 border-t border-white/[0.06] bg-slate-900 pt-3 pb-1">
                 <input value={question} onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") void sendQuestion(); }}
                   placeholder={tr ? "Belge hakkında bir soru yaz…" : "Ask about the document…"}

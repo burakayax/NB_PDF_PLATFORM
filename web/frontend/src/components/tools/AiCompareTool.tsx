@@ -172,7 +172,7 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
           {error && <p className="mt-3 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300">{error}</p>}
 
           <button type="button" onClick={() => void runCompare()} disabled={busy || a.status !== "ready" || b.status !== "ready"}
-            className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
+            className="nbs-stick mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
             {busy ? <><Loader2 className="h-5 w-5 animate-spin" />{tr ? "Karşılaştırılıyor…" : "Comparing…"}</> : <><GitCompareArrows className="h-5 w-5" />{tr ? "Belgeleri Karşılaştır" : "Compare Documents"}</>}
           </button>
 

@@ -548,7 +548,7 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
                         {insufficientQuick ? (
                           <button type="button" onClick={() => setTopUpOpen(true)} className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-600 px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:brightness-110">Hakkınız yetmiyor — kredi paketlerini gör</button>
                         ) : (
-                          <button type="button" onClick={() => askConsent("quick")} disabled={!text || !role} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/15 px-4 py-2.5 text-[13.5px] font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25 disabled:opacity-40">Hızlı tara</button>
+                          <button type="button" onClick={() => askConsent("quick")} disabled={!text || !role} className="sticky bottom-3 z-[6] mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/15 px-4 py-2.5 text-[13.5px] font-bold text-fuchsia-100 transition hover:bg-fuchsia-500/25 disabled:opacity-40">Hızlı tara</button>
                         )}
                       </div>
 
@@ -565,7 +565,7 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
                         {insufficientCredits ? (
                           <button type="button" onClick={() => setTopUpOpen(true)} className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-500 to-fuchsia-600 px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:brightness-110">Krediniz yetmiyor — kredi paketlerini gör</button>
                         ) : (
-                          <button type="button" onClick={() => askConsent("full")} disabled={!text || !role} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-4 py-2.5 text-[13.5px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40"><Gavel className="h-4 w-4" />Detaylı denetle</button>
+                          <button type="button" onClick={() => askConsent("full")} disabled={!text || !role} className="sticky bottom-3 z-[6] mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-4 py-2.5 text-[13.5px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40"><Gavel className="h-4 w-4" />Detaylı denetle</button>
                         )}
                       </div>
                     </div>

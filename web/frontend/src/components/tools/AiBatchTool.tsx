@@ -397,7 +397,7 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
                 </div>
               ) : (
                 <button type="button" onClick={() => void runBatch()} disabled={totalSizeError !== null || files.every((f) => f.status === "done" || f.status === "skipped")}
-                  className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
+                  className="nbs-stick mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
                   <Sparkles className="h-5 w-5" />
                   {tr ? `${files.filter((f) => f.status !== "done" && f.status !== "skipped").length} dosyayı işle` : `Process ${files.filter((f) => f.status !== "done" && f.status !== "skipped").length} files`}
                 </button>

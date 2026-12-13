@@ -834,7 +834,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
               type="button"
               onClick={() => void addSnip()}
               disabled={busy}
-              className="nbs-stick mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-60"
+              className="nbs-stick mt-3 hidden lg:flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {busy ? t.adding : t.add}
@@ -1021,6 +1021,15 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
           )}
 
         </aside>
+        <button
+          type="button"
+          onClick={() => void addSnip()}
+          disabled={busy}
+          className="nbs-stick flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-60 lg:hidden"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          {busy ? t.adding : t.add}
+        </button>
       </div>
 
       {error && <p className="text-center text-[13px] text-rose-300">{error}</p>}
