@@ -24,7 +24,7 @@ const report = (row: object) => {
 const VIEW = process.env.CHAIN_VIEW ?? "uye";
 const ANSI = new RegExp(String.fromCharCode(27) + "\\[[0-9;]*m", "g");
 const LIMIT = Number(process.env.CHAIN_LIMIT ?? 0);
-test.use({ locale: "tr-TR", acceptDownloads: true, ...(VIEW === "telefon" ? { viewport: { width: 390, height: 844 }, hasTouch: true } : {}) });
+test.use({ locale: "tr-TR", acceptDownloads: true, launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] }, permissions: ["camera", "microphone"], hasTouch: true, ...(VIEW === "telefon" ? { viewport: { width: 390, height: 844 } } : {}) });
 test.describe.configure({ mode: "parallel" });
 test.setTimeout(Number(process.env.CHAIN_TIMEOUT ?? 420_000));
 
@@ -44,11 +44,11 @@ for (const slug of SOURCES) {
         await input.setInputFiles(await inputsFor(slug));
         await page.waitForTimeout(800);
       }
-      if (!(await produce(page, slug))) throw new Error("çıktı üretilemedi");
+      if (!(await produce(page, slug, Number(process.env.CHAIN_PRODUCE_MS ?? 35_000)))) throw new Error("çıktı üretilemedi");
     } catch (e) {
       const screen = await page.locator("body").innerText().catch(() => "");
       const steps = await chainSteps(page).catch(() => []);
-      report({ slug, steps, url: page.url(), produced: false, error: String(e).slice(0, 200), log: log.slice(-6), errors: errors.slice(-2), screen: screen.replace(/\s+/g, " ").slice(-600) });
+      report({ slug, steps, url: page.url(), produced: false, error: String(e).slice(0, 700), log: log.slice(-6), errors: errors.slice(-2), screen: screen.replace(/\s+/g, " ").slice(-600) });
       // Aracın kendi ekranı otomatik sürülemediyse çıktı, uygulamanın kendi kayıt yoluyla elle verilir
       // (yalnız hedeflerin dosyayı alıp almadığı sınanır) ve satır "simulated" diye işaretlenir.
       if (process.env.CHAIN_SIMULATE === "0") throw e;

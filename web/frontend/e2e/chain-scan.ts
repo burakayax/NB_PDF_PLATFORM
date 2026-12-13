@@ -34,6 +34,15 @@ async function aiMock(r: Route, p: string) {
   const op = p.replace("/api/ai/", "");
   if (op === "quota") return r.fulfill({ json: { quota: QUOTA, contractReviewOpen: true, closedTools: [], closedNotes: {} } });
   if (op === "tool-status") return r.fulfill({ json: { notes: {} } });
+  if (op === "contract-review/prescan")
+    return r.fulfill({ json: { prescanId: "p1", docType: "Hizmet sözleşmesi", parties: [{ name: "A Ltd.", role: "hizmet_alan" }, { name: "B Ltd.", role: "hizmet_veren" }], sectorGuess: "ozel", valueInDoc: "", pageCount: 2, questions: [], units: 1, quickUnits: 1, consentVersion: "v1" } });
+  if (op === "contract-review") return r.fulfill({ json: { jobId: "c1", units: 1, mode: "quick", quota: QUOTA } });
+  if (/^contract-review\/[^/]+$/.test(op) && r.request().method() === "GET") {
+    const finding = { id: "f1", severity: "orta", category: "Genel", title: "Örnek madde", clause: "1", page: 1, quote: "Zincir sayfa 1", quoteMatch: "exact", whyRisky: "Örnek", impact: "Örnek", recommendation: "Örnek", suggestedText: "Örnek", legalStatus: "dayanak_var", legalReferences: [], confidence: "orta" };
+    return r.fulfill({ json: { id: "c1", status: "done", mode: "quick", stageIndex: 1, stageCount: 1, stageLabel: "Bitti", progressNote: "", proof: { reportId: "R1", reportSha256: "0".repeat(64), issuedAt: "2026-12-13T00:00:00Z", signature: "x" },
+      report: { meta: { mode: "quick", docType: "Hizmet sözleşmesi", parties: ["A Ltd.", "B Ltd."], pageCount: 2, role: "hizmet_alan", analyzedAt: "2026-12-13T00:00:00Z", model: "test", lawCheck: { performed: false, sources: [], note: "" } }, riskLevel: "orta", headline: "Örnek rapor", summary: "Örnek özet.", priorities: [], concernResponses: [], findings: [finding], missingClauses: [], questionsForUser: [], assumptions: [] } } });
+  }
+  if (/^contract-review\//.test(op)) return r.fulfill({ json: { ok: true } });
   const body = (r.request().postDataJSON?.() ?? {}) as { segments?: string[] };
   const quiz = { questions: [{ type: "mcq", q: "Zincir sorusu?", options: ["A", "B", "C"], answer: 0, explanation: "Örnek", evidence: "Zincir sayfa 1" }], requested: 1, dropped: 0 };
   return r.fulfill({
@@ -70,15 +79,25 @@ export async function fakeServer(page: Page, slug: string, log: string[] = []) {
     log.push(`${r.request().method()} ${p}`);
     if (p.startsWith("/api/public/runtime")) return r.fulfill({ json: RUNTIME });
     if (p.startsWith("/api/auth/")) return r.abort();
+    if (p === "/api/edit-text/quota") return r.fulfill({ json: { unlimited: true, allowed: true } });
     if (p.startsWith("/api/ai/")) return aiMock(r, p);
+    if (p === "/api/signatures" && r.request().method() === "GET")
+      return r.fulfill({ json: { requests: [{ id: "s1", title: "Deneme sozlesmesi", filename: "deneme.pdf", status: "PENDING", signerEmail: "imzaci@ornek.com", signerName: "Imzaci", createdAt: "2026-12-01T00:00:00Z", viewedAt: null, signedAt: null, declinedAt: null, declineReason: null, expiresAt: "2027-01-01T00:00:00Z" }], quota: { kullanilan: 0, sinir: null, kaldi: null } } });
+    if (/^\/api\/signatures\/[^/]+\/download$/.test(p)) return file(r);
     if (r.request().method() === "GET") {
       if (p.startsWith("/api/health")) return r.fulfill({ json: { status: "ok", ok: true } });
-      if (/\/download$/.test(p)) return file(r);
+      if (/\/download$/.test(p) || p.startsWith("/api/edit-text/download/")) return file(r);
       if (/\/api\/jobs\/[^/]+$/.test(p))
         return r.fulfill({ json: { id: "j1", status: "completed", result_id: "r1", filename: name, mime: stored.mime, size_bytes: body.length, ready: true, current: 1, total: 1, percent: 100, message: "", where: "", elapsed_seconds: 1, error: null } });
       return r.abort();
     }
     if (/\/api\/(subscription|admin|analytics|user|entitlement|payment|email)/.test(p)) return r.abort();
+    if (p === "/api/inspect-pdf") return r.fulfill({ json: { filename: "zincirdosya.pdf", encrypted: false, page_count: 2, image_ratio: 0 } });
+    if (p === "/api/pdf-analyze")
+      return r.fulfill({ json: { pages: [{ width: 595, height: 842, elements: [{ type: "text", text: "Zincir sayfa 1", bbox: [60, 54, 215, 84], size: 28, line: "0:0:0", font: "helv" }] }], fonts: {} } });
+    if (p === "/api/edit-text/quota") return r.fulfill({ json: { unlimited: true, allowed: true } });
+    if (p === "/api/edit-text" && r.request().postData()?.includes('name="store"')) return r.fulfill({ json: { result_id: "r1", dl: "x", quota: { unlimited: true } } });
+    if (p === "/api/edit-text" || p === "/api/edit-pdf" || p.startsWith("/api/edit-text/download/")) return file(r);
     if (p.endsWith("/start") || p === "/api/merge") return r.fulfill({ json: { job_id: "j1" } });
     return r.fulfill({ json: stored });
   });

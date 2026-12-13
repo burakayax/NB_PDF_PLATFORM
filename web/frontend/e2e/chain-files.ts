@@ -42,7 +42,12 @@ export function png(w = 640, h = 800): Buffer {
 export async function pdf(pages = 2): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 0; i < pages; i++) doc.addPage([595, 842]).drawText(`Zincir sayfa ${i + 1}`, { x: 60, y: 760, size: 28, font });
+  for (let i = 0; i < pages; i++) {
+    const page = doc.addPage([595, 842]);
+    page.drawText(`Zincir sayfa ${i + 1}`, { x: 60, y: 760, size: 28, font });
+    // Yapay zekâ araçları yeterli metin ister (az metinde OCR'a düşer): sayfayı gerçek cümlelerle doldur.
+    for (let l = 0; l < 14; l++) page.drawText(`Bu satir ${l + 1}. ornek paragraftir; belge zincir denemesi icin hazirlandi ve secilebilir yazi icerir.`, { x: 60, y: 720 - l * 22, size: 11, font });
+  }
   return Buffer.from(await doc.save());
 }
 
@@ -55,7 +60,45 @@ const JPEG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODw
 /** İçinde gerçek görseller olan ZIP (PDF'ten görsele, görselleri çıkar gibi araçların çıktısı). */
 export const imageZip = () => Buffer.from(zipSync({ "sayfa-1.png": new Uint8Array(png()), "sayfa-2.png": new Uint8Array(png()) }));
 
+/** Gerçek (sıkıştırılmamış) TIFF: sharp ile üretilir. */
+async function tiff(): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  return sharp({ create: { width: 96, height: 64, channels: 3, background: "#336699" } }).tiff({ compression: "none" }).toBuffer();
+}
+
+/** RAW dosyası: kameranın içine koyduğu büyük JPEG önizlemesi + başlık (araç yalnız bunu çıkarır). */
+async function rawFile(): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const jpeg = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#808080", noise: { type: "gaussian", mean: 128, sigma: 60 } } }).jpeg({ quality: 95 }).toBuffer();
+  return Buffer.concat([Buffer.from("II*\0\x10\0\0\0CR\x02\0", "binary"), Buffer.alloc(64), jpeg, Buffer.alloc(16)]);
+}
+
+const ODT_MIME = "application/vnd.oasis.opendocument.text";
+const odt = () =>
+  Buffer.from(
+    zipSync(
+      {
+        mimetype: [strToU8(ODT_MIME), { level: 0 }],
+        "META-INF/manifest.xml": strToU8('<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="' + ODT_MIME + '"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>'),
+        "content.xml": strToU8('<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"><office:body><office:text><text:h text:outline-level="1">Zincir belgesi</text:h><text:p>Bu bir deneme paragrafidir.</text:p><text:p>Ikinci paragraf.</text:p></office:text></office:body></office:document-content>'),
+      },
+    ),
+  );
+const epub = () =>
+  Buffer.from(
+    zipSync({
+      mimetype: [strToU8("application/epub+zip"), { level: 0 }],
+      "META-INF/container.xml": strToU8('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+      "OEBPS/content.opf": strToU8('<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Zincir kitabi</dc:title><dc:identifier id="id">zincir-1</dc:identifier><dc:language>tr</dc:language></metadata><manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>'),
+      "OEBPS/c1.xhtml": strToU8('<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Bolum</title></head><body><h1>Birinci bolum</h1><p>Bu bir deneme paragrafidir.</p></body></html>'),
+    }),
+  );
+
 export async function sample(ext: string): Promise<Buffer> {
+  if (ext === "tif" || ext === "tiff") return tiff();
+  if (ext === "cr2") return rawFile();
+  if (ext === "odt") return odt();
+  if (ext === "epub") return epub();
   if (ext === "jpg" || ext === "jpeg") return Buffer.from(JPEG, "base64");
   if (ext === "pdf") return pdf();
   if (MEDIA[ext]) return Buffer.from(MEDIA[ext]!, "base64");
