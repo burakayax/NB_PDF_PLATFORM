@@ -9,6 +9,7 @@
  * Her şey cihazda yapılır — gizlilik aracının dosyayı sunucuya yüklemesi çelişki olurdu.
  */
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
+import { useToolStage } from "../ui/toolStage";
 import { useCallback, useState } from "react";
 import { Eraser, FileText, Loader2, Lock, Sparkles } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -120,6 +121,7 @@ export function PdfMetadataTool({
   const dil = language === "tr" ? "tr" : "en";
   const t = METIN[dil];
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  useToolStage(bytes !== null);
   const [fileName, setFileName] = useState("belge.pdf");
   /** Sayfa önizlemesi için özgün dosya — ızgara File ile çalışır. */
   const [file, setFile] = useState<File | null>(null);
@@ -361,7 +363,7 @@ export function PdfMetadataTool({
 
       {hata && <p className="mt-3 text-[13px] text-rose-300">{hata}</p>}
 
-      <div className="mt-5 flex gap-2.5">
+      <div className="sticky bottom-3 z-[6] mt-5 flex gap-2.5">
         <button
           type="button"
           onClick={() => {

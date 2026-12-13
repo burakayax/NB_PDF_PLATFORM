@@ -9,6 +9,7 @@
  * her PDF'i bir gruba atar. Grup varsa gruplanmamış PDF kalamaz (düğme o PDF'e götürür).
  */
 import { useEffect, useRef, useState } from "react";
+import { useToolStage } from "../ui/toolStage";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle, ArrowDown, ArrowUp, FileText, GripVertical, ListTree, Loader2, Pencil, Plus, Trash2,
@@ -156,6 +157,7 @@ export function PdfMergeTocTool({
   const { describesTool } = useToolPageContext();
   const limitMB = useFileLimitMB();
   const [items, setItems] = useState<Item[]>([]);
+  useToolStage(items.length > 0);
   const [groups, setGroups] = useState<TocGroup[]>([]);
   const [secili, setSecili] = useState<number[]>([]);
   const [dlg, setDlg] = useState<Dlg | null>(null);
@@ -772,7 +774,7 @@ export function PdfMergeTocTool({
         type="button"
         onClick={() => void birlestir()}
         disabled={gecerli.length < 2 || calisiyor || totalSizeError !== null}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-[16px] font-bold text-white shadow-[0_18px_44px_-12px_rgba(79,70,229,0.7)] ring-1 ring-white/10 transition hover:from-blue-500 hover:to-indigo-500 disabled:pointer-events-none disabled:opacity-70 disabled:saturate-50"
+        className="nbs-stick mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-[16px] font-bold text-white shadow-[0_18px_44px_-12px_rgba(79,70,229,0.7)] ring-1 ring-white/10 transition hover:from-blue-500 hover:to-indigo-500 disabled:pointer-events-none disabled:opacity-70 disabled:saturate-50"
       >
         {calisiyor ? <><Loader2 className="h-5 w-5 animate-spin" />{t.working}</> : <>{t.build} →</>}
       </button>

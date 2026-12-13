@@ -4167,7 +4167,7 @@ function App() {
         )
       : null;
   /* PDF Birleştir: dosya eklenince çalışma sahnesi (ortak düğmeler, başlık küçülür). */
-  const mergeStaged = contentPanel === "tool" && uploads.length > 0;
+  const mergeStaged = contentPanel === "tool" && (uploads.length > 0 || selectedFeatureId === "html-to-pdf");
   const mergeStageRef = useToolStage<HTMLElement>(mergeStaged);
 
   const submitDisabled =
@@ -8263,7 +8263,7 @@ function App() {
                             </div>
                           )}
 
-                        {mergeStaged ? (
+                        {mergeStaged && uploads.length > 0 ? (
                           <div className="field--full nbs-bar nbs-bar--wide">
                             <div className="nbs-bar__text">
                               <p className="nbs-bar__name">{uploads.length === 1 ? uploads[0].file.name : `${uploads.length} ${language === "tr" ? "dosya" : "files"}`}</p>

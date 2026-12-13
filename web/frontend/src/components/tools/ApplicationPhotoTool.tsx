@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
+import { useToolStage } from "../ui/toolStage";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { Collapsible } from "../common/Collapsible";
 import { DropMenu } from "./photo/fields";
@@ -164,6 +165,7 @@ export function ApplicationPhotoTool({ language }: { language: Language }) {
   const runToken = useRef(0);
 
   const rule = ruleId ? ruleById(ruleId) ?? null : null;
+  const stageRef = useToolStage<HTMLDivElement>(Boolean(rule));
   const aspectChoice = ASPECT_CHOICES.find((a) => a.id === aspectId) ?? ASPECT_CHOICES[0];
 
   const useTypedLimits = !rule?.userLimits || knowsLimit;
@@ -341,7 +343,7 @@ export function ApplicationPhotoTool({ language }: { language: Language }) {
   }
 
   return (
-    <div className="tool-form photo-skin">
+    <div ref={stageRef} className={`tool-form photo-skin${rule ? " nbs" : ""}`}>
       {/* 1) Nereye başvuruyorsunuz? — seçenekler açılır pencerede, gruplara ayrılmış */}
       <section className="field--full space-y-2" aria-labelledby="ap-where">
         <h2 id="ap-where" className="flex items-center text-[17px] font-extrabold tracking-tight text-white">
@@ -508,7 +510,7 @@ export function ApplicationPhotoTool({ language }: { language: Language }) {
 
           <button
             type="button"
-            className="primary-action"
+            className="nbtn nbtn--primary nbtn--lg nbs-run"
             data-busy={working ? "true" : undefined}
             disabled={!file || !src || !prepared || working}
             onClick={() => {
