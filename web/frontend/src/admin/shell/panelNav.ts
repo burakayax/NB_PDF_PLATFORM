@@ -60,7 +60,7 @@ export const PANEL_PAGES: PanelPage[] = [
   { id: "satis", label: "Satış ve ödeme", subtitle: "Gelen ödemeler, faturalar, iadeler", icon: CreditCard, tabs: [{ id: "payments", label: "Ödemeler ve iade" }] },
   {
     id: "paketler",
-    label: "Paketler ve araç hakları",
+    label: "Paketler ve haklar",
     subtitle: "Fiyat, limit, hangi araç kimde açık; araç kapatma",
     icon: Package,
     tabs: [
@@ -70,7 +70,7 @@ export const PANEL_PAGES: PanelPage[] = [
   },
   {
     id: "kampanya",
-    label: "Kuponlar ve kampanya",
+    label: "Kampanya",
     subtitle: "İndirim kodları, e-postalar, otomatik gönderim",
     icon: Megaphone,
     tabs: [

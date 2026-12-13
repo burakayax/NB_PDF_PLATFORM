@@ -42,7 +42,7 @@ function SideItem({ page, active, onClick }: { page: PanelPage; active: boolean;
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-10 w-full items-center gap-3 rounded-[9px] px-3 text-left text-sm font-semibold transition ${
+      className={`relative flex min-h-10 w-full items-center gap-3 rounded-[9px] px-3 py-2 text-left text-sm font-semibold leading-snug transition ${
         active
           ? "bg-[var(--pv-ana-z)] text-[var(--pv-ana)]"
           : "text-[var(--pv-soluk)] hover:bg-[var(--pv-yuzey2)] hover:text-[var(--pv-yazi)]"

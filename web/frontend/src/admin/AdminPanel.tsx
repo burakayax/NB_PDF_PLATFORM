@@ -863,7 +863,7 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
       </div>
 
       <AdminMutedBox>
-        Hangi aracın hangi pakette ve misafirde açık olduğu <strong className="text-[var(--pv-yazi)]">Paketler ve araç hakları &gt; Fiyat, limit ve araç erişimi &gt; Araç erişimi</strong> tablosundadır. Araç kullanım sayıları <strong className="text-[var(--pv-yazi)]">İstatistikler &gt; İstatistikler</strong> sayfasındadır. Burada yalnız geçici kapatma ve masaüstü yükseltme mesajı vardır.
+        Hangi aracın hangi pakette ve misafirde açık olduğu <strong className="text-[var(--pv-yazi)]">Paketler ve haklar &gt; Fiyat, limit ve araç erişimi &gt; Araç erişimi</strong> tablosundadır. Araç kullanım sayıları <strong className="text-[var(--pv-yazi)]">İstatistikler &gt; İstatistikler</strong> sayfasındadır. Burada yalnız geçici kapatma ve masaüstü yükseltme mesajı vardır.
       </AdminMutedBox>
 
       {loadErr ? <p className="rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{loadErr}</p> : null}
@@ -1859,24 +1859,12 @@ function SettingsTab({
 
       <AdminMutedBox>
         {advanced
-          ? "Tema, dil, güvenlik sınırları ve genel metinler burada; kaydettiğinizde birkaç saniye içinde uygulanır. Ücretsiz kota gösterimi ile Paketler sekmesindeki gerçek limitlerin uyumlu olmasına dikkat edin."
-          : "Tema, dil ve bakım modu. API hız limitleri, ücretsiz kota gösterimi ve sistem araçları Gelişmiş moddadır."}
+          ? "Analitik, güvenlik sınırları ve genel metinler burada; kaydettiğinizde birkaç saniye içinde uygulanır."
+          : "Analitik ve bakım modu. API hız limitleri ve sistem araçları Gelişmiş moddadır."}
       </AdminMutedBox>
 
-      <AdminSection title="Görünüm ve dil" description="Ziyaretçilerin ilk gördüğü tema ve dil tercihi.">
+      <AdminSection title="Analitik" description="Sayfa görüntüleme raporlamasını açar veya kapatır.">
         <div className="grid gap-5 sm:grid-cols-2">
-          <AdminField label="Tema" description="Koyu veya açık arayüz (uygulama destekliyorsa uygulanır).">
-            <select value={theme} onChange={(e) => setTheme(e.target.value)} className={adminInputClass}>
-              <option value="dark">Koyu</option>
-              <option value="light">Açık</option>
-            </select>
-          </AdminField>
-          <AdminField label="Varsayılan dil" description="İlk ziyarette seçilen site dili.">
-            <select value={defaultLanguage} onChange={(e) => setDefaultLanguage(e.target.value)} className={adminInputClass}>
-              <option value="en">English</option>
-              <option value="tr">Türkçe</option>
-            </select>
-          </AdminField>
           <AdminField label="Sayfa analitiği" description="Açıksa oturum açmış kullanıcıların sayfa görüntülemeleri raporlanır (çerez onayı gerekir).">
             <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--pv-yazi)]">
               <input
@@ -1888,20 +1876,6 @@ function SettingsTab({
               Analitiği etkinleştir
             </label>
           </AdminField>
-          {advanced ? (
-            <AdminField
-              label="Ücretsiz günlük kota (gösterim)"
-              description="Sitede ‘günlük X işlem’ gibi metinlerde kullanılır; gerçek kota paket ayarlarından gelir."
-            >
-              <input
-                type="number"
-                min={0}
-                className={adminInputClass}
-                value={freeDailyLimitDisplay}
-                onChange={(e) => setFreeDailyLimitDisplay(Number(e.target.value))}
-              />
-            </AdminField>
-          ) : null}
         </div>
       </AdminSection>
 
