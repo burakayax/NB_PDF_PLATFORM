@@ -979,7 +979,7 @@ function App() {
   }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil, demoActive]);
   // Boyut sınırını da duyur: kendi yükleme alanını çizen araçlar plana göre sınır göstersin.
   useEffect(() => {
-    setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB);
+    setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB, !isAuthenticated);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFileLimitMB aşağıdaki değerlerden hesaplanır
   }, [isAuthenticated, user?.role, userBalance?.fileSizeLimitMB, subscriptionSummary?.currentPlan.name]);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);

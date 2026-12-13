@@ -5,7 +5,7 @@ import type { Language } from "../../i18n/landing";
 import { TOOLS, TOOL_HUE, HUES } from "../../lib/toolCatalog";
 import { isOnDeviceTool } from "../../lib/onDeviceTools";
 import { toolAccessBadge } from "../../lib/toolAccess";
-import { GUEST_FILE_LIMIT_MB, uploadAreaHint, useFileLimitMB } from "../../lib/uploadLimits";
+import { FREE_FILE_LIMIT_MB, uploadAreaHint, useFileLimitIsGuest, useFileLimitMB } from "../../lib/uploadLimits";
 import { getToolBenefits } from "./toolBenefits";
 import { TotalSizeWarning } from "./TotalSizeWarning";
 import { useToolPageContext } from "./toolPageContext";
@@ -103,8 +103,9 @@ export function ToolUploadPanel({
   const benefits = getToolBenefits(toolId);
   // «Ücretsiz» yalnız ücretsiz araçta ve misafir/ücretsiz üye düzeyinde yazılır.
   const userLimitMB = useFileLimitMB();
+  const isGuestLimit = useFileLimitIsGuest();
   const tone = tool ? toolAccessBadge(tool, true).tone : null;
-  const isFree = userLimitMB === GUEST_FILE_LIMIT_MB && (tone === "guest" || tone === "account");
+  const isFree = (isGuestLimit || userLimitMB <= FREE_FILE_LIMIT_MB) && (tone === "guest" || tone === "account");
   const limitText = limitLabel ? limitLabel(isFree) : uploadAreaHint(limitMB, Boolean(multiple), isFree, tr ? "tr" : "en");
   // Araç zaten kendini anlatan bir sayfanın içindeyse (misafir araç sayfası)
   // başlık şeridi ve fayda kutuları aynı şeyi üçüncü kez söylemiş olur.

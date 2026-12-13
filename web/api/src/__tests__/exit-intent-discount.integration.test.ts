@@ -306,7 +306,8 @@ describe("çıkış-niyeti indirimi — ödemeler kapalıyken ve gerçek HTTP uy
     const { app } = await import("../app.js");
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  });
+    // Uygulamanın ilk yüklenmesi (tüm rotalar) yük altında 10 sn'yi aşabiliyor.
+  }, 60_000);
   afterAll(() => {
     server?.close();
   });

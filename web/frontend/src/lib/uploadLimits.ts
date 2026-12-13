@@ -35,10 +35,16 @@ export function planFileLimitMB(
 ): number {
   if (typeof balanceLimitMB === "number") return balanceLimitMB;
   if (isAdmin) return 999999;
-  return planLimitMB ?? GUEST_FILE_LIMIT_MB;
+  return planLimitMB ?? FREE_FILE_LIMIT_MB;
 }
 
-/** Üyeliksiz ziyaretçinin sınırı; plan bilgisi yokken de bu kullanılır. */
+/**
+ * Ücretsiz üyenin (ve plan bilgisi henüz gelmemiş hesabın) sınırı. SABİTTİR: panelden değişen
+ * misafir sınırından etkilenmez; ücretsiz üye/Başlangıç sınırları plan tanımından gelir.
+ */
+export const FREE_FILE_LIMIT_MB = 80;
+
+/** Üyeliksiz ziyaretçinin sınırı. Yalnız misafir içindir; panelden değişebilir. */
 export let GUEST_FILE_LIMIT_MB = 80;
 
 /**
@@ -49,7 +55,7 @@ export function applyGuestFileLimit(mb: number): void {
   if (!Number.isFinite(mb) || mb < 1 || mb > 1000 || mb === GUEST_FILE_LIMIT_MB) return;
   const was = GUEST_FILE_LIMIT_MB;
   GUEST_FILE_LIMIT_MB = mb;
-  if (activeLimitMB === was) setFileLimitMB(mb);
+  if (activeIsGuest && activeLimitMB === was) setFileLimitMB(mb, true);
 }
 
 /**
@@ -57,12 +63,27 @@ export function applyGuestFileLimit(mb: number): void {
  * paneldeki cihaz araçları) doğru sınırı göstersin diye tek kaynak. App günceller.
  */
 let activeLimitMB = GUEST_FILE_LIMIT_MB;
+/** Oturumdaki sınır misafir sınırı mı (üyeliksiz ziyaretçi)? Üyede false. */
+let activeIsGuest = true;
 const limitListeners = new Set<() => void>();
 
-export function setFileLimitMB(mb: number): void {
-  if (mb === activeLimitMB) return;
+export function setFileLimitMB(mb: number, guest = false): void {
+  if (mb === activeLimitMB && guest === activeIsGuest) return;
   activeLimitMB = mb;
+  activeIsGuest = guest;
   for (const l of limitListeners) l();
+}
+
+/** Oturumdaki ziyaretçi üyeliksiz mi? Araç kuralları misafir ile ücretsiz üyeyi ayırt etsin diye. */
+export function useFileLimitIsGuest(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      limitListeners.add(cb);
+      return () => limitListeners.delete(cb);
+    },
+    () => activeIsGuest,
+    () => true,
+  );
 }
 
 export function useFileLimitMB(): number {

@@ -393,3 +393,41 @@ def test_mixed_pdf_to_excel_keeps_table_and_ocrs_scanned_page(tmp_path):
     assert tablo[0][:3] == ("Urun", "Adet", "Fiyat")
     metin = " ".join(str(r[1]) for r in wb["Metin"].iter_rows(min_row=2, values_only=True) if r[1])
     assert metin.count("total amount paid") >= 7
+
+
+def test_pdf_to_excel_scanned_page_limit_gives_clear_error(tmp_path, monkeypatch):
+    """OCR'a düşecek (metinsiz) sayfa sayısı sınırı aşarsa iş başlamadan anlaşılır hata verilir."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "2")
+    src = str(tmp_path / "taranmis.pdf")
+    c = canvas.Canvas(src)
+    for _ in range(3):
+        c.rect(10, 10, 100, 100)
+        c.showPage()
+    c.save()
+    with pytest.raises(Exception, match="en fazla 2 taranmış sayfa"):
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+
+
+def test_pdf_to_excel_text_pdf_not_limited_by_ocr_cap(tmp_path, monkeypatch):
+    """Metinli sayfalar OCR sınırına sayılmaz."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "1")
+    src = str(tmp_path / "metin.pdf")
+    c = canvas.Canvas(src)
+    for i in range(3):
+        c.drawString(50, 800, f"Sayfa metni {i}")
+        c.showPage()
+    c.save()
+    assert engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+
+
+def test_pdf_to_excel_ocr_runs_once_when_nothing_readable(tmp_path, monkeypatch):
+    """Okunamayan taramada OCR tablo yolunda denendiyse satır satır yolda tekrarlanmaz."""
+    cagri = []
+    monkeypatch.setattr(engine, "ocr_page_text", lambda reader, index, *a, **k: cagri.append(index) or "")
+    src = str(tmp_path / "bos.pdf")
+    c = canvas.Canvas(src)
+    c.rect(10, 10, 100, 100)
+    c.save()
+    with pytest.raises(Exception, match="okunacak metin yok"):
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+    assert cagri == [0]

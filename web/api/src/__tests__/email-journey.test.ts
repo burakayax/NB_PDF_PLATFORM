@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Test kendi kendine yeten olsun: CI'da FRONTEND_ORIGIN tanımsızdır (varsayılan http://localhost:5173).
+// Bağlantıların https olduğu doğrulandığı için genel adres burada verilir; import'lardan ÖNCE kurulur.
+vi.hoisted(() => {
+  process.env.FRONTEND_ORIGIN = "https://www.pdfplatform.app";
+  process.env.APP_BASE_URL = "https://api.pdfplatform.app";
+});
+
 const countMock = vi.fn();
 vi.mock("../lib/prisma.js", () => ({
   prisma: { adminAuditLog: { count: (...a: unknown[]) => countMock(...a) } },

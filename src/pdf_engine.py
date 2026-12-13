@@ -2414,7 +2414,38 @@ def _excel_hucre_degeri(ham: str):
 
 
 class _OkunacakMetinYok(Exception):
-    """PDF'te aktarılacak metin yok; iletisi kullanıcıya olduğu gibi gösterilir."""
+    """PDF'te aktarılacak metin yok; iletisi kullanıcıya olduğu gibi gösterilir.
+
+    `ocr_denendi`: taranmış sayfalar zaten OCR'dan geçti ve boş döndü; satır satır
+    aktarım aynı OCR'ı ikinci kez çalıştırmasın.
+    """
+
+    ocr_denendi = False
+
+
+class _OcrSayfaSiniriAsildi(Exception):
+    """OCR'a düşecek (taranmış) sayfa sayısı sınırı aştı; iletisi kullanıcıya olduğu gibi gösterilir."""
+
+
+def _excel_ocr_sayfa_siniri() -> int:
+    """Excel aktarımında OCR'lanacak en fazla taranmış sayfa (Word sınırıyla aynı: 150).
+
+    Metin katmanı olan sayfalar bu sınıra sayılmaz; yalnız OCR'a düşen sayfalar sayılır.
+    """
+    try:
+        return max(1, int(os.environ.get("NB_EXCEL_OCR_MAX_PAGES", "150")))
+    except ValueError:
+        return 150
+
+
+def _ocr_sinir_hatasi(sayfa: Optional[int]) -> "_OcrSayfaSiniriAsildi":
+    limit = _excel_ocr_sayfa_siniri()
+    sayi = f"{sayfa} sayfa" if sayfa else f"{limit}'den fazla sayfa"
+    return _OcrSayfaSiniriAsildi(
+        f"Bu belgede metin katmanı olmayan (taranmış) {sayi} var. Taranmış sayfalar okunarak "
+        f"Excel'e aktarılıyor ve bu işlem en fazla {limit} taranmış sayfada yapılabiliyor. "
+        f"Belgeyi «PDF Böl» aracıyla {limit} sayfalık parçalara ayırıp her parçayı ayrı ayrı dönüştürebilirsiniz."
+    )
 
 
 def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, password: Optional[str] = None) -> bool:
@@ -2544,6 +2575,8 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
 
         # ── 1b) Taranmış sayfalar sessizce atlanmasın: Tesseract OCR ile oku ──
         if scanned_pages:
+            if len(scanned_pages) > _excel_ocr_sayfa_siniri():
+                raise _ocr_sinir_hatasi(len(scanned_pages))
             from src.pdfcore import PdfiumReader as _PdfiumReader
             _odoc = None
             try:
@@ -2652,13 +2685,15 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
 
         if current_row == 1 and not text_pages:
             # Boş dosya teslim edip hak düşürmek yerine sebebi söyle.
-            raise _OkunacakMetinYok(
+            yok = _OkunacakMetinYok(
                 "Bu PDF'te okunacak metin yok (taranmış sayfa olabilir). Excel'e aktarılacak veri bulunamadı."
             )
+            yok.ocr_denendi = bool(scanned_pages)
+            raise yok
 
         wb.save(xlsx_path)
         return True
-    except _OkunacakMetinYok:
+    except (_OkunacakMetinYok, _OcrSayfaSiniriAsildi):
         raise
     except Exception as e:
         raise Exception(f"PDF tablo -> Excel Hatası: {e}") from e
@@ -2694,13 +2729,16 @@ def pdf_text_to_excel(
         if duz != pdf_path:
             return pdf_text_to_excel(duz, xlsx_path, progress_callback, preserve_tables, None)
 
+    ocr_denendi = False
     if preserve_tables:
         try:
             return _pdf_tables_to_excel(pdf_path, xlsx_path, progress_callback=progress_callback, password=password)
-        except _OkunacakMetinYok:
+        except _OkunacakMetinYok as e:
             # Metin katmanı yok (taranmış belge): hata vermek yerine aşağıdaki
-            # OCR'li satır satır aktarıma düş; orada da hiç metin çıkmazsa hata verilir.
-            pass
+            # satır satır aktarıma düş. Tablo yolu OCR'ı zaten denediyse tekrarlanmaz.
+            ocr_denendi = e.ocr_denendi
+        except _OcrSayfaSiniriAsildi:
+            raise
         except Exception as e:
             raise Exception(f"PDF -> Excel (tablo koruma) Hatası: {e}") from e
 
@@ -2719,6 +2757,7 @@ def pdf_text_to_excel(
 
         _fdoc = None  # taranmış sayfalar için lazy açılan PDFium okuyucusu (OCR)
         _any_text = False
+        _ocr_sayisi = 0
         try:
             for i in range(num):
                 if progress_callback:
@@ -2729,8 +2768,12 @@ def pdf_text_to_excel(
                 except Exception:
                     text = ""
                 lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-                if not lines:
+                if not lines and not ocr_denendi:
                     # Metin katmanı yok (taranmış sayfa) → Tesseract OCR ile metni tanı.
+                    _ocr_sayisi += 1
+                    if _ocr_sayisi > _excel_ocr_sayfa_siniri():
+                        # Sayfa sayısı baştan bilinmediği için sınır aşıldığı anda durur.
+                        raise _ocr_sinir_hatasi(None)
                     try:
                         from src.pdfcore import PdfiumReader as _PdfiumReader
                         if _fdoc is None:
@@ -2757,6 +2800,8 @@ def pdf_text_to_excel(
 
         wb.save(xlsx_path)
         return True
+    except _OcrSayfaSiniriAsildi:
+        raise
     except Exception as e:
         raise Exception(f"PDF -> Excel Hatası: {e}")
 
