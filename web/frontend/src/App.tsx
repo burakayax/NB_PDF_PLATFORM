@@ -3,6 +3,7 @@
 // Bu bileşen parçalanırsa üst düzey hook ve görünüm geçişleri yeniden kablolanmak zorunda kalır.
 import { withAiMemberGate } from "./components/tools/withAiMemberGate";
 import { ScannedWordNote } from "./components/tools/ScannedWordNote";
+import { ScannedExcelNote } from "./components/tools/ScannedExcelNote";
 import { applyTheme, isLightReady, setLightReady, useThemePreference } from "./lib/theme";
 import { ACCOUNT_PANEL_PATHS, accountPanelFromPath } from "./lib/accountPaths";
 import {
@@ -4011,7 +4012,9 @@ function App() {
   const [scannedWordWarn, setScannedWordWarn] = useState(false);
   const [scannedWordPages, setScannedWordPages] = useState(0);
   const wordWarnFile =
-    selectedFeatureId === "pdf-to-word" ? uploads[0]?.file ?? null : null;
+    selectedFeatureId === "pdf-to-word" || selectedFeatureId === "pdf-to-excel"
+      ? uploads[0]?.file ?? null
+      : null;
   const wordWarnEncrypted = uploads[0]?.encrypted ?? false;
   useEffect(() => {
     setScannedWordWarn(false);
@@ -9368,6 +9371,10 @@ function App() {
 
                         {selectedFeature.id === "pdf-to-word" && scannedWordWarn ? (
                           <ScannedWordNote language={language} pages={scannedWordPages} />
+                        ) : null}
+
+                        {selectedFeature.id === "pdf-to-excel" && scannedWordWarn ? (
+                          <ScannedExcelNote language={language} />
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-excel" ? (

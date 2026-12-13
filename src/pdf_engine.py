@@ -2452,6 +2452,7 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
         collected: list[list[list[str]]] = []          # mantıksal tablolar
         text_pages: list[tuple[int, str]] = []          # tablosuz sayfaların metni
         headers: list[Optional[list[str]]] = []         # her mantıksal tablonun başlığı
+        scanned_pages: list[int] = []                   # metni olmayan (taranmış) sayfalar
 
         with pdfplumber.open(pdf_path, password=password) as pdf:
             total_pages = len(pdf.pages)
@@ -2524,6 +2525,8 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
                     text = (page.extract_text() or "").strip()
                     if text:
                         text_pages.append((i, text))
+                    else:
+                        scanned_pages.append(i)  # metin katmanı yok → aşağıda OCR
 
                 # Sayfa önbelleğini boşalt — bellek için ŞART.
                 #
@@ -2538,6 +2541,27 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
                     page.get_textmap.cache_clear()
                 except Exception:
                     pass
+
+        # ── 1b) Taranmış sayfalar sessizce atlanmasın: Tesseract OCR ile oku ──
+        if scanned_pages:
+            from src.pdfcore import PdfiumReader as _PdfiumReader
+            _odoc = None
+            try:
+                for n, pno in enumerate(scanned_pages, start=1):
+                    if progress_callback:
+                        progress_callback(n, max(1, len(scanned_pages)), f"Taranmış sayfa okunuyor: {n}/{len(scanned_pages)}")
+                    try:
+                        if _odoc is None:
+                            _odoc = _PdfiumReader(pdf_path, (password or "").strip() or None)
+                        ocr_txt = ocr_page_text(_odoc, pno - 1)
+                    except Exception:
+                        ocr_txt = ""
+                    if ocr_txt.strip():
+                        text_pages.append((pno, ocr_txt))
+            finally:
+                if _odoc is not None:
+                    _odoc.close()
+            text_pages.sort(key=lambda t: t[0])
 
         # ── 2) Tek sayfada, kesintisiz yaz ─────────────────────────────────
         wb = Workbook()
@@ -2622,6 +2646,10 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
             tws.column_dimensions["B"].width = 100
             tws.freeze_panes = "A2"
 
+        if current_row == 1 and text_pages:
+            # Hiç tablo yok (ör. taranmış belge): boş "Tablo" sekmesi bırakma.
+            wb.remove(ws)
+
         if current_row == 1 and not text_pages:
             # Boş dosya teslim edip hak düşürmek yerine sebebi söyle.
             raise _OkunacakMetinYok(
@@ -2670,7 +2698,9 @@ def pdf_text_to_excel(
         try:
             return _pdf_tables_to_excel(pdf_path, xlsx_path, progress_callback=progress_callback, password=password)
         except _OkunacakMetinYok:
-            raise
+            # Metin katmanı yok (taranmış belge): hata vermek yerine aşağıdaki
+            # OCR'li satır satır aktarıma düş; orada da hiç metin çıkmazsa hata verilir.
+            pass
         except Exception as e:
             raise Exception(f"PDF -> Excel (tablo koruma) Hatası: {e}") from e
 
@@ -2688,6 +2718,7 @@ def pdf_text_to_excel(
         ws.append(["Sayfa", "Satır No", "Metin"])
 
         _fdoc = None  # taranmış sayfalar için lazy açılan PDFium okuyucusu (OCR)
+        _any_text = False
         try:
             for i in range(num):
                 if progress_callback:
@@ -2711,11 +2742,18 @@ def pdf_text_to_excel(
                 if not lines:
                     ws.append([i + 1, 1, "(Bu sayfada metin çıkarılamadı)"])
                 else:
+                    _any_text = True
                     for j, line in enumerate(lines, start=1):
                         ws.append([i + 1, j, line])
         finally:
             if _fdoc is not None:
                 _fdoc.close()
+
+        if not _any_text:
+            # Boş dosya teslim edip hak düşürmek yerine sebebi söyle.
+            raise _OkunacakMetinYok(
+                "Bu PDF'te okunacak metin yok (taranmış sayfa olabilir). Excel'e aktarılacak veri bulunamadı."
+            )
 
         wb.save(xlsx_path)
         return True
