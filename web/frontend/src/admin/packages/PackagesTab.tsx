@@ -10,7 +10,9 @@ import {
 import { PLANS } from "../../lib/planConfig";
 import { TOOLS as TOOL_CATALOG } from "../../lib/toolCatalog";
 import { notifyRuntimeRefresh } from "../../lib/runtimeRefreshEvents";
+import { usePanelFocus } from "../search/panelFocus";
 import { pdfToolLabelTr } from "../lib/pdfToolLabels";
+import { buildToolAccessRows, groupRows, type ToolAccessRow } from "../lib/toolAccessRegistry";
 import { emitAdminToast } from "../lib/adminToast";
 import { AdminField, ConfirmModal, adminInputClass } from "../mosaic/adminPrimitives";
 
@@ -25,7 +27,8 @@ type PlanLimit = { dailyOperationLimit: number | null; monthlyOperationLimit: nu
 type LimitRowData = PlanLimit & { aiMonthlyCredits: number };
 
 type Payload = {
-  plans: Array<{ name: string; displayName: string; description: string; dailyLimit: number | null; allowedFeatures: string[]; multiUser: boolean }>;
+  plans: Array<{ name: string; displayName: string; description: string; dailyLimit: number | null; allowedFeatures: string[]; closedDeviceTools?: string[]; multiUser: boolean }>;
+  guestClosedTools?: string[];
   checkoutStats: Record<string, { completed: number; pending: number }>;
   marketing: unknown;
   plansOverride: unknown;
@@ -50,7 +53,11 @@ type PriceField = keyof PlanPrice;
 type BookForm = { plans: Record<PaidKey, PlanPrice>; extraSeat: { tryGrossMonthly: string; usdMonthly: string } };
 const PAID_KEYS: PaidKey[] = ["STARTER", "PLUS", "PRO", "BUSINESS"];
 
-type PlanForm = { features: string[] };
+/** features: sunucu araçları (paket tablosu) · closed: cihazda çalışan araçlardan KAPALI olanlar (varsayılan boş = bugünkü durum). */
+type PlanForm = { features: string[]; closed: string[] };
+type AccessKey = PlanKey | "GUEST";
+const ACCESS_KEYS: AccessKey[] = ["GUEST", "FREE", "STARTER", "PLUS", "PRO", "BUSINESS"];
+const ACCESS_LABEL: Record<AccessKey, string> = { GUEST: "Misafir", FREE: "Ücretsiz", STARTER: "Başlangıç", PLUS: "Plus", PRO: "Pro", BUSINESS: "İşletme" };
 
 /** Limit formu: sayılar metin olarak tutulur (yazarken boş kalabilsin), kaydederken sayıya çevrilir. */
 type LimitForm = { dailyUnlimited: boolean; daily: string; monthly: string; fileMB: string; batch: string; ai: string };
@@ -257,7 +264,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
   const [confirmPrices, setConfirmPrices] = useState(false);
 
   // Erişim
-  const [planForms, setPlanForms] = useState<Record<PlanKey, PlanForm> | null>(null);
+  const [planForms, setPlanForms] = useState<Record<AccessKey, PlanForm> | null>(null);
   const savedForms = useRef<string>("");
   const [accessBusy, setAccessBusy] = useState(false);
 
@@ -280,6 +287,13 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
     if (fromServer.length) return fromServer;
     return Array.from(new Set((payload?.plans ?? []).flatMap((p) => p.allowedFeatures))).sort();
   }, [payload]);
+
+  usePanelFocus("packages", (f) => {
+    if (f.sub === "prices" || f.sub === "limits" || f.sub === "access" || f.sub === "vitrin") setTab(f.sub);
+    if (f.query !== undefined) setToolQuery(f.query);
+  });
+
+  const toolRows = useMemo(() => buildToolAccessRows(featureKeys), [featureKeys]);
 
   useEffect(() => {
     let cancelled = false;
@@ -327,14 +341,16 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
         // Erişim formları — 5 planın tamamı
         const ov = d.plansOverride;
         const ovRec = ov && typeof ov === "object" && !Array.isArray(ov) ? (ov as Record<string, unknown>) : {};
-        const next = {} as Record<PlanKey, PlanForm>;
+        const next = {} as Record<AccessKey, PlanForm>;
         for (const name of PLAN_KEYS) {
           const p = d.plans?.find((x) => x.name === name);
           const o = ovRec[name] as Record<string, unknown> | undefined;
           next[name] = {
             features: Array.isArray(o?.allowedFeatures) ? [...(o.allowedFeatures as string[])] : [...(p?.allowedFeatures ?? [])],
+            closed: [...(p?.closedDeviceTools ?? [])],
           };
         }
+        next.GUEST = { features: [], closed: [...(d.guestClosedTools ?? [])] };
         setPlanForms(next);
         savedForms.current = JSON.stringify(next);
 
@@ -431,7 +447,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
         payload.plansOverride && typeof payload.plansOverride === "object" && !Array.isArray(payload.plansOverride)
           ? { ...(payload.plansOverride as Record<string, unknown>) }
           : {};
-      const before = savedForms.current ? (JSON.parse(savedForms.current) as Record<PlanKey, PlanForm>) : null;
+      const before = savedForms.current ? (JSON.parse(savedForms.current) as Record<AccessKey, PlanForm>) : null;
       for (const name of PLAN_KEYS) {
         const pf = planForms[name];
         const prev = existing[name] as Record<string, unknown> | undefined;
@@ -439,7 +455,14 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
         // Dokunulmamış planın koddaki varsayılanı dondurulmasın.
         if (!changed && !prev) continue;
         // Yalnız araç listesi değişir; daha önce kayıtlı diğer alanlar olduğu gibi korunur.
-        existing[name] = { ...(prev ?? {}), allowedFeatures: pf.features };
+        existing[name] = { ...(prev ?? {}), allowedFeatures: pf.features, closedDeviceTools: pf.closed };
+      }
+      {
+        // Misafir: yalnız kapatılan araç listesi. Dokunulmadıysa kayıt oluşmaz (varsayılan = bugünkü durum).
+        const g = planForms.GUEST;
+        const gChanged = !before || JSON.stringify(before.GUEST) !== JSON.stringify(g);
+        const gPrev = existing.GUEST as Record<string, unknown> | undefined;
+        if (gChanged || gPrev) existing.GUEST = { ...(gPrev ?? {}), closedDeviceTools: g.closed };
       }
       await putAdminPlansOverride(accessToken, existing);
       emitAdminToast({ type: "success", message: "Erişim kuralları kaydedildi. Siteye birkaç saniye içinde yansır." });
@@ -497,7 +520,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
     setLimitForms((prev) => (prev ? { ...prev, [plan]: { ...prev[plan], ...patch } } : prev));
 
   const discardAccess = () => {
-    if (savedForms.current) setPlanForms(JSON.parse(savedForms.current) as Record<PlanKey, PlanForm>);
+    if (savedForms.current) setPlanForms(JSON.parse(savedForms.current) as Record<AccessKey, PlanForm>);
   };
 
   const saveVitrin = async () => {
@@ -536,25 +559,31 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
 
   /* ───────── Görünüm ───────── */
 
-  const toggleFeature = (plan: PlanKey, fk: string) =>
+  /** Bir hücre: açık mı? Sunucu aracı = pakette işaretli · cihaz aracı = kapalı listesinde YOK. */
+  const cellOn = (k: AccessKey, r: ToolAccessRow): boolean => {
+    if (!planForms) return false;
+    if (k === "GUEST" && !r.guestOpenToday) return false; // üyelik isteyen araç misafire zaten kapalı
+    if (r.kind === "ai") return k !== "GUEST" && k !== "FREE"; // ücretsiz üyede yalnız hediye hak (açık sayılmaz)
+    if (r.kind === "server" && k !== "GUEST") return planForms[k].features.includes(r.id);
+    return !planForms[k].closed.includes(r.id);
+  };
+  const cellEditable = (k: AccessKey, r: ToolAccessRow): boolean => (k === "GUEST" ? r.guestEditable : r.planEditable);
+  const setCells = (k: AccessKey, rs: ToolAccessRow[], on: boolean) =>
     setPlanForms((prev) => {
       if (!prev) return prev;
-      const set = new Set(prev[plan].features);
-      if (set.has(fk)) set.delete(fk);
-      else set.add(fk);
-      return { ...prev, [plan]: { ...prev[plan], features: [...set] } };
-    });
-
-  const setAllFeatures = (plan: PlanKey, keys: string[], on: boolean) =>
-    setPlanForms((prev) => {
-      if (!prev) return prev;
-      const set = new Set(prev[plan].features);
-      for (const k of keys) {
-        if (on) set.add(k);
-        else set.delete(k);
+      const feat = new Set(prev[k].features);
+      const closed = new Set(prev[k].closed);
+      for (const r of rs) {
+        if (!cellEditable(k, r)) continue;
+        if (r.kind === "server" && k !== "GUEST") {
+          if (on) feat.add(r.id);
+          else feat.delete(r.id);
+        } else if (on) closed.delete(r.id);
+        else closed.add(r.id);
       }
-      return { ...prev, [plan]: { ...prev[plan], features: [...set] } };
+      return { ...prev, [k]: { features: [...feat], closed: [...closed] } };
     });
+  const toggleCell = (k: AccessKey, r: ToolAccessRow) => setCells(k, [r], !cellOn(k, r));
 
   if (loadErr) {
     return (
@@ -847,8 +876,8 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
           </div>
 
           <Panel
-            title="Hangi araç hangi pakette açık?"
-            help="Satırlar araç, sütunlar paket. İşaretli kutu, o pakette aracın açık olduğu anlamına gelir; kapalı araç uygulamada kilitli görünür. Kategori satırındaki düğmeler o kategorinin tamamını açar/kapatır."
+            title="Hangi araç kimde açık?"
+            help="Sitedeki TÜM araçlar burada: satır araç, sütun ziyaretçi/paket. İşaretli kutu = o kullanıcı grubunda açık. Hiçbir şeyi değiştirmezseniz hiçbir aracın erişimi değişmez. 'Bugünkü durum' sütunu aracın şu an gerçekte hangi kuralla çalıştığını söyler. Hangi plan hangi aracı kullanabiliyor sorusunun cevabı da bu tablodadır."
             right={
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pv-soluk)]" />
@@ -857,27 +886,34 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
                   value={toolQuery}
                   onChange={(e) => setToolQuery(e.target.value)}
                   placeholder="Araç ara…"
+                  data-testid="access-search"
                   className="w-48 rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] py-2 pl-9 pr-3 text-[12.5px] text-[var(--pv-yazi)] outline-none placeholder:text-[var(--pv-soluk)] focus:border-[var(--pv-ana)]"
                 />
               </div>
             }
           >
-            {/* Özet: her pakette kaç araç açık */}
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {PLAN_KEYS.map((k) => {
-                const on = planForms[k].features.filter((f) => featureKeys.includes(f)).length;
+            <div className="mb-4 rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--pv-sari)]">
+              <strong>Cihazda çalışan araçlarda kilit tarayıcıda uygulanır.</strong> Dosyası sunucuya hiç gitmeyen araçlarda (fotoğraf, video, ses, PDF İmzala, PDF Düzenle…) kapatma, sitenin kendi ekranında yapılır; sunucuda ikinci bir kapı yoktur. Sunucuda çalışan araçlarda kilit sunucuda da denetlenir. Yapay zekâ araçlarının kuralı burada değişmez (yapay zekâ hakkı ve paket fiyatıyla birlikte yönetilir). Misafir sütununda yalnız üyelik istemeyen araçlar işaretlenebilir; hız sınırı ve acil kapatma korumaları buradan etkilenmez.
+            </div>
+
+            {/* Özet: her grupta kaç araç açık */}
+            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {ACCESS_KEYS.map((k) => {
+                const on = toolRows.filter((r) => cellOn(k, r)).length;
+                const ring = k === "GUEST" ? "border-[var(--pv-cizgi)]" : ACCENT[k].ring;
+                const text = k === "GUEST" ? "text-[var(--pv-soluk)]" : ACCENT[k].text;
                 return (
-                  <div key={k} className={`rounded-xl border bg-[var(--pv-yuzey2)] px-3 py-2.5 ${ACCENT[k].ring}`}>
-                    <p className={`text-[11px] font-black uppercase tracking-wide ${ACCENT[k].text}`}>{PLAN_LABEL[k]}</p>
+                  <div key={k} className={`rounded-xl border bg-[var(--pv-yuzey2)] px-3 py-2.5 ${ring}`}>
+                    <p className={`text-[11px] font-black uppercase tracking-wide ${text}`}>{ACCESS_LABEL[k]}</p>
                     <p className="mt-0.5 text-lg font-black tabular-nums text-[var(--pv-yazi)]">
                       {on}
-                      <span className="text-[12px] font-semibold text-[var(--pv-soluk)]"> / {featureKeys.length} araç</span>
+                      <span className="text-[12px] font-semibold text-[var(--pv-soluk)]"> / {toolRows.length} araç</span>
                     </p>
                     <div className="mt-1.5 flex gap-2">
-                      <button type="button" onClick={() => setAllFeatures(k, featureKeys, true)} className="text-[10.5px] font-semibold text-[var(--pv-ana)] hover:underline">
+                      <button type="button" onClick={() => setCells(k, toolRows, true)} className="text-[10.5px] font-semibold text-[var(--pv-ana)] hover:underline">
                         hepsini aç
                       </button>
-                      <button type="button" onClick={() => setAllFeatures(k, featureKeys, false)} className="text-[10.5px] font-semibold text-[var(--pv-soluk)] hover:underline">
+                      <button type="button" onClick={() => setCells(k, toolRows, false)} className="text-[10.5px] font-semibold text-[var(--pv-soluk)] hover:underline">
                         hepsini kapat
                       </button>
                     </div>
@@ -887,58 +923,76 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
             </div>
 
             <div className="max-h-[70vh] overflow-auto rounded-xl border border-[var(--pv-cizgi)]">
-              <table className="w-full min-w-[680px] text-left text-[12.5px]">
+              <table className="w-full min-w-[980px] text-left text-[12.5px]">
                 <thead className="sticky top-0 z-10 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] backdrop-blur">
                   <tr>
                     <th className="px-3 py-3 font-semibold text-[var(--pv-soluk)]">Araç</th>
-                    {PLAN_KEYS.map((k) => (
-                      <th key={k} className="w-24 px-2 py-3 text-center">
-                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide ${ACCENT[k].text}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${ACCENT[k].dot}`} />
-                          {PLAN_LABEL[k]}
+                    <th className="px-2 py-3 font-semibold text-[var(--pv-soluk)]">Bugünkü durum</th>
+                    {ACCESS_KEYS.map((k) => (
+                      <th key={k} className="w-20 px-2 py-3 text-center">
+                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide ${k === "GUEST" ? "text-[var(--pv-soluk)]" : ACCENT[k].text}`}>
+                          {k !== "GUEST" ? <span className={`h-1.5 w-1.5 rounded-full ${ACCENT[k].dot}`} /> : null}
+                          {ACCESS_LABEL[k]}
                         </span>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {groupByCategory(featureKeys.filter((fk) => !toolQuery.trim() || pdfToolLabelTr(fk).toLocaleLowerCase("tr").includes(toolQuery.trim().toLocaleLowerCase("tr")))).map((g) => (
+                  {groupRows(
+                    toolRows.filter((r) => {
+                      const q = toolQuery.trim().toLocaleLowerCase("tr");
+                      return !q || r.name.toLocaleLowerCase("tr").includes(q) || r.id.includes(q) || r.label.toLocaleLowerCase("tr").includes(q);
+                    }),
+                  ).map((g) => (
                     <Fragment key={g.cat}>
                       <tr className="bg-cyan-500/[0.06]">
-                        <td className="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-[var(--pv-ana)]">
-                          {g.label} <span className="font-semibold normal-case tracking-normal text-[var(--pv-soluk)]">· {g.keys.length} araç</span>
+                        <td colSpan={2} className="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-[var(--pv-ana)]">
+                          {g.label} <span className="font-semibold normal-case tracking-normal text-[var(--pv-soluk)]">· {g.rows.length} araç</span>
                         </td>
-                        {PLAN_KEYS.map((k) => {
-                          const on = g.keys.filter((fk) => planForms[k].features.includes(fk)).length;
-                          const all = on === g.keys.length;
+                        {ACCESS_KEYS.map((k) => {
+                          const ed = g.rows.filter((r) => cellEditable(k, r));
+                          const on = ed.filter((r) => cellOn(k, r)).length;
+                          const all = ed.length > 0 && on === ed.length;
                           return (
                             <td key={k} className="px-2 py-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => setAllFeatures(k, g.keys, !all)}
-                                title={all ? "Bu kategoriyi bu pakette kapat" : "Bu kategoriyi bu pakette aç"}
-                                className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums transition ${
-                                  all ? "bg-[var(--pv-yesil-z)] text-[var(--pv-yesil)]" : on === 0 ? "bg-[var(--pv-yuzey2)] text-[var(--pv-soluk)]" : "bg-[var(--pv-sari-z)] text-[var(--pv-sari)]"
-                                } hover:ring-1 hover:ring-white/25`}
-                              >
-                                {on}/{g.keys.length}
-                              </button>
+                              {ed.length === 0 ? (
+                                <span className="text-[10.5px] text-[var(--pv-soluk)]">—</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setCells(k, g.rows, !all)}
+                                  title={all ? "Bu kategoriyi bu grupta kapat" : "Bu kategoriyi bu grupta aç"}
+                                  className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums transition ${
+                                    all ? "bg-[var(--pv-yesil-z)] text-[var(--pv-yesil)]" : on === 0 ? "bg-[var(--pv-yuzey2)] text-[var(--pv-soluk)]" : "bg-[var(--pv-sari-z)] text-[var(--pv-sari)]"
+                                  } hover:ring-1 hover:ring-white/25`}
+                                >
+                                  {on}/{ed.length}
+                                </button>
+                              )}
                             </td>
                           );
                         })}
                       </tr>
-                      {g.keys.map((fk) => (
-                        <tr key={fk} className="border-b border-[var(--pv-cizgi)] hover:bg-[var(--pv-yuzey2)]">
-                          <td className="px-3 py-2 text-[var(--pv-yazi)]">{pdfToolLabelTr(fk)}</td>
-                          {PLAN_KEYS.map((k) => (
+                      {g.rows.map((r) => (
+                        <tr key={r.id} data-testid={`access-row-${r.id}`} className="border-b border-[var(--pv-cizgi)] hover:bg-[var(--pv-yuzey2)]">
+                          <td className="px-3 py-2 text-[var(--pv-yazi)]">{r.name}</td>
+                          <td className="px-2 py-2 text-[11px] leading-snug text-[var(--pv-soluk)]">{r.label}</td>
+                          {ACCESS_KEYS.map((k) => (
                             <td key={k} className="px-2 py-2 text-center">
-                              <input
-                                type="checkbox"
-                                checked={planForms[k].features.includes(fk)}
-                                onChange={() => toggleFeature(k, fk)}
-                                aria-label={`${pdfToolLabelTr(fk)} — ${PLAN_LABEL[k]}`}
-                                className="h-4 w-4 cursor-pointer rounded border-[var(--pv-cizgi)] accent-cyan-500"
-                              />
+                              {cellEditable(k, r) ? (
+                                <input
+                                  type="checkbox"
+                                  checked={cellOn(k, r)}
+                                  onChange={() => toggleCell(k, r)}
+                                  aria-label={`${r.name} — ${ACCESS_LABEL[k]}`}
+                                  className="h-4 w-4 cursor-pointer rounded border-[var(--pv-cizgi)] accent-cyan-500"
+                                />
+                              ) : (
+                                <span className="text-[10.5px] text-[var(--pv-soluk)]" title={k === "GUEST" ? "Üyelik ister; misafire zaten kapalı" : "Bu aracın kuralı burada değişmez"}>
+                                  {r.kind === "ai" && k !== "GUEST" ? (k === "FREE" ? "hediye" : "açık") : k === "GUEST" ? "üyelik" : "—"}
+                                </span>
+                              )}
                             </td>
                           ))}
                         </tr>

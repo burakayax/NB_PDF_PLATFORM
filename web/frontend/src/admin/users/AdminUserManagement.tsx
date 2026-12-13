@@ -1,4 +1,5 @@
 import { Avatar, Pill, PvBtn, PvSearch, PvSelect, type PillTone } from "../shell/ui";
+import { usePanelFocus } from "../search/panelFocus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 import {
@@ -64,6 +65,9 @@ export function AdminUserManagement({ accessToken, uiMode }: Props) {
   const advanced = uiMode === "advanced";
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
+  usePanelFocus("users", (f) => {
+    if (f.query !== undefined) setQ(f.query);
+  });
   const [plan, setPlan] = useState<"all" | "FREE" | "STARTER" | "PLUS" | "PRO" | "BUSINESS">("all");
   const [verified, setVerified] = useState<"all" | "yes" | "no">("all");
   // Sıralama — backend createdAt/email/plan (asc/desc) destekler.

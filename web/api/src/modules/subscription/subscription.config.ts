@@ -50,8 +50,20 @@ export type PlanDefinition = {
   description: string;
   dailyLimit: number | null;
   allowedFeatures: FeatureKey[];
+  /**
+   * CİHAZDA çalışan araçlardan (sunucu kataloğunda olmayanlar) bu pakette KAPALI olanlar.
+   * Varsayılan boş = hiçbir cihaz aracı kapalı = bugünkü davranış. Yalnız KAPATMA listesidir:
+   * bu listeye girmemek bir aracı asla açmaz/gevşetmez; sunucu araçlarının kilidi yine `allowedFeatures`'tadır.
+   * Kilit tarayıcıda uygulanır (dosya sunucuya gitmediği için sunucu zorlaması yoktur).
+   */
+  closedDeviceTools: string[];
   multiUser: boolean;
 };
+
+/** Cihaz aracı kimliği biçimi (adres parçası). Sunucu araç anahtarları buraya KABUL EDİLMEZ. */
+export function isDeviceToolSlug(value: string): boolean {
+  return /^[a-z0-9][a-z0-9-]{1,63}$/.test(value) && !featureCatalog.includes(value as FeatureKey);
+}
 
 /**
  * Temel araçlar — ücretli plan gerektirmez.
@@ -105,6 +117,7 @@ export const planDefinitions: Record<Plan, PlanDefinition> = {
     description: "Full toolkit with usage limits.",
     dailyLimit: PLAN_LIMITS.FREE.dailyOperationLimit,
     allowedFeatures: FREE_TOOLS,
+    closedDeviceTools: [],
     multiUser: false,
   },
   STARTER: {
@@ -113,6 +126,7 @@ export const planDefinitions: Record<Plan, PlanDefinition> = {
     description: "Great for getting started with 25 daily operations.",
     dailyLimit: PLAN_LIMITS.STARTER.dailyOperationLimit,
     allowedFeatures: STARTER_TOOLS,
+    closedDeviceTools: [],
     multiUser: false,
   },
   PLUS: {
@@ -121,6 +135,7 @@ export const planDefinitions: Record<Plan, PlanDefinition> = {
     description: "No daily cap, 600 server operations a month.",
     dailyLimit: PLAN_LIMITS.PLUS.dailyOperationLimit,
     allowedFeatures: [...featureCatalog],
+    closedDeviceTools: [],
     multiUser: false,
   },
   PRO: {
@@ -129,6 +144,7 @@ export const planDefinitions: Record<Plan, PlanDefinition> = {
     description: "No daily cap, 1,000 server operations a month, batch processing and priority support.",
     dailyLimit: null,
     allowedFeatures: [...featureCatalog],
+    closedDeviceTools: [],
     multiUser: false,
   },
   BUSINESS: {
@@ -137,6 +153,7 @@ export const planDefinitions: Record<Plan, PlanDefinition> = {
     description: "For teams: a shared pool of 5,000 server operations a month (+500 per extra seat), 5 seats included.",
     dailyLimit: null,
     allowedFeatures: [...featureCatalog],
+    closedDeviceTools: [],
     multiUser: true,
   },
 };

@@ -104,7 +104,7 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   { group: "Site", id: "site", label: "Site", desc: "Bakım modu, duyuru şeridi, tema ve dil, genel yazılar, iletişim hesapları", target: "settings", icon: "globe" },
   { group: "Site", id: "gelismis", label: "Gelişmiş", desc: "Özellik anahtarları, beta özellikleri ve sistem kontrolü", target: "settings-advanced", icon: "code" },
   { group: "Site", id: "gorsel", label: "Ana sayfa ve görseller", desc: "Başlıklar, düğmeler, öne çıkanlar, logo, görsel yükleme", target: "content", icon: "image", tabs: [{ id: "content", label: "Ana sayfa yazıları" }, { id: "media", label: "Görseller" }] },
-  { group: "Site", id: "arac", label: "Araçlar ve haklar", desc: "Araç kapatma, kredi maliyeti, araç kullanım özeti", target: "TOOLS", icon: "wrench" },
+  { group: "Site", id: "arac", label: "Araç kapatma ve bakım", desc: "Bir aracı geçici kapat ya da yalnız yöneticiye aç; masaüstü yükseltme mesajı", target: "TOOLS", icon: "wrench" },
   { group: "Para ve yasal", id: "odeme", label: "Ödeme ve fatura", desc: "Ödeme alma, fatura kesme, yurt dışı anahtarları (Satışlar sayfasında)", target: "payments", icon: "card" },
   { group: "Para ve yasal", id: "yasal", label: "Yasal kayıtlar", desc: "Onaylar ve İYS, gönderen kimliği, itiraz dosyası", target: "consents", icon: "shield" },
   { group: "Bakım ve güvenlik", id: "durum", label: "Sistem durumu ve hatalar", desc: "Hizmet durumu, hata izleme, araç çağrıları", target: "autoheal", icon: "pulse" },

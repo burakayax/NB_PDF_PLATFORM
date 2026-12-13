@@ -101,25 +101,46 @@ describe("Paket ve fiyat ekranı", () => {
     expect(body.extraSeat).toEqual({ tryGrossMonthly: "299.00", usdMonthly: "9.99" });
   });
 
-  it("erişim sekmesi beş plan sütunu gösterir ve yalnız değişen planı kaydeder", async () => {
+  it("erişim sekmesi misafir + beş plan sütunu gösterir ve yalnız değişen planı kaydeder", async () => {
     const user = userEvent.setup();
     render(<PackagesTab accessToken="t" />);
     await screen.findByText("Paket ve fiyat");
     await user.click(screen.getByText("Araç erişimi"));
-    expect(screen.getByText("Hangi araç hangi pakette açık?")).toBeTruthy();
+    expect(screen.getByText("Hangi araç kimde açık?")).toBeTruthy();
     const boxes = screen.getAllByRole("checkbox");
-    // "Sayfa ayır" (split) satırı: 5 plan kutusu; Plus'ınkini aç
-    const splitRow = screen.getByText("Sayfa ayır").closest("tr")!;
+    // "Sayfa ayır" (split) satırı: misafir + 5 plan kutusu; Plus'ınkini aç
+    const splitRow = screen.getByTestId("access-row-split");
     const rowBoxes = splitRow.querySelectorAll("input[type=checkbox]");
-    expect(rowBoxes.length).toBe(5);
+    expect(rowBoxes.length).toBe(6);
     expect(boxes.length).toBeGreaterThan(5);
     expect(screen.queryByText("Paket bilgileri")).toBeNull(); // işe yaramayan ad/açıklama alanları kaldırıldı
-    await user.click(rowBoxes[2] as HTMLElement);
+    await user.click(rowBoxes[3] as HTMLElement);
     await user.click(screen.getByText("Erişim kurallarını kaydet"));
     await waitFor(() => expect(putOverride).toHaveBeenCalledTimes(1));
     const sent = (putOverride.mock.calls[0] as unknown[])[1] as Record<string, { allowedFeatures: string[] }>;
     expect(Object.keys(sent)).toEqual(["PLUS"]); // dokunulmayan planlar dondurulmaz
     expect(sent.PLUS.allowedFeatures).toContain("split");
+  });
+
+  it("cihaz aracı kapatma: yalnız seçilen paket/misafir kaydedilir; yapay zekâ araçları değiştirilemez", async () => {
+    const user = userEvent.setup();
+    render(<PackagesTab accessToken="t" />);
+    await screen.findByText("Paket ve fiyat");
+    await user.click(screen.getByText("Araç erişimi"));
+    const sign = screen.getByTestId("access-row-pdf-imzala");
+    const boxes = sign.querySelectorAll("input[type=checkbox]");
+    expect(boxes.length).toBe(6); // misafir + 5 paket
+    for (const b of boxes) expect((b as HTMLInputElement).checked).toBe(true); // varsayılan: hepsi açık (bugünkü durum)
+    const ai = screen.getByTestId("access-row-pdf-ozetle");
+    expect(ai.querySelectorAll("input[type=checkbox]").length).toBe(0); // yapay zekâ: tabloda değiştirilemez
+    await user.click(boxes[0] as HTMLElement); // misafir kapat
+    await user.click(boxes[1] as HTMLElement); // ücretsiz kapat
+    await user.click(screen.getByText("Erişim kurallarını kaydet"));
+    await waitFor(() => expect(putOverride).toHaveBeenCalledTimes(1));
+    const sent = (putOverride.mock.calls[0] as unknown[])[1] as Record<string, { allowedFeatures?: string[]; closedDeviceTools: string[] }>;
+    expect(Object.keys(sent).sort()).toEqual(["FREE", "GUEST"]);
+    expect(sent.GUEST.closedDeviceTools).toEqual(["pdf-imzala"]);
+    expect(sent.FREE.closedDeviceTools).toEqual(["pdf-imzala"]);
   });
 
   it("limitler sekmesi tüm sayıları gösterir; değişen planın limitleri kaydedilir", async () => {

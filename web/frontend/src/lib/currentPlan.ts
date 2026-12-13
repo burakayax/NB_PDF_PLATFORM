@@ -10,14 +10,14 @@ import { useSyncExternalStore } from "react";
  * daveti ASLA çıkmaz.
  */
 
-type PlanState = { plan: string | null; teamMember: boolean; /** CV Geçişi bitiş zamanı (ISO) */ cvPassUntil: string | null };
+type PlanState = { plan: string | null; teamMember: boolean; /** CV Geçişi bitiş zamanı (ISO) */ cvPassUntil: string | null; /** Yönetici ya da demo: paket kilidi uygulanmaz (demoyu demo ayarı belirler). */ gateExempt?: boolean; /** Yönetici: bakım/yalnız-yönetici kapatmaları da uygulanmaz. */ isAdmin?: boolean };
 
-let state: PlanState = { plan: null, teamMember: false, cvPassUntil: null };
+let state: PlanState = { plan: null, teamMember: false, cvPassUntil: null, gateExempt: false };
 const listeners = new Set<() => void>();
 
-export function setCurrentPlan(plan: string | null | undefined, teamMember = false, cvPassUntil: string | null = null): void {
-  const next: PlanState = { plan: plan ?? null, teamMember, cvPassUntil };
-  if (next.plan === state.plan && next.teamMember === state.teamMember && next.cvPassUntil === state.cvPassUntil) return;
+export function setCurrentPlan(plan: string | null | undefined, teamMember = false, cvPassUntil: string | null = null, gateExempt = false, isAdmin = false): void {
+  const next: PlanState = { plan: plan ?? null, teamMember, cvPassUntil, gateExempt, isAdmin };
+  if (next.plan === state.plan && next.teamMember === state.teamMember && next.cvPassUntil === state.cvPassUntil && next.gateExempt === state.gateExempt && next.isAdmin === state.isAdmin) return;
   state = next;
   for (const l of listeners) l();
 }
@@ -31,7 +31,7 @@ function subscribe(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-const SERVER_STATE: PlanState = { plan: null, teamMember: false, cvPassUntil: null };
+const SERVER_STATE: PlanState = { plan: null, teamMember: false, cvPassUntil: null, gateExempt: false };
 
 export function useCurrentPlan(): PlanState {
   return useSyncExternalStore(subscribe, getCurrentPlan, () => SERVER_STATE);

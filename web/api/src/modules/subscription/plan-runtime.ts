@@ -5,17 +5,18 @@ import {
   type FeatureKey,
   type PlanDefinition,
   isFeatureKey,
+  isDeviceToolSlug,
 } from "./subscription.config.js";
 
 const PLANS: Plan[] = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"];
 
 function cloneBase(): Record<Plan, PlanDefinition> {
   return {
-    FREE: { ...planDefinitions.FREE, allowedFeatures: [...planDefinitions.FREE.allowedFeatures] },
-    STARTER: { ...planDefinitions.STARTER, allowedFeatures: [...planDefinitions.STARTER.allowedFeatures] },
-    PLUS: { ...planDefinitions.PLUS, allowedFeatures: [...planDefinitions.PLUS.allowedFeatures] },
-    PRO: { ...planDefinitions.PRO, allowedFeatures: [...planDefinitions.PRO.allowedFeatures] },
-    BUSINESS: { ...planDefinitions.BUSINESS, allowedFeatures: [...planDefinitions.BUSINESS.allowedFeatures] },
+    FREE: { ...planDefinitions.FREE, allowedFeatures: [...planDefinitions.FREE.allowedFeatures], closedDeviceTools: [...planDefinitions.FREE.closedDeviceTools] },
+    STARTER: { ...planDefinitions.STARTER, allowedFeatures: [...planDefinitions.STARTER.allowedFeatures], closedDeviceTools: [...planDefinitions.STARTER.closedDeviceTools] },
+    PLUS: { ...planDefinitions.PLUS, allowedFeatures: [...planDefinitions.PLUS.allowedFeatures], closedDeviceTools: [...planDefinitions.PLUS.closedDeviceTools] },
+    PRO: { ...planDefinitions.PRO, allowedFeatures: [...planDefinitions.PRO.allowedFeatures], closedDeviceTools: [...planDefinitions.PRO.closedDeviceTools] },
+    BUSINESS: { ...planDefinitions.BUSINESS, allowedFeatures: [...planDefinitions.BUSINESS.allowedFeatures], closedDeviceTools: [...planDefinitions.BUSINESS.closedDeviceTools] },
   };
 }
 
@@ -27,9 +28,19 @@ function mergeFeatures(patch: unknown, base: FeatureKey[]): FeatureKey[] {
   return next.length ? next : base;
 }
 
+function mergeClosedDeviceTools(patch: unknown, base: string[]): string[] {
+  if (!Array.isArray(patch)) return base;
+  const out = new Set<string>();
+  for (const x of patch) {
+    if (typeof x === "string" && isDeviceToolSlug(x)) out.add(x);
+    if (out.size >= 400) break;
+  }
+  return [...out];
+}
+
 function mergePlan(base: PlanDefinition, patch: unknown): PlanDefinition {
   if (!patch || typeof patch !== "object") {
-    return { ...base, allowedFeatures: [...base.allowedFeatures] };
+    return { ...base, allowedFeatures: [...base.allowedFeatures], closedDeviceTools: [...base.closedDeviceTools] };
   }
   const p = patch as Record<string, unknown>;
   const dl =
@@ -42,6 +53,7 @@ function mergePlan(base: PlanDefinition, patch: unknown): PlanDefinition {
     description: typeof p.description === "string" ? p.description : base.description,
     dailyLimit: dl,
     allowedFeatures: mergeFeatures(p.allowedFeatures, base.allowedFeatures),
+    closedDeviceTools: mergeClosedDeviceTools(p.closedDeviceTools, base.closedDeviceTools),
     multiUser: typeof p.multiUser === "boolean" ? p.multiUser : base.multiUser,
   };
 }
@@ -60,6 +72,24 @@ export async function getPlanDefinitionsResolved(): Promise<Record<Plan, PlanDef
     /* ignore invalid shape */
   }
   return out;
+}
+
+/**
+ * MİSAFİR (üyeliksiz ziyaretçi) için panelden KAPATILAN araçlar. Varsayılan boş = bugünkü davranış.
+ * Plan kayıtlarından ayrı tutulur: `plansOverride.GUEST.closedDeviceTools`. Yalnız KAPATIR; tarayıcıda uygulanır.
+ */
+export async function getGuestClosedTools(): Promise<string[]> {
+  const { plansOverride } = await getResolvedPackagesConfig();
+  const g = (plansOverride as Record<string, unknown> | null | undefined)?.GUEST;
+  if (!g || typeof g !== "object") return [];
+  const raw = (g as Record<string, unknown>).closedDeviceTools;
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<string>();
+  for (const x of raw) {
+    if (typeof x === "string" && /^[a-z0-9][a-z0-9-]{1,63}$/.test(x)) out.add(x);
+    if (out.size >= 400) break;
+  }
+  return [...out];
 }
 
 export function invalidatePlanRuntimeCache() {

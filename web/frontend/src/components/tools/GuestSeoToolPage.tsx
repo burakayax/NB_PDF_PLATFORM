@@ -1,3 +1,4 @@
+import { ToolPlanGate } from "./ToolPlanGate";
 import { ToolLangLink } from "../common/ToolLangLink";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { useEffect, useState } from "react";
@@ -154,7 +155,7 @@ export function GuestSeoToolPage({ slug, language, onLogin, onRegister, children
         {/* Aracın kendisi — sayfa zaten aracı anlattığı için içindeki yükleme
             paneli fayda kutularını tekrar çizmez (bkz. toolPageContext). */}
         <ToolPageContext.Provider value={{ describesTool: true }}>
-          <div className="mt-6" data-tool-slot>{children}</div>
+          <div className="mt-6" data-tool-slot><ToolPlanGate slug={slug} language={language}>{children}</ToolPlanGate></div>
         </ToolPageContext.Provider>
         {RECORDERS.has(slug) ? <ToolHowTo slug={slug} language={language} className="mt-6" /> : null}
 

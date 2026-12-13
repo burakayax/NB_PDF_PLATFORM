@@ -15,6 +15,8 @@ type Props = {
   onLogout: () => void;
   /** Başlığın sağına konan eylemler (ör. dönem seçici). */
   headerExtra?: ReactNode;
+  /** Her ekranın üstünde sabit duran arama çubuğu. */
+  searchSlot?: ReactNode;
 };
 
 const MAIN_PAGES = PANEL_PAGES.filter((p) => !["pazarlama", "ayarlar"].includes(p.id));
@@ -52,7 +54,7 @@ function SideItem({ page, active, onClick }: { page: PanelPage; active: boolean;
   );
 }
 
-export function PanelShell({ children, activePage, onNavigate, title, subtitle, userEmail, onExit, onLogout, headerExtra }: Props) {
+export function PanelShell({ children, activePage, onNavigate, title, subtitle, userEmail, onExit, onLogout, headerExtra, searchSlot }: Props) {
   const [sheet, setSheet] = useState(false);
   const initials = (userEmail.split("@")[0] ?? "ad").slice(0, 2).toUpperCase();
 
@@ -94,6 +96,9 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
           <ThemeToggle tr />
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0">
+          {searchSlot ? (
+            <div className="sticky top-0 z-40 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yan)]/95 px-4 py-2.5 backdrop-blur md:px-8">{searchSlot}</div>
+          ) : null}
           <div className="px-4 pt-5 md:px-8 lg:pt-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">

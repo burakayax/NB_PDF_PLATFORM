@@ -1,0 +1,90 @@
+/**
+ * CİHAZDA ÇALIŞAN ARAÇLARIN PAKET KİLİDİ (istemci tarafı).
+ *
+ * Panel > Paketler > "Hangi araç hangi pakette açık?" tablosunda, sunucu kataloğunda OLMAYAN
+ * araçlar (PDF Düzenle, PDF İmzala, fotoğraf, video, ses, CV…) için bir paket kapatılabilir.
+ * Kapatılanlar `closedDeviceTools` listesinde gelir. KURALLAR:
+ *  • Varsayılan liste boş: Patron hiçbir şeyi değiştirmedikçe hiçbir aracın erişimi değişmez.
+ *  • Liste yalnız KAPATIR; bir aracı listede olmadığı için açmak/gevşetmek diye bir yol yoktur.
+ *  • Dosya sunucuya gitmediği için sunucu zorlaması yoktur: kilit TARAYICIDA uygulanır.
+ *  • Misafirin (üyeliksiz) kendi listesi vardır (panelde "Misafir" sütunu); ekip üyesi İşletme kuralına tabidir.
+ *  • Paket listesi alınamadıysa araç kapatılmaz (bugünkü davranış korunur).
+ */
+import { useEffect, useState } from "react";
+import { fetchPlansWithGuest, type PlanDefinition } from "../api/subscription";
+import { useCurrentPlan } from "./currentPlan";
+import { useOptionalSettings } from "../contexts/SettingsContext";
+
+const PLAN_IDS = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const;
+
+/** Oturumdaki kullanıcının kural paketi: giriş yok → GUEST, ekip üyesi → BUSINESS. */
+export function gatePlanKey(plan: string | null, teamMember: boolean): string {
+  if (teamMember) return "BUSINESS";
+  const p = (plan ?? "").toUpperCase();
+  if (!p) return "GUEST";
+  return (PLAN_IDS as readonly string[]).includes(p) ? p : "FREE";
+}
+
+/** Saf karar: araç bu paket (ya da GUEST) için kapatılmış mı? */
+export function isDeviceToolClosed(plans: PlanDefinition[] | null, planKey: string, slug: string, guestClosed: readonly string[] = []): boolean {
+  if (planKey === "GUEST") return guestClosed.includes(slug);
+  if (!plans) return false;
+  const def = plans.find((p) => String(p.name) === planKey);
+  return Boolean(def?.closedDeviceTools?.includes(slug));
+}
+
+const TTL_MS = 60_000;
+let cache: { at: number; plans: PlanDefinition[] | null; guest: string[] } = { at: 0, plans: null, guest: [] };
+let inflight: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function load(): void {
+  if (inflight || Date.now() - cache.at < TTL_MS) return;
+  inflight = fetchPlansWithGuest()
+    .then(({ plans, guestClosed }) => {
+      cache = { at: Date.now(), plans, guest: guestClosed };
+    })
+    .catch(() => {
+      cache = { at: Date.now() - TTL_MS + 5_000, plans: cache.plans, guest: cache.guest };
+    })
+    .finally(() => {
+      inflight = null;
+      for (const l of listeners) l();
+    });
+}
+
+/** Testler için önbelleği sıfırlar/doldurur. */
+export function __setDeviceToolPlans(plans: PlanDefinition[] | null, guest: string[] = []): void {
+  cache = { at: Date.now(), plans, guest };
+  for (const l of listeners) l();
+}
+
+export type ToolBlock = null | "plan" | "maintenance" | "adminOnly";
+
+/**
+ * Aracın bu kullanıcı için neden kapalı olduğu. Sıra: bakım (herkese kapat) → yalnız yönetici → paket/misafir kuralı.
+ * Bakım ve yalnız-yönetici ayarları "Araç kapatma ve bakım" ekranından gelir; yönetici bunlara takılmaz.
+ */
+export function useToolBlock(slug: string): ToolBlock {
+  const cur = useCurrentPlan();
+  const settings = useOptionalSettings();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const l = () => tick((n) => n + 1);
+    listeners.add(l);
+    load();
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  if (!cur.isAdmin) {
+    if (settings?.TOOLSPublic.disabledFeatures.includes(slug)) return "maintenance";
+    if (settings?.TOOLSPublic.adminOnlyFeatures?.includes(slug)) return "adminOnly";
+  }
+  if (cur.gateExempt) return null;
+  return isDeviceToolClosed(cache.plans, gatePlanKey(cur.plan, cur.teamMember), slug, cache.guest) ? "plan" : null;
+}
+
+export function useDeviceToolClosed(slug: string): boolean {
+  return useToolBlock(slug) === "plan";
+}
