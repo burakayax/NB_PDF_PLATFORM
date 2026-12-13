@@ -54,8 +54,10 @@ export async function getExitIntentEligibility(
   if (!user || user.plan !== "FREE") {
     return { eligible: false, discountPercent: 0 };
   }
+  // Iadesi yapilmis odeme de "satis yapildi" sayilir: iade sonrasi plan FREE'ye doner,
+  // ama ilk-satis indirimi ikinci kez verilmez.
   const priorPaid = await prisma.paymentCheckout.count({
-    where: { userId, status: "completed" },
+    where: { userId, OR: [{ status: { in: ["completed", "refunded"] } }, { refundedAt: { not: null } }] },
   });
   if (priorPaid > 0) {
     return { eligible: false, discountPercent: 0 };

@@ -179,6 +179,7 @@ export function PaymentSummaryModal({
   const [showExitOffer, setShowExitOffer] = useState(false);
   // Exit-intent indirimi aktif mi (kupon DEĞİL — ayrı, sabit sistem indirimi).
   const [exitIntentActive, setExitIntentActive] = useState(false);
+  const [exitIntentPercent, setExitIntentPercent] = useState(0);
 
   const tr = language === "tr";
   const { currency: geoCurrency } = useCheckoutCurrency();
@@ -273,6 +274,7 @@ export function PaymentSummaryModal({
       setExitOfferShown(false);
       setShowExitOffer(false);
       setExitIntentActive(false);
+      setExitIntentPercent(0);
       if (successCloseTimer.current) {
         clearTimeout(successCloseTimer.current);
         successCloseTimer.current = null;
@@ -313,6 +315,7 @@ export function PaymentSummaryModal({
           const offer = await fetchExitIntentOffer(accessToken);
           if (offer.eligible && offer.discountPercent > 0) {
             setExitIntentActive(true);
+            setExitIntentPercent(offer.discountPercent);
             setPromoApplied({ discountPercent: offer.discountPercent });
             setShowExitOffer(true);
             return;
@@ -513,7 +516,7 @@ export function PaymentSummaryModal({
               </div>
             ) : (
               <>
-                {showExitOffer && promoApplied ? (
+                {showExitOffer && exitIntentActive && !promoInput.trim() && promoApplied ? (
                   <div className="mb-5 rounded-2xl border border-emerald-500/45 bg-gradient-to-b from-emerald-500/15 to-emerald-500/[0.06] px-4 py-3.5 text-center" role="status">
                     <p className="text-sm font-extrabold text-emerald-100">
                       🎁 {tr
@@ -586,7 +589,13 @@ export function PaymentSummaryModal({
                           type="text"
                           className={inp}
                           value={promoInput}
-                          onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoApplied(null); }}
+                          onChange={(e) => {
+                            const value = e.target.value.toUpperCase();
+                            setPromoInput(value);
+                            // Kupon alanı boşaltılırsa çıkış-niyeti indirimi (varsa) ekranda da geri gelir;
+                            // aksi halde sunucu %15 uygular ama ekran indirimsiz gösterirdi.
+                            setPromoApplied(!value.trim() && exitIntentActive ? { discountPercent: exitIntentPercent } : null);
+                          }}
                           placeholder="CODE"
                           autoComplete="off"
                           aria-label={tr ? "Promosyon kodu" : "Promo code"}
