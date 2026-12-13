@@ -1087,7 +1087,10 @@ export function DashboardSidebarMobileLauncher({
     contentPanel === "profile" || contentPanel === "scans" || contentPanel === "api" || contentPanel === "subscription" || contentPanel === "team"
       ? ACCOUNT_PANEL_TITLES[contentPanel][tr ? "tr" : "en"]
       : contentPanel === "photo-tool"
-      ? tr ? "Fotoğraf aracı" : "Photo tool"
+      ? (() => {
+          const hit = photoActiveSlug ? TOOL_CATALOG.find((t) => t.id === photoActiveSlug) : null;
+          return hit ? (tr ? hit.tr.name : hit.en.name) : tr ? "Fotoğraf aracı" : "Photo tool";
+        })()
       : contentPanel === "scanner"
       ? tr ? "Belge Tara" : "Document Scanner"
       : contentPanel === "layout"

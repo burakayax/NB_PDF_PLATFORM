@@ -6,7 +6,7 @@
  * iptal, hata ve sonucu yönetir; araç yalnız ayarlarını ve işlemini tanımlar.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, FileAudio, FileImage, FileVideo, Loader2, FileText, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, FileAudio, FileImage, FileVideo, Loader2, FilePlus2, FileText, Plus, Trash2, X } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { WorkspaceUploadField } from "../../common/WorkspaceUploadField";
 import { useToolPageContext } from "../../common/toolPageContext";
@@ -17,6 +17,8 @@ import { mediaPlan, useMediaPlan, type MediaPlanId } from "../../../lib/media/pl
 import { mediaLimits, type MediaLimits } from "../../../lib/media/limits";
 import { MediaCancelled, MediaUserError, type MediaInfo, type RunOpts } from "../../../lib/media/types";
 import { fmtSize, fmtTime } from "./kit";
+import { Button } from "../../ui/button";
+import { FilePickButton, useToolStage } from "../../ui/toolStage";
 
 export type MediaKind = "video" | "audio" | "image" | "av" | "any";
 
@@ -115,6 +117,7 @@ export function MediaShell({
   const batch = BATCH_TOOLS.has(toolId);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const stageRef = useToolStage<HTMLDivElement>(files.length > 0);
   const [infos, setInfos] = useState<(MediaInfo | null)[]>([]);
   const [urls, setUrls] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
@@ -347,7 +350,7 @@ export function MediaShell({
   const maxText = fmtSize(maxBytes).replace(/\.0+(?= )/, "");
   const limitText = (tr ? `En fazla ${maxText}` : `Up to ${maxText}`) + (batch && plan.batch > 1 ? (tr ? ` · tek seferde ${plan.batch} dosya` : ` · ${plan.batch} files at once`) : "") + (tr ? " · cihazınızda işlenir" : " · processed on your device");
   return (
-    <div className="photo-skin" data-tool={toolId}>
+    <div ref={stageRef} className={`photo-skin${files.length > 0 ? " nbs" : ""}`} data-tool={toolId}>
       <div ref={work} className={`tool-form ${stageNode ? "vt-work" : ""}`}>
         {stageNode ? <div className="field--full vt-work__stage" data-stage>{stageNode}</div> : null}
         <div className={stageNode ? "field--full vt-work__panel" : "vt-work__flow"} data-panel>
@@ -427,7 +430,7 @@ export function MediaShell({
             </button>
           </div>
         ) : (
-          <button type="button" className="primary-action" data-run onClick={() => void doRun()} disabled={!ctx || !enough || !!stop || reading}>
+          <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" data-run onClick={() => void doRun()} disabled={!ctx || !enough || !!stop || reading}>
             <span className="inline-flex items-center justify-center gap-2">
               {tr ? runLabel.tr : runLabel.en}
               <ArrowRight className="ph-cta-arrow h-4 w-4" aria-hidden />
@@ -484,28 +487,35 @@ function FileRow({
   const image = matchesKind(file, "image");
   const Icon = info?.video ? FileVideo : image ? FileImage : /\.(srt|vtt)$/i.test(file.name) ? FileText : FileAudio;
   return (
-    <li className="ph-file vt-file">
+    <li className={onReplace && !onUp && !onDown ? "nbs-bar nbs-bar--wide vt-bar" : "ph-file vt-file"}>
       {index != null ? <span className="vt-file__no">{index + 1}</span> : null}
-      <div className="ph-file__thumb">
+      <div className={onReplace && !onUp && !onDown ? "nbs-bar__thumb" : "ph-file__thumb"}>
         {image && url ? <img src={url} alt="" /> : info?.video && url ? <video src={`${url}#t=0.1`} muted preload="metadata" /> : <Icon className="h-7 w-7" aria-hidden />}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="ph-file__name">{file.name}</p>
-        <div className="ph-file__chips">
-          {info ? <span className="ph-chip">{fmtTime(info.duration, false)}</span> : null}
-          {info?.video ? <span className="ph-chip">{info.video.width}×{info.video.height}</span> : null}
-          <span className="ph-chip ph-chip--soft">{fmtSize(file.size)}</span>
-        </div>
-      </div>
-      {onReplace ? (
-        <label className="vt-replace">
-          {tr ? "Değiştir" : "Replace"}
-          <input type="file" className="vt-hidden" accept={accept} aria-label={tr ? "Dosyayı değiştir" : "Replace file"} onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) onReplace(f); }} />
-        </label>
-      ) : null}
-      {onUp ? <button type="button" onClick={onUp} className="ph-iconbtn" aria-label={tr ? "Yukarı taşı" : "Move up"}><ArrowUp className="h-4 w-4" aria-hidden /></button> : null}
-      {onDown ? <button type="button" onClick={onDown} className="ph-iconbtn" aria-label={tr ? "Aşağı taşı" : "Move down"}><ArrowDown className="h-4 w-4" aria-hidden /></button> : null}
-      {onRemove ? <button type="button" onClick={onRemove} className="ph-iconbtn ph-iconbtn--danger" aria-label={tr ? "Kaldır" : "Remove"}><Trash2 className="h-4 w-4" aria-hidden /></button> : null}
+      {onReplace && !onUp && !onDown ? (
+        <>
+          <div className="nbs-bar__text">
+            <p className="nbs-bar__name">{file.name}</p>
+            <p className="nbs-bar__meta">{[info ? fmtTime(info.duration, false) : null, info?.video ? `${info.video.width}×${info.video.height}` : null, fmtSize(file.size)].filter(Boolean).join(" · ")}</p>
+          </div>
+          <FilePickButton accept={accept ?? "*/*"} onFiles={onReplace} icon={<FilePlus2 />}>{tr ? "Değiştir" : "Replace"}</FilePickButton>
+          {onRemove ? <Button variant="danger" size="sm" icon={<Trash2 />} onClick={onRemove}>{tr ? "Kaldır" : "Remove"}</Button> : null}
+        </>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1">
+            <p className="ph-file__name">{file.name}</p>
+            <div className="ph-file__chips">
+              {info ? <span className="ph-chip">{fmtTime(info.duration, false)}</span> : null}
+              {info?.video ? <span className="ph-chip">{info.video.width}×{info.video.height}</span> : null}
+              <span className="ph-chip ph-chip--soft">{fmtSize(file.size)}</span>
+            </div>
+          </div>
+          {onUp ? <button type="button" onClick={onUp} className="ph-iconbtn" aria-label={tr ? "Yukarı taşı" : "Move up"}><ArrowUp className="h-4 w-4" aria-hidden /></button> : null}
+          {onDown ? <button type="button" onClick={onDown} className="ph-iconbtn" aria-label={tr ? "Aşağı taşı" : "Move down"}><ArrowDown className="h-4 w-4" aria-hidden /></button> : null}
+          {onRemove ? <button type="button" onClick={onRemove} className="ph-iconbtn ph-iconbtn--danger" aria-label={tr ? "Kaldır" : "Remove"}><Trash2 className="h-4 w-4" aria-hidden /></button> : null}
+        </>
+      )}
     </li>
   );
 }

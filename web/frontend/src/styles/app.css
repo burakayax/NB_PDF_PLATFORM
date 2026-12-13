@@ -5379,7 +5379,7 @@ audio.vt-player, .vt-trim audio { width: 100%; max-height: none; background: tra
   .photo-skin .tool-form.vt-work { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 18px; }
   .vt-work > .vt-work__stage { grid-column: 1; position: sticky; top: 12px; display: grid; gap: 10px; }
   .vt-work > .vt-work__panel { grid-column: 2; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding-right: 2px; }
-  .vt-work__panel > .primary-action, .vt-work__panel > .vt-progress { position: sticky; bottom: 0; z-index: 2; flex: none; }
+  .vt-work__panel > .primary-action, .vt-work__panel > .nbs-run, .vt-work__panel > .vt-progress { position: sticky; bottom: 0; z-index: 2; flex: none; }
 }
 @media (max-width: 1023px) {
   .vt-work > .vt-work__stage { position: sticky; top: 0; z-index: 20; padding: 6px 0; background: #0b1020; display: grid; gap: 8px; }
@@ -5390,7 +5390,7 @@ audio.vt-player, .vt-trim audio { width: 100%; max-height: none; background: tra
   .vt-pane__box { width: min(100%, calc(38vh * var(--ar, 1.78))); }
   .vt-oldtoggle { display: inline-flex; align-items: center; gap: 6px; }
   .vt-work__stage .vt-player { max-height: 34vh; }
-  .vt-work__panel > .primary-action { position: sticky; bottom: 8px; z-index: 21; }
+  .vt-work__panel > .primary-action, .vt-work__panel > .nbs-run { position: sticky; bottom: 8px; z-index: 21; }
 }
 
 /* Açık ayar grupları (pencere yok) */

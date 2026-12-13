@@ -281,14 +281,14 @@ function Recorder({ kind, toolId, language }: { kind: Kind; toolId: string; lang
                   {state === "paused" ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
                   {state === "paused" ? (tr ? "Devam et" : "Resume") : tr ? "Duraklat" : "Pause"}
                 </button>
-                <button type="button" data-run className="primary-action vt-stop flex-1" onClick={stop}>
+                <button type="button" data-run className="nbtn nbtn--danger nbtn--lg vt-stop flex-1" onClick={stop}>
                   <span className="inline-flex items-center justify-center gap-2"><Square className="h-4 w-4 fill-current" aria-hidden />{tr ? "Kaydı Bitir" : "Stop Recording"}</span>
                 </button>
               </div>
             ) : kind === "camera" && state === "idle" ? (
-              <button type="button" data-run className="primary-action" onClick={() => void openCamera()}>{tr ? "Kamerayı Aç" : "Open Camera"}</button>
+              <button type="button" data-run className="nbtn nbtn--primary nbtn--lg" onClick={() => void openCamera()}>{tr ? "Kamerayı Aç" : "Open Camera"}</button>
             ) : (
-              <button type="button" data-run className="primary-action" onClick={() => void start()}>
+              <button type="button" data-run className="nbtn nbtn--primary nbtn--lg" onClick={() => void start()}>
                 <span className="inline-flex items-center justify-center gap-2"><Circle className="h-4 w-4 fill-current" aria-hidden />{tr ? "Kaydı Başlat" : "Start Recording"}</span>
               </button>
             )}

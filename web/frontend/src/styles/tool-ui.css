@@ -307,3 +307,7 @@ body[data-tool-stage] .nbs-tabs { display: none; }
 .tool-form > .primary-action { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
 .workspace-card:has(.tool-form > .primary-action) { overflow-x: clip; overflow-y: visible; }
 .workspace-card { overflow-x: clip !important; overflow-y: visible !important; }
+
+/* Video / ses araçları: tek akış (sahnesiz) ekranlarda da ana düğme altta sabit. */
+.nbs .vt-work__flow > .nbs-run { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; width: 100%; box-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 3px 0 var(--btn-primary-edge); }
+.nbs .vt-files > .vt-bar { list-style: none; }
