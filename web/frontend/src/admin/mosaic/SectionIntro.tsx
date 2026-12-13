@@ -53,7 +53,7 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
     icon: Wrench,
     title: "Araç kapatma ve bakım",
     what: "Bir aracı bakım için herkese geçici kapatır ya da yeni aracı yalnız yöneticiye açık tutarsınız; masaüstü programındaki yükseltme mesajı da burada.",
-    how: "İşaretlediğiniz araç kaydedince sitede kapanır, işareti kaldırınca eski haline döner. Hangi pakette hangi araç açık sorusu burada değil, Satışlar > Paket ve fiyat > Araç erişimi'ndedir.",
+    how: "İşaretlediğiniz araç kaydedince sitede kapanır, işareti kaldırınca eski haline döner. Hangi pakette hangi araç açık sorusu burada değil, Paketler ve araç hakları > Araç erişimi'ndedir.",
   },
   content: {
     icon: PenSquare,
@@ -69,7 +69,7 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
   },
   settings: {
     icon: Settings,
-    title: "Ayarlar",
+    title: "Site ayarları",
     what: "Sistem ayarları: bakım modu, ödeme aç/kapa, özellik bayrakları.",
     how: "Ödemeyi buradan açtığında tüm satış/AI özellikleri aktifleşir.",
   },

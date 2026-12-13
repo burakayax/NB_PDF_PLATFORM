@@ -13,6 +13,8 @@
 import { useEffect, useState } from "react";
 import { fetchPlansWithGuest, type PlanDefinition } from "../api/subscription";
 import { useCurrentPlan } from "./currentPlan";
+import { applyGuestFileLimit } from "./uploadLimits";
+import { applyGuestMediaLimits } from "./media/planLimits";
 import { useOptionalSettings } from "../contexts/SettingsContext";
 
 const PLAN_IDS = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const;
@@ -41,8 +43,12 @@ const listeners = new Set<() => void>();
 function load(): void {
   if (inflight || Date.now() - cache.at < TTL_MS) return;
   inflight = fetchPlansWithGuest()
-    .then(({ plans, guestClosed }) => {
+    .then(({ plans, guestClosed, guestLimits }) => {
       cache = { at: Date.now(), plans, guest: guestClosed };
+      if (guestLimits) {
+        applyGuestFileLimit(guestLimits.pdfFileSizeMB);
+        applyGuestMediaLimits({ fileSizeLimitMB: guestLimits.mediaFileSizeMB, batchLimit: guestLimits.mediaBatchLimit });
+      }
     })
     .catch(() => {
       cache = { at: Date.now() - TTL_MS + 5_000, plans: cache.plans, guest: cache.guest };

@@ -143,6 +143,27 @@ describe("Paket ve fiyat ekranı", () => {
     expect(sent.FREE.closedDeviceTools).toEqual(["pdf-imzala"]);
   });
 
+  it("misafir sınırları: varsayılan bugünkü değerler; geçersiz değer kaydedilmez, geçerli değer kaydedilir", async () => {
+    const user = userEvent.setup();
+    render(<PackagesTab accessToken="t" />);
+    await screen.findByText("Paket ve fiyat");
+    await user.click(screen.getByText("Araç erişimi"));
+    const pdf = screen.getByTestId("guest-limit-pdf") as HTMLInputElement;
+    expect(pdf.value).toBe("80");
+    expect((screen.getByTestId("guest-limit-media") as HTMLInputElement).value).toBe("100");
+    expect((screen.getByTestId("guest-limit-batch") as HTMLInputElement).value).toBe("1");
+    await user.clear(pdf);
+    await user.type(pdf, "5");
+    await user.click(screen.getByText("Erişim kurallarını kaydet"));
+    expect(putOverride).not.toHaveBeenCalled(); // 10-200 dışında
+    await user.clear(pdf);
+    await user.type(pdf, "90");
+    await user.click(screen.getByText("Erişim kurallarını kaydet"));
+    await waitFor(() => expect(putOverride).toHaveBeenCalledTimes(1));
+    const sent = (putOverride.mock.calls[0] as unknown[])[1] as Record<string, { limits?: { pdfFileSizeMB: number } }>;
+    expect(sent.GUEST.limits?.pdfFileSizeMB).toBe(90);
+  });
+
   it("limitler sekmesi tüm sayıları gösterir; değişen planın limitleri kaydedilir", async () => {
     const user = userEvent.setup();
     render(<PackagesTab accessToken="t" />);

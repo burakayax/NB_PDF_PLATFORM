@@ -19,7 +19,7 @@ vi.mock("../modules/organization/organization.service.js", () => ({
 }));
 
 const { upsertPackagesConfigPartial, invalidateResolvedPackagesConfig } = await import("../lib/packages-config.service.js");
-const { getPlanDefinitionsResolved, getGuestClosedTools } = await import("../modules/subscription/plan-runtime.js");
+const { getPlanDefinitionsResolved, getGuestClosedTools, getGuestLimits } = await import("../modules/subscription/plan-runtime.js");
 const { planDefinitions, featureCatalog } = await import("../modules/subscription/subscription.config.js");
 
 beforeEach(() => {
@@ -71,5 +71,19 @@ describe("cihaz aracı kapatma", () => {
     expect(await getGuestClosedTools()).toEqual(["video-kesme", "merge"]);
     const defs = await getPlanDefinitionsResolved();
     expect(defs.FREE.closedDeviceTools).toEqual([]);
+  });
+});
+
+describe("misafir sınırları", () => {
+  it("kayıt yokken bugünkü sabit değerler (PDF 80 MB, video/ses 100 MB, toplu 1)", async () => {
+    expect(await getGuestLimits()).toEqual({ pdfFileSizeMB: 80, mediaFileSizeMB: 100, mediaBatchLimit: 1 });
+  });
+
+  it("panelden kaydedilen değer okunur; aşırı değer sınıra çekilir, sayı olmayan varsayılana döner", async () => {
+    await upsertPackagesConfigPartial({ plansOverride: { GUEST: { limits: { pdfFileSizeMB: 120, mediaFileSizeMB: 99999, mediaBatchLimit: "x" } } } });
+    expect(await getGuestLimits()).toEqual({ pdfFileSizeMB: 120, mediaFileSizeMB: 500, mediaBatchLimit: 1 });
+    invalidateResolvedPackagesConfig();
+    await upsertPackagesConfigPartial({ plansOverride: { GUEST: { limits: { pdfFileSizeMB: 0, mediaBatchLimit: 50 } } } });
+    expect(await getGuestLimits()).toEqual({ pdfFileSizeMB: 10, mediaFileSizeMB: 100, mediaBatchLimit: 10 });
   });
 });

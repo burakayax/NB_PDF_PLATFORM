@@ -1,4 +1,5 @@
 import type { Plan } from "@prisma/client";
+import { MEDIA_PLAN_LIMITS } from "../../lib/plan-catalogue.js";
 import { getResolvedPackagesConfig, invalidateResolvedPackagesConfig } from "../../lib/packages-config.service.js";
 import {
   planDefinitions,
@@ -90,6 +91,32 @@ export async function getGuestClosedTools(): Promise<string[]> {
     if (out.size >= 400) break;
   }
   return [...out];
+}
+
+/** Misafir (üyeliksiz) sınırları: panelden değiştirilebilir; kayıt yoksa bugünkü sabit değerler. Tarayıcıda uygulanır. */
+export type GuestLimits = { pdfFileSizeMB: number; mediaFileSizeMB: number; mediaBatchLimit: number };
+export const GUEST_LIMIT_DEFAULTS: GuestLimits = { pdfFileSizeMB: 80, mediaFileSizeMB: MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB, mediaBatchLimit: MEDIA_PLAN_LIMITS.GUEST.batchLimit };
+/** Aşırı/geçersiz değerler kaydedilmez: dışına çıkan sayı en yakın sınıra çekilir, sayı olmayan varsayılana döner. */
+export const GUEST_LIMIT_BOUNDS = { pdfFileSizeMB: [10, 200], mediaFileSizeMB: [10, 500], mediaBatchLimit: [1, 10] } as const;
+
+export function sanitizeGuestLimits(raw: unknown): GuestLimits {
+  const out: GuestLimits = { ...GUEST_LIMIT_DEFAULTS };
+  if (!raw || typeof raw !== "object") return out;
+  const r = raw as Record<string, unknown>;
+  for (const k of Object.keys(GUEST_LIMIT_BOUNDS) as Array<keyof GuestLimits>) {
+    const v = r[k];
+    if (typeof v === "number" && Number.isFinite(v)) {
+      const [lo, hi] = GUEST_LIMIT_BOUNDS[k];
+      out[k] = Math.min(hi, Math.max(lo, Math.round(v)));
+    }
+  }
+  return out;
+}
+
+export async function getGuestLimits(): Promise<GuestLimits> {
+  const { plansOverride } = await getResolvedPackagesConfig();
+  const g = (plansOverride as Record<string, unknown> | null | undefined)?.GUEST;
+  return sanitizeGuestLimits(g && typeof g === "object" ? (g as Record<string, unknown>).limits : null);
 }
 
 export function invalidatePlanRuntimeCache() {

@@ -39,7 +39,18 @@ export function planFileLimitMB(
 }
 
 /** Üyeliksiz ziyaretçinin sınırı; plan bilgisi yokken de bu kullanılır. */
-export const GUEST_FILE_LIMIT_MB = 80;
+export let GUEST_FILE_LIMIT_MB = 80;
+
+/**
+ * Panelden (Paketler > Araç erişimi > Misafir sınırları) değiştirilebilen misafir PDF dosya sınırı.
+ * Kayıt yoksa 80 MB (bugünkü değer). Geçersiz değer yok sayılır.
+ */
+export function applyGuestFileLimit(mb: number): void {
+  if (!Number.isFinite(mb) || mb < 1 || mb > 1000 || mb === GUEST_FILE_LIMIT_MB) return;
+  const was = GUEST_FILE_LIMIT_MB;
+  GUEST_FILE_LIMIT_MB = mb;
+  if (activeLimitMB === was) setFileLimitMB(mb);
+}
 
 /**
  * OTURUMDAKİ SINIR — plan bilgisini prop olarak almayan araçlar da (misafir sayfaları,

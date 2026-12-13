@@ -19,8 +19,9 @@ type Props = {
   searchSlot?: ReactNode;
 };
 
-const MAIN_PAGES = PANEL_PAGES.filter((p) => !["pazarlama", "ayarlar"].includes(p.id));
-const MORE_PAGES = PANEL_PAGES.filter((p) => ["pazarlama", "ayarlar"].includes(p.id));
+/** Mobil alt çubukta görünen ilk dört grup; kalanlar "Menü" çekmecesinde. */
+const MAIN_PAGES = PANEL_PAGES.filter((p) => ["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
+const MORE_PAGES = PANEL_PAGES.filter((p) => !["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
 
 function Brand() {
   return (
@@ -58,7 +59,7 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
   const [sheet, setSheet] = useState(false);
   const initials = (userEmail.split("@")[0] ?? "ad").slice(0, 2).toUpperCase();
 
-  const bottomActive = activePage === "pazarlama" || activePage === "ayarlar" ? "menu" : activePage;
+  const bottomActive = MORE_PAGES.some((p) => p.id === activePage) ? "menu" : activePage;
 
   return (
     <div className="pv2 fixed inset-0 z-[60] flex font-sans antialiased">
@@ -67,12 +68,11 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
         <div className="px-2 pb-6">
           <Brand />
         </div>
-        {MAIN_PAGES.map((p) => (
+        {PANEL_PAGES.filter((p) => p.id !== "sistem").map((p) => (
           <SideItem key={p.id} page={p} active={activePage === p.id} onClick={() => onNavigate(p.id)} />
         ))}
-        <SideItem page={PANEL_PAGES.find((p) => p.id === "pazarlama")!} active={activePage === "pazarlama"} onClick={() => onNavigate("pazarlama")} />
         <div className="my-3 border-t border-[var(--pv-cizgi)]" />
-        <SideItem page={PANEL_PAGES.find((p) => p.id === "ayarlar")!} active={activePage === "ayarlar"} onClick={() => onNavigate("ayarlar")} />
+        <SideItem page={PANEL_PAGES.find((p) => p.id === "sistem")!} active={activePage === "sistem"} onClick={() => onNavigate("sistem")} />
         <div className="mt-auto border-t border-[var(--pv-cizgi)] pt-3">
           <div className="flex items-center gap-2.5 px-1">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--pv-yuzey2)] text-xs font-bold text-[var(--pv-yazi)]">{initials}</span>

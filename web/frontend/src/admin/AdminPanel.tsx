@@ -100,15 +100,13 @@ import { PanelShell } from "./shell/PanelShell";
 import { PanelSearch } from "./search/PanelSearch";
 import { requestPanelFocus } from "./search/panelFocus";
 import type { SearchTarget } from "./search/searchIndex";
-import { SubTabs, BackToSettings } from "./shell/SubTabs";
+import { SubTabs } from "./shell/SubTabs";
 import { MarketingKpis } from "./shell/MarketingKpis";
-import { SettingsHub } from "./shell/SettingsHub";
 import { TodayHome } from "./dashboard/TodayHome";
 import {
   firstTabOfPage,
   pageById,
   pageOfTab,
-  settingsEntryOfTab,
   type AdminTabId,
   type PanelPageId,
 } from "./shell/panelNav";
@@ -261,12 +259,13 @@ export function AdminPanel({
   userEmail,
   viewerRole = "ADMIN",
 }: AdminPanelProps) {
-  const [tab, setTab] = useState<AdminTabId>("dashboard");
+  const [tab, setTabRaw] = useState<AdminTabId>("dashboard");
+  /** Eski "Ayarlar menüsü" kimliği artık yok: oraya giden her bağlantı Site ayarlarına açılır. */
+  const setTab = useCallback((t: AdminTabId) => setTabRaw(t === "settings-hub" ? "settings" : t), []);
   const uiMode: AdminUiMode = "advanced";
   const activePage = pageOfTab(tab);
   const page = pageById(activePage);
-  const settingsEntry = settingsEntryOfTab(tab);
-  const subTabs = activePage === "ayarlar" ? (settingsEntry?.tabs ?? []) : page.tabs;
+  const subTabs = page.tabs;
   const goPage = useCallback((id: PanelPageId) => setTab(firstTabOfPage(id)), []);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -354,19 +353,16 @@ export function AdminPanel({
     <PanelShell
       activePage={activePage}
       onNavigate={goPage}
-      title={activePage === "ayarlar" && settingsEntry ? settingsEntry.label : page.label}
-      subtitle={activePage === "ayarlar" && settingsEntry ? undefined : page.subtitle}
+      title={page.label}
+      subtitle={page.subtitle}
       userEmail={userEmail}
       onExit={onExit}
       onLogout={onLogout}
       searchSlot={<PanelSearch accessToken={accessToken} onGo={goSearch} />}
     >
-      {activePage === "ayarlar" && tab !== "settings-hub" ? (
-        <BackToSettings label={settingsEntry?.label ?? ""} onBack={() => setTab("settings-hub")} />
-      ) : null}
       <SubTabs tabs={subTabs} active={tab} onChange={setTab} />
       <div className="px-4 py-6 md:px-8">
-        {tab !== "dashboard" && tab !== "settings-hub" ? <SectionIntro tab={tab} /> : null}
+        {tab !== "dashboard" ? <SectionIntro tab={tab} /> : null}
         {cmdErr && ["cmd-mkt", "cmd-coupons"].includes(tab) ? (
           <p className="mb-4 rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{cmdErr}</p>
         ) : null}
@@ -374,7 +370,7 @@ export function AdminPanel({
           <p className="mb-4 rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{loadErr}</p>
         ) : null}
 
-        {activePage === "pazarlama" && tab !== "cmd-social" ? <MarketingKpis accessToken={accessToken} /> : null}
+        {activePage === "kampanya" ? <MarketingKpis accessToken={accessToken} /> : null}
         {tab === "dashboard" ? (
           overview ? (
             <TodayHome
@@ -387,7 +383,6 @@ export function AdminPanel({
             <p className="text-[var(--pv-soluk)]">Özet yükleniyor…</p>
           )
         ) : null}
-        {tab === "settings-hub" ? <SettingsHub onOpen={setTab} /> : null}
         {tab === "users" ? <AdminUserManagement accessToken={accessToken} uiMode={uiMode} /> : null}
         {tab === "payments" ? <PaymentsTab accessToken={accessToken} /> : null}
         {tab === "demo" ? <DemoAccountsTab accessToken={accessToken} /> : null}
@@ -868,7 +863,7 @@ function TOOLSTab({ accessToken, uiMode }: { accessToken: string; uiMode: AdminU
       </div>
 
       <AdminMutedBox>
-        Hangi aracın hangi pakette ve misafirde açık olduğu <strong className="text-[var(--pv-yazi)]">Satışlar &gt; Paket ve fiyat &gt; Araç erişimi</strong> tablosundadır. Araç kullanım sayıları <strong className="text-[var(--pv-yazi)]">Ziyaretçiler &gt; İstatistikler</strong> sayfasındadır. Burada yalnız geçici kapatma ve masaüstü yükseltme mesajı vardır.
+        Hangi aracın hangi pakette ve misafirde açık olduğu <strong className="text-[var(--pv-yazi)]">Paketler ve araç hakları &gt; Fiyat, limit ve araç erişimi &gt; Araç erişimi</strong> tablosundadır. Araç kullanım sayıları <strong className="text-[var(--pv-yazi)]">İstatistikler &gt; İstatistikler</strong> sayfasındadır. Burada yalnız geçici kapatma ve masaüstü yükseltme mesajı vardır.
       </AdminMutedBox>
 
       {loadErr ? <p className="rounded-lg border border-[var(--pv-kirmizi)] bg-[var(--pv-kirmizi-z)] px-3 py-2 text-sm text-[var(--pv-kirmizi)]">{loadErr}</p> : null}

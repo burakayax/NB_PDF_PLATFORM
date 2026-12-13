@@ -1,4 +1,3 @@
-import { ChevronLeft } from "lucide-react";
 import type { AdminTabId } from "./panelNav";
 
 export function SubTabs({ tabs, active, onChange }: { tabs: { id: AdminTabId; label: string }[]; active: AdminTabId; onChange: (id: AdminTabId) => void }) {
@@ -14,17 +13,6 @@ export function SubTabs({ tabs, active, onChange }: { tabs: { id: AdminTabId; la
           </button>
         );
       })}
-    </div>
-  );
-}
-
-export function BackToSettings({ label, onBack }: { label: string; onBack: () => void }) {
-  return (
-    <div className="mx-4 mt-4 md:mx-8">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--pv-ana)] hover:underline">
-        <ChevronLeft className="h-4 w-4" aria-hidden />Ayarlar
-        <span className="font-normal text-[var(--pv-soluk)]"> / {label}</span>
-      </button>
     </div>
   );
 }

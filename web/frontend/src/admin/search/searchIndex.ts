@@ -1,4 +1,4 @@
-import { PANEL_PAGES, SETTINGS_ENTRIES, type AdminTabId } from "../shell/panelNav";
+import { PANEL_PAGES, type AdminTabId } from "../shell/panelNav";
 import { buildToolAccessRows } from "../lib/toolAccessRegistry";
 
 export type SearchTarget = { tab: AdminTabId; sub?: string; query?: string };
@@ -31,6 +31,7 @@ export function normalizeTr(s: string): string {
 const SETTINGS: Array<Omit<SearchEntry, "id" | "group">> = [
   { title: "Fiyatlar", hint: "Paket fiyatları (TL ve dolar)", keywords: "fiyat ucret tl dolar tutar kdv yillik aylik", target: { tab: "packages", sub: "prices" } },
   { title: "Limitler ve haklar", hint: "Günlük/aylık işlem, dosya boyutu, yapay zekâ hakkı", keywords: "limit hak kota gunluk aylik boyut toplu yapay zeka kredi", target: { tab: "packages", sub: "limits" } },
+  { title: "Misafir dosya boyutu ve toplu sınırı", hint: "Üyeliksiz ziyaretçi: PDF, video, ses MB sınırı", keywords: "misafir uyeliksiz dosya boyut mb sinir toplu video ses pdf 80 100", target: { tab: "packages", sub: "access" } },
   { title: "Araç erişimi (misafir ve paketler)", hint: "Hangi araç kimde açık", keywords: "erisim arac kilit misafir uyeliksiz paket acik kapali", target: { tab: "packages", sub: "access" } },
   { title: "Ana sayfa fiyat kartları", hint: "Kartlardaki yazılar", keywords: "kart vitrin ana sayfa paket yazi", target: { tab: "packages", sub: "vitrin" } },
   { title: "Ek koltuk fiyatı", hint: "İşletme ekip havuzu", keywords: "koltuk ekip isletme business takim", target: { tab: "packages", sub: "prices" } },
@@ -55,10 +56,6 @@ export function buildStaticIndex(): SearchEntry[] {
     for (const t of p.tabs) {
       out.push({ id: `tab:${t.id}`, title: t.label, hint: `${p.label} sayfası`, group: "Ekran", keywords: `${p.label} ${p.subtitle}`, target: { tab: t.id } });
     }
-  }
-  for (const e of SETTINGS_ENTRIES) {
-    out.push({ id: `set:${e.id}`, title: e.label, hint: `Ayarlar · ${e.desc}`, group: "Ekran", keywords: e.desc, target: { tab: e.target } });
-    for (const t of e.tabs ?? []) out.push({ id: `settab:${t.id}`, title: t.label, hint: `Ayarlar · ${e.label}`, group: "Ekran", keywords: e.desc, target: { tab: t.id } });
   }
   SETTINGS.forEach((s, i) => out.push({ ...s, id: `ayar:${i}`, group: "Ayar" }));
   for (const [name, label] of [["FREE", "Ücretsiz"], ["STARTER", "Başlangıç"], ["PLUS", "Plus"], ["PRO", "Pro"], ["BUSINESS", "İşletme"]] as const) {

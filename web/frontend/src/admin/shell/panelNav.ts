@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CreditCard, Home, Megaphone, SlidersHorizontal, Users } from "lucide-react";
+import { BarChart3, CreditCard, Home, Megaphone, Package, PenSquare, Share2, SlidersHorizontal, Users } from "lucide-react";
 
 /** Yönetim paneli ekranları. Her ekran, eski panelin bir bölümüne karşılık gelir (hiçbiri silinmedi, gruplandı). */
 export type AdminTabId =
@@ -27,23 +27,27 @@ export type AdminTabId =
   | "autoheal"
   | "audit";
 
-export type PanelPageId = "bugun" | "musteriler" | "satislar" | "ziyaretci" | "pazarlama" | "ayarlar";
+export type PanelPageId = "bugun" | "kullanicilar" | "satis" | "paketler" | "kampanya" | "icerik" | "sosyal" | "istatistik" | "sistem";
 
 export type PanelPage = {
   id: PanelPageId;
   label: string;
   subtitle: string;
   icon: LucideIcon;
-  /** Sayfanın üst sekmeleri (Ayarlar için boş: ayarlar kendi menüsünü gösterir). */
+  /** Sayfanın üst sekmeleri. */
   tabs: { id: AdminTabId; label: string }[];
 };
 
+/**
+ * Menü: Patron'un günlük işine göre gruplar. Her ekran (sekme kimliği) tek bir yerdedir; eski kimlikler
+ * değişmedi, bu yüzden eski bağlantılar/kısayollar yeni yerine açılır.
+ */
 export const PANEL_PAGES: PanelPage[] = [
-  { id: "bugun", label: "Bugün", subtitle: "Sitede şu an ne oluyor", icon: Home, tabs: [{ id: "dashboard", label: "Bugün" }] },
+  { id: "bugun", label: "Bugün", subtitle: "Sitede şu an ne oluyor: gelir, yeni üye, bekleyen işler", icon: Home, tabs: [{ id: "dashboard", label: "Bugün" }] },
   {
-    id: "musteriler",
-    label: "Müşteriler",
-    subtitle: "Hesaplar, demo hesapları, puan ve yorumlar",
+    id: "kullanicilar",
+    label: "Kullanıcılar",
+    subtitle: "Hesaplar, demo hesapları, puan ve yorumlar, engellenenler",
     icon: Users,
     tabs: [
       { id: "users", label: "Kullanıcılar" },
@@ -53,21 +57,43 @@ export const PANEL_PAGES: PanelPage[] = [
       { id: "blocked", label: "Engellenenler" },
     ],
   },
+  { id: "satis", label: "Satış ve ödeme", subtitle: "Gelen ödemeler, faturalar, iadeler", icon: CreditCard, tabs: [{ id: "payments", label: "Ödemeler ve iade" }] },
   {
-    id: "satislar",
-    label: "Satışlar",
-    subtitle: "Ödemeler, faturalar, paketler ve kuponlar",
-    icon: CreditCard,
+    id: "paketler",
+    label: "Paketler ve araç hakları",
+    subtitle: "Fiyat, limit, hangi araç kimde açık; araç kapatma",
+    icon: Package,
     tabs: [
-      { id: "payments", label: "Ödemeler ve iade" },
-      { id: "packages", label: "Paket ve fiyat" },
-      { id: "cmd-coupons", label: "Kuponlar" },
+      { id: "packages", label: "Fiyat, limit ve araç erişimi" },
+      { id: "TOOLS", label: "Araç kapatma ve bakım" },
     ],
   },
   {
-    id: "ziyaretci",
-    label: "Ziyaretçiler",
-    subtitle: "Kim geliyor, nerede kalıyor, ne satın alıyor",
+    id: "kampanya",
+    label: "Kuponlar ve kampanya",
+    subtitle: "İndirim kodları, e-postalar, otomatik gönderim",
+    icon: Megaphone,
+    tabs: [
+      { id: "cmd-coupons", label: "Kuponlar" },
+      { id: "cmd-emails", label: "E-postalar" },
+      { id: "cmd-mkt", label: "Otomatik gönderim" },
+    ],
+  },
+  {
+    id: "icerik",
+    label: "İçerik ve görseller",
+    subtitle: "Ana sayfa yazıları, logo ve görseller",
+    icon: PenSquare,
+    tabs: [
+      { id: "content", label: "Ana sayfa yazıları" },
+      { id: "media", label: "Görseller" },
+    ],
+  },
+  { id: "sosyal", label: "Sosyal medya", subtitle: "Otomatik paylaşımlar", icon: Share2, tabs: [{ id: "cmd-social", label: "Sosyal medya" }] },
+  {
+    id: "istatistik",
+    label: "İstatistikler",
+    subtitle: "Kim geliyor, nerede kalıyor, hangi araç kullanılıyor",
     icon: BarChart3,
     tabs: [
       { id: "journeys", label: "Yolculuk ve satışlar" },
@@ -75,66 +101,44 @@ export const PANEL_PAGES: PanelPage[] = [
     ],
   },
   {
-    id: "pazarlama",
-    label: "Pazarlama",
-    subtitle: "E-postalar ve sosyal medya",
-    icon: Megaphone,
+    id: "sistem",
+    label: "Sistem ve güvenlik",
+    subtitle: "Site ayarları, yasal kayıtlar, sistem durumu, işlem günlüğü",
+    icon: SlidersHorizontal,
     tabs: [
-      { id: "cmd-emails", label: "E-postalar" },
-      { id: "cmd-mkt", label: "Otomatik gönderim" },
-      { id: "cmd-social", label: "Sosyal medya" },
+      { id: "settings", label: "Site ayarları" },
+      { id: "settings-advanced", label: "Gelişmiş" },
+      { id: "consents", label: "Yasal kayıtlar" },
+      { id: "autoheal", label: "Sistem durumu ve hatalar" },
+      { id: "audit", label: "İşlem günlüğü" },
     ],
   },
-  { id: "ayarlar", label: "Ayarlar", subtitle: "Nadiren değişen her şey burada", icon: SlidersHorizontal, tabs: [] },
-];
-
-/** Ayarlar altındaki sayfalar (taslaktaki Ayarlar menüsü). */
-export type SettingsEntry = {
-  group: string;
-  id: string;
-  label: string;
-  desc: string;
-  target: AdminTabId;
-  icon: "globe" | "code" | "image" | "wrench" | "card" | "shield" | "pulse" | "history";
-  /** Aynı ayar sayfasında ek sekmeler. */
-  tabs?: { id: AdminTabId; label: string }[];
-};
-
-export const SETTINGS_ENTRIES: SettingsEntry[] = [
-  { group: "Site", id: "site", label: "Site", desc: "Bakım modu, duyuru şeridi, tema ve dil, genel yazılar, iletişim hesapları", target: "settings", icon: "globe" },
-  { group: "Site", id: "gelismis", label: "Gelişmiş", desc: "Özellik anahtarları, beta özellikleri ve sistem kontrolü", target: "settings-advanced", icon: "code" },
-  { group: "Site", id: "gorsel", label: "Ana sayfa ve görseller", desc: "Başlıklar, düğmeler, öne çıkanlar, logo, görsel yükleme", target: "content", icon: "image", tabs: [{ id: "content", label: "Ana sayfa yazıları" }, { id: "media", label: "Görseller" }] },
-  { group: "Site", id: "arac", label: "Araç kapatma ve bakım", desc: "Bir aracı geçici kapat ya da yalnız yöneticiye aç; masaüstü yükseltme mesajı", target: "TOOLS", icon: "wrench" },
-  { group: "Para ve yasal", id: "odeme", label: "Ödeme ve fatura", desc: "Ödeme alma, fatura kesme, yurt dışı anahtarları (Satışlar sayfasında)", target: "payments", icon: "card" },
-  { group: "Para ve yasal", id: "yasal", label: "Yasal kayıtlar", desc: "Onaylar ve İYS, gönderen kimliği, itiraz dosyası", target: "consents", icon: "shield" },
-  { group: "Bakım ve güvenlik", id: "durum", label: "Sistem durumu ve hatalar", desc: "Hizmet durumu, hata izleme, araç çağrıları", target: "autoheal", icon: "pulse" },
-  { group: "Bakım ve güvenlik", id: "gecmis", label: "İşlem günlüğü", desc: "Yöneticilerin yaptığı değişikliklerin geçmişi", target: "audit", icon: "history" },
 ];
 
 const LEAF_TO_PAGE: Record<AdminTabId, PanelPageId> = {
   dashboard: "bugun",
-  users: "musteriler",
-  demo: "musteriler",
-  ratings: "musteriler",
-  assistant: "musteriler",
-  blocked: "musteriler",
-  payments: "satislar",
-  packages: "satislar",
-  "cmd-coupons": "satislar",
-  journeys: "ziyaretci",
-  analytics: "ziyaretci",
-  "cmd-emails": "pazarlama",
-  "cmd-mkt": "pazarlama",
-  "cmd-social": "pazarlama",
-  "settings-hub": "ayarlar",
-  settings: "ayarlar",
-  "settings-advanced": "ayarlar",
-  content: "ayarlar",
-  media: "ayarlar",
-  TOOLS: "ayarlar",
-  consents: "ayarlar",
-  autoheal: "ayarlar",
-  audit: "ayarlar",
+  users: "kullanicilar",
+  demo: "kullanicilar",
+  ratings: "kullanicilar",
+  assistant: "kullanicilar",
+  blocked: "kullanicilar",
+  payments: "satis",
+  packages: "paketler",
+  TOOLS: "paketler",
+  "cmd-coupons": "kampanya",
+  "cmd-emails": "kampanya",
+  "cmd-mkt": "kampanya",
+  content: "icerik",
+  media: "icerik",
+  "cmd-social": "sosyal",
+  journeys: "istatistik",
+  analytics: "istatistik",
+  "settings-hub": "sistem",
+  settings: "sistem",
+  "settings-advanced": "sistem",
+  consents: "sistem",
+  autoheal: "sistem",
+  audit: "sistem",
 };
 
 export function pageOfTab(tab: AdminTabId): PanelPageId {
@@ -147,10 +151,5 @@ export function pageById(id: PanelPageId): PanelPage {
 
 export function firstTabOfPage(id: PanelPageId): AdminTabId {
   const p = pageById(id);
-  return p.tabs[0]?.id ?? "settings-hub";
-}
-
-/** Ayarlar altında açık olan sayfa (geri bağlantısı ve başlık için). */
-export function settingsEntryOfTab(tab: AdminTabId): SettingsEntry | undefined {
-  return SETTINGS_ENTRIES.find((e) => e.target === tab || e.tabs?.some((t) => t.id === tab));
+  return p.tabs[0]?.id ?? "dashboard";
 }

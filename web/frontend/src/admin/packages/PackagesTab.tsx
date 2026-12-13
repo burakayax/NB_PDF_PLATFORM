@@ -29,6 +29,8 @@ type LimitRowData = PlanLimit & { aiMonthlyCredits: number };
 type Payload = {
   plans: Array<{ name: string; displayName: string; description: string; dailyLimit: number | null; allowedFeatures: string[]; closedDeviceTools?: string[]; multiUser: boolean }>;
   guestClosedTools?: string[];
+  guestLimits?: { pdfFileSizeMB: number; mediaFileSizeMB: number; mediaBatchLimit: number };
+  guestLimitBounds?: { pdfFileSizeMB: readonly [number, number]; mediaFileSizeMB: readonly [number, number]; mediaBatchLimit: readonly [number, number] };
   checkoutStats: Record<string, { completed: number; pending: number }>;
   marketing: unknown;
   plansOverride: unknown;
@@ -54,7 +56,8 @@ type BookForm = { plans: Record<PaidKey, PlanPrice>; extraSeat: { tryGrossMonthl
 const PAID_KEYS: PaidKey[] = ["STARTER", "PLUS", "PRO", "BUSINESS"];
 
 /** features: sunucu araçları (paket tablosu) · closed: cihazda çalışan araçlardan KAPALI olanlar (varsayılan boş = bugünkü durum). */
-type PlanForm = { features: string[]; closed: string[] };
+type GuestLimitForm = { pdf: string; media: string; batch: string };
+type PlanForm = { features: string[]; closed: string[]; /** yalnız MİSAFİR sütununda */ limits?: GuestLimitForm };
 type AccessKey = PlanKey | "GUEST";
 const ACCESS_KEYS: AccessKey[] = ["GUEST", "FREE", "STARTER", "PLUS", "PRO", "BUSINESS"];
 const ACCESS_LABEL: Record<AccessKey, string> = { GUEST: "Misafir", FREE: "Ücretsiz", STARTER: "Başlangıç", PLUS: "Plus", PRO: "Pro", BUSINESS: "İşletme" };
@@ -350,7 +353,8 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
             closed: [...(p?.closedDeviceTools ?? [])],
           };
         }
-        next.GUEST = { features: [], closed: [...(d.guestClosedTools ?? [])] };
+        const gl = d.guestLimits ?? { pdfFileSizeMB: 80, mediaFileSizeMB: 100, mediaBatchLimit: 1 };
+        next.GUEST = { features: [], closed: [...(d.guestClosedTools ?? [])], limits: { pdf: String(gl.pdfFileSizeMB), media: String(gl.mediaFileSizeMB), batch: String(gl.mediaBatchLimit) } };
         setPlanForms(next);
         savedForms.current = JSON.stringify(next);
 
@@ -462,7 +466,20 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
         const g = planForms.GUEST;
         const gChanged = !before || JSON.stringify(before.GUEST) !== JSON.stringify(g);
         const gPrev = existing.GUEST as Record<string, unknown> | undefined;
-        if (gChanged || gPrev) existing.GUEST = { ...(gPrev ?? {}), closedDeviceTools: g.closed };
+        const bounds = payload.guestLimitBounds ?? { pdfFileSizeMB: [10, 200], mediaFileSizeMB: [10, 500], mediaBatchLimit: [1, 10] };
+        const lim = g.limits;
+        const parsed = lim ? { pdfFileSizeMB: Math.round(num(lim.pdf)), mediaFileSizeMB: Math.round(num(lim.media)), mediaBatchLimit: Math.round(num(lim.batch)) } : null;
+        if (parsed) {
+          for (const k of ["pdfFileSizeMB", "mediaFileSizeMB", "mediaBatchLimit"] as const) {
+            const [lo, hi] = bounds[k];
+            if (!(parsed[k] >= lo && parsed[k] <= hi)) {
+              emitAdminToast({ type: "error", message: `Misafir sınırı ${lo} ile ${hi} arasında olmalı.` });
+              setAccessBusy(false);
+              return;
+            }
+          }
+        }
+        if (gChanged || gPrev) existing.GUEST = { ...(gPrev ?? {}), closedDeviceTools: g.closed, ...(parsed && gChanged ? { limits: parsed } : {}) };
       }
       await putAdminPlansOverride(accessToken, existing);
       emitAdminToast({ type: "success", message: "Erişim kuralları kaydedildi. Siteye birkaç saniye içinde yansır." });
@@ -1004,6 +1021,36 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
             </div>
           </Panel>
 
+          <Panel
+            title="Misafir (üyeliksiz) sınırları"
+            help="Üye olmadan gelen ziyaretçinin dosya boyutu sınırları. Değiştirirseniz hemen sitedeki yükleme alanlarındaki 'en çok X MB' yazısı ve kontrol değişir. Boş bırakmayın; varsayılanlar bugünkü değerlerdir (PDF 80 MB, video/ses 100 MB, tek seferde 1 dosya)."
+          >
+            <div className="mb-3 rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-3 py-2 text-[12px] leading-relaxed text-[var(--pv-sari)]">
+              Bu sınırlar tarayıcıda uygulanır (dosya sunucuya gitmez). Sunucuda çalışan misafir aracı PDF Sıkıştır'ın kendi boyut sınırı ve günlük hakkı ayrıdır ve "Sistem kontrolü" bölümünden yönetilir. Toplu PDF işlemi (çok dosyayı tek seferde sunucuda işleme) Pro paketine bağlıdır ve burada değişmez.
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {([
+                ["pdf", "PDF araçlarında dosya başına en çok (MB)", "Cihazda çalışan PDF ve fotoğraf araçları. 10–200 arası; şimdiki: 80."],
+                ["media", "Video ve ses araçlarında dosya başına en çok (MB)", "10–500 arası; şimdiki: 100. Telefonda cihazın kendi 500 MB sınırı ayrıca geçerlidir."],
+                ["batch", "Video ve ses araçlarında tek seferde dosya sayısı", "1–10 arası; şimdiki: 1."],
+              ] as const).map(([key, label, hint]) => (
+                <AdminField key={key} label={label} description={hint}>
+                  <input
+                    type="number"
+                    data-testid={`guest-limit-${key}`}
+                    value={planForms.GUEST.limits?.[key] ?? ""}
+                    onChange={(e) =>
+                      setPlanForms((prev) =>
+                        prev ? { ...prev, GUEST: { ...prev.GUEST, limits: { ...(prev.GUEST.limits ?? { pdf: "80", media: "100", batch: "1" }), [key]: e.target.value } } } : prev,
+                      )
+                    }
+                    className={adminInputClass}
+                  />
+                </AdminField>
+              ))}
+            </div>
+          </Panel>
+
           <SaveBar dirty={accessDirty} busy={accessBusy} onSave={() => void saveAccess()} onDiscard={discardAccess} label="Erişim kurallarını kaydet" />
         </div>
       ) : null}
@@ -1038,16 +1085,16 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
               return (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <AdminField label="İsim (TR)">
+                    <AdminField label="İsim (TR)" description="Ana sayfadaki fiyat kartında Türkçe başlık olarak görünür.">
                       <input className={adminInputClass} value={e.nameTr} onChange={(ev) => setPc({ nameTr: ev.target.value })} />
                     </AdminField>
-                    <AdminField label="Name (EN)">
+                    <AdminField label="Name (EN)" description="Fiyat kartında İngilizce başlık olarak görünür.">
                       <input className={adminInputClass} value={e.nameEn} onChange={(ev) => setPc({ nameEn: ev.target.value })} />
                     </AdminField>
-                    <AdminField label="Kısa açıklama (TR)">
+                    <AdminField label="Kısa açıklama (TR)" description="Kartın başlığının altındaki Türkçe tek cümle.">
                       <input className={adminInputClass} value={e.taglineTr} onChange={(ev) => setPc({ taglineTr: ev.target.value })} />
                     </AdminField>
-                    <AdminField label="Tagline (EN)">
+                    <AdminField label="Tagline (EN)" description="Kartın başlığının altındaki İngilizce tek cümle.">
                       <input className={adminInputClass} value={e.taglineEn} onChange={(ev) => setPc({ taglineEn: ev.target.value })} />
                     </AdminField>
                     <AdminField label="Özellikler (TR)" description="Her satır bir madde.">
