@@ -2,7 +2,6 @@ import cron from "node-cron";
 import { prisma } from "../lib/prisma.js";
 import { logError } from "../lib/app-logger.js";
 import { logger } from "../lib/file-log.js";
-import { env } from "../config/env.js";
 import { sendLimitReachedEmail } from "../lib/email-service.js";
 import { commercialRecipientWhere } from "../lib/commercial-email-gate.js";
 import {
@@ -11,6 +10,8 @@ import {
 } from "../modules/email/sender-identity.service.js";
 import type { Locale } from "../lib/email-i18n.js";
 import { emailUtm, withUtm } from "../lib/utm.js";
+import { readEmailAutomationConfig, resolveUpgradeUrl } from "../modules/marketing/email-automation.js";
+import { withinWeeklyMarketingCap } from "../modules/marketing/journey-emails.js";
 import { arePaymentsEnabled } from "../modules/payment/payments-gate.middleware.js";
 import { PLAN_LIMITS } from "../lib/plan-catalogue.js";
 import { getSavedLimits } from "../lib/packages-config.service.js";
@@ -84,7 +85,7 @@ async function runLimitReachedEmail(): Promise<void> {
     },
   });
 
-  const origin = env.FRONTEND_ORIGIN.replace(/\/$/, "");
+  const upgradeUrl = resolveUpgradeUrl(await readEmailAutomationConfig());
   let sent = 0;
   for (const org of orgs) {
     for (const u of org.members) {
@@ -96,9 +97,12 @@ async function runLimitReachedEmail(): Promise<void> {
       });
       if (already) continue;
 
+      // Haftada en çok 2 pazarlama e-postası (tüm pazarlama türleri birlikte sayılır).
+      if (!(await withinWeeklyMarketingCap(u.id))) continue;
+
       const locale: Locale = u.preferredLanguage === "tr" ? "tr" : "en";
       const name = (u.firstName || u.name || "").trim();
-      const ctaUrl = withUtm(`${origin}/workspace?upgrade=1`, emailUtm("limit-doldu"));
+      const ctaUrl = withUtm(upgradeUrl, emailUtm("limit-doldu"));
       try {
         await sendLimitReachedEmail(u.email, { name, userId: u.id, periodKey, ctaUrl, locale });
         sent += 1;

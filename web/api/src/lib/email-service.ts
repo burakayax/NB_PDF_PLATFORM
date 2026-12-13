@@ -1,6 +1,6 @@
 import { env } from "../config/env.js";
-import { escapeHtml } from "./email-html.js";
-import { renderCorporateEmail, ctaButton, commercialSubject, calloutBox, checkList, sectionTitle, para } from "./email-layout.js";
+import { escapeHtml, htmlToPlainText } from "./email-html.js";
+import { renderCorporateEmail, ctaButton, commercialSubject, calloutBox, checkList, sectionTitle, para, toolTiles, progressMeter } from "./email-layout.js";
 import { planDefinitions } from "../modules/subscription/subscription.config.js";
 import { assertCommercialConsent } from "./commercial-email-gate.js";
 import { sendMail } from "./mailer.js";
@@ -59,6 +59,7 @@ export function buildWelcomeEmail(vars: {
     footerText: t.welcome_footer,
     productName: product(),
     preheader: t.welcome_preheader(gift),
+    locale,
   });
 
   const text = [
@@ -146,6 +147,7 @@ export async function sendLifecycleEmail(
     footerText: lc.footer,
     productName: product(),
     unsubscribeUrl,
+    locale,
   });
 
   const subject = commercialSubject(lc.subject(product()), locale);
@@ -170,35 +172,36 @@ export async function sendLifecycleEmail(
  *
  * Dedup: audit action'ı checkoutId içerir → aynı terk için tekrar gönderilmez.
  */
-export async function sendCheckoutRecoveryEmail(
-  toEmail: string,
-  vars: { name: string; userId: string; checkoutId: string; planLabel: string; ctaUrl: string; locale?: Locale },
-): Promise<void> {
-  await assertCommercialConsent(vars.userId);
-
+export function buildCheckoutRecoveryEmail(vars: {
+  name: string;
+  planLabel: string;
+  ctaUrl: string;
+  unsubscribeUrl: string;
+  locale?: Locale;
+}): { subject: string; html: string; text: string } {
+  const unsubscribeUrl = vars.unsubscribeUrl;
   const locale: Locale = vars.locale ?? "tr";
   const t = emailT[locale];
   const tr = locale === "tr";
-  const name = escapeHtml(vars.name);
   const plan = escapeHtml(vars.planLabel);
 
-  const eyebrow = tr ? "Ödeme" : "Payment";
-  const title = tr ? "Plan geçişin tamamlanmadı" : "Your plan change was not completed";
+  const eyebrow = tr ? "Yarım kalan ödeme" : "Unfinished payment";
+  const title = tr ? "Plan geçişiniz yarım kaldı" : "Your plan change was left half-way";
   const intro = tr
-    ? `${plan} planına geçişini tamamlamadın.`
+    ? `${plan} planına geçişinizi tamamlamadınız.`
     : `You didn't finish switching to ${plan}.`;
   const p1 = tr
-    ? `${plan} planına geçiş ödeme adımında yarıda kaldı; ödeme alınmadı. İstersen planlar sayfasından kaldığın yerden devam edebilirsin.`
-    : `Your switch to ${plan} stopped at the payment step; no payment was taken. If you wish, you can continue from the plans page.`;
+    ? `${plan} planına geçiş ödeme adımında yarıda kaldı. Hesabınızdan hiçbir ödeme alınmadı.`
+    : `Your switch to ${plan} stopped at the payment step. Nothing was charged to you.`;
   const p2 = tr
     ? "Plan; dosya boyutu sınırını, aylık işlem hakkını ve yapay zekâ hakkını artırır. Ayrıntılar planlar sayfasındadır. Abonelik kendiliğinden yenilenmez."
     : "A plan raises your file size limit, monthly operations and AI allowance. Details are on the plans page. Subscriptions never renew automatically.";
-  const cta = tr ? "Planlara dön" : "Back to plans";
+  const cta = tr ? "Kaldığınız yerden devam edin" : "Pick up where you left off";
 
-  const unsubscribeUrl = unsubscribeUrlFor(vars.userId);
   const bodyHtml = `
     ${para(greetingHtml(locale, vars.name))}
-    ${para(p1)}
+    ${calloutBox(tr ? "Ödeme alınmadı" : "No payment was taken", p1)}
+    <div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>
     ${para(p2)}
     ${ctaButton(vars.ctaUrl, cta)}
   `;
@@ -210,12 +213,25 @@ export async function sendCheckoutRecoveryEmail(
     footerText: t.newsletter_footer,
     productName: product(),
     unsubscribeUrl,
+    preheader: tr ? "Ödeme alınmadı. İsterseniz kaldığınız yerden devam edebilirsiniz." : "Nothing was charged. You can continue whenever you like.",
+    locale,
   });
   const subject = commercialSubject(
-    tr ? `${vars.planLabel} plan geçişin tamamlanmadı` : `Your ${vars.planLabel} plan change was not completed`,
+    tr ? `${vars.planLabel} planına geçişiniz yarım kaldı` : `Your switch to ${vars.planLabel} was left half-way`,
     locale,
   );
-  await sendMail({ to: toEmail, subject, html, text: stripForText(`${vars.name} — ${vars.ctaUrl}`), listUnsubscribeUrl: unsubscribeUrl });
+  return { subject, html, text: htmlToPlainText(html) };
+}
+
+export async function sendCheckoutRecoveryEmail(
+  toEmail: string,
+  vars: { name: string; userId: string; checkoutId: string; planLabel: string; ctaUrl: string; locale?: Locale },
+): Promise<void> {
+  await assertCommercialConsent(vars.userId);
+  const locale: Locale = vars.locale ?? "tr";
+  const unsubscribeUrl = unsubscribeUrlFor(vars.userId);
+  const { subject, html, text } = buildCheckoutRecoveryEmail({ name: vars.name, planLabel: vars.planLabel, ctaUrl: vars.ctaUrl, unsubscribeUrl, locale });
+  await sendMail({ to: toEmail, subject, html, text, listUnsubscribeUrl: unsubscribeUrl });
   await logAutomationEmailAudit(`email.checkout_recovery.${vars.checkoutId}`, vars.userId, `Checkout recovery → ${toEmail}`, {
     template: "checkout_recovery",
     checkoutId: vars.checkoutId,
@@ -229,39 +245,71 @@ export async function sendCheckoutRecoveryEmail(
  * (güçlü satın-alma sinyali) gönderilen davranış-tetikli yükseltme e-postası. Uygulamada
  * değilken onu geri getirir. Sıkı opt-in (job katmanında marketingConsent) + unsubscribe.
  */
-export async function sendLimitReachedEmail(
-  toEmail: string,
-  vars: { name: string; userId: string; periodKey: string; ctaUrl: string; locale?: Locale },
-): Promise<void> {
-  await assertCommercialConsent(vars.userId);
-
+export function buildLimitReachedEmail(vars: {
+  name: string;
+  ctaUrl: string;
+  unsubscribeUrl: string;
+  locale?: Locale;
+}): { subject: string; html: string; text: string } {
+  const unsubscribeUrl = vars.unsubscribeUrl;
   const locale: Locale = vars.locale ?? "tr";
   const t = emailT[locale];
   const tr = locale === "tr";
-  const name = escapeHtml(vars.name);
 
   const F = PLAN_LIMITS.FREE;
   const S = PLAN_LIMITS.STARTER;
   const P = PLAN_LIMITS.PLUS;
   const R = PLAN_LIMITS.PRO;
+  const nf = (n: number) => n.toLocaleString(tr ? "tr-TR" : "en-US");
   const eyebrow = tr ? "Aylık hak" : "Monthly allowance";
-  const title = tr ? "Bu ayki ücretsiz hakkın doldu" : "Your free allowance for this month is used";
+  const title = tr ? "Bu ayki ücretsiz hakkınız doldu" : "Your free allowance for this month is used";
   const intro = tr
-    ? `Ücretsiz hesaptaki aylık ${F.monthlyOperationLimit} sunucu işlemini kullandın.`
-    : `You've used the ${F.monthlyOperationLimit} monthly server operations of a free account.`;
+    ? "Cihazınızda çalışan araçlar açık kalmaya devam ediyor."
+    : "The tools that run on your device stay available.";
+  const meter = progressMeter({
+    used: F.monthlyOperationLimit,
+    total: F.monthlyOperationLimit,
+    label: tr ? "Bu ay sunucu işlemi" : "Server operations this month",
+    valueText: `${F.monthlyOperationLimit} / ${F.monthlyOperationLimit}`,
+  });
   const p1 = tr
-    ? "Hakkın yeni ayda yenilenir. Cihazında çalışan araçlar (birleştirme, bölme, döndürme, sayfa silme ve sıralama, görselden PDF) hak tüketmez; onları kullanmaya devam edebilirsin."
-    : "Your allowance renews next month. Tools that run on your device (merge, split, rotate, delete and reorder pages, image to PDF) use no allowance, so you can keep using them.";
+    ? "Hakkınız yeni ayda yenilenir. Birleştirme, bölme, döndürme, sayfa silme ve sıralama ile görselden PDF cihazınızda çalışır ve hak tüketmez; bunlara kaldığınız yerden devam edebilirsiniz."
+    : "Your allowance renews next month. Merge, split, rotate, delete and reorder pages and image to PDF run on your device and use no allowance, so you can keep going with them.";
   const p2 = tr
-    ? `Daha fazla sunucu işlemi gerekiyorsa: Başlangıç ayda ${S.monthlyOperationLimit.toLocaleString("tr-TR")}, Plus ayda ${P.monthlyOperationLimit.toLocaleString("tr-TR")}, Pro ayda ${R.monthlyOperationLimit.toLocaleString("tr-TR")} işlem verir; Plus ve üzerinde günlük sınır yoktur. Abonelik kendiliğinden yenilenmez.`
-    : `If you need more server operations: Starter gives ${S.monthlyOperationLimit.toLocaleString("en-US")}, Plus ${P.monthlyOperationLimit.toLocaleString("en-US")}, Pro ${R.monthlyOperationLimit.toLocaleString("en-US")} a month; Plus and above have no daily limit. Subscriptions never renew automatically.`;
-  const cta = tr ? "Planları gör" : "View plans";
+    ? "Bu ay daha fazla sunucu işlemi gerekiyorsa seçenekler şunlar:"
+    : "If you need more server operations this month, here are the options:";
+  const tiles = toolTiles([
+    {
+      badge: tr ? "BAŞ" : "STR",
+      title: tr ? "Başlangıç" : "Starter",
+      text: tr
+        ? `Ayda ${nf(S.monthlyOperationLimit)} sunucu işlemi, günde ${S.dailyOperationLimit}.`
+        : `${nf(S.monthlyOperationLimit)} server operations a month, ${S.dailyOperationLimit} a day.`,
+    },
+    {
+      badge: "PLUS",
+      title: "Plus",
+      text: tr
+        ? `Ayda ${nf(P.monthlyOperationLimit)} sunucu işlemi, günlük sınır yok.`
+        : `${nf(P.monthlyOperationLimit)} server operations a month, no daily limit.`,
+    },
+    {
+      badge: "PRO",
+      title: "Pro",
+      text: tr
+        ? `Ayda ${nf(R.monthlyOperationLimit)} sunucu işlemi, günlük sınır yok; toplu işlem ve API erişimi.`
+        : `${nf(R.monthlyOperationLimit)} server operations a month, no daily limit; batch processing and API access.`,
+    },
+  ]);
+  const cta = tr ? "Planları görün" : "View plans";
 
-  const unsubscribeUrl = unsubscribeUrlFor(vars.userId);
   const bodyHtml = `
     ${para(greetingHtml(locale, vars.name))}
+    ${meter}
     ${para(p1)}
     ${para(p2)}
+    ${tiles}
+    ${para(tr ? "Abonelik kendiliğinden yenilenmez." : "Subscriptions never renew automatically.")}
     ${ctaButton(vars.ctaUrl, cta)}
   `;
   const html = renderCorporateEmail({
@@ -272,12 +320,27 @@ export async function sendLimitReachedEmail(
     footerText: t.newsletter_footer,
     productName: product(),
     unsubscribeUrl,
+    preheader: tr
+      ? "Hak yeni ayda yenilenir. Cihazınızda çalışan araçlar hak tüketmez, kullanmaya devam edebilirsiniz."
+      : "Your allowance renews next month. Tools that run on your device use none of it.",
+    locale,
   });
   const subject = commercialSubject(
-    tr ? "Aylık ücretsiz işlem hakkın doldu" : "Your free monthly allowance is used up",
+    tr ? "Bu ayki ücretsiz işlem hakkınız doldu" : "Your free monthly allowance is used up",
     locale,
   );
-  await sendMail({ to: toEmail, subject, html, text: stripForText(`${vars.name} — ${vars.ctaUrl}`), listUnsubscribeUrl: unsubscribeUrl });
+  return { subject, html, text: htmlToPlainText(html) };
+}
+
+export async function sendLimitReachedEmail(
+  toEmail: string,
+  vars: { name: string; userId: string; periodKey: string; ctaUrl: string; locale?: Locale },
+): Promise<void> {
+  await assertCommercialConsent(vars.userId);
+  const locale: Locale = vars.locale ?? "tr";
+  const unsubscribeUrl = unsubscribeUrlFor(vars.userId);
+  const { subject, html, text } = buildLimitReachedEmail({ name: vars.name, ctaUrl: vars.ctaUrl, unsubscribeUrl, locale });
+  await sendMail({ to: toEmail, subject, html, text, listUnsubscribeUrl: unsubscribeUrl });
   await logAutomationEmailAudit(`email.limit_reached.${vars.periodKey}`, vars.userId, `Limit reached → ${toEmail}`, {
     template: "limit_reached",
     periodKey: vars.periodKey,
@@ -324,12 +387,13 @@ export async function sendMassCampaignEmail(
     footerText: t.newsletter_footer,
     productName: product(),
     unsubscribeUrl,
+    locale,
   });
   await sendMail({
     to: toEmail,
     subject: commercialSubject(safeSubject, locale),
     html: wrapped,
-    text: stripForText(safeSubject + " " + inner),
+    text: htmlToPlainText(wrapped),
     listUnsubscribeUrl: unsubscribeUrl,
   });
 }

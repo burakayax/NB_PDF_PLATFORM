@@ -213,6 +213,9 @@ export const emailAutomationBodySchema = z.object({
   lifecycleEnabled: z.boolean().optional(),
   upgradeCtaUrl: z.string().max(2000).optional(),
   winbackCouponCode: z.string().max(64).optional(),
+  planUpsellEnabled: z.boolean().optional(),
+  paidWinbackEnabled: z.boolean().optional(),
+  reengageEnabled: z.boolean().optional(),
 });
 
 export const marketingBroadcastBodySchema = z.object({
