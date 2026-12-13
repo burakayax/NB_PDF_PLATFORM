@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bold, Italic, Underline } from "lucide-react";
-import { CAMPAIGN_TEMPLATES } from "./campaignTemplates";
+import { CAMPAIGN_TEMPLATES, findUnfilledPlaceholders } from "./campaignTemplates";
 
 /**
  * ZENGİN METİN ARAÇ ÇUBUĞU — admin HİÇBİR ZAMAN `<p>`/`<strong>` gibi ham HTML
@@ -162,6 +162,13 @@ export function CampaignEditor({
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--pv-soluk)]">Metin</p>
         <RichTextEditor html={html} onChange={onHtmlChange} syncKey={syncKey} />
       </div>
+
+      {findUnfilledPlaceholders(subject, html).length > 0 ? (
+        <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[12px] font-medium text-amber-300">
+          Doldurulmamış yer var: {findUnfilledPlaceholders(subject, html).join(", ")}. Gerçek değerlerle değiştirmeden
+          gönderilemez.
+        </p>
+      ) : null}
     </div>
   );
 }

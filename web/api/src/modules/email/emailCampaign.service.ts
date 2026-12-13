@@ -4,6 +4,7 @@ import { env } from "../../config/env.js";
 import { escapeHtml } from "../../lib/email-html.js";
 import { renderCorporateEmail, ctaButton, commercialSubject, featureRows, toolTiles, trustNote } from "../../lib/email-layout.js";
 import { htmlToPlainText } from "../../lib/email-html.js";
+import { assertNoUnfilledPlaceholders } from "../../lib/email-placeholders.js";
 import { assertCommercialConsent } from "../../lib/commercial-email-gate.js";
 import { sendMail } from "../../lib/mailer.js";
 import { emailT, type Locale } from "../../lib/email-i18n.js";
@@ -130,6 +131,8 @@ export async function sendCampaignToUser(
   user: { id: string; email: string; name: string | null; firstName: string | null; preferredLanguage: string },
 ): Promise<void> {
   await assertCommercialConsent(user.id);
+  // Yer tutucusu doldurulmamış kampanya hiçbir müşteriye gitmez.
+  assertNoUnfilledPlaceholders(c.subjectTr, c.subjectEn, c.titleTr, c.titleEn, c.introTr, c.introEn, c.bodyTr, c.bodyEn, c.ctaLabelTr, c.ctaLabelEn);
 
   const locale: Locale = user.preferredLanguage === "tr" ? "tr" : "en";
   const name = (user.firstName || user.name || "").trim();

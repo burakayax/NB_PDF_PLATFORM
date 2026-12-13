@@ -5,6 +5,7 @@ import {
   commercialRecipientWhere,
 } from "../../lib/commercial-email-gate.js";
 import { HttpError } from "../../lib/http-error.js";
+import { assertNoUnfilledPlaceholders } from "../../lib/email-placeholders.js";
 import {
   missingSenderIdentityFields,
   refreshSenderIdentity,
@@ -49,6 +50,9 @@ export async function broadcastCampaignToAllUsers(
   batchSize: number,
   actor: AdminActor,
 ) {
+  // Şablondan kalan [KUPON KODU] gibi yer tutucu varsa hiçbir e-posta gitmez.
+  assertNoUnfilledPlaceholders(subject, htmlBody);
+
   // Kimlik eksikse tek bir e-posta bile gönderilmeden, sebebi söylenerek durur.
   // Yöneticinin "gönder" dedikten sonra sessizce hiçbir şey olmamasındansa
   // neyin eksik olduğunu görmesi gerekiyor.

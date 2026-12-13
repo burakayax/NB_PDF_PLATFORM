@@ -76,18 +76,20 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>Dosyanızı doğru formatta paylaşmak için uğraşmak zorunda kalmanız canınızı sıkıyordu, biliyoruz.</p>` +
-      `<p>Artık <strong>PDF Platform</strong>'da bu tamamen otomatik: dosyanızı yükleyin, birkaç saniye içinde düzenlenebilir Word belgeniz hazır olsun — orijinal biçimlendirme korunur.</p>` +
+      `<p>Artık <strong>PDF Platform</strong>'da bu tamamen otomatik: dosyanızı yükleyin, birkaç saniye içinde düzenlenebilir Word belgeniz hazır olsun.</p>` +
       `<p>${ctaButton("Şimdi Deneyin", "https://pdfplatform.app")}</p>`,
   },
   {
     id: "promo-discount",
     title: "İndirim / promosyon kampanyası",
-    useCase: "Sınırlı süreli bir indirim veya kampanya duyurusu için kullanın.",
-    subject: "Yalnızca bugün: PRO planda %20 indirim ⏰",
+    useCase:
+      "Sınırlı süreli bir indirim için. Köşeli parantezli [KUPON KODU] ve [SON TARİH] yerlerini panelde tanımlı GERÇEK kupon ve bitiş tarihiyle doldurmadan gönderilemez.",
+    subject: "PRO planda indirim: [SON TARİH] tarihine kadar geçerli",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
-      `<p>Bugüne özel: <strong>PRO plana geçenlere %20 indirim</strong>. Günlük sınır yok, yapay zekâ araçları ve öncelikli e-posta desteği bu fiyatla sizin.</p>` +
-      `<p>Bu teklif yalnızca <u>bugün 23:59'a kadar</u> geçerli — sonra normal fiyata döner.</p>` +
+      `<p><strong>PRO plana geçenlere indirim.</strong> Günlük sınır yok ve yapay zekâ araçları açık. Ödeme ekranında şu kupon kodunu kullanabilirsiniz:</p>` +
+      `<p style="font-size:20px;font-weight:800;letter-spacing:0.12em;color:#0f172a;">[KUPON KODU]</p>` +
+      `<p>Bu teklif yalnızca <u>[SON TARİH]</u> tarihine kadar geçerli — sonra normal fiyata döner.</p>` +
       `<p>${ctaButton("İndirimi Kullanın", "https://pdfplatform.app/#pricing")}</p>`,
   },
   {
@@ -105,22 +107,22 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     id: "tips-newsletter",
     title: "İpucu / haber bülteni",
     useCase: "Kullanıcılara ürünle ilgili kısa, değerli bir ipucu paylaşmak için kullanın.",
-    subject: "PDF'lerinizi 3 katına kadar küçültmenin yolu",
+    subject: "PDF'lerinizi e-postaya sığacak boyuta küçültmenin yolu",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
-      `<p>Kısa bir ipucu: Büyük PDF'leri e-postayla göndermeden önce <strong>Sıkıştır</strong> aracımızdan geçirirseniz, kaliteden neredeyse hiç ödün vermeden dosya boyutunu büyük ölçüde küçültebilirsiniz.</p>` +
+      `<p>Kısa bir ipucu: Büyük PDF'leri e-postayla göndermeden önce <strong>Sıkıştır</strong> aracımızdan geçirirseniz, dosya boyutunu belirgin ölçüde küçültebilirsiniz.</p>` +
       `<p>Bir sonraki e-postanız geri dönmesin diye deneyebilirsiniz:</p>` +
       `<p>${ctaButton("Şimdi Sıkıştırın", "https://pdfplatform.app/tools/compress")}</p>`,
   },
   {
     id: "milestone-social-proof",
-    title: "Ürün kilometre taşı / sosyal kanıt",
-    useCase: "Önemli bir kullanıcı sayısı veya başarı haberini paylaşmak için kullanın (konu satırındaki somut sayı açılma oranını yükseltir).",
-    subject: "50.000 kullanıcı bize güvendi 🎉",
+    title: "Teşekkür / birlikte büyüyoruz",
+    useCase: "Kullanıcılara teşekkür etmek ve araçları hatırlatmak için kullanın. Sabit sayı veya rakam içermez.",
+    subject: "Sizinle birlikte büyüyoruz",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
-      `<p>Bugün küçük ama bizim için büyük bir haberimiz var: PDF Platform'u <strong>50.000'den fazla kişi</strong> kullanıyor.</p>` +
-      `<p>Bu yolculukta yanımızda olduğunuz için teşekkürler. Henüz denemediğiniz bir araç varsa şimdi tam zamanı.</p>` +
+      `<p>PDF Platform'u kullandığınız için teşekkür ederiz. Araçlarımızı sizin geri bildirimlerinizle geliştiriyor, sizinle birlikte büyüyoruz.</p>` +
+      `<p>Henüz denemediğiniz bir araç varsa şimdi tam zamanı.</p>` +
       `<p>${ctaButton("Araçları Görün", "https://pdfplatform.app")}</p>`,
   },
   {
@@ -135,3 +137,13 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
       `<p>${ctaButton("Geri Bildirim Verin", "https://pdfplatform.app/#contact")}</p>`,
   },
 ];
+
+/**
+ * Doldurulmamış yer tutucular: büyük harfli köşeli parantez ([KUPON KODU], [SON TARİH]).
+ * Gönderimde bunlardan biri kalmışsa duyuru gönderilemez (sunucu da aynı kuralı uygular).
+ */
+export function findUnfilledPlaceholders(...texts: string[]): string[] {
+  const found = new Set<string>();
+  for (const t of texts) for (const m of t.matchAll(/\[[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ0-9 _-]{2,}\]/g)) found.add(m[0]);
+  return [...found];
+}

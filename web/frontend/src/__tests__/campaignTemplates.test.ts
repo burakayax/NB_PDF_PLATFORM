@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAMPAIGN_TEMPLATES } from "../admin/marketing/campaignTemplates";
+import { CAMPAIGN_TEMPLATES, findUnfilledPlaceholders } from "../admin/marketing/campaignTemplates";
 
 const sen =
   /(?<![\p{L}])(seni|sana|senin|sen|dosyan|hesabın|istersen|görünmüyorsun|dene|gör|ver|kullan|ayırır mısın|kalman|canını|yükle|senden|kaldığın|görüşün|geçirirsen|küçültebilirsin|deneyebilirsin|denemediğin|olduğun)(?![\p{L}])/iu;
@@ -32,5 +32,25 @@ describe("toplu duyuru şablonları", () => {
   it("şablon kimlikleri benzersiz", () => {
     const ids = CAMPAIGN_TEMPLATES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("doğrulanamayan sabit iddia yok: kullanıcı sayısı, %20, bugün 23:59", () => {
+    for (const t of CAMPAIGN_TEMPLATES) {
+      const all = t.subject + t.bodyHtml;
+      expect(all, t.id).not.toMatch(/50\.000|%\s?20|23:59|3 katına|orijinal biçimlendirme/);
+    }
+  });
+
+  it("indirim şablonu kupon ve tarih için yer tutucu bırakır; doldurulmadan gönderilemez", () => {
+    const t = CAMPAIGN_TEMPLATES.find((x) => x.id === "promo-discount")!;
+    expect(findUnfilledPlaceholders(t.subject, t.bodyHtml).sort()).toEqual(["[KUPON KODU]", "[SON TARİH]"]);
+    const filled = (t.subject + t.bodyHtml).replace("[KUPON KODU]", "ABC").replace(/\[SON TARİH\]/g, "31 Aralık");
+    expect(findUnfilledPlaceholders(filled)).toEqual([]);
+  });
+
+  it("diğer şablonlarda yer tutucu yok (doğrudan gönderilebilir)", () => {
+    for (const t of CAMPAIGN_TEMPLATES.filter((x) => x.id !== "promo-discount")) {
+      expect(findUnfilledPlaceholders(t.subject, t.bodyHtml), t.id).toEqual([]);
+    }
   });
 });

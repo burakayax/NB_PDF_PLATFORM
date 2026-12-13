@@ -53,6 +53,7 @@ import { SectionIntro } from "./mosaic/SectionIntro";
 import { AdminUserManagement } from "./users/AdminUserManagement";
 import { pdfToolLabelTr } from "./lib/pdfToolLabels";
 import { CampaignEditor } from "./marketing/CampaignEditor";
+import { findUnfilledPlaceholders } from "./marketing/campaignTemplates";
 import { DisputeAdminSection } from "./DisputeAdminSection";
 import { ServiceStatusSection } from "./ServiceStatusSection";
 import { ToolCallsSection } from "./ToolCallsSection";
@@ -483,7 +484,7 @@ export function AdminPanel({
                 </div>
                 <button
                   type="button"
-                  disabled={bBusy || bSubj.trim() === "" || bHtml.trim() === "" || bHtml === "<br>"}
+                  disabled={bBusy || bSubj.trim() === "" || bHtml.trim() === "" || bHtml === "<br>" || findUnfilledPlaceholders(bSubj, bHtml).length > 0}
                   className="mt-4 w-full rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-4 py-2.5 text-sm font-semibold text-amber-50 shadow-sm transition hover:bg-[var(--pv-sari-z)] disabled:opacity-40"
                   onClick={() => setBConfirm(true)}
                 >
