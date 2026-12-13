@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Type } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { canvasToBlob, drawTextOverlay, fileToCanvas, type TextOverlay } from "../../../lib/imageOps";
@@ -65,7 +66,7 @@ export function ImageTextTool({ language }: { language: Language }) {
             </div>
             </PhotoPreview>
           )}
-          <Chips
+          <Chips icon={Type}
             label={tr ? "Yazı tipi" : "Font"}
             value={t.font}
             onChange={(v) => setT({ ...t, font: v })}

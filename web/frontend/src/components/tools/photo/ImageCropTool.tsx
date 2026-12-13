@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Crop } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import {
   aspectValue,
@@ -10,6 +11,7 @@ import {
   type AspectId,
   type Rect,
 } from "../../../lib/imageEdit";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
 import { PhotoPreview } from "./photoStage";
 import { Chips, ShapeIcon } from "./fields";
@@ -41,7 +43,6 @@ export function ImageCropTool({ language }: { language: Language }) {
   const [cRh, setCRh] = useState("21");
   const [rect, setRect] = useState<Rect | null>(null);
   const [src, setSrc] = useState<{ w: number; h: number } | null>(null);
-  const quality = 100; // kullanıcıya sorulmaz: her zaman en iyi kalite
   const imgRef = useRef<HTMLImageElement>(null);
   const drag = useRef<Drag | null>(null);
 
@@ -111,13 +112,13 @@ export function ImageCropTool({ language }: { language: Language }) {
       run={async (file) => {
         if (!rect) throw new Error(tr ? "user:Kırpılacak alan seçilmedi." : "user:No crop area selected.");
         const out = resolveOutFormat("auto", file!);
-        const r = await cropImage(file!, rect, { format: out, quality: quality / 100, background: "#ffffff" });
+        const r = await cropImage(file!, rect, { format: out, quality: await outputQuality(file!, out), background: "#ffffff" });
         return { blob: r.blob, filename: `${baseName(file!.name)}-kirpilmis.${r.ext}`, note: `${r.width} × ${r.height} px` };
       }}
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Crop}
             label={tr ? "Kalacak parça hangi şekilde olsun?" : "What shape should the kept part be?"}
             value={aspectId}
             onChange={setAspectId}

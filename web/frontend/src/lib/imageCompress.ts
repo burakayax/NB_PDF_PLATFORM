@@ -9,6 +9,8 @@
  *   3) yine küçülmediyse ORİJİNAL baytları koru (`kept: true`).
  */
 
+import { heicToJpeg, isHeic } from "./heic";
+
 export type OutputFormat = "image/jpeg" | "image/webp" | "image/png";
 
 export type CompressOptions = {
@@ -122,6 +124,8 @@ export async function isTruncatedJpeg(file: Blob): Promise<boolean> {
 
 export async function decodeImage(file: File): Promise<Decoded> {
   if (await isTruncatedJpeg(file)) throw new ImageDamagedError();
+  // HEIC'i tarayıcı açamaz: önce JPEG'e çevrilir (sıkıştır, boyutlandır, büyüt hepsi buradan geçer).
+  if (isHeic(file)) file = new File([await heicToJpeg(file)], file.name, { type: "image/jpeg" });
   if (typeof createImageBitmap === "function") {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -368,7 +372,8 @@ export async function compressImage(file: File, opts: CompressOptions): Promise<
     // istedi, orijinali geri vermek o isteği sessizce yok saymak olurdu.
     const resized = tw !== sw || th !== sh;
     const hedefModu = !!(opts.targetBytes && opts.targetBytes > 0);
-    if (!best || (!hedefModu && !resized && best.blob.size >= file.size)) {
+    // HEIC girdide de orijinali geri vermeyiz: seçilen biçim (JPG/PNG/WebP) beklenir.
+    if (!best || (!hedefModu && !resized && !isHeic(file) && best.blob.size >= file.size)) {
       return {
         blob: original.blob,
         type: original.type,

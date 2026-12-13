@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, BetweenVerticalStart, Combine, FileImage } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { PhotoToolShell, type ShellCtx } from "./PhotoToolShell";
-import { Collapsible } from "../../common/Collapsible";
+import { PopupSection } from "../../common/PopupSection";
 import { Chips, ColorField } from "./fields";
 
 type Dir = "v" | "h";
@@ -124,7 +124,7 @@ export function ImageMergeTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Combine}
             label={tr ? "Nasıl birleşsin?" : "How should they join?"}
             value={st.dir}
             onChange={(v) => upd({ dir: v })}
@@ -134,9 +134,9 @@ export function ImageMergeTool({ language }: { language: Language }) {
             ]}
           />
           <OrderList ctx={ctx} st={st} upd={upd} tr={tr} />
-          <Collapsible className="field--full" title={tr ? "Aradaki boşluk ve dosya türü (isteğe bağlı)" : "Spacing and file type (optional)"} summary={`${st.gap === 0 ? (tr ? "Boşluksuz" : "No space") : tr ? "Boşluklu" : "With space"} · ${st.kind === "image/png" ? "PNG" : "JPG"}`}>
+          <PopupSection className="field--full" title={tr ? "Aradaki boşluk ve dosya türü (isteğe bağlı)" : "Spacing and file type (optional)"} summary={`${st.gap === 0 ? (tr ? "Boşluksuz" : "No space") : tr ? "Boşluklu" : "With space"} · ${st.kind === "image/png" ? "PNG" : "JPG"}`}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Chips
+              <Chips icon={BetweenVerticalStart}
                 label={tr ? "Aralarında boşluk" : "Space between"}
                 value={st.gap}
                 onChange={(v) => upd({ gap: v })}
@@ -146,7 +146,7 @@ export function ImageMergeTool({ language }: { language: Language }) {
                   { id: 2 as Gap, text: tr ? "Orta" : "Medium" },
                 ]}
               />
-              <Chips
+              <Chips icon={FileImage}
                 label={tr ? "Dosya türü" : "File type"}
                 value={st.kind}
                 onChange={(v) => upd({ kind: v })}
@@ -157,7 +157,7 @@ export function ImageMergeTool({ language }: { language: Language }) {
               />
               {st.gap > 0 ? <ColorField label={tr ? "Boşluk rengi" : "Space colour"} value={st.bg} onChange={(v) => upd({ bg: v })} /> : null}
             </div>
-          </Collapsible>
+          </PopupSection>
         </>
       )}
     </PhotoToolShell>

@@ -13,7 +13,7 @@ import { useToolStage } from "../ui/toolStage";
 import { useCallback, useState } from "react";
 import { Eraser, FileText, Loader2, Lock, Sparkles } from "lucide-react";
 import type { Language } from "../../i18n/landing";
-import { alanAdi, ustveriOku, ustveriTemizle, type UstveriOzeti } from "../../lib/pdfMetadata";
+import { alanAdi, SifreliBelgeHatasi, ustveriOku, ustveriTemizle, type UstveriOzeti } from "../../lib/pdfMetadata";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
@@ -28,6 +28,8 @@ const METIN = {
     reading: "Belge inceleniyor…",
     failed: "Belge okunamadı. Dosya bozuk ya da şifreli olabilir.",
     cleanFailed: "Gizli bilgiler silinemedi.",
+    encrypted:
+      "Bu PDF şifreli ya da kısıtlama korumalı; bu hâliyle temizlenemez. Parolasını biliyorsan önce Şifre Kaldır aracını kullan, bilmiyorsan belgeyi hazırlayandan korumasız sürümünü iste.",
     found: "Belgede bulunanlar",
     nothing: "Bu belgede silinecek gizli bilgi bulunamadı. İstersen yine de temizleyebilirsin.",
     xmp: "Dosyanın gizli bilgi kaydı",
@@ -66,6 +68,8 @@ const METIN = {
     reading: "Inspecting the document…",
     failed: "Could not read the document. The file may be corrupt or encrypted.",
     cleanFailed: "Could not remove the metadata.",
+    encrypted:
+      "This PDF is encrypted or restriction-protected, so it cannot be cleaned as it is. If you know the password, use the Unlock PDF tool first; otherwise ask the author for an unprotected copy.",
     found: "Found in this document",
     nothing: "No metadata was found in this document. You can still clean it to drop the document ID.",
     xmp: "XMP metadata block",
@@ -138,6 +142,7 @@ export function PdfMetadataTool({
   const [okuyor, setOkuyor] = useState(false);
   const [calisiyor, setCalisiyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+  const [sifreli, setSifreli] = useState(false);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const [kayitDuvari, setKayitDuvari] = useState(false);
 
@@ -148,6 +153,7 @@ export function PdfMetadataTool({
       if (sizeLimit.reject([f])) return;
       setOkuyor(true);
       setHata(null);
+      setSifreli(false);
       setOzet(null);
       try {
         const b = new Uint8Array(await f.arrayBuffer());
@@ -156,8 +162,9 @@ export function PdfMetadataTool({
         setFileName(f.name);
         setFile(f);
         setOzet(bulunan);
-      } catch {
-        setHata(t.failed);
+      } catch (e) {
+        if (e instanceof SifreliBelgeHatasi) setSifreli(true);
+        else setHata(t.failed);
       } finally {
         setOkuyor(false);
       }
@@ -231,6 +238,7 @@ export function PdfMetadataTool({
             {t.reading}
           </p>
         )}
+        {sifreli && <p className="mt-3 text-[13px] leading-relaxed text-amber-300">{t.encrypted}</p>}
         {hata && <p className="mt-3 text-[13px] text-rose-300">{hata}</p>}
       </div>
     );

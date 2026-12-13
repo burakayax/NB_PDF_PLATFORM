@@ -29,6 +29,7 @@ import { TotalSizeWarning } from "../common/TotalSizeWarning";
 import { sizeLimitMessage, totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { savePendingTool } from "../../lib/appNavigation";
 import { filesToImageInputs, isTiffFile } from "../../lib/tiffPages";
+import { isHeic } from "../../lib/heic";
 import {
   mergePdfs,
   imagesToPdf,
@@ -218,9 +219,9 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
 
   const isImages = activeTool === "image-to-pdf";
   const accept = autoDetect
-    ? "application/pdf,image/png,image/jpeg,image/jpg,image/webp"
+    ? "application/pdf,image/png,image/jpeg,image/jpg,image/webp,.heic,.heif"
     : isImages
-      ? "image/png,image/jpeg,image/jpg,image/webp"
+      ? "image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
       : "application/pdf";
   const minFiles = isImages ? 1 : 2;
   const ctaLabel = isImages
@@ -245,7 +246,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
       const list = Array.from(incoming);
       // TIFF bu araca değil «TIFF'ten PDF'e» aracına aittir; burada kabul edilmez, kullanıcı oraya yönlendirilir.
       const tiffs = list.filter(isTiffFile);
-      const imgs = list.filter((f) => f.type.startsWith("image/") && !isTiffFile(f));
+      const imgs = list.filter((f) => (f.type.startsWith("image/") || isHeic(f)) && !isTiffFile(f));
       const pdfs = list.filter((f) => f.type === "application/pdf");
 
       let next = activeTool;
@@ -481,7 +482,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
         }
         hint={[
           tr ? "ya da tıklayıp seç" : "or click to choose",
-          autoDetect ? "PDF, JPG, PNG" : isImages ? "JPG, PNG" : null,
+          autoDetect ? "PDF, JPG, PNG" : isImages ? "JPG, PNG, HEIC" : null,
         ].filter(Boolean).join(" · ")}
         limitMB={limitMB}
       />

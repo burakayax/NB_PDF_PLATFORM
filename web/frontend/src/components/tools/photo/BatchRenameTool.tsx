@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CalendarDays, PencilLine } from "lucide-react";
 import { readExif } from "../../../lib/exif";
 import type { Language } from "../../../i18n/landing";
 import { PhotoToolShell, type ShellCtx } from "./PhotoToolShell";
@@ -84,13 +85,13 @@ export function BatchRenameTool({ language }: { language: Language }) {
       {(ctx) => (
         <>
           <WatchFiles files={ctx.files} onChange={setWatch} />
-          <Chips label={tr ? "Nasıl adlandırılsın?" : "How to name?"} value={mode} onChange={setMode} options={[{ id: "new", text: tr ? "Yepyeni ad ver" : "Give a brand new name", hint: tr ? "Örnek: tatil_001, tatil_002" : "Example: trip_001, trip_002" }, { id: "keep", text: tr ? "Eski ad kalsın, başına ekle" : "Keep the old name, add in front", hint: tr ? "Örnek: tatil_IMG4821_001" : "Example: trip_IMG4821_001" }]} />
+          <Chips icon={PencilLine} label={tr ? "Nasıl adlandırılsın?" : "How to name?"} value={mode} onChange={setMode} options={[{ id: "new", text: tr ? "Yepyeni ad ver" : "Give a brand new name", hint: tr ? "Örnek: tatil_001, tatil_002" : "Example: trip_001, trip_002" }, { id: "keep", text: tr ? "Eski ad kalsın, başına ekle" : "Keep the old name, add in front", hint: tr ? "Örnek: tatil_IMG4821_001" : "Example: trip_IMG4821_001" }]} />
           <div className="field--full grid gap-4 sm:grid-cols-3">
             <label className="field"><span>{mode === "new" ? (tr ? "Ad" : "Name") : tr ? "Başına eklenecek kelime" : "Word to put in front"}</span><input value={base} onChange={(e) => setBase(e.target.value)} maxLength={40} /></label>
             <label className="field"><span>{tr ? "Başlangıç numarası" : "Start number"}</span><input type="number" min={0} max={99999} value={start} onChange={(e) => setStart(Number(e.target.value) || 0)} /></label>
             <label className="field"><span>{tr ? "Numara kaç haneli?" : "How many digits?"}</span><input type="number" min={1} max={6} value={pad} onChange={(e) => setPad(Math.min(6, Math.max(1, Number(e.target.value) || 1)))} /></label>
           </div>
-          <Chips
+          <Chips icon={CalendarDays}
             label={tr ? "Ada tarih eklensin mi?" : "Add a date to the name?"}
             value={dateSrc}
             onChange={setDateSrc}
@@ -101,7 +102,7 @@ export function BatchRenameTool({ language }: { language: Language }) {
             ]}
           />
           {dateSrc !== "none" && (
-            <Chips
+            <Chips icon={CalendarDays}
               label={tr ? "Tarih biçimi" : "Date format"}
               value={dateFmt}
               onChange={setDateFmt}

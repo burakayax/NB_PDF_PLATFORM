@@ -22,6 +22,7 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
+import { erisilmeyenleriSil, sayfalariAktar } from "./pdfTemizKopya";
 import fontkit from "@pdf-lib/fontkit";
 
 export class TocFileError extends Error {
@@ -305,11 +306,8 @@ export async function mergeWithToc(files: TocFile[], o: TocOptions): Promise<Toc
       const yl = top - ad.length * SEP_LINE - 6;
       sp.drawLine({ start: { x: A4_W / 2 - 60, y: yl }, end: { x: A4_W / 2 + 60, y: yl }, thickness: 1.2, color: accent });
     }
-    const copied = await out.copyPages(s, s.getPageIndices());
-    copied.forEach((p, k) => {
-      out.addPage(p);
-      if (k === 0) sectionFirstPage.push(p);
-    });
+    const copied = await sayfalariAktar(s, out, s.getPageIndices());
+    if (copied[0]) sectionFirstPage.push(copied[0]);
     filePages.push(copied);
   }
 
@@ -493,6 +491,7 @@ export async function mergeWithToc(files: TocFile[], o: TocOptions): Promise<Toc
 
   out.setCreator("PDF Platform");
   out.setProducer("PDF Platform");
+  await erisilmeyenleriSil(out);
   return { bytes: await out.save(), tocPages, sections, totalPages };
 }
 

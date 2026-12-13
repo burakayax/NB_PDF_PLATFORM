@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
-import { ustveriOku, ustveriTemizle, jpegUstveriSil } from "../lib/pdfMetadata";
+import { ustveriOku, ustveriTemizle, jpegUstveriSil, SifreliBelgeHatasi } from "../lib/pdfMetadata";
 
 /**
  * PDF ÜSTVERİ TEMİZLEME.
@@ -160,11 +160,28 @@ describe("gömülü görsel EXIF temizliği", () => {
   it("seçenek kapalıyken görsellere dokunmaz", async () => {
     const pdf = await PDFDocument.create();
     pdf.addPage([100, 100]);
-    pdf.context.register(
+    const gorsel = pdf.context.register(
       PDFRawStream.of(pdf.context.obj({ Filter: "DCTDecode" }), exifliJpeg()),
     );
+    pdf.getPage(0).node.set(PDFName.of("Resources"), pdf.context.obj({ XObject: { G: gorsel } }));
     const { bytes, temizlenenGorsel } = await ustveriTemizle(await pdf.save());
     expect(temizlenenGorsel).toBe(0);
     expect((await ustveriOku(bytes)).exifliGorsel).toBe(1);
   });
+});
+
+describe("yalnız sahip parolalı (kısıtlamalı) belge", () => {
+  // pikepdf ile üretildi: kullanıcı parolası boş, sahip parolası var, RC4 (R=2 ve R=3).
+  const ORNEKLER = {
+    "40 bit": "JVBERi0xLjMKJb/3ov4KMSAwIG9iago8PCAvUGFnZXMgMyAwIFIgL1R5cGUgL0NhdGFsb2cgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL0F1dGhvciA8M2I4ZGJkZjk3MTU5NjQzMzQxZTg4Mz4gPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0NvdW50IDEgL0tpZHMgWyA0IDAgUiBdIC9UeXBlIC9QYWdlcyA+PgplbmRvYmoKNCAwIG9iago8PCAvQ29udGVudHMgNSAwIFIgL01lZGlhQm94IFsgMCAwIDIwMCAyMDAgXSAvUGFyZW50IDMgMCBSIC9SZXNvdXJjZXMgPDwgPj4gL1R5cGUgL1BhZ2UgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAwIC9GaWx0ZXIgL0ZsYXRlRGVjb2RlID4+CnN0cmVhbQoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9MZW5ndGggNDAgL08gPDZhMDgyOTg3NTQzMDBkZGM2MzMwY2MyNWIzODY3NjVlOTAzYzhhZDNhZTYzMTM4OWFjMGQ0OTkxNTM2YTQ1OGQ+IC9QIC0xMiAvUiAyIC9VIDw0YWIwNGY1N2M1YTRjYTZhNGZkYTMxYThlZTg5MDY4NzYzYjk2N2QzY2ViMzkxMTdiN2JmOGJlYWM0ZDEyYzdiPiAvViAxID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTE4IDAwMDAwIG4gCjAwMDAwMDAxNzcgMDAwMDAgbiAKMDAwMDAwMDI4MyAwMDAwMCBuIAowMDAwMDAwMzUzIDAwMDAwIG4gCnRyYWlsZXIgPDwgL0luZm8gMiAwIFIgL1Jvb3QgMSAwIFIgL1NpemUgNyAvSUQgWzxmMTYyM2EwODMyOWI0NTJjYjdiZjA0NTRmODhjYWJhYz48ZjE2MjNhMDgzMjliNDUyY2I3YmYwNDU0Zjg4Y2FiYWM+XSAvRW5jcnlwdCA2IDAgUiA+PgpzdGFydHhyZWYKNTYwCiUlRU9GCg==",
+    "128 bit": "JVBERi0xLjQKJb/3ov4KMSAwIG9iago8PCAvUGFnZXMgMyAwIFIgL1R5cGUgL0NhdGFsb2cgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL0F1dGhvciA8YjBjYzFmNjM5MzI5N2E5NjNiODkzMD4gPj4KZW5kb2JqCjMgMCBvYmoKPDwgL0NvdW50IDEgL0tpZHMgWyA0IDAgUiBdIC9UeXBlIC9QYWdlcyA+PgplbmRvYmoKNCAwIG9iago8PCAvQ29udGVudHMgNSAwIFIgL01lZGlhQm94IFsgMCAwIDIwMCAyMDAgXSAvUGFyZW50IDMgMCBSIC9SZXNvdXJjZXMgPDwgPj4gL1R5cGUgL1BhZ2UgPj4KZW5kb2JqCjUgMCBvYmoKPDwgL0xlbmd0aCAwIC9GaWx0ZXIgL0ZsYXRlRGVjb2RlID4+CnN0cmVhbQoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIgL1N0YW5kYXJkIC9MZW5ndGggMTI4IC9PIDw5NTNkNjhmOTQ4ZTY1ZjRmZDE1ZjQ0ZGQ2YjU5NTA2OTE1ZDU1YmEwMzRlNzY2NzhhMTg2N2Y4Nzg5M2Q3ZTU3PiAvUCAtMTAyOCAvUiAzIC9VIDw2ZjQ0YmM3MGMyMjA4MGRmZWY2ZjgxZjQ1Zjc5MWFjMTAwMjE0NDY5OTBiOWU0MTE0MDcxYTRkOTEwNDk4NGMxPiAvViAyID4+CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTE4IDAwMDAwIG4gCjAwMDAwMDAxNzcgMDAwMDAgbiAKMDAwMDAwMDI4MyAwMDAwMCBuIAowMDAwMDAwMzUzIDAwMDAwIG4gCnRyYWlsZXIgPDwgL0luZm8gMiAwIFIgL1Jvb3QgMSAwIFIgL1NpemUgNyAvSUQgWzxmMTYyM2EwODMyOWI0NTJjYjdiZjA0NTRmODhjYWJhYz48ZjE2MjNhMDgzMjliNDUyY2I3YmYwNDU0Zjg4Y2FiYWM+XSAvRW5jcnlwdCA2IDAgUiA+PgpzdGFydHhyZWYKNTYzCiUlRU9GCg==",
+  };
+
+  for (const [ad, b64] of Object.entries(ORNEKLER)) {
+    it(`${ad}: bozuk çıktı üretmek yerine reddedilir`, async () => {
+      const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+      await expect(ustveriOku(bytes)).rejects.toBeInstanceOf(SifreliBelgeHatasi);
+      await expect(ustveriTemizle(bytes)).rejects.toBeInstanceOf(SifreliBelgeHatasi);
+    });
+  }
 });

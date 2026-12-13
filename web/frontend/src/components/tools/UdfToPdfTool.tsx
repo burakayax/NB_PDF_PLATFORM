@@ -5,6 +5,7 @@ import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { useToolStage } from "../ui/toolStage";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
+import { notifyFileTaken } from "../../lib/fileTaken";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { ProBatchNotice } from "./ProBatchNotice";
 import { canBatchProcess, useCurrentPlan } from "../../lib/currentPlan";
@@ -232,6 +233,7 @@ export function UdfToPdfTool({ language }: { language: Language }) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    notifyFileTaken();
   };
 
   // ── Sonuç — TÜM araçlarla ortak panel ─────────────────────────────────────

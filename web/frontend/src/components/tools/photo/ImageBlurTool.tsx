@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Undo2 } from "lucide-react";
+import { Undo2, EyeOff } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, obscureRegion, type ObscureMode, type Region } from "../../../lib/imageOps";
@@ -49,7 +49,7 @@ export function ImageBlurTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={EyeOff}
             label={tr ? "Nasıl gizlensin?" : "How to hide?"}
             value={mode}
             onChange={setMode}

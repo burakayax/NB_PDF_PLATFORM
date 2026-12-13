@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Frame } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { buildFrame, canvasToBlob, fileToCanvas, type FrameStyle } from "../../../lib/imageOps";
@@ -50,7 +51,7 @@ export function ImageFrameTool({ language }: { language: Language }) {
             </div>
             </PhotoPreview>
           )}
-          <Chips
+          <Chips icon={Frame}
             label={tr ? "Nasıl bir çerçeve olsun?" : "What kind of frame?"}
             value={style}
             onChange={setStyle}

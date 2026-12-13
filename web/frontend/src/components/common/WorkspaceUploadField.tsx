@@ -1,9 +1,12 @@
+import type { LucideIcon } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { ToolUploadPanel } from "./ToolUploadPanel";
 
 type Props = {
   /** Katalogdaki araç kimliği — panelin rengini, ikonunu ve metnini belirler. */
   toolId: string;
+  /** Aracın simgesi yerine başka simge. */
+  icon?: LucideIcon;
   language: Language;
   accept: string;
   multiple?: boolean;
@@ -37,6 +40,7 @@ type Props = {
  */
 export function WorkspaceUploadField({
   toolId,
+  icon,
   language,
   accept,
   multiple,
@@ -55,6 +59,7 @@ export function WorkspaceUploadField({
     <ToolUploadPanel
       className="field field--full"
       toolId={toolId}
+      icon={icon}
       language={language}
       accept={accept}
       multiple={multiple}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Scaling } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
@@ -70,7 +71,7 @@ export function ProfileCircleTool({ language }: { language: Language }) {
             <Slider label={tr ? "Dairenin etrafına renkli halka (0 = halka yok)" : "Coloured ring (0 = none)"} value={ring} min={0} max={8} unit="%" onChange={setRing} />
             {ring > 0 && <ColorField label={tr ? "Halka rengi" : "Ring colour"} value={ringColor} onChange={setRingColor} />}
           </div>
-          <Chips label={tr ? "Profil resmi ne büyüklükte olsun?" : "How big should it be?"} value={size} onChange={setSize} options={[{ id: 400, text: tr ? "Küçük" : "Small", hint: "400 × 400" }, { id: 800, text: tr ? "Orta" : "Medium", hint: tr ? "800 × 800 · çoğu site için yeter" : "800 × 800 · enough for most sites" }, { id: 1200, text: tr ? "Büyük" : "Large", hint: "1200 × 1200" }]} />
+          <Chips icon={Scaling} label={tr ? "Profil resmi ne büyüklükte olsun?" : "How big should it be?"} value={size} onChange={setSize} options={[{ id: 400, text: tr ? "Küçük" : "Small", hint: "400 × 400" }, { id: 800, text: tr ? "Orta" : "Medium", hint: tr ? "800 × 800 · çoğu site için yeter" : "800 × 800 · enough for most sites" }, { id: 1200, text: tr ? "Büyük" : "Large", hint: "1200 × 1200" }]} />
         </>
       )}
     </PhotoToolShell>

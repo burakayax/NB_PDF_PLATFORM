@@ -17,6 +17,7 @@ import { donukCizim, gorunenBoyut } from "./pdfRotatedDraw";
 import { exifAcisi } from "./exif";
 import { PDF_SAVE_OPTIONS } from "./pdfSaveOptions";
 import { birlesikYerImleriniAktar, yerImleriniAktar } from "./pdfOutlines";
+import { erisilmeyenleriSil, sayfalariAktar } from "./pdfTemizKopya";
 import type { SearchablePage, SignatureItem, AnnotationItem } from "./clientPdfCore";
 
 // Geriye-uyum: `./clientPdf`'ten doğrudan import eden çağıranlar (SearchablePdfTool,
@@ -70,12 +71,12 @@ export async function mergePdfs(
   const kaynaklar: PDFDocument[] = [];
   for (const bytes of files) {
     const src = await loadPdf(bytes);
-    const copied = await out.copyPages(src, src.getPageIndices());
-    copied.forEach((p) => out.addPage(p));
+    await sayfalariAktar(src, out, src.getPageIndices());
     kaynaklar.push(src);
   }
   birlesikYerImleriniAktar(kaynaklar, out);
   markaKunyesi(out);
+  await erisilmeyenleriSil(out);
   return out.save(PDF_SAVE_OPTIONS);
 }
 
@@ -439,10 +440,10 @@ export async function deletePages(
   // "sildim ama küçülmedi" diyordu. Kalan sayfaları yeni bir belgeye kopyalamak,
   // yalnızca gerçekten kullanılan kaynakları taşır.
   const out = await PDFDocument.create();
-  const kopyalar = await out.copyPages(doc, kalan);
-  for (const sayfa of kopyalar) out.addPage(sayfa);
+  await sayfalariAktar(doc, out, kalan);
   yerImleriniAktar(doc, out, kalan);
   markaKunyesi(out);
+  await erisilmeyenleriSil(out);
   return out.save(PDF_SAVE_OPTIONS);
 }
 
@@ -453,10 +454,10 @@ export async function reorderPages(
 ): Promise<Uint8Array> {
   const src = await loadPdf(bytes);
   const out = await PDFDocument.create();
-  const copied = await out.copyPages(src, order);
-  copied.forEach((p) => out.addPage(p));
+  await sayfalariAktar(src, out, order);
   yerImleriniAktar(src, out, order);
   markaKunyesi(out);
+  await erisilmeyenleriSil(out);
   return out.save(PDF_SAVE_OPTIONS);
 }
 
@@ -480,10 +481,10 @@ export async function splitPagesToZip(
   const files: Record<string, Uint8Array> = {};
   for (const i of pages0) {
     const out = await PDFDocument.create();
-    const copied = await out.copyPages(src, [i]);
-    copied.forEach((p) => out.addPage(p));
+    await sayfalariAktar(src, out, [i]);
     yerImleriniAktar(src, out, [i]);
     markaKunyesi(out);
+    await erisilmeyenleriSil(out);
     files[`${baseName}_${i + 1}.pdf`] = await out.save(PDF_SAVE_OPTIONS);
   }
   return zipSync(files);
@@ -493,10 +494,10 @@ export async function splitPagesToZip(
 async function aralikKaydet(src: PDFDocument, ilk: number, son: number): Promise<Uint8Array> {
   const out = await PDFDocument.create();
   const idx = Array.from({ length: son - ilk + 1 }, (_, k) => ilk + k);
-  const copied = await out.copyPages(src, idx);
-  copied.forEach((p) => out.addPage(p));
+  await sayfalariAktar(src, out, idx);
   yerImleriniAktar(src, out, idx);
   markaKunyesi(out);
+  await erisilmeyenleriSil(out);
   return out.save(PDF_SAVE_OPTIONS);
 }
 

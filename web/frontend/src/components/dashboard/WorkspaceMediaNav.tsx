@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from "react";
-import { ChevronRight, FileText, Image as ImageIcon, ImageDown, Scale, Scaling, ScanFace, Sparkles, Video, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileText, Image as ImageIcon, ImageDown, Scaling, ScanFace, Sparkles, Video, type LucideIcon, IdCard } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { PHOTO_GROUPS, PHOTO_TOOL_META } from "../../seo/photoTools.mjs";
 import { PHOTO_ICONS } from "../../lib/photoToolIcons";
@@ -90,7 +90,7 @@ const EXISTING: Record<string, { Icon: LucideIcon; tr: string; en: string }> = {
   "gorsel-sikistir": { Icon: ImageDown, tr: "Fotoğraf Sıkıştır", en: "Compress Photo" },
   "gorsel-boyutlandir": { Icon: Scaling, tr: "Fotoğraf Boyutlandır", en: "Resize Photo" },
   "basvuru-fotografi-hazirla": { Icon: ScanFace, tr: "Başvuru Fotoğrafı Hazırla", en: "Application Photo Maker" },
-  "kimlik-karti-tek-sayfa": { Icon: Scale, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
+  "kimlik-karti-tek-sayfa": { Icon: IdCard, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
   "ai-fotograf-studyosu": { Icon: Sparkles, tr: "AI Fotoğraf Stüdyosu", en: "AI Photo Studio" },
 };
 

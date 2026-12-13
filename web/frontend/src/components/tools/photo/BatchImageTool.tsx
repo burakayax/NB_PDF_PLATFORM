@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { FileImage, Minimize2, Move, Stamp } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, type WmPosition } from "../../../lib/imageEdit";
 import { canvasToBlob, fileToCanvas } from "../../../lib/imageOps";
 import { extForFormat, type OutputFormat } from "../../../lib/imageCompress";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
-import { Collapsible } from "../../common/Collapsible";
+import { PopupSection } from "../../common/PopupSection";
 import { Chips, ColorField, PosIcon, Slider, Warn } from "./fields";
 
 /** TOPLU GÖRSEL İŞLEME — yüzlerce fotoğrafı aynı anda küçült, türünü değiştir, filigran ekle; ZIP olarak indir. */
@@ -12,7 +14,6 @@ export function BatchImageTool({ language }: { language: Language }) {
   const tr = language === "tr";
   const [maxSide, setMaxSide] = useState(2048);
   const [fmt, setFmt] = useState<OutputFormat>("image/jpeg");
-  const quality = 100; // her zaman en iyi kalite
   const [wm, setWm] = useState("");
   const [kind, setKind] = useState<"text" | "logo">("text");
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
@@ -37,22 +38,23 @@ export function BatchImageTool({ language }: { language: Language }) {
         const c = await fileToCanvas(file!, maxSide || undefined);
         const hasWm = kind === "logo" ? !!logo : !!wm.trim();
         if (hasWm) drawWatermark(c.getContext("2d")!, c.width, c.height, { text: wm, color: wmColor, opacity: wmOpacity / 100, sizePct: wmSize, angle: pos === "tile" ? -30 : 0, position: pos, logo: kind === "logo" ? logo : null, logoPct });
-        const blob = await canvasToBlob(c, fmt, quality / 100);
+        const downscaled = maxSide > 0 && Math.max(c.width, c.height) === maxSide;
+        const blob = await canvasToBlob(c, fmt, await outputQuality(file!, fmt, downscaled));
         return { blob, filename: `${baseName(file!.name)}${suffix}.${extForFormat(fmt)}` };
       }}
     >
       {(ctx) => (
         <>
           <p className="field--full text-[13px] text-slate-300">{tr ? `${ctx.files.length} görsel hazır.` : `${ctx.files.length} image(s) ready.`}</p>
-          <Chips label={tr ? "Fotoğraflar küçültülsün mü?" : "Shrink the photos?"} value={maxSide} onChange={setMaxSide} options={[{ id: 0, text: tr ? "Hayır, aynı kalsın" : "No, keep as is", hint: tr ? "Ölçüler değişmez" : "Size stays the same" }, { id: 1024, text: tr ? "Küçük" : "Small", hint: tr ? "1024 piksel · mesajla göndermek için" : "1024 px · for messaging" }, { id: 1600, text: tr ? "Orta" : "Medium", hint: tr ? "1600 piksel · web sitesi için" : "1600 px · for websites" }, { id: 2048, text: tr ? "Büyük" : "Large", hint: tr ? "2048 piksel · ekranda net görünür" : "2048 px · crisp on screens" }, { id: 3000, text: tr ? "Çok büyük" : "Extra large", hint: tr ? "3000 piksel · küçük boy baskı için" : "3000 px · for small prints" }]} hint={tr ? "Sayı, fotoğrafın uzun kenarını anlatır. Zaten küçük olan fotoğraf büyütülmez." : "The number is the long side of the photo. Small photos are not enlarged."} />
-          <Chips label={tr ? "Hangi dosya türünde insin?" : "Which file type?"} value={fmt} onChange={setFmt} options={[{ id: "image/jpeg", text: "JPG", hint: tr ? "Her yerde açılır; çoğu kişi bunu seçer" : "Opens everywhere; the usual choice" }, { id: "image/png", text: "PNG", hint: tr ? "Şeffaf yerler korunur; dosya büyür" : "Keeps transparency; bigger file" }, { id: "image/webp", text: "WebP", hint: tr ? "İnternet sitesi için küçük dosya" : "Small file for websites" }]} />
+          <Chips icon={Minimize2} label={tr ? "Fotoğraflar küçültülsün mü?" : "Shrink the photos?"} value={maxSide} onChange={setMaxSide} options={[{ id: 0, text: tr ? "Hayır, aynı kalsın" : "No, keep as is", hint: tr ? "Ölçüler değişmez" : "Size stays the same" }, { id: 1024, text: tr ? "Küçük" : "Small", hint: tr ? "1024 piksel · mesajla göndermek için" : "1024 px · for messaging" }, { id: 1600, text: tr ? "Orta" : "Medium", hint: tr ? "1600 piksel · web sitesi için" : "1600 px · for websites" }, { id: 2048, text: tr ? "Büyük" : "Large", hint: tr ? "2048 piksel · ekranda net görünür" : "2048 px · crisp on screens" }, { id: 3000, text: tr ? "Çok büyük" : "Extra large", hint: tr ? "3000 piksel · küçük boy baskı için" : "3000 px · for small prints" }]} hint={tr ? "Sayı, fotoğrafın uzun kenarını anlatır. Zaten küçük olan fotoğraf büyütülmez." : "The number is the long side of the photo. Small photos are not enlarged."} />
+          <Chips icon={FileImage} label={tr ? "Hangi dosya türünde insin?" : "Which file type?"} value={fmt} onChange={setFmt} options={[{ id: "image/jpeg", text: "JPG", hint: tr ? "Her yerde açılır; çoğu kişi bunu seçer" : "Opens everywhere; the usual choice" }, { id: "image/png", text: "PNG", hint: tr ? "Şeffaf yerler korunur; dosya büyür" : "Keeps transparency; bigger file" }, { id: "image/webp", text: "WebP", hint: tr ? "İnternet sitesi için küçük dosya" : "Small file for websites" }]} />
           <div className="field--full">
-            <Collapsible
+            <PopupSection
               title={tr ? "Üzerine adınızı ya da logonuzu basın (isteğe bağlı)" : "Stamp your name or logo on them (optional)"}
               summary={kind === "logo" ? (logo ? `Logo · ${logoName}` : tr ? "Logo seçilmedi" : "No logo chosen") : wm.trim() ? wm : tr ? "Yok" : "None"}
             >
               <div className="grid gap-4">
-                <Chips
+                <Chips icon={Stamp}
                   label={tr ? "Ne basılsın?" : "What to stamp?"}
                   value={kind}
                   onChange={setKind}
@@ -79,7 +81,7 @@ export function BatchImageTool({ language }: { language: Language }) {
                     <Slider label={tr ? "Logo boyutu" : "Logo size"} value={logoPct} min={4} max={50} unit="%" onChange={setLogoPct} />
                   </div>
                 )}
-                <Chips
+                <Chips icon={Move}
                   label={tr ? "Nerede dursun?" : "Where should it go?"}
                   value={pos}
                   onChange={setPos}
@@ -94,7 +96,7 @@ export function BatchImageTool({ language }: { language: Language }) {
                 />
                 <Slider label={tr ? "Ne kadar belirgin olsun?" : "How visible?"} value={wmOpacity} min={10} max={100} unit="%" onChange={setWmOpacity} />
               </div>
-            </Collapsible>
+            </PopupSection>
           </div>
           <label className="field field--full"><span>{tr ? "Dosya adının sonuna eklenecek kelime (isteğe bağlı)" : "Word to add to the end of file names (optional)"}</span><input value={suffix} onChange={(e) => setSuffix(e.target.value)} placeholder="-kucuk" maxLength={20} /><span className="field-hint">{tr ? "Örnek: «-kucuk» yazarsanız tatil.jpg, tatil-kucuk.jpg olur." : "Example: with “-small”, trip.jpg becomes trip-small.jpg."}</span></label>
           <Warn>{tr ? "Fotoğraflar yeniden kaydedilir; içlerindeki konum ve çekim bilgileri silinir. Asıl dosyalarınızı saklayın." : "Photos are re-saved; their location and camera details are removed. Keep your originals."}</Warn>

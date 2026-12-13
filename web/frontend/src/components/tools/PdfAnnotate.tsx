@@ -179,6 +179,7 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
   useBodyScrollLock(editorOpen);
   /** Çıktı gerçekten kaydedildi mi — puanlama yalnız o zaman sorulur. */
   const [applied, setApplied] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [annos, setAnnos] = useState<Anno[]>([]);
   const [tool, setTool] = useState<Tool>("highlight");
   const [color, setColor] = useState("#fde047");
@@ -649,7 +650,8 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
       });
       const outBytes = await applyAnnotations(srcBytes.slice(), items);
       const name = `${(file?.name || "belge").replace(/\.pdf$/i, "")}-isaretli.pdf`;
-      await saveBlobToUser(pdfBytesToBlob(outBytes), name).catch(() => {});
+      // Dosya burada, sonuç kısmı çizilmeden önce iner; üyelik daveti bunu ayrıca bilmeli.
+      setSaved(await saveBlobToUser(pdfBytesToBlob(outBytes), name).then(() => true, () => false));
       setEditorOpen(false);
       setApplied(true);
     } catch (e) {
@@ -715,7 +717,7 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
           <ToolRating toolSlug="pdf-yorumla" language={language} />
           {/* Misafir burada değerini yeni aldı (belge işlendi, indirildi) ama hiçbir
               kayıt daveti görmüyordu — araç bedava, doğal bir duvar yok. */}
-          <ValueMomentNudge language={language} source="annotate_success" />
+          <ValueMomentNudge language={language} source="annotate_success" fileTaken={saved} />
         </>
       )}
 
