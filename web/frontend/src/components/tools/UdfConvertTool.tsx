@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AlertTriangle, Copy, FileText, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { useToolStage } from "../ui/toolStage";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
@@ -122,6 +123,7 @@ export function UdfConvertTool({ language, mode }: { language: Language; mode: U
   const cfg = CFG[mode];
   const t = tr ? cfg.tr : cfg.en;
   const [files, setFiles] = useState<File[]>([]);
+  const stageRef = useToolStage(files.length > 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -248,7 +250,7 @@ export function UdfConvertTool({ language, mode }: { language: Language; mode: U
   }
 
   return (
-    <div>
+    <div ref={stageRef} className={files.length > 0 ? "nbs" : undefined}>
       <div className="tool-form">
         <WorkspaceUploadField
           toolId={mode}
@@ -295,7 +297,7 @@ export function UdfConvertTool({ language, mode }: { language: Language; mode: U
 
         <TotalSizeWarning message={totalSizeError} className="field--full" />
 
-        <button type="button" className="primary-action" onClick={() => void run()} disabled={busy || files.length === 0 || totalSizeError !== null}>
+        <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" onClick={() => void run()} disabled={busy || files.length === 0 || totalSizeError !== null}>
           {busy ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />

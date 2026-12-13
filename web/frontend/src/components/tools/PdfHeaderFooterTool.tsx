@@ -8,6 +8,7 @@
  *  • Önizleme büyüktür: sayfa geçişi, yakınlaştırma ve fareyle tutup sürükleyerek gezme.
  */
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
+import { useToolStage } from "../ui/toolStage";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -307,6 +308,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
 
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [fileName, setFileName] = useState("");
+  const stageRef = useToolStage<HTMLDivElement>(Boolean(fileName));
   const [pageCount, setPageCount] = useState(0);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -598,7 +600,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
   const iconBtn = "rounded-lg border border-white/15 bg-white/[0.04] p-1.5 text-slate-200 hover:bg-white/[0.09] disabled:opacity-30";
 
   return (
-    <div className="w-full">
+    <div className="nbs w-full" ref={stageRef}>
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
         <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-100">{fileName}</span>
         <span className="text-[12px] text-slate-400">{pageCount} {tr ? "sayfa" : "pages"}</span>
@@ -749,7 +751,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
             </section>
           )}
 
-          <p className="rounded-xl border border-sky-400/20 bg-sky-400/[0.05] px-3.5 py-2.5 text-[12px] leading-relaxed text-sky-100/90">{t.note}</p>
+          <p className="rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-100">{t.note}</p>
           {!hasText && <p className="text-[12px] text-amber-300">{t.emptyWarn}</p>}
           {error && <p className="rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300" role="alert">{error}</p>}
 
@@ -757,7 +759,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
             type="button"
             onClick={() => void run()}
             disabled={busy || !hasText}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-[16px] font-bold text-white shadow-[0_18px_44px_-12px_rgba(79,70,229,0.7)] ring-1 ring-white/10 transition hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50"
+            className="nbtn nbtn--primary nbtn--lg nbs-stick"
           >
             {busy ? (<><Loader2 className="h-5 w-5 animate-spin" />{t.working}</>) : (<>{t.add} →</>)}
           </button>

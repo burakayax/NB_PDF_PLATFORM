@@ -376,7 +376,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
 
 
   // PDF birleştirme: dosya eklenince yeni çalışma sahnesi (görselden PDF'e onaydan sonra geçecek).
-  const staged = !isImages && files.length > 0;
+  const staged = files.length > 0;
   const stageRef = useToolStage(staged);
 
   if (result) {
@@ -427,7 +427,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
 
         <Reorder.Group as="ul" ref={listRef} axis="y" values={files} onReorder={setFiles} className="nbs-list space-y-1.5">
           {files.map((f, i) => (
-            <FileRow key={f.id} f={f} i={i} isImages={false} filesLength={files.length} limitMB={limitMB} tr={tr} onMove={move} onRemove={remove} />
+            <FileRow key={f.id} f={f} i={i} isImages={isImages} filesLength={files.length} limitMB={limitMB} tr={tr} onMove={move} onRemove={remove} />
           ))}
         </Reorder.Group>
 
@@ -442,14 +442,18 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
           <div className="min-w-0 max-sm:w-full max-sm:text-center">
             <p className="text-[14px] font-bold text-white">
               {ready
-                ? tr ? `Sonuç: ${totalPages || "?"} sayfalık tek PDF` : `Result: one ${totalPages || "?"}-page PDF`
-                : tr ? "En az 2 geçerli PDF ekleyin" : "Add at least 2 valid PDFs"}
+                ? isImages
+                  ? tr ? `Sonuç: ${okList.length} sayfalık tek PDF` : `Result: one ${okList.length}-page PDF`
+                  : tr ? `Sonuç: ${totalPages || "?"} sayfalık tek PDF` : `Result: one ${totalPages || "?"}-page PDF`
+                : isImages
+                  ? tr ? "En az 1 geçerli görsel ekleyin" : "Add at least 1 valid image"
+                  : tr ? "En az 2 geçerli PDF ekleyin" : "Add at least 2 valid PDFs"}
             </p>
             <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />{tr ? "Cihazında işlenir, gizli" : "Processed on your device, private"}
             </p>
           </div>
-          <Button variant="primary" size="lg" className="nbs-run" data-run loading={busy} icon={<Combine />} iconAfter={<ArrowRight />} onClick={() => void run()} disabled={totalSizeError !== null || okList.length < minFiles}>
+          <Button variant="primary" size="lg" className="nbs-run" data-run loading={busy} icon={isImages ? undefined : <Combine />} iconAfter={<ArrowRight />} onClick={() => void run()} disabled={totalSizeError !== null || okList.length < minFiles}>
             {busy ? (tr ? "İşleniyor…" : "Processing…") : ctaLabel}
           </Button>
         </div>

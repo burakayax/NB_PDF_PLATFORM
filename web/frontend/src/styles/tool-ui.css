@@ -284,3 +284,20 @@ body[data-tool-stage] [data-tool-main]:has(.nbs-split) { max-width: 66rem; }
 .nbp-panel .ph-opt { min-height: 44px; padding: 6px 10px; gap: 10px; }
 .nbp-panel .ph-opt__visual { width: 30px; height: 30px; }
 .workspace-card:has(.nbp), .nbp-host:has(.nbp) { overflow-x: clip; overflow-y: visible; }
+.nbp .nbs-off { display: none !important; }
+
+/* Çalışma sahnesinde (dosya seçilince) ilgili-araç sekmeleri kalkar; kenar menüsü zaten var. */
+body[data-tool-stage] .nbs-tabs { display: none; }
+.workspace-card:has(.nbs), .nbp-host:has(.nbs) { overflow-x: clip; overflow-y: visible; }
+
+/* Çalışma sahnesinde seçenek kartları kompakt: tek satır, açıklama yalnız seçili kartta. */
+.nbs .ph-opt { min-height: 40px; padding: 5px 9px; gap: 8px; border-radius: 10px; }
+.nbs .ph-opt__visual { width: 28px; height: 28px; }
+.nbs .ph-opt__text { font-size: 13px; }
+.nbs .ph-opt:not([data-on="true"]) .ph-opt__hint { display: none; }
+.nbs .ph-opt__hint { margin-top: 1px; font-size: 11.5px; }
+.nbs [role="radiogroup"] { gap: 6px; }
+@media (min-width: 640px) {
+  .nbs:not(.nbp) [role="radiogroup"]:has(.ph-opt__visual) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.nbs .nbs-stick { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; width: 100%; box-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 3px 0 var(--btn-primary-edge); }

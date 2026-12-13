@@ -113,7 +113,7 @@ export function PhotoToolShell({
   const [result, setResult] = useState<{ out: ShellOut; ctx: ShellCtx; outputs: File[] } | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
-  const staged = !noFile && files.length > 0;
+  const staged = files.length > 0 || Boolean(noFile);
   const stageRef = useToolStage<HTMLDivElement>(staged);
   const onFileChangeRef = useRef(onFileChange);
   onFileChangeRef.current = onFileChange;
@@ -307,6 +307,7 @@ export function PhotoToolShell({
     return (
       <PhotoStageContext.Provider value={previewSlot}>
         <div className="photo-skin nbs nbp" ref={stageRef}>
+          {files.length > 0 ? (
           <div className="nbs-bar nbs-bar--wide">
             <div className="nbs-bar__thumb">
               {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : <FileImage aria-hidden />}
@@ -322,6 +323,7 @@ export function PhotoToolShell({
               {tr ? "Kaldır" : "Remove"}
             </Button>
           </div>
+          ) : null}
           <div className="nbp-split">
             <div className="nbp-preview" ref={setPreviewSlot} />
             <div className="nbp-panel tool-form">

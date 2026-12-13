@@ -1,6 +1,9 @@
 import { damagedMessage, splitDamaged } from "../../lib/imageCheck";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Loader2, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowRight, FilePlus2, Loader2, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Button } from "../ui/button";
+import { FilePickButton } from "../ui/toolStage";
+import { PhotoStageLayout } from "./photo/photoStage";
 import type { Language } from "../../i18n/landing";
 import { Collapsible } from "../common/Collapsible";
 import { DropMenu, Slider } from "./photo/fields";
@@ -343,27 +346,49 @@ export function ImageCompressTool({ language }: { language: Language }) {
     );
   }
 
-  return (
-    <div className="photo-skin">
-      <div className="tool-form">
-        <WorkspaceUploadField
-            toolId="gorsel-sikistir"
-          language={language}
-          accept="image/png,image/jpeg,image/jpg,image/webp"
-          multiple
-          disabled={busy}
-          appendMode={files.length > 0}
-          label={tr ? "Görselleri buraya sürükle" : "Drag your images here"}
-          note="JPG, PNG, WebP"
-          limitMB={limitMB}
-          hideHeader={describesTool}
-          onFiles={(fl) => void addFiles(fl)}
-        />
+  const bar = (
+    <div className="nbs-bar nbs-bar--wide">
+      <div className="nbs-bar__thumb">{files[0]?.previewUrl ? <img src={files[0].previewUrl} alt="" className="h-full w-full object-cover" /> : null}</div>
+      <div className="nbs-bar__text">
+        <p className="nbs-bar__name">{files.length === 1 ? files[0]!.file.name : `${files.length} ${tr ? "görsel" : "images"}`}</p>
+        <p className="nbs-bar__meta">{humanSize(totalIn)}</p>
+      </div>
+      <FilePickButton accept="image/png,image/jpeg,image/jpg,image/webp" multiple disabled={busy} onFiles={(fl) => void addFiles(fl)} icon={<FilePlus2 />}>
+        {tr ? "Ekle" : "Add"}
+      </FilePickButton>
+      <Button variant="danger" size="sm" icon={<Trash2 />} disabled={busy} onClick={reset}>
+        {tr ? "Tümünü sil" : "Clear all"}
+      </Button>
+    </div>
+  );
 
+  return (
+    <PhotoStageLayout
+      staged={files.length > 0}
+      bar={bar}
+      upload={
+        <>
+        <WorkspaceUploadField
+              toolId="gorsel-sikistir"
+            language={language}
+            accept="image/png,image/jpeg,image/jpg,image/webp"
+            multiple
+            disabled={busy}
+            appendMode={files.length > 0}
+            label={tr ? "Görselleri buraya sürükle" : "Drag your images here"}
+            note="JPG, PNG, WebP"
+            limitMB={limitMB}
+            hideHeader={describesTool}
+            onFiles={(fl) => void addFiles(fl)}
+          />
+          {!paid && files.length === 0 && <ProBatchHint language={language} source="gorsel-sikistir" />}
+        </>
+      }
+    >
         {files.length > 0 && (
           <>
             {/* Seçilen görseller */}
-            <div className="field field--full">
+            <div className={`field field--full${files.length === 1 ? " nbs-off" : ""}`}>
               <span>
                 {tr ? "Seçilen görseller" : "Selected images"} — {files.length} {tr ? "görsel" : "images"} · {humanSize(totalIn)}
               </span>
@@ -515,10 +540,9 @@ export function ImageCompressTool({ language }: { language: Language }) {
 
         <TotalSizeWarning message={totalSizeError} className="field--full" />
 
-        {!paid && files.length === 0 && <ProBatchHint language={language} source="gorsel-sikistir" />}
         {allow.limited && <ProBatchNotice language={language} fileCount={files.length} freeCount={allow.process} toolName={tr ? "Bu araç" : "This tool"} source="photo_gorsel-sikistir" />}
 
-        <button type="button" className="primary-action" data-busy={busy ? "true" : undefined} onClick={() => void run()} disabled={busy || files.length === 0 || totalSizeError !== null}>
+        <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" data-busy={busy ? "true" : undefined} onClick={() => void run()} disabled={busy || files.length === 0 || totalSizeError !== null}>
           {busy ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -531,7 +555,6 @@ export function ImageCompressTool({ language }: { language: Language }) {
             </span>
           )}
         </button>
-      </div>
-    </div>
+    </PhotoStageLayout>
   );
 }

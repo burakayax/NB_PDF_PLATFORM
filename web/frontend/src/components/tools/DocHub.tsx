@@ -22,7 +22,7 @@ export function DocHub({ language, mode, onMode }: { language: Language; mode: D
   const tr = language === "tr";
   return (
     <div>
-      <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+      <div role="tablist" className="nbs-tabs mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}

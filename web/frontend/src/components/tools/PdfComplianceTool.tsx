@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, FileText, Loader2, XCircle } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { useToolStage } from "../ui/toolStage";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
@@ -20,6 +21,7 @@ export function PdfComplianceTool({ language }: { language: Language }) {
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
   const [file, setFile] = useState<File | null>(null);
+  const stageRef = useToolStage(!!file);
   const [useSize, setUseSize] = useState(true);
   const [sizeMb, setSizeMb] = useState("2");
   const [usePages, setUsePages] = useState(false);
@@ -138,6 +140,7 @@ export function PdfComplianceTool({ language }: { language: Language }) {
   const sizeFailing = checks?.some((c) => c.id === "size" && c.status === "fail") ?? false;
 
   return (
+    <div ref={stageRef} className={file ? "nbs" : undefined}>
     <div className="tool-form">
       <WorkspaceUploadField
         toolId="e-basvuru-uyumluluk"
@@ -239,6 +242,7 @@ export function PdfComplianceTool({ language }: { language: Language }) {
       <p className="field--full text-center text-[12px] text-slate-400">
         {tr ? "Dosyanız tarayıcınızda işlenir — sunucumuza yüklenmez." : "Processing happens in your browser — nothing is uploaded."}
       </p>
+    </div>
     </div>
   );
 }

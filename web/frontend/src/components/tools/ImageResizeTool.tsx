@@ -3,14 +3,16 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import {
   ArrowRight, BadgeCheck, CircleUserRound, Clapperboard, Facebook, GraduationCap, IdCard, Image as ImageIcon, Instagram, Link2,
   Linkedin, Loader2, Monitor, PanelTop, PencilRuler, Plane, RectangleVertical, Ruler, Smartphone, Square,
-  Check, LayoutGrid, Lock, LockOpen, Twitter, Youtube, type LucideIcon,
+  Check, FilePlus2, LayoutGrid, Lock, LockOpen, Trash2, Twitter, Youtube, type LucideIcon,
   X,
 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { PickerDialog, type PickerGroup, type PickerItem } from "../common/PickerDialog";
 import { useToolPageContext } from "../common/toolPageContext";
-import { PhotoFileCard } from "./photo/photoKit";
+import { PhotoPreview, PhotoStageLayout } from "./photo/photoStage";
+import { Button } from "../ui/button";
+import { FilePickButton } from "../ui/toolStage";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { extForFormat, ImageDamagedError, type OutputFormat } from "../../lib/imageCompress";
@@ -308,9 +310,27 @@ export function ImageResizeTool({ language }: { language: Language }) {
     { id: "stretch", title: tr ? "Esneterek sığdır" : "Stretch", text: tr ? "Hiçbir yer kesilmez; görüntünün oranı bozulur, basık ya da uzun görünebilir." : "Nothing is cut, but faces get distorted.", img: "object-fill" },
   ];
 
+  const bar = file ? (
+    <div className="nbs-bar nbs-bar--wide">
+      <div className="nbs-bar__thumb">{previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : null}</div>
+      <div className="nbs-bar__text">
+        <p className="nbs-bar__name">{file.name}</p>
+        <p className="nbs-bar__meta">{srcDims ? `${srcDims.w} × ${srcDims.h} px · ` : ""}{humanSize(file.size)}</p>
+      </div>
+      <FilePickButton accept="image/png,image/jpeg,image/jpg,image/webp" disabled={busy} onFiles={addFiles} icon={<FilePlus2 />}>
+        {tr ? "Değiştir" : "Change"}
+      </FilePickButton>
+      <Button variant="danger" size="sm" icon={<Trash2 />} disabled={busy} onClick={reset}>
+        {tr ? "Kaldır" : "Remove"}
+      </Button>
+    </div>
+  ) : null;
+
   return (
-    <div className="photo-skin">
-      <div className="tool-form">
+    <PhotoStageLayout
+      staged={!!file}
+      bar={bar}
+      upload={
         <WorkspaceUploadField
             toolId="gorsel-boyutlandir"
           language={language}
@@ -323,23 +343,23 @@ export function ImageResizeTool({ language }: { language: Language }) {
           hideHeader={describesTool}
           onFiles={addFiles}
         />
-
+      }
+    >
         {file && (
           <>
             {/* Seçilen görsel */}
-            <div className="field field--full" ref={settingsRef}>
-              <span>{tr ? "Seçilen görsel" : "Selected image"}</span>
-              {/* BÜYÜK ÖNİZLEME. Tırnak büyüklüğünde bir kare, vesikalık hazırlayan
-                  kullanıcıya hiçbir şey söylemiyordu: yüzün ortada olup olmadığı,
-                  fotoğrafın doğru fotoğraf olup olmadığı görülemiyordu. Önizleme
-                  seçilen hedef ORANINDA gösterilir; kullanıcı daha düğmeye basmadan
-                  çıktının biçimini görür. */}
-              <PhotoFileCard tr={tr} previewUrl={previewUrl} name={file.name} dims={srcDims} bytes={file.size} onRemove={reset} />
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12.5px] font-semibold text-slate-300">{tr ? "Çıkacak ölçü" : "Output size"}</span>
-                <span className="ph-chip ph-chip--accent">{width} × {height} px</span>
+            <PhotoPreview>
+              <div className="field field--full" ref={settingsRef}>
+                <span>{tr ? "Çıkacak görsel" : "Result"} — {width} × {height} px</span>
+                <div className="flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-3">
+                  {previewUrl ? (
+                    <div className="overflow-hidden rounded-md ring-1 ring-white/20" style={{ aspectRatio: `${width} / ${height}`, maxWidth: "100%", maxHeight: "min(56dvh, 520px)", ...(width >= height ? { width: "100%" } : { height: "min(56dvh, 520px)" }), backgroundColor: fit === "contain" ? background : undefined }}>
+                      <img src={previewUrl} alt="" className="block h-full w-full" style={{ objectFit: fit === "cover" ? "cover" : fit === "contain" ? "contain" : "fill", maxHeight: "none" }} />
+                    </div>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            </PhotoPreview>
 
             <div className="field--full space-y-2">
               <p className="text-[14px] font-extrabold text-slate-100">{tr ? "Hazır ölçü seçin" : "Pick a ready-made size"}</p>
@@ -487,7 +507,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
                         {tr ? "İkisinin biçimi farklı. Bir resmi, kendisine uymayan bir çerçeveye koymak gibi: olduğu gibi oturmaz." : "The two shapes differ. Like putting a picture into a frame that does not match: it will not sit as it is."}
                       </p>
                       <p className="mt-2.5 text-[13px] leading-relaxed text-slate-200">
-                        {tr ? "Alttaki üç küçük resim, sonucu sizin fotoğrafınızla gösteriyor. Beğendiğinize tıklamanız yeterli." : "The three small pictures below show the result with your own photo. Just tap the one you like."}
+                        {tr ? "Soldaki büyük önizleme, sonucu sizin fotoğrafınızla gösteriyor. Beğendiğinize tıklamanız yeterli." : "The three small pictures below show the result with your own photo. Just tap the one you like."}
                       </p>
                       <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] font-semibold leading-relaxed text-amber-300">
                         {tr ? "Emin değilseniz «Kenarları kes» seçili kalsın." : "Not sure? Keep “Crop the edges”."}
@@ -509,19 +529,6 @@ export function ImageResizeTool({ language }: { language: Language }) {
                           on ? "border-teal-300 bg-teal-400/20" : "border-white/15 bg-white/[0.06] hover:border-teal-300/60"
                         }`}
                       >
-                        {/* Kendi fotoğrafı, seçtiği ölçünün şeklinde: sonucu okumadan görür. */}
-                        <span className="flex h-28 w-full items-center justify-center">
-                          <img
-                            src={previewUrl}
-                            alt=""
-                            className={`rounded-md ring-1 ring-white/30 ${ch.img}`}
-                            style={{
-                              aspectRatio: `${width} / ${height}`,
-                              ...(width >= height ? { width: "100%", maxWidth: `${Math.min(170, (112 * width) / height)}px` } : { height: "100%" }),
-                              backgroundColor: ch.id === "contain" ? background : undefined,
-                            }}
-                          />
-                        </span>
                         <span className="text-[13px] font-bold leading-tight text-slate-100">{ch.title}</span>
                         <span className="text-[11.5px] leading-snug text-slate-400">{ch.text}</span>
                       </button>
@@ -553,7 +560,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
           </p>
         )}
 
-        <button type="button" className="primary-action" data-busy={busy ? "true" : undefined} onClick={() => void run()} disabled={busy || !file}>
+        <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" data-busy={busy ? "true" : undefined} onClick={() => void run()} disabled={busy || !file}>
           {busy ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -566,7 +573,6 @@ export function ImageResizeTool({ language }: { language: Language }) {
             </span>
           )}
         </button>
-      </div>
-    </div>
+    </PhotoStageLayout>
   );
 }
