@@ -2,7 +2,8 @@ import type { EmailCampaign } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { env } from "../../config/env.js";
 import { escapeHtml } from "../../lib/email-html.js";
-import { renderCorporateEmail, ctaButton, commercialSubject, featureRows } from "../../lib/email-layout.js";
+import { renderCorporateEmail, ctaButton, commercialSubject, featureRows, toolTiles, trustNote } from "../../lib/email-layout.js";
+import { htmlToPlainText } from "../../lib/email-html.js";
 import { assertCommercialConsent } from "../../lib/commercial-email-gate.js";
 import { sendMail } from "../../lib/mailer.js";
 import { emailT, type Locale } from "../../lib/email-i18n.js";
@@ -11,29 +12,47 @@ import { emailUtm, withUtm } from "../../lib/utm.js";
 import { AI_MONTHLY_CREDITS, PLAN_LIMITS } from "../../lib/plan-catalogue.js";
 import { greetingHtml } from "../../lib/email-i18n.js";
 
-/** Admin gövdesini güvenli HTML'e çevirir: escape + **kalın** + çift satır = paragraf. */
+/** Satır içi biçim: **kalın** (önce kaçışlanır, sonra işaretlenir). */
+function inlineMd(raw: string): string {
+  return escapeHtml(raw).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+/**
+ * Admin gövdesini güvenli HTML'e çevirir. Çift satır = yeni blok. Blok türleri:
+ *  - "[PDF] **Başlık** — açıklama | etiket" satırları → araç kartları (rozet + başlık + açıklama + etiket)
+ *  - "**Başlık** — açıklama" satırları (2+ satır) → numaralı özellik satırları
+ *  - "> metin" → küçük güven notu
+ *  - diğerleri → paragraf
+ */
 function bodyToHtml(body: string): string {
+  const tileRe = /^\[(.{1,5})\]\s*\*\*(.+?)\*\*\s*[—-]\s*(.+?)(?:\s*\|\s*(.+))?$/;
   return body
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
     .map((block) => block.trim())
     .filter(Boolean)
     .map((block) => {
-      // "**Başlık** — açıklama" satırlarından oluşan blok → numaralı özellik satırları.
       const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-      const parsed = lines.map((l) => /^\*\*(.+?)\*\*\s*[—-]\s*(.+)$/.exec(l));
-      if (lines.length >= 2 && parsed.every(Boolean)) {
-        return featureRows(
-          parsed.map((m) => ({
-            title: escapeHtml(m![1]),
-            text: escapeHtml(m![2]).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"),
+      if (lines.every((l) => l.startsWith("> "))) {
+        return trustNote(inlineMd(lines.map((l) => l.slice(2)).join(" ")));
+      }
+      const tiles = lines.map((l) => tileRe.exec(l));
+      if (tiles.every(Boolean)) {
+        return toolTiles(
+          tiles.map((m) => ({
+            badge: escapeHtml(m![1]),
+            title: escapeHtml(m![2]),
+            text: inlineMd(m![3]),
+            tag: m![4] ? escapeHtml(m![4]) : undefined,
           })),
         );
       }
-      const safe = escapeHtml(block)
-        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/\n/g, "<br>");
-      return `<p style="margin:0 0 14px;font-size:15px;line-height:1.75;color:#334155;">${safe}</p>`;
+      const parsed = lines.map((l) => /^\*\*(.+?)\*\*\s*[—-]\s*(.+)$/.exec(l));
+      if (lines.length >= 2 && parsed.every(Boolean)) {
+        return featureRows(parsed.map((m) => ({ title: escapeHtml(m![1]), text: inlineMd(m![2]) })));
+      }
+      const safe = inlineMd(block).replace(/\n/g, "<br>");
+      return `<p class="em-text" style="margin:0 0 14px;font-size:15px;line-height:1.75;color:#334155;">${safe}</p>`;
     })
     .join("");
 }
@@ -50,7 +69,7 @@ export function renderCampaign(
   c: EmailCampaign,
   locale: Locale,
   vars: { name: string; unsubscribeUrl: string },
-): { subject: string; html: string } {
+): { subject: string; html: string; text: string } {
   const t = emailT[locale];
   const tr = locale === "tr";
   const subject = tr ? c.subjectTr : c.subjectEn;
@@ -63,7 +82,9 @@ export function renderCampaign(
   // CTA hedefi: boşsa /workspace; göreli yol (/ ile başlar) siteye eklenir; tam URL
   // (http…) aynen kullanılır. Böylece kampanyada env-bağımsız göreli yol saklanabilir
   // (ör. "/workspace?upgrade=1" → yükseltme paneli).
-  const rawCta = (c.ctaUrl || "").trim() || "/workspace";
+  let rawCta = (c.ctaUrl || "").trim() || "/workspace";
+  // Araç sayfası bağlantısı: İngilizce alıcı İngilizce sayfaya gider (/tools/x → /en/tools/x).
+  if (!tr && /^\/tools\//.test(rawCta)) rawCta = `/en${rawCta}`;
   let ctaUrl = /^https?:\/\//i.test(rawCta)
     ? rawCta
     : `${origin}${rawCta.startsWith("/") ? "" : "/"}${rawCta}`;
@@ -78,7 +99,7 @@ export function renderCampaign(
   const coupon = c.couponCode ? couponBlock(c.couponCode, tr ? "İndirim kodunuz" : "Your discount code") : "";
   const cta = ctaLabel ? ctaButton(ctaUrl, ctaLabel) : "";
   const bodyHtml = `
-    <p style="margin:0 0 14px;font-size:16px;line-height:1.75;color:#0f172a;">${greetingHtml(locale, vars.name)}</p>
+    <p class="em-ink" style="margin:0 0 14px;font-size:16px;line-height:1.75;color:#0f172a;">${greetingHtml(locale, vars.name)}</p>
     ${bodyToHtml(body)}
     ${coupon}
     ${cta}
@@ -91,8 +112,10 @@ export function renderCampaign(
     footerText: t.newsletter_footer,
     productName: env.SMTP_FROM_NAME,
     unsubscribeUrl: vars.unsubscribeUrl,
+    preheader: escapeHtml(intro),
+    locale,
   });
-  return { subject, html };
+  return { subject, html, text: htmlToPlainText(html) };
 }
 
 /**
@@ -111,12 +134,12 @@ export async function sendCampaignToUser(
   const locale: Locale = user.preferredLanguage === "tr" ? "tr" : "en";
   const name = (user.firstName || user.name || "").trim();
   const unsubscribeUrl = unsubscribeUrlFor(user.id);
-  const { subject, html } = renderCampaign(c, locale, { name, unsubscribeUrl });
+  const { subject, html, text } = renderCampaign(c, locale, { name, unsubscribeUrl });
   await sendMail({
     to: user.email,
     subject: commercialSubject(subject, locale),
     html,
-    text: subject,
+    text,
     listUnsubscribeUrl: unsubscribeUrl,
   });
 }
@@ -124,8 +147,8 @@ export async function sendCampaignToUser(
 /** Admin'e test önizlemesi gönderir. */
 export async function sendCampaignTest(c: EmailCampaign, toEmail: string, locale: Locale): Promise<void> {
   const unsubscribeUrl = unsubscribeUrlFor("test");
-  const { subject, html } = renderCampaign(c, locale, { name: "Burak", unsubscribeUrl });
-  await sendMail({ to: toEmail, subject: `[TEST] ${subject}`, html, text: subject, listUnsubscribeUrl: unsubscribeUrl });
+  const { subject, html, text } = renderCampaign(c, locale, { name: "Burak", unsubscribeUrl });
+  await sendMail({ to: toEmail, subject: `[TEST] ${subject}`, html, text, listUnsubscribeUrl: unsubscribeUrl });
 }
 
 type CampaignSeed = Parameters<typeof prisma.emailCampaign.create>[0]["data"];
@@ -149,61 +172,69 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
   const serverTr = `Ücretsiz hesapta sunucu işlemleri günde ${F.dailyOperationLimit}, ayda ${F.monthlyOperationLimit} ile sınırlıdır`;
   const serverEn = `On a free account, server operations are limited to ${F.dailyOperationLimit} a day and ${F.monthlyOperationLimit} a month`;
   const plansTr =
-    `**Başlangıç** — günde ${S.dailyOperationLimit}, ayda ${nTr(S.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.STARTER} yapay zekâ işlemi.\n` +
-    `**Plus** — günlük sınır yok, ayda ${nTr(P.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PLUS} yapay zekâ işlemi.\n` +
-    `**Pro** — günlük sınır yok, ayda ${nTr(R.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PRO} yapay zekâ işlemi, toplu işlem (en çok ${R.batchLimit} dosya) ve API erişimi.`;
+    `[BAŞ] **Başlangıç** — Günde ${S.dailyOperationLimit}, ayda ${nTr(S.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.STARTER} yapay zekâ işlemi.\n` +
+    `[PLUS] **Plus** — Günlük sınır yok, ayda ${nTr(P.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PLUS} yapay zekâ işlemi.\n` +
+    `[PRO] **Pro** — Günlük sınır yok, ayda ${nTr(R.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PRO} yapay zekâ işlemi, toplu işlem (en çok ${R.batchLimit} dosya) ve API erişimi.`;
   const plansEn =
-    `**Starter** — ${S.dailyOperationLimit} a day, ${nEn(S.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.STARTER} AI operations a month.\n` +
-    `**Plus** — no daily limit, ${nEn(P.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PLUS} AI operations a month.\n` +
-    `**Pro** — no daily limit, ${nEn(R.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PRO} AI operations a month, batch processing (up to ${R.batchLimit} files) and API access.`;
+    `[STR] **Starter** — ${S.dailyOperationLimit} a day, ${nEn(S.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.STARTER} AI operations a month.\n` +
+    `[PLUS] **Plus** — No daily limit, ${nEn(P.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PLUS} AI operations a month.\n` +
+    `[PRO] **Pro** — No daily limit, ${nEn(R.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PRO} AI operations a month, batch processing (up to ${R.batchLimit} files) and API access.`;
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+  const devTr = "Cihazında çalışır";
+  const devEn = "Runs on your device";
   return [
     {
       name: "Hoş geldin — ilk adımlar (1. gün)",
       triggerDays: 1,
-      subjectTr: "PDF Platform'da ilk adımlar",
-      subjectEn: "First steps on PDF Platform",
-      eyebrowTr: "Başlangıç", eyebrowEn: "Getting started",
-      titleTr: "İlk işini yapalım", titleEn: "Let's do your first task",
-      introTr: "En çok kullanılan üç araç ve her birinin gerçek koşulları.",
-      introEn: "The three most-used tools and the real conditions of each.",
+      subjectTr: "İlk işin: birkaç PDF'i tek dosyada birleştir",
+      subjectEn: "Your first task: merge a few PDFs into one file",
+      eyebrowTr: "İlk adım", eyebrowEn: "First step",
+      titleTr: "İlk işini birlikte yapalım", titleEn: "Let's get your first task done",
+      introTr: "Üç araç, üç farklı kullanım. Hangisinin cihazında çalıştığını da yazdık.",
+      introEn: "Three tools, three uses. We also say which ones run on your device.",
       bodyTr:
-        "**PDF Birleştir** — Cihazında çalışır, dosyan yüklenmez, günlük hakkından düşmez. (80 MB üstü ya da parolalı dosyada sunucu kullanılır.)\n" +
-        "**PDF Sıkıştır** — Sunucuda işlenir; günlük işlem hakkından düşer.\n" +
-        "**PDF → Word** — Sunucuda işlenir; ücretsiz hesapla açıktır, günlük işlem hakkından düşer.\n\n" +
-        `${serverTr}. Cihazında çalışan araçlarda bu sınır yoktur. Sunucuya yüklenen dosya işlem biter bitmez silinir; sonuç dosyası indirebilmen için en fazla 24 saat saklanır.`,
+        "En kolay başlangıç birleştirme: dosyaları seç, sırala, tek PDF olarak indir.\n\n" +
+        `[PDF] **PDF Birleştir** — Birden çok dosyayı tek PDF'te topla. | ${devTr} · hak harcamaz\n` +
+        "[MB] **PDF Sıkıştır** — Dosyayı e-postaya sığacak boyuta indir. | Sunucuda işlenir · günlük hakkından düşer\n" +
+        "[DOC] **PDF → Word** — PDF'i düzenlenebilir belgeye çevir. | Sunucuda işlenir · günlük hakkından düşer\n\n" +
+        `${serverTr}. Cihazında çalışan araçlarda bu sınır yoktur.\n\n` +
+        "> Birleştirmede dosyan yüklenmez (80 MB üstü ve parolalı dosyalarda sunucu kullanılır). Sunucuya yüklenen dosya işlem biter bitmez silinir; sonuç dosyası indirebilmen için en fazla 24 saat saklanır.",
       bodyEn:
-        "**Merge PDF** — Runs on your device, your file is not uploaded, uses none of your daily allowance. (Files over 80 MB or password-protected use the server.)\n" +
-        "**Compress PDF** — Processed on our server; uses your daily allowance.\n" +
-        "**PDF → Word** — Processed on our server; available with a free account and uses your daily allowance.\n\n" +
-        `${serverEn}. Tools that run on your device have no such limit. A file uploaded to the server is deleted as soon as processing ends; the result is kept for at most 24 hours so you can download it.`,
-      ctaLabelTr: "Çalışma alanını aç", ctaLabelEn: "Open workspace",
-      ctaUrl: "",
+        "Merging is the easiest place to start: pick your files, put them in order, download one PDF.\n\n" +
+        `[PDF] **Merge PDF** — Combine several files into one PDF. | ${devEn} · uses no allowance\n` +
+        "[MB] **Compress PDF** — Shrink a file so it fits in an email. | Processed on our server · uses your daily allowance\n" +
+        "[DOC] **PDF → Word** — Turn a PDF into an editable document. | Processed on our server · uses your daily allowance\n\n" +
+        `${serverEn}. Tools that run on your device have no such limit.\n\n` +
+        "> Merging does not upload your file (files over 80 MB or password-protected use the server). A file uploaded to the server is deleted as soon as processing ends; the result is kept for at most 24 hours so you can download it.",
+      ctaLabelTr: "PDF Birleştir'i aç", ctaLabelEn: "Open Merge PDF",
+      ctaUrl: "/tools/merge-pdf",
     },
     {
       name: "İpuçları (2. gün)",
       triggerDays: 2,
-      subjectTr: "PDF Platform'da hak tüketmeyen araçlar",
-      subjectEn: "PDF Platform tools that don't use your allowance",
+      subjectTr: "Hakkından düşmeyen araçlar: hangileri?",
+      subjectEn: "Which PDF Platform tools use none of your allowance?",
       eyebrowTr: "İpuçları", eyebrowEn: "Tips",
       titleTr: "Hangi araç ne kadar hak harcar?", titleEn: "Which tool uses how much allowance?",
       introTr: "Cihazında çalışanlar ile sunucuda çalışanlar arasındaki fark.",
       introEn: "The difference between tools that run on your device and on our server.",
       bodyTr:
-        "**Birleştir & Böl** — Cihazında çalışır; sayfaları düzenlersin, hak tüketmez.\n" +
-        "**Sayfa Sil & Sırala** — Cihazında çalışır; hak tüketmez.\n" +
-        "**Görselden PDF** — Cihazında çalışır; hak tüketmez.\n\n" +
+        "Aşağıdaki araçlar cihazında çalışır ve işlem hakkından hiç düşmez:\n\n" +
+        `[BÖL] **PDF Böl** — Bir PDF'i parçalara ayır, istediğin sayfaları ayrı dosya yap. | ${devTr}\n` +
+        `[SİL] **Sayfa Sil & Sırala** — İstemediğin sayfayı at, sırayı düzelt. | ${devTr}\n` +
+        `[IMG] **Görselden PDF** — Fotoğrafları tek bir PDF'e çevir. | ${devTr}\n\n` +
         `**Sıkıştır, Word ↔ PDF ve PDF → JPG** sunucuda işlenir ve işlem hakkından düşer. ${serverTr}.\n\n` +
         "İhtiyacın olan aracı çalışma alanındaki arama kutusundan bulabilirsin.",
       bodyEn:
-        "**Merge & Split** — Runs on your device; reorganize pages, uses no allowance.\n" +
-        "**Delete & Reorder pages** — Runs on your device; uses no allowance.\n" +
-        "**Image to PDF** — Runs on your device; uses no allowance.\n\n" +
+        "The tools below run on your device and never use your allowance:\n\n" +
+        `[CUT] **Split PDF** — Break a PDF into parts, save the pages you want as separate files. | ${devEn}\n` +
+        `[DEL] **Delete & Reorder pages** — Drop unwanted pages, fix the order. | ${devEn}\n` +
+        `[IMG] **Image to PDF** — Turn photos into a single PDF. | ${devEn}\n\n` +
         `**Compress, Word ↔ PDF and PDF → JPG** are processed on our server and use your allowance. ${serverEn}.\n\n` +
         "You can find any tool with the search box in your workspace.",
-      ctaLabelTr: "Bir aracı dene", ctaLabelEn: "Try a tool",
-      ctaUrl: "",
+      ctaLabelTr: "PDF Böl'ü aç", ctaLabelEn: "Open Split PDF",
+      ctaUrl: "/tools/split-pdf",
     },
     {
       name: "Özellik keşfi — bilmediklerin (4. gün)",
@@ -215,21 +246,23 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
       introTr: "Her birinin kimlere açık olduğunu da yazdık.",
       introEn: "We also wrote who each one is open to.",
       bodyTr:
-        "**Taranmış PDF → Metin (OCR)** — Fotoğraf ya da taramadaki yazıyı metne çevirir. Cihazında çalışır; ücretsiz hesapla kullanılır.\n" +
-        "**Sayfa Sil / Sırala** — İstemediğin sayfaları at, sırayı düzelt. Cihazında çalışır; üyeliksiz de kullanılır.\n" +
-        "**PDF Düzenle** — Metin, imza ve damga ekleyip çıkarırsın. Sunucuda işlenir; kaydetme ve indirme günlük sınırlıdır: ücretsiz hesapta günde 2, Başlangıç'ta 5, Plus ve üzerinde sınırsız.",
+        `[OCR] **Taranmış PDF → Metin** — Fotoğraf ya da taramadaki yazıyı gerçek metne çevirir. | ${devTr} · ücretsiz hesapla açık\n` +
+        `[SİL] **Sayfa Sil / Sırala** — İstemediğin sayfaları at, sırayı düzelt. | ${devTr} · üyeliksiz de kullanılır\n` +
+        "[Aa] **PDF Düzenle** — Metin, imza ve damga ekleyip çıkarırsın. | Sunucuda işlenir\n\n" +
+        "PDF Düzenle'de kaydetme ve indirme günlük sınırlıdır: ücretsiz hesapta günde 2, Başlangıç'ta 5, Plus ve üzerinde sınırsız.",
       bodyEn:
-        "**Scanned PDF → Text (OCR)** — Turns the text in a photo or scan into real text. Runs on your device; works with a free account.\n" +
-        "**Delete / Reorder pages** — Drop unwanted pages, fix the order. Runs on your device; works without an account too.\n" +
-        "**Edit PDF** — Add or remove text, signatures and stamps. Processed on our server; saving and downloading is limited per day: 2 on a free account, 5 on Starter, unlimited on Plus and above.",
-      ctaLabelTr: "Araçları keşfet", ctaLabelEn: "Explore tools",
-      ctaUrl: "",
+        `[OCR] **Scanned PDF → Text** — Turns the text in a photo or scan into real text. | ${devEn} · works with a free account\n` +
+        `[DEL] **Delete / Reorder pages** — Drop unwanted pages, fix the order. | ${devEn} · works without an account too\n` +
+        "[Aa] **Edit PDF** — Add or remove text, signatures and stamps. | Processed on our server\n\n" +
+        "In Edit PDF, saving and downloading is limited per day: 2 on a free account, 5 on Starter, unlimited on Plus and above.",
+      ctaLabelTr: "Taranmış PDF'i metne çevir", ctaLabelEn: "Convert a scan to text",
+      ctaUrl: "/tools/taranmis-pdf-ocr",
     },
     {
       name: "Yükseltme / AI (6. gün)",
       triggerDays: 6,
-      subjectTr: "Yapay zekâ araçları: neyin ücretli olduğu",
-      subjectEn: "AI tools: what is paid and what is not",
+      subjectTr: "Yapay zekâ araçları ücretli: hangi plan ne veriyor?",
+      subjectEn: "AI tools are paid: what does each plan give you?",
       eyebrowTr: "Plan bilgisi", eyebrowEn: "Plan info",
       titleTr: "Yapay zekâ araçları hakkında", titleEn: "About the AI tools",
       introTr: "Neyin ücretli olduğunu baştan açık yazalım.",
@@ -248,12 +281,12 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
     {
       name: "Geri kazanım + indirim (13. gün)",
       triggerDays: 13,
-      subjectTr: "PDF Platform: ücretsiz hesap ve plan seçenekleri",
-      subjectEn: "PDF Platform: your free account and plan options",
+      subjectTr: "Ücretsiz hesabın böyle kalabilir — ya da büyüyebilir",
+      subjectEn: "Your free account can stay as it is — or grow",
       eyebrowTr: "Hesap", eyebrowEn: "Account",
       titleTr: "Ücretsiz hesabın böyle kalabilir", titleEn: "Your free account can stay as it is",
-      introTr: "İhtiyacın artarsa seçenekler aşağıda.",
-      introEn: "If your needs grow, the options are below.",
+      introTr: "Şimdiki hali sana yetiyorsa hiçbir şey yapman gerekmiyor.",
+      introEn: "If it covers what you need today, there is nothing to do.",
       bodyTr:
         `Ücretsiz hesapta cihazında çalışan araçlar sınırsızdır; ${lower(serverTr)}. Bu sana yetiyorsa bir şey yapman gerekmiyor.\n\n` +
         `İhtiyacın bunu aşıyorsa:\n\n${plansTr}\n\nAbonelik kendiliğinden yenilenmez; fiyatlar planlar sayfasındadır.`,
@@ -279,8 +312,8 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
       bodyEn:
         "The tools that run on your device remain available without a plan. AI tools (summarize, extract data, translate) are paid: they need a Starter-or-higher plan or purchased credits.\n\n" +
         "If you run into a problem, write to the contact address at the bottom of this email.",
-      ctaLabelTr: "Planları gör", ctaLabelEn: "View plans",
-      ctaUrl: "/workspace?upgrade=1",
+      ctaLabelTr: "Çalışma alanını aç", ctaLabelEn: "Open workspace",
+      ctaUrl: "",
     },
   ];
 }
@@ -291,21 +324,27 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
  */
 const LEGACY_BODY_TR: Record<string, string[]> = {
   "İpuçları (2. gün)": [
+    "**Birleştir & Böl** — Cihazında çalışır; sayfaları düzenlersin, hak tüketmez.\n**Sayfa Sil & Sırala** — Cihazında çalışır; hak tüketmez.\n**Görselden PDF** — Cihazında çalışır; hak tüketmez.\n\n**Sıkıştır, Word ↔ PDF ve PDF → JPG** sunucuda işlenir ve işlem hakkından düşer. Ücretsiz hesapta sunucu işlemleri günde 3, ayda 30 ile sınırlıdır.\n\nİhtiyacın olan aracı çalışma alanındaki arama kutusundan bulabilirsin.",
     "Çoğu kullanıcı ilk haftada şu araçlarla zaman kazanıyor:\n\n**Birleştir & Böl** — sayfaları saniyeler içinde düzenleyin.\n**Sıkıştır** — e-postaya sığması için dosya boyutunu küçültün.\n**PDF → Word / Görsel** — düzenlenebilir formata dönüştürün.\n\nBirleştirme gibi araçlar tamamen tarayıcınızda çalışır; dosyanız yüklenmez.",
   ],
   "Yükseltme / AI (6. gün)": [
+    "PDF Özetle, PDF ile Sohbet, Çeviri, Karşılaştırma ve Veri Çıkar yapay zekâ araçlarıdır ve **ücretlidir**: Başlangıç ya da üzeri bir plan veya satın alınmış işlem kredisi gerekir. Ücretsiz hesaba kayıtta bir kez 3 hediye işlem tanımlanır; bittiğinde devam etmek için plan ya da kredi şarttır.\n\n**Başlangıç** — Günde 25, ayda 250 sunucu işlemi; ayda 5 yapay zekâ işlemi.\n**Plus** — Günlük sınır yok, ayda 600 sunucu işlemi; ayda 15 yapay zekâ işlemi.\n**Pro** — Günlük sınır yok, ayda 1.000 sunucu işlemi; ayda 40 yapay zekâ işlemi, toplu işlem (en çok 25 dosya) ve API erişimi.\n\nDosya boyutu sınırı ücretsiz hesapta 80 MB, Başlangıç'ta 100, Plus'ta 250, Pro'da 500 MB. Cihazında çalışan araçlar plan gerektirmeden kullanılmaya devam eder. Abonelik kendiliğinden yenilenmez; fiyatlar planlar sayfasındadır.",
     "Pro'ya geçen kullanıcılar şu yapay zekâ araçlarını açıyor:\n\n**PDF Özetle** — uzun sözleşme ve raporları saniyeler içinde özetleyin.\n**Veri Çıkar** — fatura ve tablolardan Excel'e hazır veri.\n**Çeviri & Karşılaştırma** — belgeleri çevirin, iki sürümün farkını bulun.\n**Toplu işlem, daha büyük dosyalar ve API erişimi.**",
   ],
   "Geri kazanım + indirim (13. gün)": [
+    "Ücretsiz hesapta cihazında çalışan araçlar sınırsızdır; ücretsiz hesapta sunucu işlemleri günde 3, ayda 30 ile sınırlıdır. Bu sana yetiyorsa bir şey yapman gerekmiyor.\n\nİhtiyacın bunu aşıyorsa:\n\n**Başlangıç** — Günde 25, ayda 250 sunucu işlemi; ayda 5 yapay zekâ işlemi.\n**Plus** — Günlük sınır yok, ayda 600 sunucu işlemi; ayda 15 yapay zekâ işlemi.\n**Pro** — Günlük sınır yok, ayda 1.000 sunucu işlemi; ayda 40 yapay zekâ işlemi, toplu işlem (en çok 25 dosya) ve API erişimi.\n\nAbonelik kendiliğinden yenilenmez; fiyatlar planlar sayfasındadır.",
     "Yükseltmeyi düşünüyorsanız, bu size özel indirim tam zamanı. PDF özetleme, faturadan veri çıkarma, çeviri ve toplu işlem — yapay zekâ araçlarının tamamı sizi bekliyor.",
   ],
   "Hoş geldin — ilk adımlar (1. gün)": [
+    "**PDF Birleştir** — Cihazında çalışır, dosyan yüklenmez, günlük hakkından düşmez. (80 MB üstü ya da parolalı dosyada sunucu kullanılır.)\n**PDF Sıkıştır** — Sunucuda işlenir; günlük işlem hakkından düşer.\n**PDF → Word** — Sunucuda işlenir; ücretsiz hesapla açıktır, günlük işlem hakkından düşer.\n\nÜcretsiz hesapta sunucu işlemleri günde 3, ayda 30 ile sınırlıdır. Cihazında çalışan araçlarda bu sınır yoktur. Sunucuya yüklenen dosya işlem biter bitmez silinir; sonuç dosyası indirebilmen için en fazla 24 saat saklanır.",
     "En popüler 3 araçla saniyeler içinde sonuç al:\n\n**PDF Birleştir** — birden çok dosyayı tek PDF yap.\n**PDF Sıkıştır** — e-postaya sığması için küçült.\n**PDF → Word** — düzenlenebilir belgeye çevir.\n\nBirleştirme gibi araçlar tamamen tarayıcında çalışır; dosyan yüklenmez.",
   ],
   "Özellik keşfi — bilmediklerin (4. gün)": [
+    "**Taranmış PDF → Metin (OCR)** — Fotoğraf ya da taramadaki yazıyı metne çevirir. Cihazında çalışır; ücretsiz hesapla kullanılır.\n**Sayfa Sil / Sırala** — İstemediğin sayfaları at, sırayı düzelt. Cihazında çalışır; üyeliksiz de kullanılır.\n**PDF Düzenle** — Metin, imza ve damga ekleyip çıkarırsın. Sunucuda işlenir; kaydetme ve indirme günlük sınırlıdır: ücretsiz hesapta günde 2, Başlangıç'ta 5, Plus ve üzerinde sınırsız.",
     "**PDF Düzenle** — metni, imzayı, damgayı doğrudan tarayıcıda ekle/çıkar.\n**Taranmış PDF → Metin (OCR)** — fotoğraf/taranmış belgedeki yazıyı gerçek metne çevir.\n**Sayfa Sil / Sırala** — istemediğin sayfaları at, sırayı düzelt.\n\nHepsi ücretsiz ve çoğu cihazında çalışır.",
   ],
   "Kilometre taşı — 1 ay (30. gün)": [
+    "Cihazında çalışan araçlar plan gerektirmeden kullanılmaya devam ediyor. Yapay zekâ araçları (özetleme, veri çıkarma, çeviri) ücretlidir: Başlangıç ya da üzeri bir plan veya satın alınmış kredi gerekir.\n\nBir sorun yaşarsan bu e-postanın altındaki iletişim adresine yazabilirsin.",
     "Daha da ileri gitmek istersen: yapay zekâ araçlarımız uzun belgeleri özetliyor, faturalardan Excel'e veri çıkarıyor ve belgeleri çeviriyor. Bir dahaki büyük işinde denemeye değer.\n\nBir sorunun mu var? Bu e-postayı yanıtla, yardımcı olalım.",
   ],
 };
@@ -323,7 +362,8 @@ export async function seedDefaultCampaigns(): Promise<void> {
     }
     // Yönetici elle düzenlemediyse (gövde eski varsayılanla birebir aynı) metni doğrulanmış yenisiyle değiştir.
     if ((LEGACY_BODY_TR[data.name] ?? []).includes(exists.bodyTr)) {
-      const { name: _n, triggerDays: _t, ...text } = data as Record<string, unknown>;
+      // Kupon kodu yönetici tarafından panelden girilir; metin yenilenirken ASLA silinmez.
+      const { name: _n, triggerDays: _t, couponCode: _c, ...text } = data as Record<string, unknown>;
       await prisma.emailCampaign.update({ where: { id: exists.id }, data: text as never });
       continue;
     }

@@ -398,9 +398,30 @@ export function AdminPanel({
                   <AdminToggle
                     id="mkt-lifecycle"
                     label="Otomatik hatırlatma serisi"
-                    description="Ücretsiz planda kalıp yükseltme yapmayan kullanıcılara, kayıttan sonraki 2., 6. ve 13. günlerde otomatik gönderilen 3 e-postalık dizi."
+                    description="Ücretsiz planda kalıp yükseltme yapmayan kullanıcılara, kayıttan sonraki 1., 2., 4., 6., 13. ve 30. günlerde otomatik gönderilen 6 e-postalık dizi (metinleri E-postalar sekmesinden düzenlenir; yalnız pazarlama izni verenlere gider)."
                     checked={cmdMkt.lifecycleEnabled}
                     onChange={(lifecycleEnabled) => setCmdMkt({ ...cmdMkt, lifecycleEnabled })}
+                  />
+                  <AdminToggle
+                    id="mkt-plan-upsell"
+                    label="Başlangıç → Plus önerisi"
+                    description="Başlangıç planındaki bir kullanıcı o ayki işlem hakkının %80'ine ulaşınca, Plus'ta neyin değiştiğini sayılarla anlatan tek e-posta (ayda bir). Pazarlama izni olmayana gitmez. Yeni e-posta: siz açana kadar kapalıdır."
+                    checked={cmdMkt.planUpsellEnabled}
+                    onChange={(planUpsellEnabled) => setCmdMkt({ ...cmdMkt, planUpsellEnabled })}
+                  />
+                  <AdminToggle
+                    id="mkt-paid-winback"
+                    label="Ücretli planı biten kullanıcıya geri dönüş e-postası"
+                    description="Ücretli planı sona erip ücretsize dönen kullanıcıya 7 gün sonra, kişi başına bir kez gider. Yukarıdaki indirim kodu doluysa e-postada kod ve otomatik uygulanan bağlantı olur. Yeni e-posta: siz açana kadar kapalıdır."
+                    checked={cmdMkt.paidWinbackEnabled}
+                    onChange={(paidWinbackEnabled) => setCmdMkt({ ...cmdMkt, paidWinbackEnabled })}
+                  />
+                  <AdminToggle
+                    id="mkt-reengage"
+                    label="Uzun süredir girmeyene geri çağırma"
+                    description="45 gündür giriş yapmayan ücretsiz kullanıcıya, kişi başına bir kez, cihazda çalışan araçları hatırlatan e-posta. Yeni e-posta: siz açana kadar kapalıdır."
+                    checked={cmdMkt.reengageEnabled}
+                    onChange={(reengageEnabled) => setCmdMkt({ ...cmdMkt, reengageEnabled })}
                   />
                 </div>
                 <div className="mt-5">
@@ -419,7 +440,7 @@ export function AdminPanel({
                 <div className="mt-3">
                   <AdminField
                     label="Geri kazanım indirim kodu"
-                    description="Serinin son (13. gün) e-postasında gösterilen özel indirim kodu. Boş bırakırsanız bu e-posta indirim önermeden, ürünün değerini anlatarak gönderilir."
+                    description="Panelde tanımlı gerçek bir kupon kodu. Doluysa, ücretli planı biten kullanıcıya giden geri dönüş e-postasında gösterilir ve butondan ödeme ekranında kendiliğinden uygulanır. Boşsa e-posta indirim önermez."
                   >
                     <input
                       className={adminInputClass}

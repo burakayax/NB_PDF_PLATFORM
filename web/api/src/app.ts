@@ -38,6 +38,7 @@ import { registerLifecycleEmailJobs } from "./jobs/lifecycleEmailJobs.js";
 import { registerCheckoutRecoveryJobs } from "./jobs/checkoutRecoveryJobs.js";
 import { registerCheckoutExpiryJobs } from "./jobs/checkoutExpiryJobs.js";
 import { registerLimitReachedEmailJobs } from "./jobs/limitReachedEmailJobs.js";
+import { registerJourneyEmailJobs } from "./jobs/journeyEmailJobs.js";
 import { registerPlanOverrideJobs } from "./jobs/planOverrideJobs.js";
 import { registerSocialPostJobs } from "./jobs/socialPostJobs.js";
 
@@ -224,6 +225,7 @@ if (env.NODE_ENV === "production") {
   registerLifecycleEmailJobs();
   registerCheckoutRecoveryJobs();
   registerLimitReachedEmailJobs();
+  registerJourneyEmailJobs();
   registerSocialPostJobs();
   registerContractReviewJobs();
 }

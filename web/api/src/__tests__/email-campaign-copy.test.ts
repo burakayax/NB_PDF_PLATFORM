@@ -55,11 +55,19 @@ describe("karşılama satırı", () => {
     expect(greetingHtml("tr", "Burak")).toContain("Burak");
   });
 
-  it("kampanya gövdesindeki araç listesi numaralı satırlara dönüşür", () => {
+  it("kampanya gövdesindeki '[ROZET] **Araç** — metin | etiket' satırları araç kartına dönüşür", () => {
     const c = all[0] as never;
     const { html } = renderCampaign(c, "tr", { name: "Burak", unsubscribeUrl: "https://ornek.test/u" });
     expect(html).toContain("PDF Birleştir");
     expect(html).toContain("E-posta aboneliğinden çık");
+    expect(html).toContain("Cihazında çalışır");
+    expect(html).not.toContain("[PDF]");
+  });
+
+  it("rozetsiz '**Başlık** — metin' satırları (elle yazılmış eski kampanyalar) numaralı satırlara dönüşmeye devam eder", () => {
+    const c = { ...(all[0] as object), bodyTr: "**Bir** — ilk madde\n**İki** — ikinci madde" } as never;
+    const { html } = renderCampaign(c, "tr", { name: "Burak", unsubscribeUrl: "https://ornek.test/u" });
     expect(html).toMatch(/>1<\/div>/);
+    expect(html).toMatch(/>2<\/div>/);
   });
 });

@@ -773,6 +773,9 @@ export type EmailAutomationConfig = {
   lifecycleEnabled: boolean;
   upgradeCtaUrl: string;
   winbackCouponCode: string;
+  planUpsellEnabled: boolean;
+  paidWinbackEnabled: boolean;
+  reengageEnabled: boolean;
 };
 
 export async function fetchAdminMarketing(
