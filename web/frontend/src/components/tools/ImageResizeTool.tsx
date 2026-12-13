@@ -304,7 +304,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
         <p className="nbs-bar__name">{file.name}</p>
         <p className="nbs-bar__meta">{srcDims ? `${srcDims.w} × ${srcDims.h} px · ` : ""}{humanSize(file.size)}</p>
       </div>
-      <FilePickButton accept="image/png,image/jpeg,image/jpg,image/webp" disabled={busy} onFiles={addFiles} icon={<FilePlus2 />}>
+      <FilePickButton accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif" disabled={busy} onFiles={addFiles} icon={<FilePlus2 />}>
         {tr ? "Değiştir" : "Change"}
       </FilePickButton>
       <Button variant="danger" size="sm" icon={<Trash2 />} disabled={busy} onClick={reset}>

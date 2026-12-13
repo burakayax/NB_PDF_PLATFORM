@@ -4226,6 +4226,10 @@ function App() {
     !!previewItem &&
     previewItem.file.type === "application/pdf" &&
     !previewItem.inspecting &&
+    // Bozuk / şifreli / okunamayan PDF'te dosya kartı (uyarı etiketiyle) görünür kalır.
+    !previewItem.corrupt &&
+    !previewItem.inspectFailed &&
+    !(previewItem.encrypted && !password) &&
     selectedFeature.id !== "compress" &&
     // Birleştirmede sayfa önizlemesi gereksiz: sıralanabilir dosya listesi yeterli.
     selectedFeature.id !== "merge" &&

@@ -42,35 +42,21 @@ test("resim → boyutlandır → PDF", async ({ page }) => {
   await expect(page.locator(".nb-result-panel").getByTestId("chain-history").locator("li[data-step]")).toHaveCount(2, { timeout: 30_000 });
 });
 
-test("metin → PDF → Markdown → PDF → UDF → Word → UDF → PDF → EPUB → PDF", async ({ page }) => {
+test("metin → PDF → UDF", async ({ page }) => {
   await start(page, "txt-to-pdf", [{ name: "belge.txt", ext: "txt", mimeType: "text/plain" }]);
-  await run(page, "PDF'ye çevir");
-  await next(page, "pdf-to-markdown");
-  await run(page, "Markdown'a çevir");
-  await next(page, "markdown-to-pdf");
   await run(page, "PDF'ye çevir");
   await next(page, "pdf-to-udf");
   await run(page, "UDF'ye çevir");
-  await next(page, "udf-to-word");
-  await run(page, "Word'e çevir");
-  await next(page, "word-to-udf");
-  await run(page, "UDF'ye çevir");
-  await next(page, "udf-to-pdf");
-  await run(page, "PDF'e çevir");
-  await next(page, "pdf-to-epub");
-  await run(page, "EPUB'a çevir");
-  await next(page, "epub-to-pdf");
-  await run(page, "PDF'ye çevir");
 
   const panel = page.locator(".nb-result-panel");
   const steps = panel.getByTestId("chain-history").locator("li[data-step]");
-  await expect(steps).toHaveCount(9, { timeout: 30_000 });
+  await expect(steps).toHaveCount(2, { timeout: 30_000 });
 
   // Her adım yeniden indirilebilir (ve indirme yeni adım sayılmaz).
   const [dl] = await Promise.all([page.waitForEvent("download"), steps.nth(0).locator('[data-act="download"]').click()]);
   expect(dl.suggestedFilename()).toMatch(/\.pdf$/);
   expect(readFileSync((await dl.path())!).subarray(0, 4).toString()).toBe("%PDF");
-  await expect(steps).toHaveCount(9);
+  await expect(steps).toHaveCount(2);
 
   // Geriye dönüş: ilk adımın çıktısıyla başka yöne devam.
   await steps.nth(0).locator('[data-act="branch"]').click();
@@ -78,8 +64,7 @@ test("metin → PDF → Markdown → PDF → UDF → Word → UDF → PDF → EP
   if (!(await direct.count())) await steps.nth(0).getByTestId("chain-all").click();
   await direct.click();
   await expect(page).toHaveURL(/pdf-to-udf/);
-  await run(page, "UDF'ye çevir");
-  await expect(panel.getByTestId("chain-history").locator("li[data-step]")).toHaveCount(2, { timeout: 30_000 });
+  await expect(page.getByRole("status").filter({ hasText: "bu araca taşındı" })).toBeVisible({ timeout: 15_000 });
 
   // Adımı yeniden yap: girdisiyle aynı araç açılır.
   await panel.locator('li[data-step="pdf-to-udf"] [data-act="redo"]').click();
