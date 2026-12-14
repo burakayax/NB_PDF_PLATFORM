@@ -55,6 +55,9 @@ export async function entitlementCheckController(
     ? request.body.fileCount
     : 1;
   const result = await canExecute(userId, toolId, fileCount, 0);
+  // Paket bilgisi HER yanıtta gelir: hak doldu / dosya sınırı aşıldı gibi ret kararlarında `result.plan` boş olabilir;
+  // eskiden bu durumda paket "bilinmiyor" sayılıp ücretli üyeye bile "Başlangıç ve üstünde açık" denirdi.
+  const plan = result.plan ?? (await getQuotaSummary(userId))?.plan ?? null;
 
   response.status(200).json({
     allowed: result.allowed,
@@ -70,11 +73,11 @@ export async function entitlementCheckController(
     resetAt: result.resetAt?.toISOString() ?? null,
     watermarkEnabled: result.watermarkEnabled ?? false,
     fileSizeLimitMB: result.fileSizeLimitMB ?? 999999,
-    plan: result.plan ?? null,
+    plan,
     // Sıkıştırmada "hedef boyut" yalnız panelde belirlenen en düşük pakette ve üstünde (sunucu zorlaması; PDF sunucusu okur).
-    targetSizeAllowed: await targetSizeAllowedFor(userId, result.plan ?? null),
+    targetSizeAllowed: await targetSizeAllowedFor(userId, plan),
     // Belge başına taranmış-sayfa (OCR) sınırı: paket merdiveninden (panelde değişir); PDF sunucusu ilk N sayfayı işler.
-    ocrPageLimit: await ocrPageLimitFor(userId, result.plan ?? null),
+    ocrPageLimit: await ocrPageLimitFor(userId, plan),
   });
 }
 

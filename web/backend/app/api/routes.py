@@ -997,12 +997,33 @@ def _parse_compress_target(target_kb: int, allow_rasterize: str) -> tuple[int, b
 def _require_target_size_allowed(target_bytes: int, decision: dict) -> None:
     """Hedef boyut (örn. 200 KB) yalnız Başlangıç ve üstünde (panelden değişir). Hazır 3 seviye herkese açık.
 
-    Karar Node'dan gelir (``targetSizeAllowed``); alan yoksa (eski sürüm) kısıtlama uygulanmaz."""
-    if target_bytes and decision.get("targetSizeAllowed") is False:
+    Karar Node'dan gelir (``targetSizeAllowed``). GÜVENLİ VARSAYILAN: alan yoksa ya da ``True`` değilse kapı KAPALI
+    kalır (eksik/bozuk yanıt asla kapıyı açmaz). Mesaj yalnız gerçekten ücretsiz/misafir için "Başlangıç ve üstü" der;
+    ücretli üyede alan eksikse "doğrulanamadı", panel eşiği daha yüksekse "paketinde açık değil" denir."""
+    if not target_bytes:
+        return
+    allowed = decision.get("targetSizeAllowed")
+    if allowed is True:
+        return
+    plan = str(decision.get("plan") or "").upper()
+    paid = plan in ("STARTER", "PLUS", "PRO", "BUSINESS")
+    if allowed is None:
+        if paid:
+            raise HTTPException(
+                status_code=503,
+                detail="Paket bilgin şu an doğrulanamadı. Lütfen birkaç saniye sonra yeniden dene.",
+            )
+        detail = "Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık."
+        raise HTTPException(status_code=403, detail=detail)
+    if paid:
         raise HTTPException(
             status_code=403,
-            detail="Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık.",
+            detail="Tam istediğin boyuta sıkıştırma mevcut paketinde açık değil; daha üst bir pakette açık. Hazır kalite seviyeleri herkese açık.",
         )
+    raise HTTPException(
+        status_code=403,
+        detail="Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık.",
+    )
 
 
 @router.post("/compress/start")

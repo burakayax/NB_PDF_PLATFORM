@@ -81,15 +81,13 @@ test("video: cozunurluk sinirini asan kaynak icin bilgi cikar ve cikti kucultulu
 test("hedef boyut: ucretsiz uyeye Baslangic bilgisi cikar, Baslangic uyesine cikmaz", async ({ page }) => {
   await as(page, "FREE");
   await page.goto("/tools/gorsel-sikistir");
-  await page.waitForLoadState("networkidle");
+  // Oturum geri yüklenince ziyaretçi düzeninden üye çalışma alanına geçilir ve araç ekranı yeniden kurulur;
+  // dosya o ara seçilirse kaybolur. Önce üye ekranının oturmasını bekle (gerçek kullanıcı da öyle yapar).
+  await expect(page.getByRole("button", { name: /Hesap menüsü|Account menu/i })).toBeVisible();
+  await expect(page.locator(".nb-dropzone input[type=file]").first()).toBeAttached();
   const jpg = await sharp({ create: { width: 800, height: 600, channels: 3, background: { r: 200, g: 120, b: 40 } } }).jpeg().toBuffer();
   await page.locator(".nb-dropzone input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: jpg });
-  await expect(async () => {
-    if (!(await page.getByRole("button", { name: /Nasıl küçültelim/i }).isVisible())) {
-      await page.locator(".nb-dropzone input[type=file]").first().setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: jpg });
-    }
-    await expect(page.getByRole("button", { name: /Nasıl küçültelim/i })).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: 25_000 });
+  await expect(page.getByRole("button", { name: /Nasıl küçültelim/i })).toBeVisible();
   await page.getByRole("button", { name: /Nasıl küçültelim/i }).click();
   await page.getByRole("radio", { name: /Belli bir boyutun altına insin/i }).click();
   const note = page.locator("[data-plan-limit-notice]");
