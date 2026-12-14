@@ -511,7 +511,7 @@ export const BLOG_POSTS = [
 
         { t: "h2", x: "Sayfa işlemleri sunucu gerektirmez" },
         { t: "p", x: "Birleştirme, bölme, döndürme, kırpma, sayfa silme ve sıralama gibi işler tarayıcınızın kendi gücüyle yapılabilir. Yapıldığında iki şey birden değişir: dosya yüklenmediği için gizlilik sorunu ortadan kalkar, ve sunucu maliyeti olmadığı için sayacak bir şey kalmaz." },
-        { t: "p", x: "PDF Platform'da bu araçlar tarayıcıda çalışır: saatlik sınır yok, günlük sınır yok, üyelik yok. Dosya başına üyeliksiz 50 MB'a, ücretsiz üyelikle 80 MB'a kadar." },
+        { t: "p", x: "PDF Platform'da bu araçlar tarayıcıda çalışır: saatlik sınır yok, günlük sınır yok, üyelik yok. Dosya boyutu sınırı yükleme alanında yazar." },
         { t: "tip", x: "Sınamak otuz saniye sürer: birleştirme aracını açın, internet bağlantınızı kesin, birleştirmeyi çalıştırın. Tamamlanıyorsa işlem cihazınızda yapılıyor demektir — sayılacak bir sunucu işi yok." },
 
         { t: "h2", x: "Peki sunucu gereken işler?" },
@@ -569,7 +569,7 @@ export const BLOG_POSTS = [
 
         { t: "h2", x: "Which jobs never needed a server" },
         { t: "p", x: "Merging, splitting, rotating, cropping, deleting and reordering pages only rearrange what is already inside the file. A modern browser can do that locally, so the file never leaves your device and there is no per-task cost to the provider, which means nothing to count." },
-        { t: "p", x: "On PDF Platform these page tools run in your browser, with no hourly cap, no daily cap and no account, up to 50 MB per file without an account and 80 MB with a free account." },
+        { t: "p", x: "On PDF Platform these page tools run in your browser, with no hourly cap, no daily cap and no account, the file size limit is shown in the upload area." },
         { t: "tip", x: "Test the claim yourself: open the merge tool, open your browser's Network tab (F12) and run a merge. If no request uploads your file, the work happened on your own machine." },
 
         { t: "h2", x: "Where we have limits too" },
@@ -798,7 +798,7 @@ export const BLOG_POSTS = [
         { t: "h2", x: "Neyin ücretsiz olduğu" },
         { t: "p", x: "Burada da açık olalım, çünkü PDF24'ün çevrimiçi araçları kısıtsız ücretsiz ve bu ciddi bir avantaj:" },
         { t: "ul", items: [
-          "Cihazda çalışan araçların çoğu üyeliksiz, ücretsiz ve sınırsızdır (dosya başına üyeliksiz 50 MB, ücretsiz üyelikle 80 MB'a kadar). Çıktıya filigran eklenmez.",
+          "Cihazda çalışan araçların çoğu üyeliksiz, ücretsiz ve sınırsızdır (dosya boyutu sınırı yükleme alanında yazar). Çıktıya filigran eklenmez.",
           "Sunucu gerektiren araçlarda (dönüştürme, sıkıştırma) ücretsiz plan günde 3 işlem hakkı verir; fazlası ücretli planlardadır.",
         ] },
         { t: "p", x: "Yani yalnızca sayfa düzenleme işleri yapıyorsanız ücretsiz taraf sizin için de kısıtsızdır. Dönüştürme ve OCR'de durum farklıdır — bunu bilerek seçin." },
@@ -855,7 +855,7 @@ export const BLOG_POSTS = [
         { t: "h2", x: "What is free" },
         { t: "p", x: "PDF24's unlimited free online tools are a serious advantage, so here is the equivalent picture for us:" },
         { t: "ul", items: [
-          "Most on-device tools are free and unlimited with no account, up to 50 MB per file (80 MB with a free account), and add no watermark to the output.",
+          "Most on-device tools are free and unlimited with no account, with the file size limit shown in the upload area, and add no watermark to the output.",
           "Server-side tools such as conversion and compression have a small daily allowance on the free plan, with more on paid plans.",
         ] },
         { t: "p", x: "For page editing the free side is unlimited here too. For conversion and OCR it is not, so choose with that in mind." },
