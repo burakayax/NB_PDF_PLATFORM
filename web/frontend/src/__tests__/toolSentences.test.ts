@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { findTools } from "../lib/toolFinder/engine";
 
 export const SENTENCES: Record<string, string[]> = {
+  "ses-yaziya-cevirme": ["ses kaydını yazıya çevirmek istiyorum", "mp3 dosyasını yazıya dökmek istiyorum", "konuşmayı yazıya çevir", "videodaki konuşmayı yazıya çevirmek istiyorum", "toplantı kaydının transkriptini çıkarmak istiyorum", "audio to text", "speech to text"],
   "pdf-ozetle": ["PDF dosyam var kısaca özetini çıkarmak istiyorum", "uzun bir raporu özetler misiniz", "belgenin ana fikrini öğrenmek istiyorum", "bu pdf'in özeti lazım", "summarize my pdf document"],
   "pdf-sohbet": ["PDF dosyama soru sormak istiyorum", "belgenin içinde ne yazıyor diye sormak istiyorum", "pdf ile sohbet etmek istiyorum", "dosyayla konuşabilir miyim", "ask questions about my pdf"],
   "pdf-ceviri": ["PDF dosyamı İngilizceye çevirmek istiyorum", "belgeyi Türkçeye çevirmem lazım", "yabancı dildeki pdf'i çevirmek istiyorum", "pdf çevirisi yapmak istiyorum", "translate my pdf to english"],

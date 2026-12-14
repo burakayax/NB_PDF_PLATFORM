@@ -198,6 +198,7 @@ export const TOOL_IO: Record<string, ToolIo> = {
   "ses-ters-cevirme": audio(),
   "sessizlik-silme": audio(),
   "gurultu-azaltma": t(AV, ["mp3", "wav", "m4a", "mp4"]),
+  "ses-yaziya-cevirme": t(AV, ["txt"]),
   "sesten-video-yapma": audio(["mp4"]),
 };
 

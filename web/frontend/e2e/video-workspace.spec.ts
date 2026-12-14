@@ -23,7 +23,7 @@ const CASES: Case[] = [
   ...one("mkv", "mkv-mp4-cevirme"),
   ...one("gif", "gif-mp4-cevirme"),
   ...one("png", "fotograftan-video-yapma"),
-  ...one("mp3", "sesten-video-yapma ses-donusturucu ses-sikistirma ses-kesme zil-sesi-yapma ses-yukseltme ses-hizi-degistirme ses-degistirici ses-ters-cevirme sessizlik-silme gurultu-azaltma"),
+  ...one("mp3", "sesten-video-yapma ses-donusturucu ses-sikistirma ses-kesme zil-sesi-yapma ses-yukseltme ses-hizi-degistirme ses-degistirici ses-ters-cevirme sessizlik-silme gurultu-azaltma ses-yaziya-cevirme"),
   { slug: "ses-birlestirme", files: ["mp3", "wav"] },
   ...one("m4a", "m4a-mp3-cevirme"),
   ...one("wav", "wav-mp3-cevirme"),

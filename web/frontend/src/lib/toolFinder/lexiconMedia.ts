@@ -51,6 +51,7 @@ export const MEDIA_PHRASES: Record<string, string[]> = {
   "ses-ters-cevirme": ["sesi|ses|sarki tersten|ters cevir", "reverse audio"],
   "sessizlik-silme": ["sessiz|sessizlik|bosluk|duraksama sil|kaldir|temizle|kes", "remove silence"],
   "gurultu-azaltma": ["gurultu|parazit|ugultu|cizirti|hisirti azalt|sil|kaldir|temizle", "ses temizle|temizleme|netlestir", "noise reduction|removal", "remove background noise"],
+  "ses-yaziya-cevirme": ["=ses|sesi|konusmayi|=video|videoyu|=mp3|kaydi yaziya cevir|cevirme|dok|dokme|donustur", "transkript|transkripsiyon", "desifre ses|konusma|video|kayit", "speech to text|audio to text|transcribe audio|transcription"],
   "video-bilgi-silme": [`${V} konum|bilgi|ustveri|metadata sil|temizle|kaldir`, "remove video metadata"],
   "video-bilgisi": [`${V} codec|cozunurlugu|bilgisi|ozellikleri|ogren|goster`, "video info"],
 };

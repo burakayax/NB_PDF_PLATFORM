@@ -20,6 +20,7 @@ export const VIDEO_GROUPS = [
   { id: "vd-rec", tr: "Kayıt", en: "Record", items: ["ekran-kaydi", "kamera-kaydi", "ses-kaydi"] },
   { id: "vd-aconv", tr: "Ses Dönüştür", en: "Convert Audio", items: ["ses-donusturucu", "m4a-mp3-cevirme", "wav-mp3-cevirme", "whatsapp-ses-mp3-cevirme", "ses-sikistirma"] },
   { id: "vd-aedit", tr: "Ses Kes", en: "Cut Audio", items: ["ses-kesme", "zil-sesi-yapma", "ses-birlestirme", "sessizlik-silme", "ses-ters-cevirme"] },
+  { id: "vd-stt", tr: "Yazıya Çevir", en: "Transcribe", items: ["ses-yaziya-cevirme"] },
   { id: "vd-afx", tr: "Ses Efektleri", en: "Audio Effects", items: ["ses-yukseltme", "ses-hizi-degistirme", "ses-degistirici", "gurultu-azaltma"] },
   { id: "vd-priv", tr: "Bilgi & Ayar", en: "Info & Settings", items: ["video-bilgi-silme", "video-bilgisi", "video-fps-degistirme"] },
 ];

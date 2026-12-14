@@ -249,7 +249,7 @@ const RAW: Record<string, string[]> = {
   "videoya-filigran-ekleme": [VS, VBOYUT, VKES, VBIRLES],
   "videoya-altyazi-ekleme": [VS, VBOYUT, VKES],
   "altyazi-donusturucu": [],
-  "videodan-ses-cikarma": uniq([SKES, GURULTU, SSIK, ZIL, SESSIZ, SCEVIR, SBIRLES], [...SES_EK]),
+  "videodan-ses-cikarma": uniq([SKES, GURULTU, SSIK, ZIL, SESSIZ, SCEVIR, SBIRLES, "ses-yaziya-cevirme"], [...SES_EK]),
   "video-ses-kaldirma": [VMUZIK, VS, VKES, VYAZI, VGIF, VBOYUT],
   "videoya-muzik-ekleme": [VS, VKES, VBOYUT, VYAZI, VALT],
   "video-ses-yukseltme": [VS, VKES, VYAZI, VALT, VBOYUT],
@@ -260,7 +260,7 @@ const RAW: Record<string, string[]> = {
   "fotograftan-video-yapma": [VMUZIK, VYAZI, VS, VBOYUT, VALT],
   "ekran-kaydi": uniq([VKES, VS, VKIRP, VGIF, VYAZI, VALT, VSES, "webm-mp4-cevirme"], [...VIDEO_EK]),
   "kamera-kaydi": uniq([VKES, VS, VYAZI, VMUZIK, VALT, VSES, "webm-mp4-cevirme"], [...VIDEO_EK]),
-  "ses-kaydi": uniq([SKES, GURULTU, SESSIZ, SYUKSELT, "ses-degistirici", SSIK, SVIDEO], ["ses-hizi-degistirme", "ses-ters-cevirme"]),
+  "ses-kaydi": uniq([SKES, GURULTU, SESSIZ, SYUKSELT, "ses-degistirici", SSIK, SVIDEO, "ses-yaziya-cevirme"], ["ses-hizi-degistirme", "ses-ters-cevirme"]),
 
   // ── Ses ──
   "ses-donusturucu": not(SES, SCEVIR),
@@ -278,6 +278,8 @@ const RAW: Record<string, string[]> = {
   "sessizlik-silme": SES,
   "gurultu-azaltma": [SESSIZ, SYUKSELT, SKES, SSIK, SBIRLES, VS, VALT],
   "sesten-video-yapma": [VYAZI, VALT, VKES, VS, VBOYUT],
+  // Çıktı metindir: PDF ve Word belgesine dönüşür; ses/video işi bitmiş olduğundan başka ses aracı önerilmez.
+  "ses-yaziya-cevirme": ["txt-to-pdf", "markdown-to-pdf"],
 };
 
 /**

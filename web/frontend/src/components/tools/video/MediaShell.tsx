@@ -110,10 +110,12 @@ type Props = {
   onFiles?: (files: File[], infos: (MediaInfo | null)[]) => void;
   /** Önizleme sahnesi: verilirse solda sahne, sağda tek ayar paneli kurulur. */
   stage?: (ctx: ShellCtx) => ReactNode;
+  /** Yalnız sesi kullanan araç: video dosyasında da ses süre sınırı geçerli, çözünürlük sınırı uyarısı çıkmaz. */
+  audioOnly?: boolean;
 };
 
 export function MediaShell({
-  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, initialFiles, children, blocker, run, runLabel, onFiles, stage,
+  toolId, language, kind, multiple, minFiles = 1, noProbe, accept, filter, dropText, initialFiles, children, blocker, run, runLabel, onFiles, stage, audioOnly,
 }: Props) {
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
@@ -225,10 +227,10 @@ export function MediaShell({
           if (kind === "audio" && !info.audio) throw new MediaUserError("Bu dosyada ses yok.", "This file has no audio.");
           // Paket süre sınırı (panelden değişir): aşan dosya işleme girmeden önce sade bir cümleyle söylenir.
           const over = durationOverSentence({
-            table: info.video ? VIDEO_DURATION_LIMITS : AUDIO_DURATION_LIMITS,
+            table: info.video && !audioOnly ? VIDEO_DURATION_LIMITS : AUDIO_DURATION_LIMITS,
             tier: currentTier(),
             language: tr ? "tr" : "en",
-            kind: info.video ? "video" : "audio",
+            kind: info.video && !audioOnly ? "video" : "audio",
             minutes: info.duration / 60,
           });
           if (over) {
@@ -260,7 +262,7 @@ export function MediaShell({
       });
       onFilesRef.current?.(nextFiles, nextInfos);
     },
-    [filter, kind, multiple, limits, tr, noProbe, batch],
+    [filter, kind, multiple, limits, tr, noProbe, batch, audioOnly],
   );
 
   usePhotoHandoff(toolId, (incoming) => void addFiles(incoming));
@@ -304,7 +306,7 @@ export function MediaShell({
   // Çıktı çözünürlüğü sınırı: paketin sınırını aşan bir video varsa işlemeden ÖNCE söylenir (engelleme yok, küçültülerek işlenir).
   const resNote = (() => {
     for (const inf of infos) {
-      if (!inf?.video) continue;
+      if (!inf?.video || audioOnly) continue;
       const s = resolutionCapSentence({ table: VIDEO_DURATION_LIMITS, tier, language: tr ? "tr" : "en", sourceHeight: Math.min(inf.video.width, inf.video.height) });
       if (s) return s;
     }

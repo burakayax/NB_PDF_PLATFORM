@@ -14,6 +14,7 @@ const convertF = () => import("./convertTools");
 const editF = () => import("./editTools");
 const textF = () => import("./textTools");
 const soundF = () => import("./soundTools");
+const speechF = () => import("./speechTools");
 const gifF = () => import("./gifTools");
 const recF = () => import("./recordTools");
 
@@ -60,6 +61,7 @@ const COMPONENTS: Record<string, ReturnType<typeof lazyWithRetry<Comp>>> = {
   "ses-ters-cevirme": from(soundF, "ReverseAudioTool"),
   "sessizlik-silme": from(soundF, "RemoveSilenceTool"),
   "gurultu-azaltma": from(soundF, "NoiseReductionTool"),
+  "ses-yaziya-cevirme": from(speechF, "SpeechToTextTool"),
   "videodan-gif-yapma": from(gifF, "VideoToGifTool"),
   "gif-mp4-cevirme": from(gifF, "GifToMp4Tool"),
   "videodan-fotograf-alma": from(gifF, "FramesTool"),
