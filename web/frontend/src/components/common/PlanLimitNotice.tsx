@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { localizedPath } from "../../seo/enSlugs.mjs";
-import { trackGAEvent } from "../../lib/analytics";
+import { trackGAEvent, trackUpgradeClick } from "../../lib/analytics";
 
 /**
  * PLAN SINIRI BİLGİSİ — sarı, tek cümle, "Paketleri gör" yeni sekmede açılır.
@@ -17,7 +17,7 @@ export function PlanLimitNotice({ language, text, source, className = "" }: { la
         href={localizedPath("/pricing", tr ? "tr" : "en")}
         target="_blank"
         rel="noopener"
-        onClick={() => trackGAEvent("plan_limit_notice_click", { source })}
+        onClick={() => { trackGAEvent("plan_limit_notice_click", { source }); trackUpgradeClick(`limit_notice:${source}`); }}
         className="inline-flex items-center gap-1 font-semibold text-amber-100 underline underline-offset-2 hover:text-white"
       >
         {tr ? "Paketleri gör" : "See plans"}

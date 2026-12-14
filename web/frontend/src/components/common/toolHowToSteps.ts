@@ -222,13 +222,13 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
   "belge-tara": S(
     [
       { title: "Kameraya izin ver", detail: "Telefonun kamerasını açar. Sorduğunda «İzin ver» de." },
-      { title: "Belgeyi çerçeveye al", detail: "Kâğıdı düz bir zemine koy, telefonu üstünde tut. Pro'daysan kenarları canlı bulup kendi çeker; değilse yuvarlak düğmeye basıp çekersin." },
+      { title: "Belgeyi çerçeveye al", detail: "Kâğıdı düz bir zemine koy, telefonu üstünde tut. Ücretli plandaysan kenarları canlı bulup kendi çeker; değilse yuvarlak düğmeye basıp çekersin." },
       { title: "Kullan, yeniden çek ya da kenarları düzelt", detail: "Çekim beğenildiyse «Kullan» de. Bulanıksa «Yeniden çek». Kenarlar yanlış bulunduysa «Kenarları düzelt» deyip mavi yuvarlakları köşelere sürükle." },
       { title: "PDF olarak kaydet", detail: "Sayfa eklemeye devam edebilir ya da bitirip PDF olarak indirebilirsin." },
     ],
     [
       { title: "Allow the camera", detail: "It opens your phone camera. Tap «Allow» when asked." },
-      { title: "Frame the document", detail: "Put the paper on a flat surface and hold the phone above it. On Pro it finds the edges live and shoots by itself; otherwise tap the round button." },
+      { title: "Frame the document", detail: "Put the paper on a flat surface and hold the phone above it. On a paid plan it finds the edges live and shoots by itself; otherwise tap the round button." },
       { title: "Use it, retake, or adjust the edges", detail: "Happy with it? Tap «Use this page». Blurry? «Retake». Edges wrong? Tap «Adjust edges» and drag the blue circles to the corners." },
       { title: "Save as PDF", detail: "Keep adding pages, or finish and download your PDF." },
     ],

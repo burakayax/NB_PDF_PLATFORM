@@ -1,3 +1,4 @@
+import { DEVICE_PROCESSING_MAX_MB } from "./deviceProcessing.mjs";
 /**
  * Client-side PDF işleme — "dark launch" bayrağı ve yetenek tablosu.
  *
@@ -31,8 +32,11 @@ export function isWorkspaceClientTool(id: string): boolean {
   return CLIENT_PDF_TOOLS.has(id) || GUEST_PAGE_TOOLS.has(id);
 }
 
-/** Mobil bellek koruması: bu boyutun üstü sunucu yoluna düşer. */
-export const CLIENT_PDF_MAX_BYTES = 80 * 1024 * 1024; // 80 MB
+/**
+ * Mobil bellek koruması (TEKNİK sınır, plan sınırı DEĞİL): bu boyutun üstü sunucu yoluna düşer.
+ * Sayı tek yerde (deviceProcessing.mjs); e-postalar ve metinler oradan okur.
+ */
+export const CLIENT_PDF_MAX_BYTES = DEVICE_PROCESSING_MAX_MB * 1024 * 1024;
 
 export function isClientCapableTool(id: string): boolean {
   return CLIENT_PDF_TOOLS.has(id);

@@ -1,3 +1,4 @@
+import { PLAN_OPS } from "./planTiers";
 /**
  * AI HAK / KREDİ — ekranda gösterilen tek kaynak.
  *
@@ -13,7 +14,12 @@
  */
 /** Plana göre aylık AI işlem hakkı (reklam metinleri için) — sunucudaki `AI_MONTHLY_CREDITS` ile AYNI olmalı
  * (`plan-catalogue.test.ts` ayrışmayı yakalar). */
-export const AI_MONTHLY_CREDITS_BY_PLAN = { STARTER: 5, PLUS: 15, PRO: 40, BUSINESS: 200 } as const;
+export const AI_MONTHLY_CREDITS_BY_PLAN = {
+  get STARTER() { return PLAN_OPS.STARTER.aiCredits; },
+  get PLUS() { return PLAN_OPS.PLUS.aiCredits; },
+  get PRO() { return PLAN_OPS.PRO.aiCredits; },
+  get BUSINESS() { return PLAN_OPS.BUSINESS.aiCredits; },
+};
 
 export const CONTRACT_AUDIT_CREDITS = {
   baseCredits: 85,

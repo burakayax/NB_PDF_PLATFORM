@@ -1,3 +1,4 @@
+import { fillPlanTokens } from "../lib/planCopy";
 import { describe, it, expect } from "vitest";
 // @ts-expect-error .mjs içerik dosyası tip bildirimi taşımaz
 import { TOOL_PROCESSING, toolProcessingTableLines } from "../content/toolProcessing.mjs";
@@ -44,7 +45,7 @@ describe("gizlilik tablosu (araç bazında dosya işleme)", () => {
 describe("ücretsiz limitler tek kaynaktan", () => {
   it("ücretsiz plan kartı metni katalogdaki günlük/aylık sayıyı söyler", () => {
     const free = PLANS.find((p) => p.id === "FREE")!;
-    expect(free.featuresTr.join(" ")).toContain(`günde ${free.dailyOpsLimit} işlem`);
-    expect(free.featuresTr.join(" ")).toContain(`ayda ${free.monthlyOpsLimit}`);
+    expect(fillPlanTokens(free.featuresTr.join(" "), "tr")).toContain(`günde ${free.dailyOpsLimit} işlem`);
+    expect(fillPlanTokens(free.featuresTr.join(" "), "tr")).toContain(`ayda ${free.monthlyOpsLimit}`);
   });
 });

@@ -43,6 +43,7 @@ import { PDFDocument } from "pdf-lib";
 import { imzaliBelgeUret, sha256 } from "./signature.pdf.js";
 import { NOT_EN_COK_KARAKTER, notDuzMetin, temizNot } from "./signature.note.js";
 import { sayfalariCoz, tercihiCoz, tercihOzeti } from "./signature.placement.js";
+import { SIGNATURE_MONTHLY_QUOTA } from "../../lib/plan-catalogue.js";
 
 
 
@@ -62,14 +63,7 @@ const EN_BUYUK_BELGE = 15 * 1024 * 1024;
  * Ücretsiz planda 1: "tadına bakma" hakkı. Deneyemeyen kullanıcı, ödemeye değip
  * değmeyeceğini de bilemez.
  */
-const AYLIK_KONTENJAN: Record<string, number> = {
-  FREE: 1,
-  STARTER: 3,
-  PLUS: 10,
-  PRO: 20,
-  // BUSINESS burada YOK: ekip havuzudur (ayda 300 + ek koltuk başına 20; bkz. BUSINESS_TEAM) ve
-  // ekibin tamamı (sahibi + üyeleri) aynı sayaçtan düşer. Eskiden sınırsızdı.
-};
+const AYLIK_KONTENJAN: Record<string, number> = SIGNATURE_MONTHLY_QUOTA;
 
 function ayBasi(): Date {
   const simdi = new Date();

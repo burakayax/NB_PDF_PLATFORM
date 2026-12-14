@@ -6,6 +6,7 @@
 */
 import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
+import { fillPlanTokens } from "../../lib/planCopy";
 import { isDocToolSlug } from "../../lib/docToolSlugs";
 import { useCallback, useEffect, useRef, useState, Suspense, Fragment } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -2328,7 +2329,7 @@ function Faq({ language }: { language: Language }) {
           {
             question: "Dosya boyutu sınırı var mı?",
             answer:
-              "Web uygulamasında 100 MB'a kadar dosya desteklenmektedir. Yakında çıkacak masaüstü uygulamasında pratik limit çok daha yüksek olacaktır.",
+              fillPlanTokens("Web uygulamasında dosya boyutu planına göre {file.FREE} (ücretsiz) ile {file.BUSINESS} (İşletme) arasındadır. Yakında çıkacak masaüstü uygulamasında pratik limit çok daha yüksek olacaktır.", "tr"),
           },
           {
             question: "Ücretsiz deneme sunuyor musunuz?",
@@ -2360,7 +2361,7 @@ function Faq({ language }: { language: Language }) {
           {
             question: "Is there a file size limit?",
             answer:
-              "The web app supports files up to 100 MB. The upcoming Windows desktop app will handle much larger files locally.",
+              fillPlanTokens("In the web app the file size limit depends on your plan, from {file.FREE} (free) to {file.BUSINESS} (Business). The upcoming Windows desktop app will handle much larger files locally.", "en"),
           },
           {
             question: "Do you offer a free trial?",

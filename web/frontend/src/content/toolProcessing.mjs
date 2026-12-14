@@ -1,3 +1,4 @@
+import { DEVICE_PROCESSING_MAX_MB } from "../lib/deviceProcessing.mjs";
 import { PHOTO_TOOL_META } from "../seo/photoTools.mjs";
 import { VIDEO_TOOL_META } from "../seo/videoTools.mjs";
 /**
@@ -25,12 +26,12 @@ export const OUTPUT_RETENTION_HOURS = 24;
 /** [id, trAd, enAd, nerede, trNot, enNot] */
 const ROWS = [
   // ── Cihazda ──
-  ["merge", "PDF Birleştir", "Merge PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["split", "PDF Böl", "Split PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["rotate-pdf", "PDF Döndür", "Rotate PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["delete-pages", "Sayfa Sil", "Delete Pages", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["organize-pdf", "Sayfa Sırala", "Reorder Pages", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["image-to-pdf", "Görselden PDF'e", "Image to PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
+  ["merge", "PDF Birleştir", "Merge PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["split", "PDF Böl", "Split PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["rotate-pdf", "PDF Döndür", "Rotate PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["delete-pages", "Sayfa Sil", "Delete Pages", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["organize-pdf", "Sayfa Sırala", "Reorder Pages", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["image-to-pdf", "Görselden PDF'e", "Image to PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
   ["pdf-imzala", "PDF İmzala", "Sign PDF", "device", "", ""],
   ["pdf-yorumla", "PDF Yorumla", "Annotate PDF", "device", "", ""],
   ["pdf-kesit-al", "PDF Kesit Al", "PDF Snip", "device", "", ""],

@@ -1110,10 +1110,10 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
                     <AdminField label="Tagline (EN)" description="Kartın başlığının altındaki İngilizce tek cümle.">
                       <input className={adminInputClass} value={e.taglineEn} onChange={(ev) => setPc({ taglineEn: ev.target.value })} />
                     </AdminField>
-                    <AdminField label="Özellikler (TR)" description="Her satır bir madde.">
+                    <AdminField label="Özellikler (TR)" description="Her satır bir madde. Sayıyı elle yazmayın: {daily.STARTER} {monthly.PLUS} {ai.PRO} {file.BUSINESS} {batch.PLUS} {ocr.STARTER} {media.PLUS} {team.seats} gibi yer tutucular sitede güncel plan sayısıyla dolar; plan sayısını değiştirdiğinizde kart kendiliğinden güncellenir.">
                       <textarea className={`${adminInputClass} min-h-[150px]`} value={e.featuresTr} onChange={(ev) => setPc({ featuresTr: ev.target.value })} />
                     </AdminField>
-                    <AdminField label="Features (EN)" description="One per line.">
+                    <AdminField label="Features (EN)" description="One per line. Use placeholders such as {daily.STARTER} {monthly.PLUS} {ai.PRO} {file.BUSINESS} instead of typing numbers; they are filled with the live plan values.">
                       <textarea className={`${adminInputClass} min-h-[150px]`} value={e.featuresEn} onChange={(ev) => setPc({ featuresEn: ev.target.value })} />
                     </AdminField>
                   </div>

@@ -20,6 +20,7 @@ import { planGeometry, resizeImage, SIZE_PRESETS, type FitMode, type SizePreset 
 import { localizedPath } from "../../seo/enSlugs.mjs";
 import { usePhotoHandoff } from "../../lib/usePhotoHandoff";
 import { isHeic, normalizeForPreview } from "../../lib/heic";
+import { useFileLimitMB } from "../../lib/uploadLimits";
 import { damagedMessage } from "../../lib/imageCheck";
 
 const PRESET_GROUPS: { id: SizePreset["group"] | "custom"; tr: string; en: string }[] = [
@@ -65,8 +66,6 @@ type Result = {
   upscaled: boolean;
 };
 
-const MAX_BYTES = 80 * 1024 * 1024;
-
 function humanSize(b: number): string {
   if (b < 1024) return `${b} B`;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
@@ -83,6 +82,9 @@ function resolveFormat(file: File): OutputFormat {
 
 export function ImageResizeTool({ language }: { language: Language }) {
   const tr = language === "tr";
+  // Sınır oturumdaki plandan gelir (misafir/ücretsiz/üye); sayı koda yazılmaz.
+  const limitMB = useFileLimitMB();
+  const MAX_BYTES = limitMB * 1024 * 1024;
   // Araç zaten anlatılmış bir sayfanın (GuestSeoToolPage) ya da Hero'nun kendi
   // tanıtım şeridinin İÇİNDEYSE, yükleme panelinin kendi başlığı tekrar etmesin.
   const { describesTool } = useToolPageContext();
@@ -115,7 +117,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
       return;
     }
     if (img.size > MAX_BYTES) {
-      setError(tr ? "Görsel 80 MB'ı aşıyor." : "The image exceeds 80 MB.");
+      setError(tr ? `Görsel ${limitMB} MB'ı aşıyor.` : `The image exceeds ${limitMB} MB.`);
       return;
     }
     // HEIC tarayıcıda görünmez: önizleme ve ölçü okuma JPEG'e çevrilmiş kopyadan yapılır.
@@ -143,7 +145,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
       URL.revokeObjectURL(probeUrl);
     };
     probe.src = probeUrl;
-  }, [tr]);
+  }, [tr, limitMB, MAX_BYTES]);
 
   usePhotoHandoff("gorsel-boyutlandir", addFiles);
 
@@ -326,7 +328,7 @@ export function ImageResizeTool({ language }: { language: Language }) {
           appendMode={!!file}
           label={tr ? "Görseli buraya sürükle" : "Drag your image here"}
           note="JPG, PNG, WebP, HEIC"
-          limitMB={MAX_BYTES / (1024 * 1024)}
+          limitMB={limitMB}
           hideHeader={describesTool}
           onFiles={addFiles}
         />

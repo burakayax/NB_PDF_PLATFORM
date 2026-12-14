@@ -257,9 +257,9 @@ describe("ek kredi paketleri ve sözleşme denetimi", () => {
   });
 
   it("reklam metinlerindeki plan başına aylık AI hakkı katalogla aynıdır", () => {
-    const src = readFileSync(join(here, "..", "..", "..", "frontend", "src", "lib", "aiCredits.ts"), "utf8");
-    const block = /AI_MONTHLY_CREDITS_BY_PLAN\s*=\s*\{([^}]*)\}/.exec(src)?.[1] ?? "";
-    const num = (k: string) => Number(new RegExp(`${k}:\\s*(\\d+)`).exec(block)?.[1]);
+    // Ön yüz hakları artık plan tablosundan (PLAN_OPS) okur; varsayılanlar katalogla aynı olmalı.
+    const src = readFileSync(join(here, "..", "..", "..", "frontend", "src", "lib", "planTiers.ts"), "utf8");
+    const num = (k: string) => Number(new RegExp(`${k}:\\s*\\{[^}]*aiCredits:\\s*(\\d+)`).exec(src)?.[1]);
     expect(num("STARTER")).toBe(AI_MONTHLY_CREDITS.STARTER);
     expect(num("PLUS")).toBe(AI_MONTHLY_CREDITS.PLUS);
     expect(num("PRO")).toBe(AI_MONTHLY_CREDITS.PRO);

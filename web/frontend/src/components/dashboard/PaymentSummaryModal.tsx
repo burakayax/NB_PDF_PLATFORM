@@ -7,6 +7,7 @@ import { PLANS } from "../../lib/planConfig";
 import { applyPriceBook, applyTryPriceOverrides, buildCheckoutQuote, seatUnitFrom } from "../../lib/checkoutQuote";
 import { useSettings } from "../../contexts/SettingsContext";
 import { fillEditorTokens, useEditorLimits } from "../../lib/editorLimits";
+import { fillPlanTokens, useTierVersion } from "../../lib/planCopy";
 import { confirmFakeCheckout, resolveFakePaymentRedirect } from "../../api/fakePayment";
 import { launchIyzicoCheckout } from "../../lib/iyzicoLaunch";
 import { defaultCurrencyFromCountryCode, useCheckoutCurrency, type CheckoutCurrency } from "../../contexts/CheckoutCurrencyContext";
@@ -214,6 +215,7 @@ export function PaymentSummaryModal({
   // Yurt dışı (dolar) ödemesi yalnız anahtar AÇIKÇA false ise açık; aksi halde kapalı (sunucuyla aynı kural).
   const foreignOpen = flags?.featureFlags?.foreignPaymentsDisabled === false;
   const editorLimits = useEditorLimits();
+  useTierVersion();
   const plan = useMemo(() => {
     const base = PLANS.find((p) => p.id === planId);
     if (!base) return undefined;
@@ -440,7 +442,7 @@ export function PaymentSummaryModal({
     ? (tr
         ? [`${extraSeats} ekstra koltuk`, "İşletme planı kapsamında", "Hemen aktif", `Koltuk başı ${seatSym}${isTry ? Math.round(seatUnit) : seatUnit}/ay`]
         : [`${extraSeats} extra seat${extraSeats !== 1 ? "s" : ""}`, "Within Business plan", "Active immediately", `${seatSym}${isTry ? Math.round(seatUnit) : seatUnit}/seat/mo`])
-    : (plan ? softenGiftLines((tr ? plan.featuresTr : plan.featuresEn).map((f) => fillEditorTokens(f, editorLimits)), tr, aiNotOpen).slice(0, 5) : []);
+    : (plan ? softenGiftLines((tr ? plan.featuresTr : plan.featuresEn).map((f) => fillPlanTokens(fillEditorTokens(f, editorLimits), tr ? "tr" : "en")), tr, aiNotOpen).slice(0, 5) : []);
 
   const inp =
     "min-w-0 flex-1 rounded-xl border border-white/[0.09] bg-white/[0.035] px-3.5 py-2.5 text-[14px] font-semibold tracking-wider text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder-slate-600 outline-none transition duration-150 hover:border-white/[0.16] hover:bg-white/[0.05] focus:border-indigo-400/60 focus:bg-white/[0.06] focus:ring-4 focus:ring-indigo-500/10";

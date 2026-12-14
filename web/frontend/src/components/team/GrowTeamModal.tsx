@@ -5,6 +5,7 @@ import { useCheckoutCurrency } from "../../contexts/CheckoutCurrencyContext";
 import { seatUnitFrom } from "../../lib/checkoutQuote";
 import type { SeatPeriod } from "../dashboard/PaymentSummaryModal";
 import { useSettings } from "../../contexts/SettingsContext";
+import { fillPlanTokens } from "../../lib/planCopy";
 
 // Ek koltuk fiyatı yönetim panelindeki fiyat defterinden gelir (varsayılan: plan-catalogue.ts -> EXTRA_SEAT_PRICE).
 /** Ekip en fazla 50 kişi: 5 dahil + 45 ek (sunucudaki BUSINESS_TEAM ile AYNI). */
@@ -159,7 +160,7 @@ export function GrowTeamModal({ open, onClose, currentExtraSeats, seatPeriod, se
           Ek koltuk ücreti tek başına iade edilmez; yalnız paketiniz 7 günlük iade süresinde iade edilirse birlikte iade edilir.
         </p>
         <p className="mb-3 text-xs text-slate-400 text-center">
-          Her ek koltuk ayda +500 sunucu işlemi ve +20 imza isteği ekler. Yapay zekâ hakkı ekip için sabittir, artmaz.
+          Her ek koltuk ayda +{fillPlanTokens("{team.extraOps}", "tr")} sunucu işlemi ve +{fillPlanTokens("{team.extraSig}", "tr")} imza isteği ekler. Yapay zekâ hakkı ekip için sabittir, artmaz.
         </p>
         <p className="mb-3 text-xs text-slate-400 text-center">
           Ödeme onayında KDV dökümü, promosyon kodu ve yasal onay adımları gösterilecektir.

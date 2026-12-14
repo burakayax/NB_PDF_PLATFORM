@@ -3,6 +3,7 @@
  */
 
 import type { Language } from "./landing";
+import { fillPlanTokens, firstNoDailyCapPlan, inPlan, planName } from "../lib/planCopy";
 import type {
   SaaSGatingActionKind,
   SaaSGatingReason,
@@ -35,9 +36,10 @@ const REASON_COPY: Record<SaaSGatingReason, { title: Dict; body: Dict }> = {
    */
   plan_limit_reached: {
     title: { tr: "Bugünlük bu kadar", en: "That's today's quota" },
+    // Paket adı çalışma anında planlardan okunur (panel değişince metin değişir); bu yüzden alanlar okunurken üretilir.
     body: {
-      tr: "Bugün hakkını sonuna kadar kullandın. Pro'da günlük sınır yok: belgeleri arka arkaya işler, büyük dosyalar yükler ve toplu dönüştürme yaparsın.",
-      en: "You've used everything today. Pro removes the daily cap: process documents back to back, upload larger files and convert in batches.",
+      get tr() { const p = firstNoDailyCapPlan() ?? "PLUS"; return fillPlanTokens(`Bugün hakkını sonuna kadar kullandın. ${inPlan(p, "tr")} günlük sınır yok: belgeleri arka arkaya işler, büyük dosyalar yükler ve toplu dönüştürme yaparsın.`, "tr"); },
+      get en() { const p = firstNoDailyCapPlan() ?? "PLUS"; return `You've used everything today. ${planName(p, "en")} removes the daily cap: process documents back to back, upload larger files and convert in batches.`; },
     },
   },
   tool_not_registered: {

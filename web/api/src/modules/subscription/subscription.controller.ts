@@ -1,3 +1,4 @@
+import { BUSINESS_TEAM } from "../../lib/plan-catalogue.js";
 import { getPlanLimitsPublic, getTierBook } from "../../lib/packages-config.service.js";
 import { getGuestClosedTools, getGuestLimits } from "./plan-runtime.js";
 import { PLAN_CHECKOUT_WHERE } from "../payment/subscription-period.js";
@@ -74,6 +75,8 @@ export async function listPlansController(_request: Request, response: Response)
     // Plan merdiveni (dosya sayısı, sayfa, süre, deneme araçları): kod varsayılanı + panel geçersiz kılması.
     tierBook: await getTierBook(),
     planLimits: await getPlanLimitsPublic(),
+    // İşletme ekip sayıları (koltuk, havuz): ön yüz metinleri bunlardan üretilir.
+    team: BUSINESS_TEAM,
   });
 }
 

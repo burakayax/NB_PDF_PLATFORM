@@ -239,6 +239,7 @@ import { preloadPlanRuntime } from "./lib/deviceToolAccess";
 import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS, OCR_PAGE_LIMITS } from "./lib/planTiers";
 import { overLimitSentence, pageCapSentence } from "./lib/planLimitCopy";
 import { PlanLimitNotice } from "./components/common/PlanLimitNotice";
+import { consumePendingPlan, rememberPendingPlan, type PendingPlanId } from "./lib/pendingPlan";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
 import {
@@ -1003,6 +1004,8 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFileLimitMB aşağıdaki değerlerden hesaplanır
   }, [isAuthenticated, user?.role, userBalance?.fileSizeLimitMB, subscriptionSummary?.currentPlan.name]);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  // Fiyat sayfasında seçilip kayıt/girişten sonra ödeme adımına dönülecek paket (lib/pendingPlan.ts).
+  const [pendingPlanId, setPendingPlanId] = useState<PendingPlanId | null>(null);
   // Yükseltme modalını hangi aracın (payment_required) açtığı — modalda o araca özgü
   // bağlam banner'ı gösterip dönüşümü artırmak için. Modal kapanınca temizlenir.
   const [upgradeReasonTool, setUpgradeReasonTool] = useState<string | null>(null);
@@ -4978,9 +4981,9 @@ function App() {
       if (pendingTool) syncPanelFromSeoToolPath();
       reopenPhotoSection(pendingTool);
 
-      const pendingPlan = sessionStorage.getItem("nb_pending_plan");
+      const pendingPlan = consumePendingPlan();
       if (pendingPlan) {
-        sessionStorage.removeItem("nb_pending_plan");
+        setPendingPlanId(pendingPlan);
         setUpgradeModalOpen(true);
       }
     } catch (error) {
@@ -5113,6 +5116,8 @@ function App() {
       setContentPanel("subscription");
       setView("web");
       window.history.replaceState({}, "", "/workspace");
+      const pendingPlanAfterRegister = consumePendingPlan();
+      if (pendingPlanAfterRegister) setPendingPlanId(pendingPlanAfterRegister);
       setUpgradeModalOpen(true);
     } catch (error) {
       const fallback =
@@ -6894,7 +6899,7 @@ function App() {
                 openWorkspace();
                 setUpgradeModalOpen(true);
               } else {
-                sessionStorage.setItem("nb_pending_plan", planId);
+                rememberPendingPlan(planId);
                 setAuthError("");
                 setView("register");
               }
@@ -7273,6 +7278,8 @@ function App() {
               reasonToolId={upgradeReasonTool}
               reasonKind={upgradeReasonKind}
               initialCoupon={pendingCoupon}
+              initialPlanId={pendingPlanId}
+              onInitialPlanUsed={() => setPendingPlanId(null)}
             />
           </Suspense>
         )}

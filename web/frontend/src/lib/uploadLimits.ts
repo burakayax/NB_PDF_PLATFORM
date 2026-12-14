@@ -9,6 +9,8 @@
 export type PageLimits = Record<string, number>;
 
 import { useSyncExternalStore } from "react";
+import { DEVICE_FILE_SIZE_MB, subscribeTiers } from "./planTiers";
+import { higherSizeText } from "./planLimitCopy";
 
 type LimitCheckItem = {
   pageCount: number | null;
@@ -42,10 +44,13 @@ export function planFileLimitMB(
  * Ücretsiz üyenin (ve plan bilgisi henüz gelmemiş hesabın) sınırı. SABİTTİR: panelden değişen
  * misafir sınırından etkilenmez; ücretsiz üye/Başlangıç sınırları plan tanımından gelir.
  */
-export const FREE_FILE_LIMIT_MB = 80;
+export let FREE_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.FREE;
+subscribeTiers(() => {
+  FREE_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.FREE;
+});
 
 /** Üyeliksiz ziyaretçinin sınırı. Yalnız misafir içindir; panelden değişebilir. */
-export let GUEST_FILE_LIMIT_MB = 80;
+export let GUEST_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.GUEST;
 
 /**
  * Panelden (Paketler > Araç erişimi > Misafir sınırları) değiştirilebilen misafir PDF dosya sınırı.
@@ -156,16 +161,11 @@ export function uploadAreaHint(limitMB: number | null, multiple: boolean, free: 
   return tr ? `${limit} ücretsiz` : `free ${limit}`;
 }
 
-/** Sınır uyarısının yanındaki dolaylı plan önerisi. En üst planda (1000 MB) öneri yok. */
+/** Sınır uyarısının yanındaki plan önerisi: bir sonraki paketlerin dosya sınırı (tablodan; elle yazılmaz). En üst planda öneri yok. */
 function upsell(limitMB: number, language: "tr" | "en"): string {
-  if (limitMB >= 1000) return "";
-  if (limitMB <= 80)
-    return language === "tr"
-      ? " Daha büyük dosyalar için ücretli planlarımızı tercih edebilirsiniz."
-      : " For larger files, you can choose one of our paid plans.";
-  return language === "tr"
-    ? " Daha büyük dosyalar için üst planlarımızı tercih edebilirsiniz."
-    : " For larger files, you can choose a higher plan.";
+  const list = higherSizeText(limitMB, language);
+  if (!list) return "";
+  return language === "tr" ? ` Daha büyük dosya için: ${list}.` : ` For larger files: ${list}.`;
 }
 
 /** Dosya plan sınırını aşıyorsa satırda gösterilecek metin; aşmıyorsa null. */

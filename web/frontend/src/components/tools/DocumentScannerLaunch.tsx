@@ -53,7 +53,7 @@ export function DocumentScannerLaunch({
           {tr
             ? isPro
               ? "Kamerayı belgeye doğrult — kenarlar canlı bulunur, belge sabitlenince kendiliğinden çekilir ve PDF olur."
-              : "Kamerayı belgeye doğrult, fotoğrafı çek — kenarlar otomatik bulunur, perspektif düzelir ve PDF olur. (Sabitlenince kendiliğinden çekme Pro'da.)"
+              : "Kamerayı belgeye doğrult, fotoğrafı çek — kenarlar otomatik bulunur, perspektif düzelir ve PDF olur. (Sabitlenince kendiliğinden çekme ücretli planlarda.)"
             : isPro
               ? "Point the camera at the document — edges are tracked live, it captures when steady and becomes a PDF."
               : "Point the camera and take the shot — edges are detected for you, perspective is fixed and you get a PDF. (Hands-free auto capture is on Pro.)"}

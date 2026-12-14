@@ -22,6 +22,22 @@ export const AI_DOC_PAGE_LIMITS: Record<TierId, number> = { GUEST: 0, FREE: 20, 
 export const UPSCALE_MAX_FACTOR: Record<TierId, number> = { GUEST: 2, FREE: 2, STARTER: 4, PLUS: 8, PRO: 8, BUSINESS: 8 };
 export const COLLAGE_LAYOUT_LIMITS: Record<TierId, number> = { GUEST: 2, FREE: 2, STARTER: 99, PLUS: 99, PRO: 99, BUSINESS: 99 };
 
+/**
+ * Sunucu işlemi ve yapay zekâ/imza hakları (günlük, aylık). Varsayılan = kod kataloğu (plan-catalogue.ts); çalışma anında
+ * `/api/subscription/plans` içindeki `planLimits` (panel geçersiz kılması dahil) bunları günceller. Plan kartı, SSS,
+ * uyarı ve yükseltme metinleri sayıyı BURADAN okur; elle yazılmaz.
+ */
+export type PlanOps = { daily: number | null; monthly: number; aiCredits: number; signatures: number };
+export const PLAN_OPS: Record<CataloguePlanId, PlanOps> = {
+  FREE: { daily: 3, monthly: 30, aiCredits: 0, signatures: 1 },
+  STARTER: { daily: 25, monthly: 250, aiCredits: 5, signatures: 3 },
+  PLUS: { daily: null, monthly: 600, aiCredits: 15, signatures: 10 },
+  PRO: { daily: null, monthly: 1000, aiCredits: 40, signatures: 20 },
+  BUSINESS: { daily: null, monthly: 5000, aiCredits: 200, signatures: 300 },
+};
+/** İşletme ekip sayıları (koltuk, havuz). */
+export const TEAM_FACTS = { includedSeats: 5, maxTotalSeats: 50, extraSeatMonthlyOps: 500, signatureRequestsBase: 300, extraSeatSignatureRequests: 20 };
+
 export const TARGET_SIZE_MIN_PLAN: CataloguePlanId = "STARTER";
 export const QR_HIGHRES_MIN_PLAN: CataloguePlanId = "STARTER";
 /** AI Fotoğraf Stüdyosu denemesinde çıktının en uzun kenarı (px): küçük çözünürlük, filigran YOK. Sunucu kopyası: plan-catalogue.ts. */
@@ -126,14 +142,27 @@ export function applyTierBook(book: TierBookPayload | null | undefined): void {
   bumpTiers();
 }
 
-/** Plan limit defterinden (dosya boyutu, toplu işlem) cihaz araçlarının tablolarını günceller. */
-export function applyPlanLimits(limits: Partial<Record<CataloguePlanId, { fileSizeLimitMB?: number; batchLimit?: number }>> | null | undefined): void {
-  if (!limits || typeof limits !== "object") return;
-  for (const id of ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const) {
-    const l = limits[id];
-    if (!l) continue;
-    if (typeof l.fileSizeLimitMB === "number" && l.fileSizeLimitMB >= 1) DEVICE_FILE_SIZE_MB[id] = l.fileSizeLimitMB;
-    if (typeof l.batchLimit === "number" && l.batchLimit >= 0) DEVICE_BATCH_LIMITS[id] = Math.max(1, l.batchLimit);
+/** Plan limit defterinden (dosya boyutu, toplu işlem, işlem/yapay zekâ/imza hakları) tabloları günceller. */
+export type PublicPlanLimitsPayload = Partial<Record<CataloguePlanId, { fileSizeLimitMB?: number; batchLimit?: number; dailyOperationLimit?: number | null; monthlyOperationLimit?: number; aiMonthlyCredits?: number; signatureRequests?: number }>>;
+export function applyPlanLimits(limits: PublicPlanLimitsPayload | null | undefined, team?: Partial<typeof TEAM_FACTS> | null): void {
+  if (limits && typeof limits === "object") {
+    for (const id of ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const) {
+      const l = limits[id];
+      if (!l) continue;
+      if (typeof l.fileSizeLimitMB === "number" && l.fileSizeLimitMB >= 1) DEVICE_FILE_SIZE_MB[id] = l.fileSizeLimitMB;
+      if (typeof l.batchLimit === "number" && l.batchLimit >= 0) DEVICE_BATCH_LIMITS[id] = Math.max(1, l.batchLimit);
+      if (l.dailyOperationLimit === null || (typeof l.dailyOperationLimit === "number" && l.dailyOperationLimit >= 0)) PLAN_OPS[id].daily = l.dailyOperationLimit;
+      // 999999 = "sınırsız" (veritabanı yerine büyük sayı tutulur)
+      if (typeof l.monthlyOperationLimit === "number" && l.monthlyOperationLimit >= 0) PLAN_OPS[id].monthly = l.monthlyOperationLimit;
+      if (typeof l.aiMonthlyCredits === "number" && l.aiMonthlyCredits >= 0) PLAN_OPS[id].aiCredits = l.aiMonthlyCredits;
+      if (typeof l.signatureRequests === "number" && l.signatureRequests >= 0) PLAN_OPS[id].signatures = l.signatureRequests;
+    }
+  }
+  if (team && typeof team === "object") {
+    for (const k of Object.keys(TEAM_FACTS) as Array<keyof typeof TEAM_FACTS>) {
+      const v = team[k];
+      if (typeof v === "number" && Number.isFinite(v) && v >= 0) TEAM_FACTS[k] = v;
+    }
   }
   bumpTiers();
 }

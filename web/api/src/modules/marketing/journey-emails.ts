@@ -15,7 +15,8 @@ import {
 import { assertCommercialConsent } from "../../lib/commercial-email-gate.js";
 import { sendMail } from "../../lib/mailer.js";
 import { greetingHtml, type Locale } from "../../lib/email-i18n.js";
-import { AI_MONTHLY_CREDITS, PLAN_LIMITS } from "../../lib/plan-catalogue.js";
+import { DEVICE_PROCESSING_MAX_MB } from "../../lib/plan-catalogue.js";
+import { livePlanLimits } from "../../lib/live-plan-limits.js";
 import { unsubscribeUrlFor } from "../email/email-unsubscribe.service.js";
 import { logAutomationEmailAudit } from "../admin/admin-audit.service.js";
 import { emailUtm, withUtm } from "../../lib/utm.js";
@@ -93,8 +94,8 @@ function shell(args: {
 /** Başlangıç → Plus: aylık işlem hakkının büyük kısmını kullanana. */
 export function buildPlanUpsellEmail(v: Common & { used: number; total: number; upgradeUrl?: string }): JourneyMail {
   const tr = v.locale === "tr";
-  const S = PLAN_LIMITS.STARTER;
-  const P = PLAN_LIMITS.PLUS;
+  const S = livePlanLimits().STARTER;
+  const P = livePlanLimits().PLUS;
   const ctaUrl = withUtm(v.upgradeUrl || `${site()}/workspace?upgrade=1`, emailUtm("baslangic-plus"));
   const pct = Math.round((v.used / Math.max(1, v.total)) * 100);
   const compare = detailTable([
@@ -104,7 +105,7 @@ export function buildPlanUpsellEmail(v: Common & { used: number; total: number; 
     },
     {
       label: tr ? "Günlük sınır" : "Daily limit",
-      value: `${S.dailyOperationLimit} <span style="color:#94a3b8;">&rarr;</span> <strong>${tr ? "yok" : "none"}</strong>`,
+      value: `${S.dailyOperationLimit ?? (tr ? "yok" : "none")} <span style="color:#94a3b8;">&rarr;</span> <strong>${tr ? "yok" : "none"}</strong>`,
     },
     {
       label: tr ? "Dosya boyutu" : "File size",
@@ -112,7 +113,7 @@ export function buildPlanUpsellEmail(v: Common & { used: number; total: number; 
     },
     {
       label: tr ? "Yapay zekâ işlemi" : "AI operations",
-      value: `${AI_MONTHLY_CREDITS.STARTER} <span style="color:#94a3b8;">&rarr;</span> <strong>${AI_MONTHLY_CREDITS.PLUS}</strong> ${tr ? "/ ay" : "/ month"}`,
+      value: `${S.aiMonthlyCredits} <span style="color:#94a3b8;">&rarr;</span> <strong>${P.aiMonthlyCredits}</strong> ${tr ? "/ ay" : "/ month"}`,
     },
   ]);
   const body = `
@@ -160,7 +161,7 @@ export function buildPaidWinbackEmail(
   v: Common & { planLabel: string; couponCode?: string },
 ): JourneyMail {
   const tr = v.locale === "tr";
-  const F = PLAN_LIMITS.FREE;
+  const F = livePlanLimits().FREE;
   const plan = escapeHtml(v.planLabel);
   const coupon = (v.couponCode ?? "").trim();
   const base = `${site()}/workspace?upgrade=1`;
@@ -266,8 +267,8 @@ export function buildReengageEmail(v: Common): JourneyMail {
     ${ctaButton(ctaUrl, tr ? "PDF Birleştir'i açın" : "Open Merge PDF")}
     ${trustNote(
       tr
-        ? "Bu araçlarda dosyanız cihazınızdan çıkmaz (80 MB üstü ve parolalı dosyalarda sunucu kullanılır)."
-        : "With these tools your file stays on your device (files over 80 MB or password-protected use the server).",
+        ? `Bu araçlarda dosyanız cihazınızdan çıkmaz (${DEVICE_PROCESSING_MAX_MB} MB üstü ve parolalı dosyalarda sunucu kullanılır).`
+        : `With these tools your file stays on your device (files over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected use the server).`,
     )}
   `;
   const html = shell({
