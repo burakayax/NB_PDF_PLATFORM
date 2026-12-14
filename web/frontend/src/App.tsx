@@ -234,7 +234,11 @@ import { parseWorkspaceToolPath, toolSlugForFeature } from "./lib/toolRoutes";
 import { registerChainHost } from "./lib/chain/navigate";
 import { resetChain } from "./lib/chain/store";
 import { cancelDelivery } from "./lib/chain/deliver";
-import { setCurrentPlan } from "./lib/currentPlan";
+import { setCurrentPlan, useCurrentTier } from "./lib/currentPlan";
+import { preloadPlanRuntime } from "./lib/deviceToolAccess";
+import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS } from "./lib/planTiers";
+import { overLimitSentence } from "./lib/planLimitCopy";
+import { PlanLimitNotice } from "./components/common/PlanLimitNotice";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
 import {
@@ -776,7 +780,17 @@ function App() {
   const [balanceFailed, setBalanceFailed] = useState(false);
   const [balanceRetryNonce, setBalanceRetryNonce] = useState(0);
   const [workspaceSlateNonce, setWorkspaceSlateNonce] = useState(0);
-  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [uploadsAll, setUploads] = useState<UploadItem[]>([]);
+  // Plan merdiveni: birleştirme ve görselden PDF'te dosya sayısı pakete bağlıdır. ENGELLEMEZ: ilk N dosya işlenir,
+  // fazlası listede görünmez ve yanında "Paketleri gör" bilgisi çıkar (PlanLimitNotice).
+  const planTier = useCurrentTier();
+  const uploadCountTable = selectedFeatureId === "merge" ? MERGE_FILE_LIMITS : selectedFeatureId === "image-to-pdf" ? IMAGE_TO_PDF_LIMITS : null;
+  const uploadCountCap = uploadCountTable ? uploadCountTable[planTier] : Infinity;
+  const uploads = useMemo(() => (uploadsAll.length > uploadCountCap ? uploadsAll.slice(0, uploadCountCap) : uploadsAll), [uploadsAll, uploadCountCap]);
+  const uploadCountNotice =
+    uploadCountTable && uploadsAll.length > uploadCountCap
+      ? overLimitSentence({ table: uploadCountTable, tier: planTier, language, nounTr: selectedFeatureId === "merge" ? "dosya" : "görsel", nounEn: selectedFeatureId === "merge" ? "files" : "images", verbTr: selectedFeatureId === "merge" ? "birleştirilir" : "PDF'e konur", verbEn: selectedFeatureId === "merge" ? "merged" : "put into one PDF" })
+      : null;
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [password, setPassword] = useState("");
   const [inputPassword, setInputPassword] = useState("");
@@ -977,6 +991,10 @@ function App() {
     // Admin her zaman en üst düzey (Business) özelliklerle çalışır.
     setCurrentPlan(user?.role === "ADMIN" ? "BUSINESS" : (user?.plan ?? null), Boolean(user?.isTeamMember), user?.cvPassUntil ?? null, user?.role === "ADMIN" || demoActive, user?.role === "ADMIN");
   }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil, demoActive]);
+  // Plan merdiveni çalışma anı değerleri (panel geçersiz kılma dahil) açılışta bir kez yüklenir.
+  useEffect(() => {
+    preloadPlanRuntime();
+  }, []);
   // Boyut sınırını da duyur: kendi yükleme alanını çizen araçlar plana göre sınır göstersin.
   useEffect(() => {
     setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB, !isAuthenticated);
@@ -3903,7 +3921,7 @@ function App() {
   );
   const canUseBatch = Boolean(
     isAuthenticated &&
-    ((userBalance?.isAdmin ?? false) || (userBalance?.batchLimit ?? 0) > 0),
+    ((userBalance?.isAdmin ?? false) || (userBalance?.batchLimit ?? 0) > 1),
   );
   const batchMaxFiles = userBalance?.isAdmin
     ? 50
@@ -9924,6 +9942,7 @@ function App() {
                           message={totalSizeError}
                           className="field--full"
                         />
+                        <PlanLimitNotice language={language} text={uploadCountNotice} source={`${selectedFeature.id}_count`} />
 
                         <button
                           ref={primaryActionRef}

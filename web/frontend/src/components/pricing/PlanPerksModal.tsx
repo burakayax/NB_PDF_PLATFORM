@@ -41,10 +41,10 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
         ? plan.fileSizeMB >= 1000 ? "1 GB'a kadar dosya" : `${plan.fileSizeMB} MB'a kadar dosya`
         : plan.fileSizeMB >= 1000 ? "Files up to 1 GB" : `Files up to ${plan.fileSizeMB} MB`;
   const batch =
-    plan.batchLimit === 0
+    plan.batchLimit <= 1
       ? tr
-        ? "Tek dosya işleme (toplu işlem Pro'da)"
-        : "Single-file processing (batch is on Pro)"
+        ? "Tek dosya işleme (toplu işlem Plus'ta 5, Pro'da 25 dosya)"
+        : "Single-file processing (batch: 5 files on Plus, 25 on Pro)"
       : plan.batchLimit >= 999
       ? tr
         ? "Sınırsız toplu işlem"
@@ -91,10 +91,10 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
         {
           label: batch,
           detail:
-            plan.batchLimit === 0
+            plan.batchLimit <= 1
               ? tr
-                ? "Her dosyayı tek tek işlersin. Birden fazla dosyayı tek seferde işlemek Pro ve İşletme paketlerindedir."
-                : "You process files one at a time. Handling several files in one run is on Pro and Business."
+                ? "Her dosyayı tek tek işlersin. Birden fazla dosyayı tek seferde işlemek Plus (5 dosya), Pro (25) ve İşletme (50) paketlerindedir."
+                : "You process files one at a time. Handling several files in one run is on Plus (5 files), Pro (25) and Business (50)."
               : tr
                 ? "Birden fazla dosyayı tek seferde yükleyip topluca işle."
                 : "Upload and process multiple files in a single run.",

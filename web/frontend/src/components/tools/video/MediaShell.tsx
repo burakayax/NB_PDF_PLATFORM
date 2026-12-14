@@ -13,6 +13,7 @@ import { useToolPageContext } from "../../common/toolPageContext";
 import { ToolResultPanel } from "../../common/ToolResultPanel";
 import { ValueMomentNudge } from "../ValueMomentNudge";
 import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
+import { MEDIA_PLAN_LIMITS, formatMediaSize } from "../../../lib/mediaPlanLimits.mjs";
 import { mediaPlan, useMediaPlan, type MediaPlanId } from "../../../lib/media/planLimits";
 import { mediaLimits, type MediaLimits } from "../../../lib/media/limits";
 import { MediaCancelled, MediaUserError, type MediaInfo, type RunOpts } from "../../../lib/media/types";
@@ -464,12 +465,12 @@ type Blocked = { kind: "size" | "batch" };
 function PlanCard({ kind, plan, tr }: { kind: Blocked["kind"]; plan: MediaPlanId; tr: boolean }) {
   const guest = plan === "GUEST";
   const text = kind === "batch"
-    ? tr ? "Birden çok dosyayı tek seferde işlemek Pro ve İşletme paketlerinde. İlk dosyanız eklendi, onu şimdi işleyebilirsiniz." : "Processing several files at once is part of Pro and Business. Your first file was added and you can process it now."
+    ? tr ? `Birden çok dosyayı tek seferde işlemek Plus (${MEDIA_PLAN_LIMITS.PLUS.batchLimit} dosya), Pro (${MEDIA_PLAN_LIMITS.PRO.batchLimit}) ve İşletme (${MEDIA_PLAN_LIMITS.BUSINESS.batchLimit}) paketlerinde. İlk dosyanız eklendi, onu şimdi işleyebilirsiniz.` : `Processing several files at once is part of Plus (${MEDIA_PLAN_LIMITS.PLUS.batchLimit} files), Pro (${MEDIA_PLAN_LIMITS.PRO.batchLimit}) and Business (${MEDIA_PLAN_LIMITS.BUSINESS.batchLimit}). Your first file was added and you can process it now.`
     : guest
-      ? tr ? "Üye olmadan dosya başına en fazla 100 MB. Ücretsiz üye olun, 200 MB'a kadar işleyin." : "Without an account files can be up to 100 MB. Join free to process up to 200 MB."
+      ? tr ? `Üye olmadan dosya başına en fazla ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}. Ücretsiz üye olun, ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)}'a kadar işleyin.` : `Without an account files can be up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}. Join free to process up to ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)}.`
       : plan === "FREE"
-        ? tr ? "Ücretsiz üyelikte dosya başına en fazla 200 MB. Başlangıç ve üzeri paketlerde 1 GB." : "Free accounts go up to 200 MB per file. Starter and above go up to 1 GB."
-        : tr ? "Paketinizde dosya başına en fazla 1 GB. Pro ve İşletme'de 2 GB." : "Your plan goes up to 1 GB per file. Pro and Business go up to 2 GB.";
+        ? tr ? `Ücretsiz üyelikte dosya başına en fazla ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)}. Başlangıç ${formatMediaSize(MEDIA_PLAN_LIMITS.STARTER.fileSizeLimitMB)}, Plus ${formatMediaSize(MEDIA_PLAN_LIMITS.PLUS.fileSizeLimitMB)}, Pro ${formatMediaSize(MEDIA_PLAN_LIMITS.PRO.fileSizeLimitMB)}.` : `Free accounts go up to ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)} per file. Starter ${formatMediaSize(MEDIA_PLAN_LIMITS.STARTER.fileSizeLimitMB)}, Plus ${formatMediaSize(MEDIA_PLAN_LIMITS.PLUS.fileSizeLimitMB)}, Pro ${formatMediaSize(MEDIA_PLAN_LIMITS.PRO.fileSizeLimitMB)}.`
+        : tr ? `Paketinizde dosya başına en fazla ${formatMediaSize(mediaPlan().maxBytes / (1024 * 1024))}. Daha büyük dosyalar için üst paketlere bakın.` : `Your plan goes up to ${formatMediaSize(mediaPlan().maxBytes / (1024 * 1024))} per file. See higher plans for larger files.`;
   return (
     <div className="field--full ph-alert ph-alert--warn" role="note" data-plan-card={kind}>
       <span className="flex-1">{text}</span>

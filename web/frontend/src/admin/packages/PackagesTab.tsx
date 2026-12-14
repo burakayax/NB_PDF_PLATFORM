@@ -15,6 +15,7 @@ import { pdfToolLabelTr } from "../lib/pdfToolLabels";
 import { buildToolAccessRows, groupRows, type ToolAccessRow } from "../lib/toolAccessRegistry";
 import { emitAdminToast } from "../lib/adminToast";
 import { AdminField, ConfirmModal, adminInputClass } from "../mosaic/adminPrimitives";
+import { TierBookEditor, type TierBookData } from "./TierBookEditor";
 
 /* ───────────────────────── Tipler ───────────────────────── */
 
@@ -39,6 +40,8 @@ type Payload = {
   priceBook?: { plans: Record<PaidKey, PlanPrice>; extraSeat: { tryGrossMonthly: string; usdMonthly: string } };
   /** Şu an GEÇERLİ limitler (panelde kayıtlı değer ya da kod varsayılanı). */
   limitBook?: Record<PlanKey, LimitRowData>;
+  /** Plan merdiveni: şu an GEÇERLİ defter (kod varsayılanı + panel kaydı). */
+  tierBook?: TierBookData;
   featureCatalog?: string[];
   catalogue?: {
     prices: Record<PaidKey, PlanPrice>;
@@ -258,7 +261,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [loadTick, setLoadTick] = useState(0);
-  const [tab, setTab] = useState<"prices" | "limits" | "access" | "vitrin">("prices");
+  const [tab, setTab] = useState<"prices" | "limits" | "access" | "tiers" | "vitrin">("prices");
 
   // Fiyatlar
   const [book, setBook] = useState<BookForm | null>(null);
@@ -646,6 +649,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
           { id: "prices", label: "Fiyatlar", badge: pricesDirty ? "!" : null },
           { id: "limits", label: "Limitler", badge: limitsDirty ? "!" : null },
           { id: "access", label: "Araç erişimi", badge: accessDirty ? "!" : null },
+          { id: "tiers", label: "Plan merdiveni", badge: null },
           { id: "vitrin", label: "Ana sayfa kartları", badge: vitrinDirty ? "!" : null },
         ]}
       />
@@ -733,7 +737,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
                     <Row label="Aylık sunucu işlemi" value={lim.monthlyOperationLimit >= 999999 ? "Sınırsız" : fmtNum(lim.monthlyOperationLimit)} />
                     <Row label="Günlük işlem" value={lim.dailyOperationLimit == null ? "Sınır yok" : fmtNum(lim.dailyOperationLimit)} />
                     <Row label="Dosya boyutu" value={`${fmtNum(lim.fileSizeLimitMB)} MB`} />
-                    <Row label="Toplu işlem" value={lim.batchLimit > 0 ? `${lim.batchLimit} dosya` : "Yok"} />
+                    <Row label="Toplu işlem" value={lim.batchLimit > 1 ? `${lim.batchLimit} dosya` : "Yok (tek dosya)"} />
                     <Row label="Yapay zekâ hakkı" value={`${lim.aiMonthlyCredits} / ay`} />
                   </dl>
 
@@ -787,6 +791,14 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
       ) : null}
 
       {/* ═════════════ LİMİTLER ═════════════ */}
+      {tab === "tiers" ? (
+        payload?.tierBook ? (
+          <TierBookEditor accessToken={accessToken} data={payload.tierBook} onSaved={reload} />
+        ) : (
+          <p className="text-[13px] text-[var(--pv-yazi-soluk)]">Plan merdiveni yüklenemedi; sayfayı yenileyin.</p>
+        )
+      ) : null}
+
       {tab === "limits" ? (
         <div className="space-y-6">
           <div className="rounded-2xl border border-[var(--pv-ana)] bg-cyan-500/[0.05] px-4 py-3 text-[13px] leading-relaxed text-[var(--pv-ana)]">

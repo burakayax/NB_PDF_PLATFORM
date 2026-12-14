@@ -23,7 +23,7 @@ import {
 import { totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
 import { batchAllowance } from "../../lib/photoBatch";
-import { canBatchProcess, useCurrentPlan } from "../../lib/currentPlan";
+import { deviceBatchCap, useCurrentPlan } from "../../lib/currentPlan";
 import { ProBatchHint, ProBatchNotice, ProRemainingCard } from "./ProBatchNotice";
 
 /**
@@ -180,8 +180,9 @@ export function ImageCompressTool({ language }: { language: Language }) {
   const limitMB = useFileLimitMB();
   const totalSizeError = totalSizeLimitMessage(files.map((f) => f.file), limitMB, language);
   const totalIn = files.reduce((s, f) => s + f.file.size, 0);
-  const paid = canBatchProcess(useCurrentPlan());
-  const allow = batchAllowance({ toolId: "gorsel-sikistir", files: files.map((f) => f.file), paid, multiple: true });
+  const batchCap = deviceBatchCap(useCurrentPlan());
+  const paid = batchCap > 1;
+  const allow = batchAllowance({ toolId: "gorsel-sikistir", files: files.map((f) => f.file), cap: batchCap, multiple: true });
 
   const run = async () => {
     setError(null);
@@ -386,7 +387,7 @@ export function ImageCompressTool({ language }: { language: Language }) {
           hideHeader={describesTool}
           onFiles={(fl) => void addFiles(fl)}
         />
-          {!paid && files.length === 0 && <ProBatchHint language={language} source="gorsel-sikistir" />}
+          {files.length === 0 && <ProBatchHint language={language} source="gorsel-sikistir" />}
         </>
       }
     >
@@ -519,7 +520,7 @@ export function ImageCompressTool({ language }: { language: Language }) {
             </span>
           ) : (
             <span className="inline-flex items-center justify-center gap-2">
-              {allow.limited ? (tr ? "İlk fotoğrafı sıkıştır (ücretsiz)" : "Compress the first photo (free)") : tr ? "Sıkıştır" : "Compress"}
+              {allow.limited ? (allow.process > 1 ? (tr ? `İlk ${allow.process} fotoğrafı sıkıştır` : `Compress the first ${allow.process} photos`) : tr ? "İlk fotoğrafı sıkıştır (ücretsiz)" : "Compress the first photo (free)") : tr ? "Sıkıştır" : "Compress"}
               <ArrowRight className="ph-cta-arrow h-4 w-4" aria-hidden />
             </span>
           )}

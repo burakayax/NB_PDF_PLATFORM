@@ -1,6 +1,7 @@
 import { AUTH_ACCESS_TOKEN_STORAGE_KEY, refreshAuthSession, type AuthUser } from "./auth";
 import { getSaasApiBase } from "./saasBase";
 import { readAccessToken } from "../lib/accessTokenStore";
+import { applyPlanLimits, applyTierBook, type TierBookPayload } from "../lib/planTiers";
 
 type SaasSessionSync = (session: { accessToken: string; user: AuthUser }) => void;
 
@@ -145,7 +146,10 @@ export type GuestLimitsPayload = { pdfFileSizeMB: number; mediaFileSizeMB: numbe
 export async function fetchPlansWithGuest() {
   const response = await fetch(`${getSaasApiBase()}/api/subscription/plans`);
   await ensureOk(response, "Plans could not be loaded.");
-  const payload = (await response.json()) as { plans: PlanDefinition[]; guest?: { closedDeviceTools?: string[]; limits?: GuestLimitsPayload } };
+  const payload = (await response.json()) as { plans: PlanDefinition[]; guest?: { closedDeviceTools?: string[]; limits?: GuestLimitsPayload }; tierBook?: TierBookPayload; planLimits?: Parameters<typeof applyPlanLimits>[0] };
+  // Plan merdiveni: sunucunun çözümlenmiş (kod + panel) değerleri tarayıcıdaki tabloları günceller.
+  applyTierBook(payload.tierBook);
+  applyPlanLimits(payload.planLimits);
   return {
     plans: payload.plans,
     guestClosed: Array.isArray(payload.guest?.closedDeviceTools) ? payload.guest!.closedDeviceTools! : [],

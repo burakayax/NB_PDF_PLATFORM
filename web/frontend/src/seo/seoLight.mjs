@@ -22,6 +22,7 @@
  */
 
 import { PHOTO_TOOL_SLUGS } from "./photoTools.mjs";
+import { MEDIA_PLAN_LIMITS, formatMediaSize, mediaSizeSentence } from "../lib/mediaPlanLimits.mjs";
 import { VIDEO_TOOL_SLUGS } from "./videoTools.mjs";
 
 export const BRAND = "PDF Platform";
@@ -207,24 +208,24 @@ export const VIDEO_HOME_SEO = {
     "Video Araçları: Sıkıştır, Kes, Dönüştür, Sesi Ayır",
     "Videoyu sıkıştırın, kesin, birleştirin, MP4'e çevirin, sesini ayırın, GIF yapın. Tarayıcıda çalışır, dosya yüklenmez; filigran yok.",
     "Video ve Ses Araçları",
-    "Video sıkıştırma, kesme, birleştirme, dönüştürme, altyazı ve yazı ekleme, ekran kaydı, ses kesme ve dönüştürme. Video ve ses araçları tarayıcınızda çalışır; dosyanız cihazınızdan çıkmaz. Üyeliksiz 100 MB'a kadar ücretsizdir, çıktıya filigran eklenmez.",
+    `Video sıkıştırma, kesme, birleştirme, dönüştürme, altyazı ve yazı ekleme, ekran kaydı, ses kesme ve dönüştürme. Video ve ses araçları tarayıcınızda çalışır; dosyanız cihazınızdan çıkmaz. Üyeliksiz ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir, çıktıya filigran eklenmez.`,
     ["video araçları", "video sıkıştırma", "video kesme", "videodan ses çıkarma", "mp4 dönüştürücü", "ses kesme"],
     [
-      { q: "Video araçları ücretsiz mi?", a: "Evet. Üyeliksiz dosya başına 100 MB'a kadar ücretsizdir ve çıktıya filigran eklenmez." },
+      { q: "Video araçları ücretsiz mi?", a: `Evet. Üyeliksiz dosya başına ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir ve çıktıya filigran eklenmez.` },
       { q: "Videom sunucuya yüklenir mi?", a: "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez." },
-      { q: "Ne kadar büyük video işleyebilirim?", a: "Üyeliksiz 100 MB, ücretsiz üyelikte 200 MB, Başlangıç ve Plus'ta 1 GB, Pro ve İşletme'de 2 GB; telefonda en fazla 500 MB. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer." },
+      { q: "Ne kadar büyük video işleyebilirim?", a: `${mediaSizeSentence(true)}; telefonda en fazla 500 MB. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer.` },
     ],
   ),
   en: T(
     "Video Tools: Compress, Cut, Convert, Extract Audio",
     "Compress, cut, merge and convert videos, extract audio and make GIFs. Runs in your browser, nothing is uploaded and no watermark is added.",
     "Video and Audio Tools",
-    "Compress, cut, merge and convert video, add subtitles and text, record your screen, cut and convert audio. The video and audio tools run in your browser; your file never leaves your device. It is free without an account up to 100 MB, and no watermark is added.",
+    `Compress, cut, merge and convert video, add subtitles and text, record your screen, cut and convert audio. The video and audio tools run in your browser; your file never leaves your device. It is free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}, and no watermark is added.`,
     ["video tools", "compress video", "cut video", "extract audio from video", "mp4 converter", "audio cutter"],
     [
-      { q: "Are the video tools free?", a: "Yes. It is free without an account up to 100 MB per file, and no watermark is added." },
+      { q: "Are the video tools free?", a: `Yes. It is free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)} per file, and no watermark is added.` },
       { q: "Is my video uploaded to a server?", a: "No. Processing happens in your browser on your device; the file is never sent over the internet." },
-      { q: "How large can my video be?", a: "100 MB without an account, 200 MB with a free account, 1 GB on Starter and Plus, 2 GB on Pro and Business; up to 500 MB on phones. Long, high-resolution videos take longer on weak devices." },
+      { q: "How large can my video be?", a: `${mediaSizeSentence(false)}; up to 500 MB on phones. Long, high-resolution videos take longer on weak devices.` },
     ],
   ),
 };

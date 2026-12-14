@@ -5,6 +5,9 @@ import { fileToCanvas, makeCanvas, drawFit, canvasToBlob } from "../../../lib/im
 import { PhotoToolShell, type ShellCtx } from "./PhotoToolShell";
 import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, Slider, ShapeIcon } from "./fields";
+import { currentTier, useCurrentTier } from "../../../lib/currentPlan";
+import { COLLAGE_LAYOUT_LIMITS } from "../../../lib/planTiers";
+import { PlanLimitNotice } from "../../common/PlanLimitNotice";
 
 type Cell = [number, number, number, number];
 type Layout = { id: string; tr: string; en: string; cells: Cell[] };
@@ -38,6 +41,9 @@ export function collageLayouts(n: number): Layout[] {
   if (n >= 7) { const c = Math.ceil(Math.sqrt(n)); g("ng", `Sırada ${c} fotoğraf`, `${c} per row`, c, Math.ceil(n / c)); }
   return L;
 }
+
+/** Plan merdiveni: ücretsiz 2 yerleşim, Başlangıç ve üstü hepsi (panelden değişir). */
+const planLayouts = (n: number): Layout[] => collageLayouts(n).slice(0, COLLAGE_LAYOUT_LIMITS[currentTier()]);
 
 /** Kolaj şekli: [ad tr, ad en, açıklama tr, açıklama en] */
 const SHAPE_TEXT: Record<string, [string, string, string, string]> = {
@@ -91,7 +97,9 @@ function CollageBody({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Par
   const [thumbs, setThumbs] = useState<HTMLCanvasElement[]>([]);
   const files = ctx.files.slice(0, 9);
   const n = files.length;
-  const layouts = collageLayouts(n);
+  const layouts = planLayouts(n);
+  const tier = useCurrentTier();
+  const hidden = collageLayouts(n).length - layouts.length;
   const active = layouts.find((l) => l.id === st.layout) ?? layouts[0];
 
   useEffect(() => {
@@ -120,6 +128,10 @@ function CollageBody({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Par
         </div>
       </div>
       </PhotoPreview>
+      {hidden > 0 && (
+        <PlanLimitNotice className="field--full" language={tr ? "tr" : "en"} source="collage_layouts"
+          text={tr ? `Bu pakette ${layouts.length} yerleşim açık; Başlangıç ve üstünde ${hidden} yerleşim daha var.` : `${layouts.length} layouts are open on this plan; Starter and above add ${hidden} more.`} />
+      )}
       <Chips icon={LayoutGrid} label={tr ? "Fotoğraflar nasıl dizilsin?" : "How to arrange the photos?"} value={active?.id ?? ""} onChange={(v) => upd({ layout: v })} options={layouts.map((l) => ({ id: l.id, text: tr ? l.tr : l.en, visual: <LayoutIcon cells={l.cells} /> }))} />
       <Chips icon={RectangleHorizontal} label={tr ? "Kolajın şekli nasıl olsun?" : "What shape should the collage be?"} value={st.shape} onChange={(v) => upd({ shape: v })} options={SHAPES.map((x) => ({ id: x.id, text: SHAPE_TEXT[x.id]?.[tr ? 0 : 1] ?? x.id, hint: SHAPE_TEXT[x.id]?.[tr ? 2 : 3], visual: <ShapeIcon w={x.w} h={x.h} /> }))} />
       <div className="field--full grid gap-4 sm:grid-cols-3">
@@ -150,7 +162,7 @@ export function ImageCollageTool({ language }: { language: Language }) {
         const files = ctx.files.slice(0, 9);
         if (files.length < 2) throw new Error(tr ? "user:Kolaj için en az 2 fotoğraf ekleyin." : "user:Add at least 2 photos for a collage.");
         const imgs = await Promise.all(files.map((f) => fileToCanvas(f, 2400)));
-        const layouts = collageLayouts(files.length);
+        const layouts = planLayouts(files.length);
         const l = layouts.find((x) => x.id === st.layout) ?? layouts[0]!;
         const shape = SHAPES.find((x) => x.id === st.shape)!;
         const long = 2400;

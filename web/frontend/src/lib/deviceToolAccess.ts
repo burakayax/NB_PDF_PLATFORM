@@ -16,6 +16,7 @@ import { useCurrentPlan } from "./currentPlan";
 import { applyGuestFileLimit } from "./uploadLimits";
 import { applyGuestMediaLimits } from "./media/planLimits";
 import { useOptionalSettings } from "../contexts/SettingsContext";
+import { FREE_PLAN_TOOL_IDS } from "./planConfig";
 
 const PLAN_IDS = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const;
 
@@ -59,10 +60,37 @@ function load(): void {
     });
 }
 
+/** Plan merdiveni (ve cihaz araç kilitleri) çalışma anı değerlerini yükler: uygulama açılışında bir kez çağrılır. */
+export function preloadPlanRuntime(): void {
+  load();
+}
+
 /** Testler için önbelleği sıfırlar/doldurur. */
 export function __setDeviceToolPlans(plans: PlanDefinition[] | null, guest: string[] = []): void {
   cache = { at: Date.now(), plans, guest };
   for (const l of listeners) l();
+}
+
+/**
+ * Ücretsiz üyeye açık sunucu araçları: ÇALIŞMA ANINDAKİ plan tanımından (panel "Araç erişimi" dahil);
+ * plan listesi henüz gelmediyse koddaki varsayılan. "Pro" rozeti ve benzeri etiketler buradan türetilir.
+ */
+export function freePlanToolSet(plans: PlanDefinition[] | null = cache.plans): ReadonlySet<string> {
+  const free = plans?.find((p) => String(p.name) === "FREE");
+  return new Set<string>(free?.allowedFeatures?.length ? free.allowedFeatures : FREE_PLAN_TOOL_IDS);
+}
+
+export function useFreePlanToolSet(): ReadonlySet<string> {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const l = () => tick((n) => n + 1);
+    listeners.add(l);
+    load();
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return freePlanToolSet();
 }
 
 export type ToolBlock = null | "plan" | "maintenance" | "adminOnly";

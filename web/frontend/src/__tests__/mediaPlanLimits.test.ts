@@ -9,8 +9,8 @@ describe("video/ses paket sınırı oturumdaki plandan okunur", () => {
   it.each([
     [null, false, "GUEST", 100, 1],
     ["FREE", false, "FREE", 200, 1],
-    ["STARTER", false, "STARTER", 1024, 1],
-    ["PLUS", false, "PLUS", 1024, 1],
+    ["STARTER", false, "STARTER", 500, 1],
+    ["PLUS", false, "PLUS", 1024, 5],
     ["PRO", false, "PRO", 2048, 25],
     ["BUSINESS", false, "BUSINESS", 2048, 50],
     ["FREE", true, "BUSINESS", 2048, 50],

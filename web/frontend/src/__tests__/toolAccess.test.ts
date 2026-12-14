@@ -60,8 +60,12 @@ describe("araç erişim rozeti", () => {
     const seviye = (id: string) => toolAccessBadge(byId(id), true).tone;
     expect(seviye("pdf-to-word")).toBe("account");
     expect(seviye("word-to-pdf")).toBe("account");
-    expect(seviye("pdf-to-excel")).toBe("plus");
-    expect(seviye("excel-to-pdf")).toBe("plus");
+    // Plan merdiveni (2026-12-14): Excel Başlangıç'a indi (129 TL ödeyen ücretsizden az alıyordu).
+    expect(seviye("pdf-to-excel")).toBe("starter");
+    expect(seviye("excel-to-pdf")).toBe("starter");
+    for (const id of ["grayscale-pdf", "resize-pdf", "flip-pdf", "alternate-mix-pdf", "deskew-pdf", "pdf-yatay-yap", "pdf-tablo-buyut", "flatten-pdf"]) {
+      expect(seviye(id), id).toBe("starter");
+    }
     expect(seviye("pdf-to-ppt")).toBe("plus");
     expect(seviye("ppt-to-pdf")).toBe("plus");
   });

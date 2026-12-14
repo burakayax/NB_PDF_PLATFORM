@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MEDIA_PLAN_LIMITS } from "../lib/planConfig";
+import { formatMediaSize } from "../lib/mediaPlanLimits.mjs";
 import { VIDEO_TOOL_SEO_RAW, VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 
 describe("video araç sayfası metinleri", () => {
   it("boyut sınırı cevabı paket sınırlarıyla aynı", () => {
-    const gb = (mb: number) => `${mb / 1024} GB`;
+    const gb = formatMediaSize;
     const texts = [
       `${MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB} MB`,
       `${MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB} MB`,

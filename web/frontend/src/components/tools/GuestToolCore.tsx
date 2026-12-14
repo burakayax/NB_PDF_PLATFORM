@@ -28,6 +28,10 @@ import { ValueMomentNudge } from "./ValueMomentNudge";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
 import { sizeLimitMessage, totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { savePendingTool } from "../../lib/appNavigation";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS } from "../../lib/planTiers";
+import { overLimitSentence } from "../../lib/planLimitCopy";
 import { filesToImageInputs, isTiffFile } from "../../lib/tiffPages";
 import { isHeic } from "../../lib/heic";
 import {
@@ -231,7 +235,14 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
 
   // Zengin özet — kullanıcıya her şeyi anlat: kaç dosya, kaçı geçerli, toplam sayfa/boyut,
   // sonuçta ne oluşacak.
-  const okList = files.filter((f) => f.status === "ok");
+  const tier = useCurrentTier();
+  const itemCap = (isImages ? IMAGE_TO_PDF_LIMITS : MERGE_FILE_LIMITS)[tier];
+  const okAll = files.filter((f) => f.status === "ok");
+  // Plan sınırı ENGELLEMEZ: ilk N dosya işlenir, yanında sade bir bilgi çıkar.
+  const okList = okAll.slice(0, itemCap);
+  const overCapNotice = okAll.length > itemCap
+    ? overLimitSentence({ table: isImages ? IMAGE_TO_PDF_LIMITS : MERGE_FILE_LIMITS, tier, language, nounTr: isImages ? "görsel" : "dosya", nounEn: isImages ? "images" : "files", verbTr: isImages ? "PDF'e konur" : "birleştirilir", verbEn: isImages ? "put into one PDF" : "merged" })
+    : null;
   const badCount = files.filter((f) => f.status !== "ok" && f.status !== "checking").length;
   const checkingCount = files.filter((f) => f.status === "checking").length;
   const totalPages = okList.reduce((s, f) => s + (f.pages ?? 0), 0);
@@ -320,7 +331,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
   const run = async () => {
     setError(null);
     // Yalnız GEÇERLİ (ok) dosyalarla işle; kusurluları net anlat.
-    const okFiles = files.filter((f) => f.status === "ok");
+    const okFiles = files.filter((f) => f.status === "ok").slice(0, itemCap);
     const bad = files.filter((f) => f.status !== "ok" && f.status !== "checking");
     if (totalSizeError) return;
     if (files.some((f) => f.status === "checking")) {
@@ -438,6 +449,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
           </p>
         )}
         <TotalSizeWarning message={totalSizeError} />
+        <PlanLimitNotice language={language} text={overCapNotice} source={isImages ? "image_to_pdf_count" : "merge_count"} />
 
         <div className="nbs-actions">
           <div className="min-w-0 max-sm:w-full max-sm:text-center">
@@ -569,6 +581,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
       )}
 
       <TotalSizeWarning message={totalSizeError} className="mt-3" />
+      <PlanLimitNotice language={language} text={overCapNotice} source={isImages ? "image_to_pdf_count" : "merge_count"} className="mt-3" />
 
       <button
         type="button"

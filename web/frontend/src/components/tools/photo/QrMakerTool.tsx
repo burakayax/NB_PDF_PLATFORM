@@ -5,6 +5,9 @@ import type { Language } from "../../../i18n/landing";
 import { qrInputProblem, qrPayload, type QrKind as Kind } from "../../../lib/qrPayload";
 import { PhotoToolShell } from "./PhotoToolShell";
 import { Chips, ColorField } from "./fields";
+import { useCurrentTier } from "../../../lib/currentPlan";
+import { canUseQrHighRes } from "../../../lib/planTiers";
+import { PlanLimitNotice } from "../../common/PlanLimitNotice";
 
 /** QR KOD OLUŞTUR — bağlantı, metin, Wi‑Fi, telefon, e‑posta, WhatsApp. PNG ya da SVG. */
 export function QrMakerTool({ language }: { language: Language }) {
@@ -16,7 +19,11 @@ export function QrMakerTool({ language }: { language: Language }) {
   const [fg, setFg] = useState("#000000");
   const [bg, setBg] = useState("#ffffff");
   const [px, setPx] = useState(1024);
-  const [svg, setSvg] = useState(false);
+  const [svgWanted, setSvg] = useState(false);
+  // Plan merdiveni: SVG (baskı dosyası) ve 2048 px "Büyük" Başlangıç ve üstü (panelden değişir).
+  const tier = useCurrentTier();
+  const highRes = canUseQrHighRes(tier === "GUEST" ? null : tier);
+  const svg = svgWanted && highRes;
   const [ecc, setEcc] = useState<"L" | "M" | "Q" | "H">("M");
 
   const payload = () => qrPayload(kind, a, b, sec);
@@ -36,7 +43,7 @@ export function QrMakerTool({ language }: { language: Language }) {
           const s = await QRCode.toString(payload(), { ...opts, type: "svg" });
           return { blob: new Blob([s], { type: "image/svg+xml" }), filename: "qr-kod.svg", note: "SVG" };
         }
-        const url = await QRCode.toDataURL(payload(), { ...opts, width: px });
+        const url = await QRCode.toDataURL(payload(), { ...opts, width: highRes ? px : Math.min(px, 1024) });
         const blob = await (await fetch(url)).blob();
         return { blob, filename: "qr-kod.png", note: `${px} × ${px} px` };
       }}
@@ -70,8 +77,9 @@ export function QrMakerTool({ language }: { language: Language }) {
             <ColorField label={tr ? "Kod rengi" : "Code colour"} value={fg} onChange={setFg} />
             <ColorField label={tr ? "Zemin rengi" : "Background"} value={bg} onChange={setBg} />
           </div>
-          <Chips icon={FileDown} label={tr ? "Hangi dosya olarak insin?" : "Download as?"} value={svg ? "svg" : "png"} onChange={(v) => setSvg(v === "svg")} options={[{ id: "png", text: tr ? "Resim (PNG)" : "Picture (PNG)", hint: tr ? "Her yerde kullanılır" : "Works everywhere" }, { id: "svg", text: tr ? "Baskı dosyası (SVG)" : "Print file (SVG)", hint: tr ? "Ne kadar büyütülse net kalır" : "Stays sharp at any size" }]} />
-          {!svg && <Chips icon={Scaling} label={tr ? "Resim ne büyüklükte olsun?" : "How big?"} value={px} onChange={setPx} options={[{ id: 512, text: tr ? "Küçük" : "Small", hint: tr ? "Ekranda göstermek için" : "For screens" }, { id: 1024, text: tr ? "Orta" : "Medium", hint: tr ? "Çoğu iş için yeter" : "Enough for most" }, { id: 2048, text: tr ? "Büyük" : "Large", hint: tr ? "Afiş ve baskı için" : "For posters and print" }]} />}
+          <Chips icon={FileDown} label={tr ? "Hangi dosya olarak insin?" : "Download as?"} value={svg ? "svg" : "png"} onChange={(v) => setSvg(v === "svg")} options={[{ id: "png", text: tr ? "Resim (PNG)" : "Picture (PNG)", hint: tr ? "Her yerde kullanılır" : "Works everywhere" }, ...(highRes ? [{ id: "svg", text: tr ? "Baskı dosyası (SVG)" : "Print file (SVG)", hint: tr ? "Ne kadar büyütülse net kalır" : "Stays sharp at any size" }] : [])]} />
+          {!highRes && <PlanLimitNotice className="field--full" language={language} source="qr_highres" text={tr ? "Baskı dosyası (SVG) ve büyük boy (2048 px) Başlangıç ve üstü paketlerde açık." : "The print file (SVG) and the large size (2048 px) are on Starter and above."} />}
+          {!svg && <Chips icon={Scaling} label={tr ? "Resim ne büyüklükte olsun?" : "How big?"} value={highRes ? px : Math.min(px, 1024)} onChange={setPx} options={[{ id: 512, text: tr ? "Küçük" : "Small", hint: tr ? "Ekranda göstermek için" : "For screens" }, { id: 1024, text: tr ? "Orta" : "Medium", hint: tr ? "Çoğu iş için yeter" : "Enough for most" }, ...(highRes ? [{ id: 2048, text: tr ? "Büyük" : "Large", hint: tr ? "Afiş ve baskı için" : "For posters and print" }] : [])]} />}
           <Chips icon={ShieldCheck} label={tr ? "Kod çizilse ya da kirlense de okunsun mu?" : "Should it still scan if scratched?"} value={ecc} onChange={setEcc} options={[{ id: "L", text: tr ? "Az dayanıklı" : "Low", hint: tr ? "En sade görünen kod" : "Simplest looking code" }, { id: "M", text: tr ? "Normal" : "Normal", hint: tr ? "Önerilen" : "Recommended" }, { id: "Q", text: tr ? "Dayanıklı" : "Strong", hint: tr ? "Dışarıda duracaksa" : "For outdoor use" }, { id: "H", text: tr ? "Çok dayanıklı" : "Very strong", hint: tr ? "Kod daha sık görünür" : "Denser code" }]} hint={tr ? "Kod koyu, arkası açık renk olsun; basmadan önce telefonla okutup deneyin." : "Light code on dark may not scan; test with a phone."} />
         </>
       )}

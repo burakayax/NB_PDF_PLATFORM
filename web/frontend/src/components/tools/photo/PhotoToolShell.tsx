@@ -12,7 +12,7 @@ import { PhotoStageContext } from "./photoStage";
 import { Button } from "../../ui/button";
 import { FilePickButton, useToolStage } from "../../ui/toolStage";
 import { ProBatchHint, ProBatchNotice, ProRemainingCard } from "../ProBatchNotice";
-import { canBatchProcess, useCurrentPlan } from "../../../lib/currentPlan";
+import { deviceBatchCap, useCurrentPlan } from "../../../lib/currentPlan";
 import { batchAllowance } from "../../../lib/photoBatch";
 import { damagedMessage, splitDamaged } from "../../../lib/imageCheck";
 import { humanSize, isImageFile, MAX_INPUT_BYTES, normalizeInput } from "../../../lib/imageEdit";
@@ -103,7 +103,8 @@ export function PhotoToolShell({
 }: Props) {
   const tr = language === "tr";
   const { describesTool } = useToolPageContext();
-  const paid = canBatchProcess(useCurrentPlan());
+  const batchCap = deviceBatchCap(useCurrentPlan());
+  const paid = batchCap > 1;
   const [files, setFiles] = useState<File[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -193,7 +194,7 @@ export function PhotoToolShell({
     onFileChangeRef.current?.(null, null);
   };
 
-  const allow = batchAllowance({ toolId, files, paid, multiple, combine });
+  const allow = batchAllowance({ toolId, files, cap: batchCap, multiple, combine });
   // Ücretsizde toplu işlem sınırı: yalnız ilk dosya işlenir (engellenmez, önceden söylenir)
   const active = allow.limited ? files.slice(0, allow.process) : files;
   const ctx: ShellCtx = { files: active, file: active[0] ?? null, dims, previewUrl, setError };
@@ -295,7 +296,7 @@ export function PhotoToolShell({
         </span>
       ) : (
         <span className="inline-flex items-center justify-center gap-2">
-          {allow.limited ? (allow.process > 1 ? (tr ? `İlk ${allow.process} dosyayı işle (ücretsiz)` : `Process the first ${allow.process} files (free)`) : tr ? "İlk dosyayı işle (ücretsiz)" : "Process the first file (free)") : tr ? runLabel.tr : runLabel.en}
+          {allow.limited ? (allow.process > 1 ? (tr ? `İlk ${allow.process} dosyayı işle` : `Process the first ${allow.process} files`) : tr ? "İlk dosyayı işle (ücretsiz)" : "Process the first file (free)") : tr ? runLabel.tr : runLabel.en}
           <ArrowRight className="ph-cta-arrow h-4 w-4" aria-hidden />
         </span>
       )}
@@ -365,7 +366,7 @@ export function PhotoToolShell({
           />
         )}
 
-        {!paid && multiple && !combine && files.length === 0 && <ProBatchHint language={language} source={`photo_${toolId}`} />}
+        {multiple && !combine && files.length === 0 && <ProBatchHint language={language} source={`photo_${toolId}`} />}
 
         {(files.length > 0 || noFile || optionalFile) && (
           <>

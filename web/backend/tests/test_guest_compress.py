@@ -198,6 +198,14 @@ def test_bad_target_is_rejected_before_counting(client):
     assert left["remaining"] == 1
 
 
+def test_target_size_is_closed_for_guests_before_counting(client):
+    """Hedef boyut (örn. 200 KB) Başlangıç ve üstü; misafir yalnız hazır kalite seviyelerini kullanır."""
+    r = _start(client, ip="203.0.113.23", target_kb="200")
+    assert r.status_code == 403
+    left = client.get("/api/guest-compress/allowance", headers={"x-forwarded-for": "203.0.113.23"}).json()
+    assert left["remaining"] == 1
+
+
 def test_oversize_upload_is_rejected_and_refunded(client, monkeypatch):
     monkeypatch.setenv("GUEST_COMPRESS_MAX_MB", "0")  # 0 MB: her dosya büyük sayılır
     r = _start(client, ip="203.0.113.22")

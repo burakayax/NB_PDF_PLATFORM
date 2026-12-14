@@ -5,6 +5,7 @@
  * ve gizlilik listesi buradan ÜRETİLİR. Yeni araç: videoToolsData.mjs / audioToolsData.mjs kaydı
  * + bileşeni `components/tools/video/videoToolHost.tsx`'e bağlanır.
  */
+import { MEDIA_PLAN_LIMITS, formatMediaSize, mediaSizeSentence } from "../lib/mediaPlanLimits.mjs";
 import { VIDEO_RAW } from "./videoToolsData.mjs";
 import { AUDIO_RAW } from "./audioToolsData.mjs";
 import { VIDEO_EXTRA_FAQ } from "./videoToolsExtra.mjs";
@@ -27,11 +28,11 @@ const faqCommon = (tr) =>
   tr
     ? [
         ["Dosyam sunucuya yüklenir mi?", "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez."],
-        ["Ücretsiz mi, boyut sınırı var mı?", "Üyeliksiz dosya başına 100 MB'a kadar ücretsizdir; ücretsiz üyelikle 200 MB, Başlangıç ve Plus pakette 1 GB, Pro ve İşletme'de 2 GB. Telefonda cihaz sınırı 500 MB'tır. Filigran eklenmez."],
+        ["Ücretsiz mi, boyut sınırı var mı?", `Üyeliksiz dosya başına ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir; ${mediaSizeSentence(true).replace(/^Üyeliksiz [^,]+, /, "")}. Telefonda cihaz sınırı 500 MB'tır. Filigran eklenmez.`],
       ]
     : [
         ["Is my file uploaded to a server?", "No. Everything runs in your browser on your device; your file is never sent over the internet."],
-        ["Is it free, is there a size limit?", "Free without an account up to 100 MB per file; 200 MB with a free account, 1 GB on Starter and Plus, 2 GB on Pro and Business. Phones are limited to 500 MB by the device. No watermark is added."],
+        ["Is it free, is there a size limit?", `Free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)} per file; ${mediaSizeSentence(false).replace(/^[^,]+, /, "")}. Phones are limited to 500 MB by the device. No watermark is added.`],
       ];
 
 const faq = (tr, own, extra) => [...own, extra, ...faqCommon(tr)].map(([q, a]) => ({ q, a }));
