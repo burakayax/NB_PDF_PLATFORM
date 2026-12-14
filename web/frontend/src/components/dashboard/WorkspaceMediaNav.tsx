@@ -1,8 +1,10 @@
 import { useState, type ComponentType } from "react";
-import { ChevronRight, FileText, Image as ImageIcon, ImageDown, Scale, Scaling, ScanFace, Sparkles, Video, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileText, Image as ImageIcon, ImageDown, Scaling, ScanFace, Sparkles, Video, type LucideIcon, IdCard } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { PHOTO_GROUPS, PHOTO_TOOL_META } from "../../seo/photoTools.mjs";
 import { PHOTO_ICONS } from "../../lib/photoToolIcons";
+import { VIDEO_GROUPS, VIDEO_TOOL_META } from "../../seo/videoTools.mjs";
+import { VIDEO_ICONS } from "../../lib/videoToolIcons";
 import { matchesSearch } from "../../lib/toolSearch";
 
 export type WorkspaceMedia = "pdf" | "photo" | "video";
@@ -39,6 +41,13 @@ export function loadLastPhotoTool(): string {
 }
 export function saveLastPhotoTool(slug: string) {
   write(PHOTO_KEY, slug);
+}
+const VIDEO_KEY = "nb.lastVideoTool";
+export function loadLastVideoTool(): string {
+  return read(VIDEO_KEY) || "video-sikistirma";
+}
+export function saveLastVideoTool(slug: string) {
+  write(VIDEO_KEY, slug);
 }
 
 /** Çalışma alanı üstünde PDF / Fotoğraflar / Video geçişi. */
@@ -81,7 +90,7 @@ const EXISTING: Record<string, { Icon: LucideIcon; tr: string; en: string }> = {
   "gorsel-sikistir": { Icon: ImageDown, tr: "Fotoğraf Sıkıştır", en: "Compress Photo" },
   "gorsel-boyutlandir": { Icon: Scaling, tr: "Fotoğraf Boyutlandır", en: "Resize Photo" },
   "basvuru-fotografi-hazirla": { Icon: ScanFace, tr: "Başvuru Fotoğrafı Hazırla", en: "Application Photo Maker" },
-  "kimlik-karti-tek-sayfa": { Icon: Scale, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
+  "kimlik-karti-tek-sayfa": { Icon: IdCard, tr: "Kimlik Ön–Arka Tek Sayfa", en: "ID Front+Back on One Page" },
   "ai-fotograf-studyosu": { Icon: Sparkles, tr: "AI Fotoğraf Stüdyosu", en: "AI Photo Studio" },
 };
 
@@ -99,8 +108,24 @@ const GROUP_COLOR: Record<string, { dot: string; text: string; icon: string; chi
   "ph-shop": { dot: "bg-emerald-400", text: "text-emerald-300", icon: "text-emerald-300", chip: "bg-emerald-500/15 ring-emerald-400/25" },
 };
 
+const VIDEO_GROUP_COLOR: typeof GROUP_COLOR = {
+  "vd-size": GROUP_COLOR["ph-size"]!,
+  "vd-cut": GROUP_COLOR["ph-edit"]!,
+  "vd-edit": GROUP_COLOR["ph-social"]!,
+  "vd-text": GROUP_COLOR["ph-pro"]!,
+  "vd-sound": GROUP_COLOR["ph-apply"]!,
+  "vd-gif": GROUP_COLOR["ph-gift"]!,
+  "vd-rec": GROUP_COLOR["ph-privacy"]!,
+  "vd-aconv": GROUP_COLOR["ph-shop"]!,
+  "vd-aedit": GROUP_COLOR["ph-print"]!,
+  "vd-priv": GROUP_COLOR["ph-size"]!,
+  "vd-afx": GROUP_COLOR["ph-social"]!,
+};
+
 type Row = { slug: string; Icon: LucideIcon; label: string };
 function rowOf(slug: string, tr: boolean): Row | null {
+  const v = VIDEO_TOOL_META.find((x) => x.slug === slug);
+  if (v) return { slug, Icon: VIDEO_ICONS[v.icon] ?? Video, label: tr ? v.trName : v.enName };
   const e = EXISTING[slug];
   if (e) return { slug, Icon: e.Icon, label: tr ? e.tr : e.en };
   const m = PHOTO_TOOL_META.find((x) => x.slug === slug);
@@ -108,10 +133,12 @@ function rowOf(slug: string, tr: boolean): Row | null {
   return { slug, Icon: PHOTO_ICONS[m.icon] ?? ImageIcon, label: tr ? m.trName : m.enName };
 }
 
-/** Fotoğraf araçları — PDF'teki gibi kategori başlıkları altında. */
+/** Fotoğraf ve video araçları — PDF'teki gibi kategori başlıkları altında. */
 export function PhotoToolsNav({
-  language, query, activeSlug, onOpen, onOpenAi, bigRows, fav,
+  language, query, activeSlug, onOpen, onOpenAi, bigRows, fav, video,
 }: {
+  /** true: video ve ses araçlarının listesi. */
+  video?: boolean;
   /** Favori yıldızı: PDF listesiyle aynı depo ve bileşen (kenar çubuğundan verilir). */
   fav?: {
     isFavorite: (id: string) => boolean;
@@ -127,9 +154,11 @@ export function PhotoToolsNav({
 }) {
   const tr = language === "tr";
   const [open, setOpen] = useState<Set<string>>(() => new Set(["ph-fav"]));
+  const SOURCE = video ? VIDEO_GROUPS : PHOTO_GROUPS;
+  const COLORS: typeof GROUP_COLOR = video ? { ...VIDEO_GROUP_COLOR, "ph-fav": GROUP_COLOR["ph-fav"]! } : GROUP_COLOR;
   const q = query.trim();
-  const favId = (slug: string) => `photo-${slug}`;
-  const base = PHOTO_GROUPS.map((g) => ({
+  const favId = (slug: string) => `${video ? "video" : "photo"}-${slug}`;
+  const base = SOURCE.map((g) => ({
     id: g.id,
     label: tr ? g.tr : g.en,
     rows: g.items
@@ -138,7 +167,7 @@ export function PhotoToolsNav({
       .filter((r) => !q || matchesSearch(q, r.label) || matchesSearch(q, tr ? g.tr : g.en)),
   })).filter((g) => g.rows.length > 0);
   const favRows = fav
-    ? PHOTO_GROUPS.flatMap((g) => g.items)
+    ? SOURCE.flatMap((g) => g.items)
         .filter((s) => fav.isFavorite(favId(s)))
         .map((s) => rowOf(s, tr))
         .filter((r): r is Row => !!r)
@@ -158,7 +187,7 @@ export function PhotoToolsNav({
   return (
     <div className="flex flex-col gap-3">
       {groups.map((g) => {
-        const c = GROUP_COLOR[g.id] ?? GROUP_COLOR["ph-size"];
+        const c = COLORS[g.id] ?? GROUP_COLOR["ph-size"]!;
         const isOpen = !!q || open.has(g.id);
         return (
           <section key={g.id}>
@@ -197,17 +226,6 @@ export function PhotoToolsNav({
           </section>
         );
       })}
-    </div>
-  );
-}
-
-export function VideoSoon({ language }: { language: Language }) {
-  const tr = language === "tr";
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-8 text-center">
-      <Video className="h-7 w-7 text-nb-muted" aria-hidden />
-      <p className="text-sm font-semibold text-nb-text">{tr ? "Video araçları yakında" : "Video tools coming soon"}</p>
-      <p className="text-[12px] text-nb-muted">{tr ? "Şimdilik PDF ve Fotoğraflar araçlarını kullanabilirsiniz." : "For now you can use the PDF and Photos tools."}</p>
     </div>
   );
 }

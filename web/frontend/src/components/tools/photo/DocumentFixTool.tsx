@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
+import { Contrast } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, documentLook, fileToCanvas, warpPerspective, type Pt } from "../../../lib/imageOps";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips } from "./fields";
 
 const INIT: Pt[] = [{ x: 0.08, y: 0.08 }, { x: 0.92, y: 0.08 }, { x: 0.92, y: 0.92 }, { x: 0.08, y: 0.92 }];
@@ -44,6 +46,7 @@ export function DocumentFixTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
+          <PhotoPreview>
           <div className="field field--full">
             <span>{tr ? "Belgenin dört köşesini sürükleyin" : "Drag the four corners onto the document"}</span>
             {ctx.previewUrl && (
@@ -62,7 +65,8 @@ export function DocumentFixTool({ language }: { language: Language }) {
               </div>
             )}
           </div>
-          <Chips label={tr ? "Sonuç nasıl görünsün?" : "How should the result look?"} value={look} onChange={setLook} options={[{ id: "color", text: tr ? "Renkli" : "Colour", hint: tr ? "Belgenin renkleri kalır" : "Colours stay" }, { id: "gray", text: tr ? "Gri" : "Grey", hint: tr ? "Renkler gider, yazı daha rahat okunur" : "No colour, easier to read" }, { id: "bw", text: tr ? "Siyah-beyaz" : "Black and white", hint: tr ? "Fotokopi gibi: siyah yazı, beyaz kâğıt" : "Like a photocopy" }]} />
+          </PhotoPreview>
+          <Chips icon={Contrast} label={tr ? "Sonuç nasıl görünsün?" : "How should the result look?"} value={look} onChange={setLook} options={[{ id: "color", text: tr ? "Renkli" : "Colour", hint: tr ? "Belgenin renkleri kalır" : "Colours stay" }, { id: "gray", text: tr ? "Gri" : "Grey", hint: tr ? "Renkler gider, yazı daha rahat okunur" : "No colour, easier to read" }, { id: "bw", text: tr ? "Siyah-beyaz" : "Black and white", hint: tr ? "Fotokopi gibi: siyah yazı, beyaz kâğıt" : "Like a photocopy" }]} />
         </>
       )}
     </PhotoToolShell>

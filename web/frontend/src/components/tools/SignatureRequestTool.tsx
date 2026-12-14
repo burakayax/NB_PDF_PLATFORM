@@ -10,6 +10,7 @@
  * durum takibi ön plandadır.
  */
 import { SIGNATURE_REQUEST_MAX_MB, useToolSizeLimit } from "../../lib/toolSizeLimit";
+import { useToolStage } from "../ui/toolStage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -181,6 +182,7 @@ export function SignatureRequestTool({
   const sizeLimit = useToolSizeLimit(language, { fixedMB: SIGNATURE_REQUEST_MAX_MB });
   const t = METIN[dil];
   const [dosya, setDosya] = useState<File | null>(null);
+  useToolStage(dosya !== null);
   const [baslik, setBaslik] = useState("");
   const [eposta, setEposta] = useState("");
   const [ad, setAd] = useState("");
@@ -552,7 +554,7 @@ export function SignatureRequestTool({
             type="button"
             onClick={() => void gonder()}
             disabled={gonderiyor || !eposta.trim() || !yerOnay || !yerHazir || notUzun}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-3.5 text-sm font-bold text-white transition hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50"
+            className="nbs-stick flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-3.5 text-sm font-bold text-white transition hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50"
           >
             {gonderiyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {gonderiyor ? t.sending : t.send}

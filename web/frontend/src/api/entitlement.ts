@@ -111,6 +111,36 @@ export async function fetchUserBalance(
   return normalizeUserBalance(wire, ctx);
 }
 
+/** "Ayda 1 deneme" durumu (ücretsiz üye; ekranda işlemden önce gösterilir). */
+export type TrialStatus = { applies: boolean; limit?: number; used?: number; remaining?: number; starterPrice?: string; maxSidePx?: number };
+
+export async function fetchTrialStatus(accessToken: string, toolId: string): Promise<TrialStatus> {
+  const token = readLatestAccessToken(accessToken);
+  const response = await saasAuthorizedFetch(token, (t) =>
+    fetch(`${getSaasApiBase()}/api/entitlement/trial-status?toolId=${encodeURIComponent(toolId)}`, {
+      headers: { Authorization: `Bearer ${t}` },
+      credentials: "include",
+    }),
+  );
+  if (!response.ok) return { applies: false };
+  return (await response.json()) as TrialStatus;
+}
+
+/** Deneme hakkını kullanır (indirme anında). `ok` false → hak yok; `message` kullanıcıya gösterilir. */
+export async function consumeTrial(accessToken: string, toolId: string): Promise<{ ok: boolean; applies?: boolean; message?: string; starterPrice?: string }> {
+  const token = readLatestAccessToken(accessToken);
+  const response = await saasAuthorizedFetch(token, (t) =>
+    fetch(`${getSaasApiBase()}/api/entitlement/trial-use`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ toolId }),
+    }),
+  );
+  const data = (await response.json().catch(() => ({}))) as { ok?: boolean; applies?: boolean; message?: string; starterPrice?: string };
+  return { ok: response.ok && data.ok !== false, applies: data.applies, message: data.message, starterPrice: data.starterPrice };
+}
+
 export type CreditTransactionType = "consume" | "bonus" | "admin_add" | "refund";
 
 export type CreditTransaction = {

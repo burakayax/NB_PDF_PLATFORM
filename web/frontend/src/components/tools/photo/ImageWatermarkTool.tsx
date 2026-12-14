@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Move, Stamp } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, drawWatermark, loadLogo, resolveOutFormat, watermarkImage, type WmPosition } from "../../../lib/imageEdit";
+import { outputQuality } from "../../../lib/outputQuality";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, PosIcon, Slider, Warn } from "./fields";
 
 
@@ -49,7 +52,6 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
   const [sizePct, setSizePct] = useState(7);
   const [angle, setAngle] = useState(0);
   const [position, setPosition] = useState<WmPosition>("br");
-  const quality = 100; // kullanıcıya sorulmaz: her zaman en iyi kalite
 
   const wm = { text, color, opacity: opacity / 100, sizePct, angle, position, logo: kind === "logo" ? logo : null, logoPct };
 
@@ -66,13 +68,13 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
         if (kind === "text" && !text.trim()) throw new Error(tr ? "user:Önce basılacak yazıyı yazın." : "user:Enter the watermark text first.");
         if (kind === "logo" && !logo) throw new Error(tr ? "user:Önce logo dosyasını seçin." : "user:Choose the logo file first.");
         const out = resolveOutFormat("auto", file!);
-        const r = await watermarkImage(file!, { ...wm, format: out, quality: quality / 100, background: "#ffffff" });
+        const r = await watermarkImage(file!, { ...wm, format: out, quality: await outputQuality(file!, out), background: "#ffffff" });
         return { blob: r.blob, filename: `${baseName(file!.name)}-filigranli.${r.ext}`, note: `${r.width} × ${r.height} px` };
       }}
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Stamp}
             label={tr ? "Fotoğrafın üstüne ne basılsın?" : "What to stamp on the photo?"}
             value={kind}
             onChange={setKind}
@@ -107,15 +109,17 @@ export function ImageWatermarkTool({ language }: { language: Language }) {
           )}
 
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <div className="rounded-xl border border-white/[0.08] bg-[#0b0f1a] p-3">
                 <LivePreview url={ctx.previewUrl} draw={(c, w, h) => drawWatermark(c, w, h, wm)} />
               </div>
             </div>
+            </PhotoPreview>
           )}
 
-          <Chips
+          <Chips icon={Move}
             label={tr ? "Nerede dursun?" : "Where should it go?"}
             value={position}
             onChange={(v) => { setPosition(v); if (v === "tile" && angle === 0) setAngle(-30); }}

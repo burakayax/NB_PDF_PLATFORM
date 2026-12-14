@@ -14,6 +14,7 @@ import { YATAY_POSTS } from "./blogContentYatay.mjs";
 import { TABLO_POSTS } from "./blogContentTablo.mjs";
 import { FOTO_POSTS } from "./blogContentFoto.mjs";
 import { PDF_HEDEF_POSTS } from "./blogContentPdfHedef.mjs";
+import { HAMLE_POSTS } from "./blogContentHamle.mjs";
 
 export const BLOG_BASE = "/blog";
 
@@ -30,6 +31,7 @@ export const BLOG_POSTS = [
   ...TABLO_POSTS,
   ...FOTO_POSTS,
   ...PDF_HEDEF_POSTS,
+  ...HAMLE_POSTS,
   post(
     {
       slug: "sozlesme-imzalamadan-once-kontrol-listesi",
@@ -509,7 +511,7 @@ export const BLOG_POSTS = [
 
         { t: "h2", x: "Sayfa işlemleri sunucu gerektirmez" },
         { t: "p", x: "Birleştirme, bölme, döndürme, kırpma, sayfa silme ve sıralama gibi işler tarayıcınızın kendi gücüyle yapılabilir. Yapıldığında iki şey birden değişir: dosya yüklenmediği için gizlilik sorunu ortadan kalkar, ve sunucu maliyeti olmadığı için sayacak bir şey kalmaz." },
-        { t: "p", x: "PDF Platform'da bu araçlar tarayıcıda çalışır: saatlik sınır yok, günlük sınır yok, üyelik yok. Dosya başına 80 MB'a kadar." },
+        { t: "p", x: "PDF Platform'da bu araçlar tarayıcıda çalışır: saatlik sınır yok, günlük sınır yok, üyelik yok. Dosya boyutu sınırı yükleme alanında yazar." },
         { t: "tip", x: "Sınamak otuz saniye sürer: birleştirme aracını açın, internet bağlantınızı kesin, birleştirmeyi çalıştırın. Tamamlanıyorsa işlem cihazınızda yapılıyor demektir — sayılacak bir sunucu işi yok." },
 
         { t: "h2", x: "Peki sunucu gereken işler?" },
@@ -531,7 +533,7 @@ export const BLOG_POSTS = [
       faq: [
         { q: "Sejda'nın ücretsiz sınırı nedir?", a: "Saatte 3 işlem. Ayrıca araç başına sayfa sınırı (sayfa düzenlemede 50, çoğu araçta 200) ve dosya boyutu sınırı (çoğu araçta 50 MB, sıkıştırmada 100 MB) bulunuyor. Üyelik gerekmiyor." },
         { q: "Saatlik sınır olmayan bir alternatif var mı?", a: "Sayfa işlemleri için evet. PDF Platform'da birleştirme, bölme, döndürme, kırpma, sayfa silme ve sıralama tarayıcınızda çalışır; saatlik ya da günlük sınır yoktur ve üyelik gerekmez." },
-        { q: "Dönüştürmede de sınırsız mı?", a: "Hayır. Word'e çevirme ve sıkıştırma sunucuda çalışır ve ücretsiz planda günde 3 işlem hakkı vardır; OCR ise cihazınızda çalışır. Bu araçlarda biz de sınırlıyız." },
+        { q: "Dönüştürmede de sınırsız mı?", a: "Hayır. Word'e çevirme ve sıkıştırma sunucuda çalışır ve ücretsiz planda günlük sınırlı sayıda işlem hakkı vardır; OCR ise cihazınızda çalışır. Bu araçlarda biz de sınırlıyız." },
         { q: "Sejda'da olup sizde olmayan ne var?", a: "Masaüstü sürümü ve haftalık geçiş kartı. Tek seferlik yoğun bir iş için 5 dolarlık haftalık kart, bizde karşılığı olmayan kullanışlı bir seçenek." },
         { q: "PDF metnini düzenleyebiliyor musunuz?", a: "Evet. PDF Düzenle aracı belgedeki mevcut metni gerçekten değiştirir ve siler; bu işlem sunucuda yapılır." },
       ],
@@ -567,7 +569,7 @@ export const BLOG_POSTS = [
 
         { t: "h2", x: "Which jobs never needed a server" },
         { t: "p", x: "Merging, splitting, rotating, cropping, deleting and reordering pages only rearrange what is already inside the file. A modern browser can do that locally, so the file never leaves your device and there is no per-task cost to the provider, which means nothing to count." },
-        { t: "p", x: "On PDF Platform these page tools run in your browser, with no hourly cap, no daily cap and no account, up to 80 MB per file." },
+        { t: "p", x: "On PDF Platform these page tools run in your browser, with no hourly cap, no daily cap and no account, the file size limit is shown in the upload area." },
         { t: "tip", x: "Test the claim yourself: open the merge tool, open your browser's Network tab (F12) and run a merge. If no request uploads your file, the work happened on your own machine." },
 
         { t: "h2", x: "Where we have limits too" },
@@ -673,7 +675,7 @@ export const BLOG_POSTS = [
         { q: "İmzalayacak kişinin hesap açması gerekiyor mu?", a: "Hayır. E-postasına gelen bağlantıyı açar, belgeyi görür, adını yazar, imzasını çizer ve onaylar. Hesap, kurulum ya da ödeme gerekmez." },
         { q: "İmzalanan belgenin değiştirilmediğini nasıl bilirim?", a: "İmza, sunucuda duran asıl belgeye uygulanır; imzalayandan dosya kabul edilmez. Belgenin imza öncesi ve sonrası SHA-256 parmak izleri kaydedilir ve denetim sertifikasına yazılır." },
         { q: "Bu imza hukuken geçerli mi?", a: "Görsel bir elektronik imza üretir ve yanına sürecin kaydını ekler; ticari belgelerin çoğunda kullanılan yaklaşım budur. Nitelikli elektronik imza ayrı bir hukuki kategoridir, yetkilendirilmiş sağlayıcıdan sertifika gerektirir ve bu araç onu sunmaz." },
-        { q: "İmza isteme hangi planda?", a: "Plus ve üzeri planlarda. Ücretsiz ve Başlangıç planlarında bulunmuyor. Kendi belgenize imza atmak ise üyeliksiz ve ücretsizdir." },
+        { q: "İmza isteme hangi planda?", a: "Tüm üyeliklerde vardır; aylık imza isteği hakkı pakete göre artar (güncel sayılar fiyat sayfasında). Kendi belgenize imza atmak ise üyeliksiz ve ücretsizdir." },
         { q: "Bağlantı ne kadar geçerli?", a: "14 gün. Süre dolduğunda bağlantı çalışmaz; isteği iptal edip yenisini gönderebilirsiniz." },
       ],
     },
@@ -741,7 +743,7 @@ export const BLOG_POSTS = [
         { q: "Does the signer need an account?", a: "No. They open the link from their email, view the document, type their name, draw their signature and confirm. No account, install or payment." },
         { q: "How do I know the signed document was not altered?", a: "The signature is applied to the original held on the server and no file is accepted back from the signer. SHA-256 fingerprints from before and after signing are recorded and printed on the audit certificate." },
         { q: "Is this signature legally valid?", a: "It produces a visual electronic signature with a record of the process attached, the approach used for most commercial documents. A qualified electronic signature is a separate legal category requiring a certificate from a qualified trust service provider, which this tool does not offer." },
-        { q: "Which plan includes signature requests?", a: "Plus and above. They are not on the Free or Starter plans. Signing your own document, by contrast, is free and needs no account." },
+        { q: "Which plan includes signature requests?", a: "They are available on every account, and the monthly number of requests grows with the plan (current numbers are on the pricing page). Signing your own document, by contrast, is free and needs no account." },
         { q: "How long is the link valid?", a: "14 days. After that the link stops working; you can cancel the request and send a new one." },
       ],
     },
@@ -796,7 +798,7 @@ export const BLOG_POSTS = [
         { t: "h2", x: "Neyin ücretsiz olduğu" },
         { t: "p", x: "Burada da açık olalım, çünkü PDF24'ün çevrimiçi araçları kısıtsız ücretsiz ve bu ciddi bir avantaj:" },
         { t: "ul", items: [
-          "Cihazda çalışan araçların çoğu üyeliksiz, ücretsiz ve sınırsızdır (dosya başına 80 MB'a kadar). Çıktıya filigran eklenmez.",
+          "Cihazda çalışan araçların çoğu üyeliksiz, ücretsiz ve sınırsızdır (dosya boyutu sınırı yükleme alanında yazar). Çıktıya filigran eklenmez.",
           "Sunucu gerektiren araçlarda (dönüştürme, sıkıştırma) ücretsiz plan günde 3 işlem hakkı verir; fazlası ücretli planlardadır.",
         ] },
         { t: "p", x: "Yani yalnızca sayfa düzenleme işleri yapıyorsanız ücretsiz taraf sizin için de kısıtsızdır. Dönüştürme ve OCR'de durum farklıdır — bunu bilerek seçin." },
@@ -853,7 +855,7 @@ export const BLOG_POSTS = [
         { t: "h2", x: "What is free" },
         { t: "p", x: "PDF24's unlimited free online tools are a serious advantage, so here is the equivalent picture for us:" },
         { t: "ul", items: [
-          "Most on-device tools are free and unlimited with no account, up to 80 MB per file, and add no watermark to the output.",
+          "Most on-device tools are free and unlimited with no account, with the file size limit shown in the upload area, and add no watermark to the output.",
           "Server-side tools such as conversion and compression have a small daily allowance on the free plan, with more on paid plans.",
         ] },
         { t: "p", x: "For page editing the free side is unlimited here too. For conversion and OCR it is not, so choose with that in mind." },
@@ -6476,27 +6478,37 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-11-24",
+      updated: "2026-12-11",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
       tool: "/tools/merge-pdf",
     },
     {
-      title: "e-Devlet Belgelerini Tek PDF Yap: Adli Sicil, İkametgâh, SGK",
+      title: "e-Devlet'ten PDF İndirme ve Belgeleri Tek PDF Yapma",
       description:
-        "İkametgâh, adli sicil, nüfus kayıt örneği ve SGK dökümünü karekodu bozmadan tek PDF yapın; sıralama ve boyutu sınırın altında tutma rehberi.",
+        "e-Devlet'ten belge PDF olarak nasıl indirilir, indirilen dosya nerede bulunur ve adli sicil, ikametgâh, SGK belgeleri tek PDF nasıl yapılır.",
       excerpt:
         "Bir başvuru için e-Devlet'ten beş ayrı belge indirdiniz ve karşı taraf «hepsini tek PDF olarak gönderin» diyor. Bu işin bir inceliği var: barkodlu belgelerin doğrulanabilirliğini bozmamak.",
       blocks: [
         { t: "lead", x: "Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var." },
+
+        { t: "h2", x: "e-Devlet'ten belge PDF olarak nasıl indirilir?" },
+        { t: "p", x: "Adımlar çoğu barkodlu belgede benzerdir. Ekrandaki düğme adları hizmetten hizmete biraz değişebilir." },
+        { t: "steps", items: [
+          { title: "e-Devlet'e giriş yapın", x: "turkiye.gov.tr adresine girin ve size uygun yöntemle kimliğinizi doğrulayın." },
+          { title: "Hizmeti arayın", x: "Arama kutusuna belgenin adını yazın: örneğin «adli sicil», «yerleşim yeri» ya da «hizmet dökümü»." },
+          { title: "Belgeyi oluşturun", x: "Sayfa sizden belgenin verileceği kurum gibi bir bilgi isterse doldurun ve belgeyi oluşturun." },
+          { title: "PDF olarak kaydedin", x: "Oluşan belgenin sayfasındaki indirme bağlantısını kullanın. Ekran görüntüsü almayın." },
+          { title: "Dosyayı bulun", x: "İnen dosya genellikle bilgisayarda «İndirilenler» klasöründe, telefonda ise dosya yöneticisinin indirmeler bölümünde durur." },
+        ] },
 
         { t: "h2", x: "Önce şunu bilin: barkod belgenin kimliğidir" },
         { t: "p", x: "e-Devlet'ten aldığınız belgelerin üzerinde bir barkod ya da karekod ile bir doğrulama kodu bulunur. Belgeyi alan kurum, bu kodu okutarak ya da e-Devlet'in doğrulama sayfasına girerek belgenin gerçekten sizin adınıza üretildiğini teyit eder." },
         { t: "p", x: "Bu yüzden belgeye yapacağınız her işlemde tek bir kural geçerlidir: barkod okunabilir kalmalı. Kırpma, aşırı sıkıştırma ya da düşük çözünürlükte yeniden tarama barkodu okunamaz hâle getirebilir ve belge geçersiz sayılır." },
         { t: "tip", x: "e-Devlet belgesini asla yazdırıp tekrar taramayın. Elinizdeki PDF zaten dijital ve nettir; yazdırıp taramak hem boyutu şişirir hem barkodun okunma ihtimalini düşürür. Orijinal PDF'i olduğu gibi kullanın." },
 
-        { t: "h2", x: "Adım adım: belgeleri tek dosyada toplama" },
+        { t: "h2", x: "İndirdiğiniz belgeleri tek PDF yapma" },
         { t: "steps", items: [
           { title: "Belgeleri e-Devlet'ten PDF olarak indirin", x: "Ekran görüntüsü almayın, «PDF olarak indir» seçeneğini kullanın. Ekran görüntüsünde barkod çoğu zaman okunmaz." },
           { title: "Hepsini birleştirme aracına ekleyin", x: "Dosyaları tek seferde seçebilirsiniz. Birleştirme tarayıcınızda çalışır; belgeleriniz sunucuya yüklenmez." },
@@ -6531,6 +6543,8 @@ export const BLOG_POSTS = [
         { q: "Dosya boyutu büyükse ne yapmalıyım?", a: "Genelde araya karışan taranmış bir belge sebeptir. Yalnızca onu sıkıştırıp öyle birleştirin; e-Devlet çıktılarının netliğine dokunmayın." },
         { q: "e-Devlet'ten PDF indirme: dosyayı nasıl kaydederim?", a: "Belgeyi e-Devlet'te oluşturduktan sonra ekrandaki PDF olarak indirme seçeneğini kullanın; ekran görüntüsü almayın. İndirdiğiniz dosya zaten dijital ve barkodludur, birleştirme ya da sıkıştırma için doğrudan kullanabilirsiniz." },
         { q: "e-Devlet'ten indirdiğim PDF açılmıyor, ne yapmalıyım?", a: "Önce dosyayı yeniden indirin ve adını ya da uzantısını değiştirmeden açın. Hâlâ açılmıyorsa başka bir PDF okuyucuyla ya da tarayıcınızla deneyin; bazı okuyucular Türkçe karakterleri yanlış gösterebilir. Yeniden indirilen dosya da hiçbir okuyucuda açılmıyorsa e-Devlet'ten belgeyi yeniden oluşturun." },
+        { q: "e-Devlet belgesinin barkod numarası nerede yazar, belge nasıl doğrulanır?", a: "Barkodlu e-Devlet belgelerinin üzerinde bir barkod numarası ve karekod bulunur; konumu belge türüne göre değişir, barkodun ve karekodun çevresine bakın. Doğrulamak için turkiye.gov.tr üzerindeki Belge Doğrulama sayfasına bu barkod numarasını yazarsınız; sayfa yalnızca barkod numarasını ister. e-Devlet mobil uygulamasında karekodu okutarak da doğrulama yapılabilir. Belgeyi birleştirirken ya da sıkıştırırken barkodun okunur kalmasına dikkat edin." },
+        { q: "e-Devlet belgesi yükleme sistemine büyük geliyorsa ne yapmalıyım?", a: "Sınırı yükleme ekranındaki açıklamadan öğrenin. Birden çok belgeyi tek dosyada gönderiyorsanız yalnızca taranmış sayfaları sıkıştırın; barkodlu e-Devlet sayfalarına dokunmayın. UYAP için ayrıntılar UYAP yükleme rehberimizde." },
       ],
     },
     {
@@ -6574,6 +6588,7 @@ export const BLOG_POSTS = [
         { q: "How do I change the order of documents?", a: "After adding the files, drag them into the order you want in the list. The new document is built in that order." },
         { q: "Can I merge screenshots instead?", a: "It is not advisable. Verification barcodes usually do not survive a screenshot and the document may be rejected. Use the portal's download as PDF option." },
         { q: "What if the file size is large?", a: "Usually a scanned document that slipped in is the cause. Compress only that one and then merge, leaving the portal's own output untouched." },
+        { q: "Where is the barcode number on an e-Government document and how do I verify it?", a: "Barcoded e-Government documents carry a barcode number and a QR code; their position varies by document type, so look around the barcode and the QR code. To verify, enter the barcode number on the Document Verification page at turkiye.gov.tr, which asks only for that number. The e-Devlet mobile app can also verify by scanning the QR code. When merging or compressing, keep the barcode readable." },
       ],
     },
   ),

@@ -17,6 +17,7 @@ import { findTools } from "../../lib/toolFinder/engine";
 import { NOT_OFFERED, type TopicId } from "../../lib/toolFinder/lexicon";
 import { SITUATIONS } from "../../lib/toolFinder/situations";
 import { RobotMascot } from "./RobotMascot";
+import { useTuckAway } from "./useTuckAway";
 import "./assistant.css";
 
 /** Ziyaret boyunca bir kez kendiliğinden açılır; kapatılırsa o ziyarette tekrar açılmaz. */
@@ -34,6 +35,8 @@ export type ToolAssistantProps = {
   onOpenTool: (id: FeatureKey) => void;
   onContact: () => void;
   onOpenPrivacy: () => void;
+  /** false: robot kendiliğinden açılmaz, yalnız köşede düğme olarak durur (panel). */
+  autoOpen?: boolean;
 };
 
 const QUICK: { id: string; tr: string; en: string }[] = [
@@ -64,7 +67,7 @@ const markSeen = () => {
   }
 };
 
-export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }: ToolAssistantProps) {
+export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, autoOpen = true }: ToolAssistantProps) {
   const tr = language === "tr";
   const aiNotOpen = useAiNotOpen();
   const [mode, setMode] = useState<Mode>("closed");
@@ -72,6 +75,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }
   const [draft, setDraft] = useState("");
   const [plans, setPlans] = useState<PlanDefinition[] | null>(null);
   const nextId = useRef(1);
+  const [launcher, setLauncher] = useState<HTMLDivElement | null>(null);
+  const tuck = useTuckAway(launcher);
   const lastQuestion = useRef<HTMLParagraphElement>(null);
 
   const open = useCallback(() => {
@@ -85,7 +90,7 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }
   }, []);
 
   useEffect(() => {
-    if (readSeen()) return;
+    if (!autoOpen || readSeen()) return;
     let timer = 0;
     // Çerez kutusu dururken açılmaz: ikisi üst üste binmesin.
     const schedule = () => {
@@ -104,7 +109,7 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }
       window.removeEventListener(COOKIE_CONSENT_CHANGED_EVENT, schedule);
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [autoOpen]);
 
   // Robot açıkken "uygulamayı yükle" kutusu bekler (aynı köşe).
   useEffect(() => {
@@ -269,14 +274,14 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }
   return (
     <div data-theme="dark">
       {mode !== "open" ? (
-        <div className="nb-assistant-launcher nb-above-cookie fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+4rem))] right-3 z-[56] flex items-end gap-2 sm:bottom-24 sm:right-6">
+        <div ref={setLauncher} style={mode === "closed" && tuck ? { transform: `translateX(${tuck}px)` } : undefined} className="nb-assistant-launcher nb-above-cookie transition-transform duration-200 fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+4rem))] right-3 z-[56] flex items-end gap-2 sm:bottom-24 sm:right-6">
           {mode === "teaser" ? (
             <div className="nb-assistant-in mb-1 flex max-w-[220px] items-start gap-1 rounded-2xl rounded-br-sm border border-white/15 bg-slate-900 py-2 pl-3 pr-1 shadow-xl">
               <button type="button" onClick={open} className="text-left text-[13px] font-semibold leading-snug text-white">
                 {tr ? "Ne yapmak istiyorsunuz? Doğru aracı göstereyim." : "What do you want to do? I'll find the tool."}
               </button>
-              <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="-mt-1 flex h-8 w-8 shrink-0 items-center justify-center text-slate-400 hover:text-white">
-                <X className="h-4 w-4" aria-hidden="true" />
+              <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="-mt-1 flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center text-slate-400 hover:text-white">
+                <X className="pointer-events-none h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           ) : null}
@@ -297,8 +302,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy }
               <p className="text-[15px] font-black text-white">{title}</p>
               <p className="text-[12px] text-slate-300">{tr ? "Doğru aracı birlikte bulalım" : "Let's find the right tool"}</p>
             </div>
-            <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 hover:text-white">
-              <X className="h-5 w-5" aria-hidden="true" />
+            <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="relative z-10 flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-slate-300 hover:bg-white/10 hover:text-white">
+              <X className="pointer-events-none h-5 w-5" aria-hidden="true" />
             </button>
           </header>
 

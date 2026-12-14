@@ -13,12 +13,15 @@ Tasarım tespit edilmezse False döner; çağıran eski düz OCR yoluna düşer.
 """
 from __future__ import annotations
 
+import re
 import io
 import statistics
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageOps
+
+from src.pdfcore import scan_text
 
 _LINE_FACTOR = 1.17      # Word'de tek satır yüksekliği ≈ 1.17 × punto
 _GLYPH_TO_PT = 1.0 / 0.92  # OCR kelime kutusu yüksekliği ≈ 0.8 × punto
@@ -221,6 +224,37 @@ def _find_photos(arr: np.ndarray, bg, x0: int, x1: int) -> List[Tuple[int, int, 
 
 # ───────────────────────── OCR ─────────────────────────
 
+_NUMERIC_TOKEN = re.compile(r"^[\(\[]?\d[\d\-.,/]*[\)\]]?$")
+
+
+def _fix_percent_tokens(crop: Image.Image, data: Dict[str, Any]) -> None:
+    """Tesseract '%' işaretini sık sık '96', '9', '20' gibi rakamla karıştırır
+    ("%5" -> "965", "%10-70" -> "9610-70"). Yalnızca rakamdan oluşan kısa kelimeleri
+    tek satır modunda yeniden okur; sonuçta '%' çıkarsa ve rakamlar tutarlıysa düzeltir."""
+    import pytesseract
+
+    for i, t in enumerate(data["text"]):
+        t = (t or "").strip()
+        if not t or len(t) > 9 or "%" in t or not _NUMERIC_TOKEN.match(t):
+            continue
+        x, y, w, h = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+        if w <= 0 or h <= 0:
+            continue
+        pad = int(h * 0.35)
+        c = crop.crop((max(0, x - pad), max(0, y - pad), min(crop.width, x + w + pad), min(crop.height, y + h + pad)))
+        c = ImageOps.expand(ImageOps.autocontrast(c), border=20, fill=255)
+        try:
+            r = pytesseract.image_to_string(c, lang="eng", config="--oem 3 --psm 7").strip()
+        except Exception:
+            continue
+        if "%" not in r:
+            continue
+        r = r.replace(" ", "").strip("-'`\u2018\u2019\u201c\u201d")
+        digits_new = r.replace("%", "").lstrip("(")
+        if digits_new and digits_new[:1].isdigit() and t.rstrip(")]").endswith(digits_new.rstrip(")]")):
+            data["text"][i] = r
+
+
 def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
               photos: List[Tuple[int, int, int, int]]) -> List[Dict[str, Any]]:
     import pytesseract
@@ -237,7 +271,10 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
     up = 2.0 if crop.width < 1100 else (1.5 if crop.width < 1600 else 1.0)
     if up != 1.0:
         crop = crop.resize((int(crop.width * up), int(crop.height * up)), Image.LANCZOS)
-    crop = ImageOps.autocontrast(crop, cutoff=1)
+    # koyu uç kırpılmaz: yazısı az sayfada (tablo çıkarılınca) mürekkebin %1'den azı kalır ve silinirdi
+    crop = ImageOps.autocontrast(crop, cutoff=(0, 1))
+    # Tesseract ₺ harfini tanımıyor: şekli bulunup OCR sonrası geri konur
+    crop, liras = scan_text.mask_lira(crop)
 
     data = None
     for lang in ("tur+eng", "eng"):
@@ -249,6 +286,10 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
             data = None
     if not data:
         return []
+    try:
+        _fix_percent_tokens(crop, data)
+    except Exception:
+        pass
 
     groups: Dict[Tuple[int, int, int], List[Dict[str, Any]]] = {}
     for i, t in enumerate(data["text"]):
@@ -259,6 +300,7 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
             conf = -1.0
         if not t or conf < 25:
             continue
+        t = scan_text.restore_lira(t, data["left"][i], data["top"][i], data["width"][i], data["height"][i], liras)
         w = {
             "text": t, "conf": conf,
             "left": x0 + int(data["left"][i] / up), "top": int(data["top"][i] / up),
@@ -293,7 +335,9 @@ def _ocr_zone(img: Image.Image, arr: np.ndarray, zone: Dict[str, Any],
                 segs[-1].append(w)
         for seg in segs:
             text = " ".join(w["text"] for w in seg)
-            if sum(c.isalnum() for c in text) < 2:
+            # tek başına duran rakam (adet sütunu gibi) güvenle okunduysa kalır
+            if sum(c.isalnum() for c in text) < 2 and not (
+                    (text.isdigit() and seg[0]["conf"] >= 60) or "₺" in text):
                 continue
             # düşük güvenli okuma (mühür, el yazısı, logo yazısı): satır yapma, görüntüde kalsın
             if statistics.mean(w["conf"] for w in seg) < 50:

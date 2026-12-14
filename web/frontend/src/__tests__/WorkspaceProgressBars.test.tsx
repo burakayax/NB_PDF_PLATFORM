@@ -67,7 +67,8 @@ describe("MergeProgressBar", () => {
         onCancel={() => {}}
       />,
     );
-    expect(screen.getByText("…")).toBeTruthy();
+    expect(screen.queryByText("…")).toBeNull();
+    expect(screen.queryByText(/^%\d+$/)).toBeNull();
     expect(
       screen.getByRole("progressbar").getAttribute("aria-valuenow"),
     ).toBeNull();

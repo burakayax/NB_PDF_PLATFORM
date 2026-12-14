@@ -10,6 +10,7 @@ import { ensureDefaultAdminUser } from "./lib/ensure-default-admin.js";
 import { ensureAppSettingsRow } from "./lib/ensure-app-settings.js";
 import { ensureToolRegistry } from "./lib/ensure-tool-registry.js";
 import { prepareLogFile, logger } from "./lib/file-log.js";
+import { startLivePlanLimitsRefresh } from "./lib/live-plan-limits.js";
 import {
   missingSenderIdentityFields,
   primeSenderIdentity,
@@ -138,6 +139,8 @@ activeServer.keepAliveTimeout = 16 * 60 * 1000;
 
 attachListenError(activeServer);
 activeServer.listen(env.PORT, listenMessage);
+// E-posta metinleri plan sayılarını çalışma anındaki (panel dahil) değerlerden okur.
+startLivePlanLimitsRefresh();
 
 // Server artık dinliyor (/health cevap veriyor). DB'ye bağlı başlangıç işlerini arka
 // planda, çökmeden yürüt — DB o an kapalıysa server ayakta kalır, DB dönünce toparlanır.

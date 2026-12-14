@@ -49,7 +49,7 @@ export function PackageSection({
 }: Props & { onPlanChange: (plan: DemoPlanName, config: DemoConfig) => void }) {
   return (
     <AdminSection title="Paket ve sınırlar" description="Paket seçince alttaki sınırlar ve araçlar o paketin değerleriyle dolar; sonra istediğinizi değiştirebilirsiniz.">
-      <AdminField label="Temel paket" htmlFor="demo-plan">
+      <AdminField label="Temel paket" htmlFor="demo-plan" description="Demo hesabının hangi paketin sınırlarıyla çalışacağını belirler; araç ve hak ayarları bunun üstüne uygulanır.">
         <select
           id="demo-plan"
           className={selectClass}
@@ -75,7 +75,7 @@ export function PackageSection({
         <AdminField label="Günlük işlem sınırı" description="Boş = sınır yok." htmlFor="demo-ops-daily">
           <LimitInput id="demo-ops-daily" placeholder="Sınır yok" value={config.ops.daily} onChange={(daily) => onChange({ ...config, ops: { ...config.ops, daily } })} />
         </AdminField>
-        <AdminField label="Dosya boyutu sınırı (MB)" htmlFor="demo-size">
+        <AdminField label="Dosya boyutu sınırı (MB)" htmlFor="demo-size" description="Demo kullanıcısının yükleyebileceği en büyük dosya. Düşürürseniz büyük dosyalar reddedilir.">
           <input id="demo-size" type="number" min={1} max={2000} className={adminInputClass} value={config.fileSizeLimitMB} onChange={(e) => onChange({ ...config, fileSizeLimitMB: toInt(e.target.value, 1, 2000) })} />
         </AdminField>
         <AdminField label="Tek seferde dosya sayısı" description="0 = toplu işlem kapalı." htmlFor="demo-batch">
@@ -172,13 +172,13 @@ export function ToolsSection({ meta, config, onChange }: Props) {
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <AdminField label="Kapalı araçlar menüde" htmlFor="demo-locked-display">
+        <AdminField label="Kapalı araçlar menüde" htmlFor="demo-locked-display" description="Kapalı araçların menüde kilitli mi görüneceğini yoksa tamamen gizlenip gizlenmeyeceğini seçer.">
           <select id="demo-locked-display" className={selectClass} value={config.tools.lockedDisplay} onChange={(e) => onChange({ ...config, tools: { ...config.tools, lockedDisplay: e.target.value as "locked" | "hidden" } })}>
             <option value="locked" className={optionClass}>Kilitli görünsün</option>
             <option value="hidden" className={optionClass}>Gizlensin</option>
           </select>
         </AdminField>
-        <AdminField label="Kilitli araç mesajı (isteğe bağlı)" htmlFor="demo-locked-message">
+        <AdminField label="Kilitli araç mesajı (isteğe bağlı)" htmlFor="demo-locked-message" description="Demo kullanıcı kapalı bir araca tıklayınca görünen yazı; boşsa genel bir kilit mesajı çıkar.">
           <input id="demo-locked-message" maxLength={200} className={adminInputClass} placeholder="Örn. Bu araç İşletme paketinde açılır." value={config.tools.lockedMessage} onChange={(e) => onChange({ ...config, tools: { ...config.tools, lockedMessage: e.target.value } })} />
         </AdminField>
       </div>
@@ -243,7 +243,7 @@ export function AiSection({ meta, config, onChange }: Props) {
               <AdminToggle id="demo-ai-quick" label="Hızlı tarama" description="Ortak yapay zekâ hakkından düşer." checked={ai.contractQuick} onChange={(contractQuick) => set({ contractQuick })} />
               <AdminToggle id="demo-ai-deep" label="Detaylı denetim" description="Aşağıdaki ayrı krediden düşer." checked={ai.contractDeep} onChange={(contractDeep) => set({ contractDeep })} />
               {ai.contractDeep ? (
-                <AdminField label="Detaylı denetim kredisi" htmlFor="demo-ai-deepcredits">
+                <AdminField label="Detaylı denetim kredisi" htmlFor="demo-ai-deepcredits" description="Sözleşme Denetçisi için verilen hak sayısı; bitince kullanıcı bu aracı çalıştıramaz.">
                   <input id="demo-ai-deepcredits" type="number" min={0} className={`${adminInputClass} sm:max-w-[12rem]`} value={ai.deepCredits} onChange={(e) => set({ deepCredits: toInt(e.target.value, 0, 100000) })} />
                 </AdminField>
               ) : null}
@@ -302,7 +302,7 @@ export function SecuritySection({ config, onChange }: Props) {
   const set = (patch: Partial<DemoConfig["security"]>) => onChange({ ...config, security: { ...sec, ...patch } });
   return (
     <AdminSection title="Güvenlik" description="Demo hesabı ekip daveti gönderemez.">
-      <AdminField label="Aynı anda açık oturum sayısı" htmlFor="demo-sessions">
+      <AdminField label="Aynı anda açık oturum sayısı" htmlFor="demo-sessions" description="Demo hesabıyla aynı anda kaç cihazda oturum açılabileceği; fazlası çıkış yaptırılır.">
         <input id="demo-sessions" type="number" min={1} max={10} className={`${adminInputClass} sm:max-w-[12rem]`} value={sec.maxSessions} onChange={(e) => set({ maxSessions: toInt(e.target.value, 1, 10) })} />
       </AdminField>
       <AdminToggle id="demo-sec-password" label="Şifresini değiştirebilsin" checked={sec.canChangePassword} onChange={(canChangePassword) => set({ canChangePassword })} />

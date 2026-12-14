@@ -1,5 +1,20 @@
 import { test, expect } from "@playwright/test";
 import sharp from "sharp";
+import type { Page } from "@playwright/test";
+
+/** Giriş yapmış üye gibi davranır (plan: hedef boyut Başlangıç ve üstü). */
+async function asMember(page: Page, plan: "FREE" | "STARTER") {
+  await page.addInitScript(() => {
+    localStorage.setItem("nb-language", "tr");
+    localStorage.setItem("nbpdf-language", "tr");
+    localStorage.setItem("nbpdf-language-explicit", "1");
+    localStorage.setItem("nbpdf-cookie-consent-v3", JSON.stringify({ decided: true, analytics: false }));
+    localStorage.setItem("nb_session_hint", "1");
+  });
+  await page.route("**/api/auth/refresh", (r) =>
+    r.fulfill({ json: { accessToken: "e2e", user: { id: "e2e", email: "e2e@example.com", name: "Deneme", firstName: "Deneme", lastName: "Kisi", plan, role: "USER", preferredLanguage: "tr", emailVerified: true } } }),
+  );
+}
 
 /**
  * HEDEF BOYUT MODU GERÇEKTEN HEDEFİN ALTINA İNMELİ.
@@ -21,7 +36,8 @@ async function buyukJpeg(): Promise<Buffer> {
     .toBuffer();
 }
 
-test("hedef boyut modu dosyayı istenen sınırın altına indiriyor", async ({ page }) => {
+test("hedef boyut modu dosyayı istenen sınırın altına indiriyor (Başlangıç üyesi)", async ({ page }) => {
+  await asMember(page, "STARTER");
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "showSaveFilePicker");
   });
@@ -29,16 +45,21 @@ test("hedef boyut modu dosyayı istenen sınırın altına indiriyor", async ({ 
   await page.goto("/tools/gorsel-sikistir");
   await expect(page).toHaveURL(/gorsel-sikistir|compress-image/);
 
-  const kaynak = await buyukJpeg();
-  await page.locator('input[type="file"]').first().setInputFiles({
-    name: "vesikalik.jpg",
-    mimeType: "image/jpeg",
-    buffer: kaynak,
-  });
+  // OTURUM GERİ YÜKLENMEDEN DOSYA SEÇME: sayfa önce ziyaretçi düzeniyle açılır, oturum (yenileme çağrısı) dönünce
+  // üye çalışma alanına geçilir ve araç ekranı YENİDEN kurulur; o ara seçilen dosya kaybolur ("Nasıl küçültelim"
+  // düğmesi hiç çıkmaz). Gerçek kullanıcı da üye ekranı oturunca dosya seçer; test de aynı sırayı bekler.
+  await expect(page.getByRole("button", { name: /Hesap menüsü|Account menu/i })).toBeVisible();
+  await expect(page.locator(".nb-dropzone input[type=file]").first()).toBeAttached();
 
-  // Hedef boyut moduna geç ve 50 KB seç.
+  const kaynak = await buyukJpeg();
+  await page.locator(".nb-dropzone input[type=file]").first().setInputFiles({ name: "vesikalik.jpg", mimeType: "image/jpeg", buffer: kaynak });
+
+  // Hedef boyut moduna geç ve 50 KB seç. Seçenekler açılır kartın penceresinde durur:
+  // önce kart açılır, seçim yapılınca pencere kendiliğinden kapanır.
+  await page.getByRole("button", { name: /Nasıl küçültelim|How should we shrink it/i }).click();
   await page.getByRole("radio", { name: /Belli bir boyutun altına insin|Fit under a size limit/i }).click();
-  await page.getByRole("radio", { name: /^50 KB$/ }).click();
+  await page.getByRole("button", { name: /Dosya en fazla kaç KB olsun|How many KB at most/i }).click();
+  await page.getByRole("radio", { name: /^50 KB/ }).click();
 
   await page.getByRole("button", { name: /^Sıkıştır$|^Compress$/ }).click();
 

@@ -11,14 +11,17 @@ büyütülerek yeni sayfaya yerleştirilir.
    (tablo dışı not vb. kaybolmaz).
 3. Tüm tablolarda aynı dikey çizgiler varsa ve birleştirilmiş hücre yoksa sütunlardaki
    boşluklar daraltılabilir.
-4. İlk sayfadaki belge başlığı ve sütun başlığı her çıktı sayfasında tekrarlanır; kaynaktaki
-   tekrarları ve eski sayfa numaraları alınmaz.
+4. Her tablonun sütun başlığı yerinde kalır; tablo yeni çıktı sayfasına taşarsa üstte
+   tekrarlanır. Kaynak sayfa başındaki tekrarlar ve eski sayfa numaraları alınmaz. Belge
+   başlığı her çıktı sayfasında tekrarlanır.
+5. Yan ya da ters görünen sayfalar yazı yönüne göre önce düzeltilir.
 """
 
 from __future__ import annotations
 
 import re
 from bisect import bisect_right
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Optional
 
@@ -48,6 +51,7 @@ _EN_COK_SUTUN = 60
 _COK_AGIR = "Bu belge güvenli işleme sınırlarını aşıyor (çok büyük ya da çok karmaşık sayfa)."
 _EN_COK_OLCEK = 4.0
 _TASMA = 0.4
+_SAYI = re.compile(r"^[₺$€]?-?\d[\d.,:/%]*(TL|₺|%)?$", re.IGNORECASE)
 _SAYFA_NO = re.compile(r"^(sayfa|page|s\.)?[:.]?\d{1,4}([/\-]|of)?\d{0,4}$", re.IGNORECASE)
 
 
@@ -464,6 +468,38 @@ class _Parca:
     alt: float
     dilimler: list          # [(x0, x1)] kaynak koordinat
     tur: str
+    baslik: bool = False    # sütun başlığı: komşu satırlarla birleştirilmez
+
+
+def _yonu_duzelt(pdf: pikepdf.Pdf) -> None:
+    """Yazısının çoğu yan ya da ters görünen sayfayı /Rotate ile düz hâle getirir."""
+    harf_toplami = 0
+    for sayfa in pdf.pages:
+        _guvenlik_kontrolu(sayfa)
+        glifler = _c.scan_page(pdf, sayfa).glyphs
+        harf_toplami += len(glifler)
+        if len(glifler) > _EN_COK_HARF_SAYFA or harf_toplami > _EN_COK_HARF_BELGE:
+            raise TabloBuyutHatasi(_COK_AGIR)
+        yonler = Counter(round(g.slope / 90.0) % 4 for g in glifler if not g.ch.isspace())
+        if not yonler:
+            continue
+        yon, adet = yonler.most_common(1)[0]
+        if yon and adet > sum(yonler.values()) / 2:
+            _pc.rotate_page(sayfa, -90 * yon)
+
+
+def _baslik_gibi(s: _Sayfa, b: _Bant) -> bool:
+    """Hiçbir hücresi salt sayı / tutar olmayan satır sütun başlığı olabilir."""
+    sinirlar = s.dikey if len(s.dikey) >= 3 else [b.x0 - 1, b.x1 + 1]
+    harfler = [g for g in s.glifler if _icinde(g, b.x0 - 1, b.ust, b.x1 + 1, b.alt)]
+    return not any(
+        _SAYI.match(_metin([g for g in harfler if x0 <= (g.x0 + g.x1) / 2 < x1]))
+        for x0, x1 in zip(sinirlar, sinirlar[1:])
+    )
+
+
+def _ayni_sutunlar(a: list, b: list) -> bool:
+    return len(a) == len(b) and all(abs(x - y) < 2.0 for x, y in zip(a, b))
 
 
 def tablo_buyut(
@@ -477,7 +513,7 @@ def tablo_buyut(
     """Küçük yazılı tabloyu büyütür.
 
     yon: "dikey" | "yatay" (A4). daralt: sütunlardaki boşlukları daralt.
-    baslik_tekrar: ilk tablo satırını (sütun başlığı) her sayfada tekrarla.
+    baslik_tekrar: tablo yeni sayfaya taşınca sütun başlığını tekrarla.
     Döner: {"sayfa", "cikis_sayfa", "olcek", "daraltildi", "tablosuz_sayfa", "satir"}
     """
     if yon not in ("dikey", "yatay"):
@@ -490,6 +526,7 @@ def tablo_buyut(
             from src.pdf_toolkit_extra import _aciklamalari_sayfaya_isle
 
             _aciklamalari_sayfaya_isle(pdf)
+        _yonu_duzelt(pdf)
         ara = _pc.pdf_to_bytes(pdf)
     finally:
         pdf.close()
@@ -526,16 +563,16 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
 
     ilk = tablolu[0]
     satirlar = [b for b in ilk.bantlar if b.tur == "satir"]
-    sutun_basligi = satirlar[0] if baslik_tekrar and len(satirlar) > 1 else None
 
     # Belge başlığı: ilk tablonun üstündeki serbest bloklar; sonraki sayfalarda da aynıysa
-    # (ya da tek sayfaysa) her çıktı sayfasında tekrarlanır.
+    # (ya da tek sayfada tek tablo varsa) her çıktı sayfasında tekrarlanır.
     onceki = [b for b in ilk.bantlar if b.tur == "serbest" and b.alt <= satirlar[0].ust + 2]
     sonraki_metinler = [{b.metin for b in s.bantlar if b.tur == "serbest" and b.metin} for s in sayfalar[ilk.no + 1:]]
+    tek_tablo = all(y.ust - x.alt <= 3 for x, y in zip(satirlar, satirlar[1:]))
     belge_basligi = [
         b for b in onceki
         if (b.alt - b.ust) < ilk.yukseklik * 0.12
-        and (not sonraki_metinler or any(b.metin and b.metin in m for m in sonraki_metinler))
+        and (any(b.metin and b.metin in m for m in sonraki_metinler) if sonraki_metinler else tek_tablo)
     ]
     tekrar_metinleri = {b.metin for b in belge_basligi if b.metin}
 
@@ -579,27 +616,48 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
         return _Parca(b.sayfa, b.ust, b.alt, [(b.x0, b.x1)], "serbest")
 
     basliklar = [serbest_parcasi(b) for b in belge_basligi]
-    ust_satir = [satir_parcasi(sutun_basligi)] if sutun_basligi else []
 
-    # Akış: tablosuz sayfa olduğu gibi araya girer (None işareti).
+    # Birden çok sayfada aynen geçen yazı (sayfa üstü/altı) tabloyu bölmez.
+    gecis = Counter(m for s in sayfalar for m in {b.metin for b in s.bantlar if b.tur == "serbest" and b.metin})
+
+    # Akış: (tür, öğe, o satırın tablosunun sütun başlığı). Tablosuz sayfa olduğu gibi araya girer.
     akis: list = []
+    baslik: Optional[_Bant] = None          # içinde bulunulan tablonun başlık satırı
+    baslik_parcasi: Optional[_Parca] = None
+    son: Optional[_Bant] = None             # önceki tablo satırı
+    son_dikey: list = []
+    kesildi = False                         # son satırdan sonra araya özgün bir yazı girdi mi
     for s in sayfalar:
         if not s.tablolu:
             if s.glifler or s.bantlar or s.no == 0:
-                akis.append(("sayfa", s.no))
+                akis.append(("sayfa", s.no, None))
+                kesildi = True
             continue
-        ilk_satir = True
         for b in s.bantlar:
             if b.tur == "serbest":
                 if b in belge_basligi or (b.metin and b.metin in tekrar_metinleri):
                     continue
-                akis.append(("serbest", serbest_parcasi(b)))
+                if gecis[b.metin] < 2:
+                    kesildi = True
+                akis.append(("serbest", serbest_parcasi(b), None))
                 continue
-            if sutun_basligi and ilk_satir and (b is sutun_basligi or (b.metin and b.metin == sutun_basligi.metin)):
-                ilk_satir = False
+            ayni = son is not None and _ayni_sutunlar(s.dikey, son_dikey)
+            yeni_tablo = (son is None or kesildi or not ayni
+                          or (b.sayfa == son.sayfa and b.ust - son.alt > 3))
+            ayni_metin = baslik is not None and bool(b.metin) and b.metin == baslik.metin
+            # Önceki sayfadaki tablonun sürmesi: kaynakta yinelenen başlık alınmaz.
+            if (baslik_tekrar and ayni and ayni_metin and not kesildi and b.sayfa != son.sayfa):
+                son = b
                 continue
-            ilk_satir = False
-            akis.append(("satir", satir_parcasi(b)))
+            if yeni_tablo:
+                if son is None or ayni_metin or _baslik_gibi(s, b):
+                    baslik, baslik_parcasi = b, satir_parcasi(b)
+                    baslik_parcasi.baslik = True
+                elif not ayni:
+                    baslik, baslik_parcasi = None, None
+            parca = baslik_parcasi if b is baslik else satir_parcasi(b)
+            akis.append(("satir", parca, baslik_parcasi if baslik_tekrar else None))
+            son, son_dikey, kesildi = b, s.dikey, False
 
     def yukseklik(p: _Parca) -> float:
         en = sum(b - a for a, b in p.dilimler)
@@ -610,8 +668,10 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
     kullan_h = sayfa_h - 2 * _KENAR - _ALT_PAY
     # En yüksek satır başlıklarla birlikte bir sayfaya sığacak biçimde ölçek sınırlanır.
     for _ in range(3):
-        tekrar_h = sum(yukseklik(p) for p in basliklar + ust_satir) + (_BASLIK_ARASI if basliklar else 0)
-        en_yuksek = max((p.alt - p.ust - 2 * _TASMA for t, p in akis if t == "satir"), default=0.0) * olcek
+        tekrar_h = (sum(yukseklik(p) for p in basliklar) + (_BASLIK_ARASI if basliklar else 0)
+                    + max((yukseklik(u) for _, _, u in akis if u is not None), default=0.0))
+        en_yuksek = max((p.alt - p.ust - 2 * _TASMA for t, p, u in akis if t == "satir" and p is not u),
+                        default=0.0) * olcek
         if en_yuksek and tekrar_h + en_yuksek > kullan_h:
             olcek *= kullan_h / (tekrar_h + en_yuksek) * 0.995
 
@@ -627,9 +687,10 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
 
     def sayfa_ac() -> None:
         nonlocal acik, dolu, veri_var
-        acik = list(basliklar) + ([None] if basliklar else []) + list(ust_satir)
+        acik = list(basliklar) + ([None] if basliklar else [])
         dolu = sum(_BASLIK_ARASI if p is None else yukseklik(p) for p in acik)
         veri_var = False
+        sayfadaki.clear()
 
     def sayfa_kapat() -> None:
         nonlocal acik, veri_var
@@ -637,20 +698,41 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
             ciktilar.append(("tablo", acik))
         acik, veri_var = [], False
 
+    def gereken(i: int) -> float:
+        """Öğenin ayrılmaması gereken devamıyla yüksekliği: ara başlık → sütun başlığı → ilk satır."""
+        toplam_h = yukseklik(akis[i][1])
+        while i + 1 < len(akis) and akis[i + 1][0] != "sayfa":
+            tur, oge, ust = akis[i]
+            if tur == "satir" and oge is not ust:
+                break
+            i += 1
+            toplam_h += yukseklik(akis[i][1])
+        return toplam_h
+
+    sayfadaki: set = set()        # bu çıktı sayfasında başlığı bulunan tablolar
     satir_sayisi = 0
-    for tur, oge in akis:
+    for i, (tur, oge, ust) in enumerate(akis):
         if tur == "sayfa":
             sayfa_kapat()
             ciktilar.append(("sayfa", oge))
             continue
         h = yukseklik(oge)
-        if not acik or (veri_var and dolu + h > kullan_h):
+        ek = yukseklik(ust) if ust is not None and oge is not ust and id(ust) not in sayfadaki else 0.0
+        butun = gereken(i)
+        if butun + ek > kullan_h * 0.6:
+            butun = h
+        if not acik or (veri_var and dolu + ek + butun > kullan_h):
             sayfa_kapat()
             sayfa_ac()
+        if ust is not None:
+            if oge is not ust and id(ust) not in sayfadaki:
+                acik.append(ust)
+                dolu += yukseklik(ust)
+            sayfadaki.add(id(ust))
         acik.append(oge)
         dolu += h
         veri_var = True
-        satir_sayisi += tur == "satir"
+        satir_sayisi += tur == "satir" and not oge.baslik
     sayfa_kapat()
     if not any(t == "tablo" for t, _ in ciktilar):
         raise TabloBuyutHatasi("Büyütülecek tablo satırı bulunamadı.")
@@ -661,7 +743,7 @@ def _uret(pdf, okuyucu, cikis_yolu, yon, daralt, baslik_tekrar) -> dict:
         for p in liste:
             o = sonuc[-1] if sonuc else None
             if (p is not None and o is not None and p.tur == o.tur == "satir" and p.sayfa == o.sayfa
-                    and p not in ust_satir and o not in ust_satir and abs((o.alt - _TASMA) - (p.ust + _TASMA)) < 0.05):
+                    and not p.baslik and not o.baslik and abs((o.alt - _TASMA) - (p.ust + _TASMA)) < 0.05):
                 sonuc[-1] = _Parca(o.sayfa, o.ust, p.alt, o.dilimler, "satir")
             else:
                 sonuc.append(p)

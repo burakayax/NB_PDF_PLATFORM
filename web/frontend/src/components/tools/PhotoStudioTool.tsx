@@ -1,26 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Download,
-  Eye,
-  Grid3x3,
-  Loader2,
-  Package,
-  Printer,
-  RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  UploadCloud,
-  UserRound,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Download, Eye, Grid3x3, Loader2, Package, Printer, RotateCcw, ShieldCheck, Sparkles, UploadCloud, UserRound, XCircle, FileImage, Gauge, Image as ImageIcon } from "lucide-react";
 import { zipSync } from "fflate";
 import type { Language } from "../../i18n/landing";
 import { ToolRating } from "../common/ToolRating";
-import { PhotoNextSteps } from "./photo/PhotoNextSteps";
+import { ChainResult } from "../chain/ChainResult";
 import { isPaidPlan, useCurrentPlan } from "../../lib/currentPlan";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { STUDIO_TRIAL_MAX_SIDE_PX, isMonthlyTrialTool } from "../../lib/planTiers";
+import { fetchTrialStatus, consumeTrial, type TrialStatus } from "../../api/entitlement";
 import { warmUp } from "../../lib/photoStudio/ai";
 import {
   analyzeBase,
@@ -47,7 +34,8 @@ import {
   type PresetGroup,
   type SheetId,
 } from "../../lib/photoStudio/presets";
-import { DropMenu } from "./photo/fields";
+import { Chips } from "./photo/fields";
+import { OptionCard } from "../common/OptionCard";
 
 type Props = {
   language: Language;
@@ -71,6 +59,26 @@ function download(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/** Deneme çıktısı: en uzun kenar `maxSide` pikseli aşmasın (oran korunur, şeffaflık korunur). */
+function capCanvasSide(src: HTMLCanvasElement, maxSide: number): HTMLCanvasElement {
+  const longest = Math.max(src.width, src.height);
+  if (longest <= maxSide) return src;
+  const k = maxSide / longest;
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(src.width * k));
+  out.height = Math.max(1, Math.round(src.height * k));
+  const ctx = out.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, out.width, out.height);
+  return out;
+}
+
+/** "Bu ayki deneme hakkını kullandın. Başlangıç ₺129/ay" — fiyat sunucudaki fiyat defterinden gelir. */
+function trialUsedText(tr: boolean, label?: string): string {
+  const price = label && label !== "Başlangıç" ? ` ${label}` : "";
+  return tr ? `Bu ayki deneme hakkını kullandın. Başlangıç${price}.` : `You have used this month's trial. Starter${price}.`;
 }
 
 const Section = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
@@ -133,6 +141,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
   const [dpi, setDpi] = useState(300);
   const [maxKb, setMaxKb] = useState("");
   const [sheet, setSheet] = useState<SheetId>("none");
+  const [pop, setPop] = useState<"preset" | "bg" | null>(null);
   const [showGuides, setShowGuides] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const [multi, setMulti] = useState(false);
@@ -147,7 +156,38 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
   const [guides, setGuides] = useState<ReturnType<typeof compose>["guides"] | null>(null);
 
   const planState = useCurrentPlan();
-  const gate: null | "login" | "upgrade" = !accessToken ? "login" : !(isAdmin || isPaidPlan(planState)) ? "upgrade" : null;
+  // Ücretsiz üye: "ayda 1 deneme" (panelden araç listesi; küçük çıktı, filigran yok). Kalan hak işlemden ÖNCE ekranda görünür.
+  const freeMember = !!accessToken && !(isAdmin || isPaidPlan(planState));
+  const trialListed = isMonthlyTrialTool("ai-photo-studio");
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
+  const [trialMsg, setTrialMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freeMember || !trialListed || !accessToken) {
+      setTrial(null);
+      return;
+    }
+    let live = true;
+    void fetchTrialStatus(accessToken, "ai-photo-studio").then((s) => live && setTrial(s));
+    return () => {
+      live = false;
+    };
+  }, [freeMember, trialListed, accessToken]);
+  const trialMode = freeMember && trial?.applies === true;
+  const trialLeft = trialMode ? (trial?.remaining ?? 0) : 0;
+  const trialMaxSide = trial?.maxSidePx ?? STUDIO_TRIAL_MAX_SIDE_PX;
+  const gate: null | "login" | "upgrade" | "trialUsed" | "trialLoading" = !accessToken
+    ? "login"
+    : !freeMember
+      ? null
+      : !trialListed
+        ? "upgrade"
+        : trial === null
+          ? "trialLoading"
+          : !trial.applies
+            ? "upgrade"
+            : trialLeft > 0 || done
+              ? null
+              : "trialUsed";
 
   const preset: PhotoPreset = useMemo(() => {
     if (presetId === CUSTOM_PRESET_ID) {
@@ -272,8 +312,21 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
     if (!composedRef.current) return;
     setBusy(true);
     try {
+      let source = composedRef.current;
+      if (trialMode) {
+        // Deneme: hakkı SUNUCUDA kullan (ayda 1); hak yoksa indirme olmaz, nedeni söylenir. Çıktı küçültülür, filigran yok.
+        const used = await consumeTrial(accessToken!, "ai-photo-studio");
+        if (!used.ok) {
+          setTrial((t) => (t ? { ...t, remaining: 0 } : t));
+          setTrialMsg(used.message ?? trialUsedText(tr, trial?.starterPrice));
+          return;
+        }
+        setTrial((t) => (t ? { ...t, remaining: 0, used: (t.used ?? 0) + 1, starterPrice: used.starterPrice ?? t.starterPrice } : t));
+        setTrialMsg(trialUsedText(tr, used.starterPrice ?? trial?.starterPrice));
+        source = capCanvasSide(source, trialMaxSide);
+      }
       const kb = Number(maxKb);
-      const r = await exportCanvas(composedRef.current, {
+      const r = await exportCanvas(source, {
         format, dpi, maxKb: Number.isFinite(kb) && kb > 0 ? kb : null, flattenColor: flatten,
       });
       download(r.blob, `${fileName || "fotograf"}-${preset.id}.${format}`);
@@ -372,9 +425,11 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
               : "AI that prepares your ID, biometric, CV and LinkedIn photos in seconds and swaps the background is coming very soon. Your photo is processed on your device, never uploaded."}
           </p>
         </div>
+      ) : gate === "trialLoading" ? (
+        <div className="flex items-center justify-center gap-2 rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-sm text-slate-300"><Loader2 className="h-4 w-4 animate-spin" />{tr ? "Deneme hakkın kontrol ediliyor…" : "Checking your trial…"}</div>
       ) : gate ? (
         <div className="rounded-3xl border border-fuchsia-400/25 bg-fuchsia-500/[0.06] p-8 text-center">
-          <p className="text-lg font-bold text-white">{gate === "login" ? (tr ? "Ücretsiz hesabınla devam et" : "Continue with a free account") : (tr ? "Başlangıç ve üzeri plan gerekir" : "Needs a Starter-or-higher plan")}</p>
+          <p className="text-lg font-bold text-white">{gate === "login" ? (tr ? "Ücretsiz hesabınla devam et" : "Continue with a free account") : gate === "trialUsed" ? trialUsedText(tr, trial?.starterPrice) : (tr ? "Başlangıç ve üzeri plan gerekir" : "Needs a Starter-or-higher plan")}</p>
           <button type="button" onClick={gate === "login" ? onLogin : onUpgrade} className="mt-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white">{gate === "login" ? (tr ? "Giriş yap / ücretsiz üye ol" : "Log in / sign up free") : (tr ? "Planları gör" : "See plans")}</button>
         </div>
       ) : (
@@ -457,7 +512,26 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
 
           {/* SAĞ: seçenekler */}
           <div className="space-y-4">
+            {trialMode ? (
+              <PlanLimitNotice
+                language={language}
+                source="photo_studio_trial"
+                text={trialLeft > 0
+                  ? (tr ? `Ücretsiz deneme: bu ay ${trial?.limit ?? 1} indirme hakkın var. Çıktı en uzun kenarı ${trialMaxSide} piksel olan küçük boyutta iner, filigran yok.` : `Free trial: you have ${trial?.limit ?? 1} download this month. The output is small (longest side ${trialMaxSide} px), no watermark.`)
+                  : (trialMsg ?? trialUsedText(tr, trial?.starterPrice))}
+              />
+            ) : null}
             <Section title={tr ? "1 · Ne için kullanacaksınız?" : "1 · What is it for?"}>
+              <OptionCard
+                visual={<ImageIcon className="h-7 w-7" />}
+                title={tr ? "Fotoğraf türü" : "Photo type"}
+                summary={group === "custom" ? (tr ? `Kendi ölçüm · ${customW}×${customH} mm` : `Custom · ${customW}×${customH} mm`) : tr ? preset.tr.name : preset.en.name}
+                open={pop === "preset"}
+                onToggle={() => setPop("preset")}
+                onClose={() => setPop(null)}
+                closeLabel={tr ? "Kapat" : "Close"}
+              >
+                <div>
               <div role="tablist" className="mb-3 flex flex-wrap gap-1.5">
                 {GROUP_ORDER.map((g) => (
                   <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => { setGroup(g); if (g === "custom") setPresetId(CUSTOM_PRESET_ID); else if (preset.group !== g) pickPreset(PRESETS.find((p) => p.group === g)!); }} className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition ${group === g ? "bg-fuchsia-500/25 text-fuchsia-100 ring-1 ring-fuchsia-400/50" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.09]"}`}>{tr ? GROUP_LABEL[g].tr : GROUP_LABEL[g].en}</button>
@@ -474,7 +548,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                     const on = presetId === p.id;
                     return (
                       <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition ${on ? "border-fuchsia-400/60 bg-fuchsia-500/10" : "border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"}`}>
-                        <input type="radio" name="photo-preset" checked={on} onChange={() => pickPreset(p)} className="mt-1 h-4 w-4 shrink-0 accent-fuchsia-500" />
+                        <input type="radio" name="photo-preset" checked={on} onChange={() => { pickPreset(p); setPop(null); }} className="mt-1 h-4 w-4 shrink-0 accent-fuchsia-500" />
                         <span className="min-w-0 text-[13px]">
                           <span className="block font-semibold text-white">{tr ? p.tr.name : p.en.name}</span>
                           <span className="block text-[12px] leading-snug text-slate-400">{tr ? p.tr.desc : p.en.desc}</span>
@@ -484,15 +558,26 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                   })}
                 </div>
               )}
+                </div>
+              </OptionCard>
             </Section>
 
             <Section title={tr ? "2 · Arka plan" : "2 · Background"}>
+              <OptionCard
+                visual={<span className="block h-10 w-10 rounded-full ring-2 ring-white/40" style={{ background: BACKGROUNDS.find((b) => b.id === bg)?.swatch }} />}
+                title={tr ? "Arka plan rengi" : "Background colour"}
+                summary={(() => { const b = BACKGROUNDS.find((x) => x.id === bg); return b ? (tr ? b.tr : b.en) : ""; })()}
+                open={pop === "bg"}
+                onToggle={() => setPop("bg")}
+                onClose={() => setPop(null)}
+                closeLabel={tr ? "Kapat" : "Close"}
+              >
               <div role="radiogroup" aria-label={tr ? "Arka plan" : "Background"} className="grid grid-cols-5 gap-2">
                 {BACKGROUNDS.map((b) => {
                   const on = bg === b.id;
                   return (
                     <label key={b.id} title={tr ? b.tr : b.en} className="group relative flex cursor-pointer flex-col items-center gap-1">
-                      <input type="radio" name="photo-bg" checked={on} onChange={() => { setBg(b.id); if (b.id === "transparent") setFormat("png"); else if (format === "png" && !circle) setFormat("jpg"); }} className="peer sr-only" />
+                      <input type="radio" name="photo-bg" checked={on} onChange={() => { setBg(b.id); if (b.id === "transparent") setFormat("png"); else if (format === "png" && !circle) setFormat("jpg"); setPop(null); }} className="peer sr-only" />
                       <span className={`h-10 w-10 rounded-full ring-2 transition ${on ? "ring-fuchsia-400 ring-offset-2 ring-offset-slate-900" : "ring-white/15 group-hover:ring-white/40"}`} style={{ background: b.id === "custom" ? b.swatch : b.swatch }} />
                       <span className={`text-center text-[11px] leading-tight ${on ? "font-bold text-fuchsia-100" : "text-slate-400"}`}>{tr ? b.tr : b.en}</span>
                       {on ? <Check className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full bg-fuchsia-500 p-0.5 text-white" /> : null}
@@ -500,6 +585,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                   );
                 })}
               </div>
+              </OptionCard>
               {bg === "custom" ? (
                 <label className="mt-3 flex items-center gap-3 text-[12px] text-slate-300"><input type="color" value={customColor} onChange={(e) => setCustomColor(e.target.value)} className="h-9 w-14 cursor-pointer rounded border border-white/10 bg-transparent" />{customColor.toUpperCase()}</label>
               ) : null}
@@ -520,54 +606,58 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
             </Section>
 
             <Section title={tr ? "4 · Çıktı" : "4 · Output"}>
-              <div role="radiogroup" className="flex gap-2">
-                {(["jpg", "png"] as const).map((f) => (
-                  <label key={f} className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold ${format === f ? "border-fuchsia-400/60 bg-fuchsia-500/10 text-white" : "border-white/10 bg-white/[0.02] text-slate-300"}`}>
-                    <input type="radio" name="photo-format" checked={format === f} onChange={() => setFormat(f)} className="sr-only" />
-                    {f === "jpg" ? "JPG" : tr ? "PNG (şeffaf olabilir)" : "PNG (can be transparent)"}
-                  </label>
-                ))}
-              </div>
+              <Chips
+                icon={FileImage}
+                label={tr ? "Dosya türü" : "File type"}
+                value={format}
+                onChange={setFormat}
+                options={[{ id: "jpg" as const, text: "JPG" }, { id: "png" as const, text: "PNG", hint: tr ? "Şeffaf olabilir" : "Can be transparent" }]}
+              />
               {format === "jpg" && bg === "transparent" ? <p className="mt-2 text-[12px] text-amber-300/90">{tr ? "JPG şeffaflığı desteklemez; beyaz zemin eklenir. Şeffaflık için PNG seçin." : "JPG can't be transparent; a white background is added. Choose PNG to keep transparency."}</p> : null}
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="col-span-full text-[12px] text-slate-300">{tr ? "Nerede kullanacaksınız?" : "Where will you use it?"}
-                  <div className="mt-1">
-                    <DropMenu
-                      value={String(dpi)}
-                      onChange={(v) => setDpi(Number(v))}
-                      options={[
+                <div className="col-span-full">
+                  <Chips
+                    icon={Printer}
+                    label={tr ? "Nerede kullanacaksınız?" : "Where will you use it?"}
+                    value={String(dpi)}
+                    onChange={(v) => setDpi(Number(v))}
+                    options={[
                         { id: "300", text: tr ? "Bastıracağım" : "Printing", hint: "300 dpi" },
                         { id: "150", text: tr ? "Ara kalite" : "Medium", hint: "150 dpi" },
                         { id: "96", text: tr ? "Yalnız ekranda" : "Screen only", hint: "96 dpi" },
-                      ]}
-                    />
-                  </div>
+                    ]}
+                  />
                 </div>
                 <label className="text-[12px] text-slate-300">{tr ? "En fazla boyut (KB)" : "Max size (KB)"}
                   <input inputMode="numeric" placeholder={tr ? "sınırsız" : "no limit"} value={maxKb} disabled={format === "png"} onChange={(e) => setMaxKb(e.target.value.replace(/\D/g, ""))} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900/60 px-3 py-2 text-sm text-white disabled:opacity-40" />
                 </label>
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {[50, 100, 250, 500].map((k) => (
-                  <button key={k} type="button" disabled={format === "png"} onClick={() => setMaxKb(String(k))} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] font-semibold text-slate-300 hover:bg-white/[0.12] disabled:opacity-40">{k} KB</button>
-                ))}
-              </div>
+              {format !== "png" ? (
+                <div className="mt-3">
+                  <Chips
+                    icon={Gauge}
+                    label={tr ? "Hazır boyut sınırları" : "Common size limits"}
+                    value={["50", "100", "250", "500"].includes(maxKb) ? maxKb : ""}
+                    onChange={setMaxKb}
+                    options={[{ id: "", text: tr ? "Sınır yok" : "No limit" }, ...["50", "100", "250", "500"].map((k) => ({ id: k, text: `${k} KB` }))]}
+                  />
+                </div>
+              ) : null}
               <p className="mt-1.5 text-[12px] text-slate-500">{tr ? "e-Devlet, kurum ve başvuru formları genellikle dosya boyutu sınırı koyar." : "Portals and application forms often cap the file size."}</p>
 
-              {preset.mmW ? (
+              {preset.mmW && !trialMode ? (
                 <div className="mt-4 border-t border-white/10 pt-3">
-                  <p className="text-[12px] font-semibold text-slate-300">{tr ? "Baskı sayfası (aynı fotoğraftan çok adet)" : "Print sheet (many copies)"}</p>
-                  <div role="radiogroup" className="mt-2 flex flex-wrap gap-2">
-                    {([{ id: "none", tr: "Yok", en: "None" }, ...SHEETS] as { id: SheetId; tr: string; en: string }[]).map((s) => (
-                      <label key={s.id} className={`cursor-pointer rounded-xl border px-3 py-1.5 text-[12px] font-semibold ${sheet === s.id ? "border-fuchsia-400/60 bg-fuchsia-500/10 text-white" : "border-white/10 bg-white/[0.02] text-slate-300"}`}>
-                        <input type="radio" name="photo-sheet" checked={sheet === s.id} onChange={() => setSheet(s.id)} className="sr-only" />{tr ? s.tr : s.en}
-                      </label>
-                    ))}
-                  </div>
+                  <Chips
+                    icon={Grid3x3}
+                    label={tr ? "Baskı sayfası (aynı fotoğraftan çok adet)" : "Print sheet (many copies)"}
+                    value={sheet}
+                    onChange={setSheet}
+                    options={([{ id: "none", tr: "Yok", en: "None" }, ...SHEETS] as { id: SheetId; tr: string; en: string }[]).map((x) => ({ id: x.id, text: tr ? x.tr : x.en }))}
+                  />
                 </div>
               ) : null}
 
-              <div className="mt-4 border-t border-white/10 pt-3">
+              {!trialMode ? (<div className="mt-4 border-t border-white/10 pt-3">
                 <Check_ checked={multi} onChange={(v) => { setMulti(v); if (v && !multiIds.length) setMultiIds([preset.id]); }} label={tr ? "Birden fazla ölçüyü birlikte indir (ZIP)" : "Download several sizes together (ZIP)"} hint={tr ? "Aynı fotoğraftan, seçtiğiniz tüm ölçüler" : "Every size you pick from the same photo"} />
                 {multi ? (
                   <div className="mt-2 grid max-h-52 gap-1 overflow-auto pr-1">
@@ -579,11 +669,11 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                     ))}
                   </div>
                 ) : null}
-              </div>
+              </div>) : null}
             </Section>
 
             <div className="space-y-2">
-              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy} className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
+              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy || (trialMode && trialLeft <= 0)} className="nbs-stick flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}{tr ? "Fotoğrafı indir" : "Download photo"}
               </button>
               {sheet !== "none" && preset.mmW ? (
@@ -595,7 +685,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
               {done ? <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-2.5 text-[12.5px] text-emerald-200">{done}</p> : null}
             </div>
             {done ? <ToolRating toolSlug="ai-fotograf-studyosu" language={language} /> : null}
-            {done && lastOut ? <PhotoNextSteps toolId="ai-fotograf-studyosu" language={language} outputs={[lastOut]} /> : null}
+            {done && lastOut ? <ChainResult blob={lastOut} filename={lastOut.name} source="ai-fotograf-studyosu" language={language} /> : null}
           </div>
         </div>
       )}

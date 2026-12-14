@@ -9,6 +9,9 @@ const baseURL =
 
 export default defineConfig({
   testDir: "./e2e",
+  // Tüm araç taraması kaynak modülünü (/src/...) doğrudan çağırır; bu yalnız dev server'da
+  // vardır, CI'nın servis ettiği üretim derlemesinde yoktur. Yerelde `npm run e2e` çalıştırır.
+  testIgnore: isCI ? ["**/chain-tools.spec.ts", "**/chain-scan.spec.ts"] : [],
   fullyParallel: false,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -33,7 +36,7 @@ export default defineConfig({
   // elle yönetilir (çıktı dosyaya yönlendirilip süreç açıkça öldürülür) —
   // Playwright'ın `npm run preview` çocuk sürecini Linux'ta tam
   // öldürememesi adımı sonsuza kadar açık bırakabiliyordu.
-  ...(isCI
+  ...(isCI || process.env.PLAYWRIGHT_BASE_URL
     ? {}
     : {
         webServer: {

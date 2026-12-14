@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { buildSaasApiUrl } from "../../api/saasHttp";
-import { myRatingFor, rememberVote } from "../../lib/toolRatingMemory";
+import { hasUsedTool, myRatingFor, rememberVote, TOOL_USED_EVENT } from "../../lib/toolRatingMemory";
 import { PUBLIC_RATINGS_ENABLED } from "../../seo/ratingsPublic.mjs";
 import { COMMENT_ASKED_BELOW } from "./ToolRating";
 import { FeedbackContactFields, ratingRequestHeaders, useFeedbackContact } from "./FeedbackContact";
@@ -42,7 +42,7 @@ const L = {
     saving: "Kaydediliyor…",
     placeholder: "Eksik ya da öneriniz var mı? (isteğe bağlı)",
     send: "Gönder",
-    skip: "Geç",
+    skip: "Vazgeç",
     thanksLow: "Teşekkürler — bakacağız.",
     thanksReply: "Teşekkürler — düzelince size haber vereceğiz.",
   },
@@ -56,7 +56,7 @@ const L = {
     saving: "Saving…",
     placeholder: "Anything missing, or a suggestion? (optional)",
     send: "Send",
-    skip: "Skip",
+    skip: "Cancel",
     thanksLow: "Thanks — we'll look into it.",
     thanksReply: "Thanks — we'll let you know once it's fixed.",
   },
@@ -99,16 +99,16 @@ export function ToolScore({
   }));
   const [hover, setHover] = useState(0);
   const [saving, setSaving] = useState(false);
-  /**
-   * Düşük puan verildiğinde açılan açıklama kutusu — hangi puan için açıldığını
-   * tutar. Oy ZATEN kaydedilmiştir; bu kutu yalnızca sebebi ekler.
-   *
-   * NEDEN OY ÖNCE KAYDEDİLİYOR: Buraya gelen kişi çoğunlukla fikrini
-   * DEĞİŞTİRMEYE geliyor. Açıklama yazmadan vazgeçerse yeni puanı kaybolmamalı;
-   * sunucu aynı kişinin oyunu güncellediği için ikinci gönderim sadece sebebi
-   * ekler, yeni bir oy saymaz.
-   */
-  const [commentFor, setCommentFor] = useState<number | null>(null);
+  /** Dokunulan ama HENÜZ GÖNDERİLMEMİŞ puan. Yalnız «Gönder» ile kaydedilir. */
+  const [draft, setDraft] = useState<number | null>(null);
+  /** Aracı kullanmamış ziyaretçi puan veremez. */
+  const [, setUsedTick] = useState(0);
+  useEffect(() => {
+    const onUsed = () => setUsedTick((n) => n + 1);
+    window.addEventListener(TOOL_USED_EVENT, onUsed);
+    return () => window.removeEventListener(TOOL_USED_EVENT, onUsed);
+  }, []);
+  const used = hasUsedTool(slug);
   const [comment, setComment] = useState("");
   const [commentSent, setCommentSent] = useState(false);
   const contact = useFeedbackContact();
@@ -142,13 +142,17 @@ export function ToolScore({
     return () => ac.abort();
   }, [slug, load]);
 
-  const vote = async (value: number) => {
+  const submit = async () => {
+    const value = draft;
+    if (value === null) return;
+    const text = comment.trim();
     setSaving(true);
     try {
       const res = await fetch(buildSaasApiUrl(`/api/tool-rating/${encodeURIComponent(slug)}`), {
         method: "POST",
         headers: ratingRequestHeaders(),
-        body: JSON.stringify({ value }),
+        // Geri dönüş bilgisi yalnızca yorumla birlikte gider.
+        body: JSON.stringify(text ? { value, comment: text, ...contact.extra() } : { value }),
       });
       if (!res.ok) throw new Error(String(res.status));
       const data: { summary?: Summary } = await res.json();
@@ -156,17 +160,13 @@ export function ToolScore({
       // SUSTURMAZ. Kullanıcı buraya fikrini değiştirmeye gelir; bu,
       // "bir dahaki işlemde bana sorma" demek değildir.
       rememberVote(slug, value, { fromPrompt: false });
-      // Açıklama yalnızca düşük puanda anlamlı; teşhis değeri orada.
-      setCommentSent(false);
-      setComment("");
-      setCommentFor(value < COMMENT_ASKED_BELOW ? value : null);
+      setReplyPromised(Boolean(text) && contact.wantsReply());
+      setCommentSent(true);
+      setDraft(null);
       if (data.summary) {
         setView({
           slug,
-          summary: {
-            ratingValue: data.summary.ratingValue,
-            ratingCount: data.summary.ratingCount,
-          },
+          summary: { ratingValue: data.summary.ratingValue, ratingCount: data.summary.ratingCount },
           failed: false,
           mine: value,
         });
@@ -177,33 +177,6 @@ export function ToolScore({
       // Puan verememek kullanıcının işini bölmemeli; sessizce geçilir.
     } finally {
       setSaving(false);
-    }
-  };
-
-  /** Sebebi ekler: aynı puan yeniden gönderilir, sunucu kaydı günceller. */
-  const sendComment = async () => {
-    const value = commentFor;
-    const text = comment.trim();
-    if (value === null || text === "") {
-      setCommentFor(null);
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch(buildSaasApiUrl(`/api/tool-rating/${encodeURIComponent(slug)}`), {
-        method: "POST",
-        headers: ratingRequestHeaders(),
-        body: JSON.stringify({ value, comment: text, ...contact.extra() }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      setReplyPromised(contact.wantsReply());
-      setCommentSent(true);
-    } catch {
-      // Açıklama gidemediyse oy yine de kayıtlı; kullanıcıyı uğraştırmaya değmez.
-      setCommentSent(true);
-    } finally {
-      setSaving(false);
-      setCommentFor(null);
     }
   };
 
@@ -219,7 +192,12 @@ export function ToolScore({
   const hasVotes = summary.ratingCount > 0;
   // Yıldızlar: kendi oyu varsa onu gösterir (kullanıcı kendi kararını görmeli),
   // yoksa ortalamayı.
-  const shown = hover || mine || (PUBLIC_RATINGS_ENABLED && hasVotes ? Math.round(summary.ratingValue) : 0);
+  // Kullanmamış kişiye yıldız gösterilmez; yayınlanmış ortalama varsa o salt okunur durur.
+  if (!used && !(PUBLIC_RATINGS_ENABLED && hasVotes)) {
+    return null;
+  }
+
+  const shown = hover || draft || mine || (PUBLIC_RATINGS_ENABLED && hasVotes ? Math.round(summary.ratingValue) : 0);
   const average = summary.ratingValue.toLocaleString(language === "tr" ? "tr-TR" : "en-US", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -234,11 +212,14 @@ export function ToolScore({
             type="button"
             aria-label={t.star(n)}
             title={mine ? t.change : t.star(n)}
-            disabled={saving}
+            disabled={saving || !used}
             onMouseEnter={() => setHover(n)}
             onFocus={() => setHover(n)}
             onBlur={() => setHover(0)}
-            onClick={() => void vote(n)}
+            onClick={() => {
+              setDraft(n);
+              setCommentSent(false);
+            }}
             className="-mx-0.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-0 transition disabled:opacity-50 sm:mx-0 sm:min-h-0 sm:min-w-0 sm:p-0.5 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]"
           >
             <Star
@@ -267,9 +248,9 @@ export function ToolScore({
         </span>
       ) : null}
 
-      {/* Düşük puan verildiyse sebebini sor. `w-full` sayesinde esnek satırda
+      {/* Yıldıza dokununca onay ve isteğe bağlı açıklama. `w-full` sayesinde esnek satırda
           kendi satırına iner ve satırın hizasını (ör. ortalı) korur. */}
-      {commentFor !== null ? (
+      {draft !== null ? (
         <div className="flex w-full flex-col gap-2 pt-1">
          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
           <input
@@ -279,8 +260,8 @@ export function ToolScore({
             autoFocus
             onChange={(e) => setComment(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void sendComment();
-              if (e.key === "Escape") setCommentFor(null);
+              if (e.key === "Enter") void submit();
+              if (e.key === "Escape") setDraft(null);
             }}
             placeholder={t.placeholder}
             className="min-w-0 flex-1 rounded-lg border border-white/[0.15] bg-black/30 px-3 py-2 text-[13px] text-slate-100 outline-none placeholder:text-slate-400 focus:border-cyan-400/60"
@@ -288,7 +269,7 @@ export function ToolScore({
           <div className="flex shrink-0 gap-2">
             <button
               type="button"
-              onClick={() => void sendComment()}
+              onClick={() => void submit()}
               disabled={saving}
               className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
             >
@@ -296,7 +277,7 @@ export function ToolScore({
             </button>
             <button
               type="button"
-              onClick={() => setCommentFor(null)}
+              onClick={() => setDraft(null)}
               className="rounded-lg px-3 py-2 text-[13px] text-slate-300 transition hover:text-white"
             >
               {t.skip}

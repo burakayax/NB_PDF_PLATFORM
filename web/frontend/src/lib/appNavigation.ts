@@ -8,6 +8,7 @@
  */
 import { accountPanelFromPath } from "./accountPaths";
 import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 import type { FeatureKey } from "../api/subscription";
 import { stripLangPrefix } from "../hooks/usePreferredLanguage";
 import { parseWorkspaceToolPath, toolSlugForFeature } from "./toolRoutes";
@@ -165,6 +166,7 @@ export function getInitialViewFromLocation(): AppView {
     rawPath === "/tools/belge-tara" ||
     rawPath === "/tools/aranabilir-pdf" ||
     PHOTO_TOOL_SLUGS.some((slug) => rawPath === `/tools/${slug}`) ||
+    VIDEO_TOOL_SLUGS.some((slug) => rawPath === `/tools/${slug}`) ||
     rawPath === "/tools/gorsel-sikistir" ||
     rawPath === "/tools/gorsel-boyutlandir" ||
     rawPath === "/tools/basvuru-fotografi-hazirla" ||
@@ -314,6 +316,7 @@ export const FULLPAGE_SEO_TOOL_PATHS: ReadonlySet<string> = new Set([
   "/tools/imza-iste",
   // Yeni fotoğraf araçları (seo/photoTools.mjs)
   ...PHOTO_TOOL_SLUGS.map((slug) => `/tools/${slug}`),
+  ...VIDEO_TOOL_SLUGS.map((slug) => `/tools/${slug}`),
 ]);
 export function isFullPageSeoToolPath(p: string): boolean {
   return FULLPAGE_SEO_TOOL_PATHS.has(p);
@@ -397,6 +400,16 @@ export const PANEL_TO_TOOL_SLUG: Partial<Record<ContentPanel, string>> = (() => 
   }
   return out;
 })();
+
+/** Menüden açılan panelin adresi. Sekmeli panellerde (UDF, belge dönüştürme) açık sekme. */
+export function panelToolSlug(
+  panel: ContentPanel,
+  tabs: { docTab: string; udfTab: string },
+): string | undefined {
+  if (panel === "docconv") return tabs.docTab;
+  if (panel === "udf") return tabs.udfTab;
+  return PANEL_TO_TOOL_SLUG[panel];
+}
 
 /** AI modu → araç slug'ı (AI_TOOL_MODES'un tersi). */
 export const AI_MODE_TO_TOOL_SLUG: Record<string, string> = (() => {

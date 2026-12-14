@@ -2,11 +2,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ deleteMany: vi.fn() }));
+const h = vi.hoisted(() => ({ updateMany: vi.fn() }));
 vi.mock("../lib/prisma.js", () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => ({ id: "u1", passwordHash: "x", authProvider: "local" })) },
-    passwordResetCode: { findFirst: vi.fn(async () => null), deleteMany: h.deleteMany },
+    passwordResetCode: { findFirst: vi.fn(async () => null), updateMany: h.updateMany },
   },
 }));
 
@@ -19,10 +19,10 @@ describe("güvenlik düzeltmeleri", () => {
     expect(app.match(/"\/api\/fake-payment"/g)).toHaveLength(1);
   });
 
-  it("beşinci yanlış kodda bekleyen kodlar silinir", async () => {
+  it("beşinci yanlış kodda bekleyen kodlar iptal edilir", async () => {
     for (let i = 0; i < 4; i++) await expect(verifyPasswordResetCode("a@x.test", "000000")).rejects.toThrow();
-    expect(h.deleteMany).not.toHaveBeenCalled();
+    expect(h.updateMany).not.toHaveBeenCalled();
     await expect(verifyPasswordResetCode("a@x.test", "000000")).rejects.toThrow();
-    expect(h.deleteMany).toHaveBeenCalledTimes(1);
+    expect(h.updateMany).toHaveBeenCalledTimes(1);
   });
 });

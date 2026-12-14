@@ -1,6 +1,8 @@
 import {
   AI_MONTHLY_CREDITS,
+  BUSINESS_TEAM,
   EXTRA_SEAT_PRICE,
+  SIGNATURE_MONTHLY_QUOTA,
   PLAN_LIMITS,
   PLAN_PRICES,
   type CataloguePlanId,
@@ -8,6 +10,7 @@ import {
   type PlanLimits,
   type PlanPrice,
 } from "./plan-catalogue.js";
+import { resolveTierBook, sanitizeSavedTierBook, patchSavedTierBook, validateTierHierarchy, TierBookValidationError, type SavedTierBook, type TierBook } from "./tier-book.js";
 import { getSetting, registerPackagesMergedInvalidator, setSetting } from "./site-config.service.js";
 import { SITE_SETTING_KEYS } from "./site-setting-keys.js";
 
@@ -150,6 +153,7 @@ type UnifiedPackagesShape = {
   prices?: Partial<Record<"PRO" | "BUSINESS" | "PRO_ANNUAL", string>>;
   priceBook?: unknown;
   limitBook?: unknown;
+  tierBook?: unknown;
 };
 
 let mergedCache: { at: number; v: ResolvedPackagesConfig } | null = null;
@@ -188,6 +192,10 @@ export type ResolvedPackagesConfig = {
   limitBook: LimitBook;
   /** YALNIZ panelde kaydedilmiş limit alanları — kota kontrolü bunları uygular. */
   savedLimits: SavedLimits;
+  /** Plan merdiveni defteri: varsayılan (kod) + panel geçersiz kılmaları. */
+  tierBook: TierBook;
+  /** YALNIZ panelde kaydedilmiş kademe alanları. */
+  savedTierBook: SavedTierBook;
 };
 
 async function computeResolvedPackagesConfig(): Promise<ResolvedPackagesConfig> {
@@ -238,7 +246,8 @@ async function computeResolvedPackagesConfig(): Promise<ResolvedPackagesConfig> 
   }
   const limitBook = mergeLimitBook(savedLimits);
 
-  return { plansOverride, marketing, prices, priceBook, limitBook, savedLimits };
+  const savedTierBook = sanitizeSavedTierBook(unified.tierBook);
+  return { plansOverride, marketing, prices, priceBook, limitBook, savedLimits, tierBook: resolveTierBook(savedTierBook), savedTierBook };
 }
 
 /** Kota kontrolü için: yalnız panelde kaydedilmiş limitler. Okunamazsa null (kayıtlı satırlar kullanılır). */
@@ -280,6 +289,7 @@ export async function upsertPackagesConfigPartial(patch: {
   prices?: Partial<Record<"PRO" | "BUSINESS" | "PRO_ANNUAL", string>>;
   priceBook?: PriceBookPatch;
   limitBook?: Partial<Record<CataloguePlanId, Partial<LimitRow>>>;
+  tierBook?: unknown;
 }): Promise<void> {
   const base = await readUnifiedRowForWrite();
   const next: Record<string, unknown> = { ...base };
@@ -347,7 +357,59 @@ export async function upsertPackagesConfigPartial(patch: {
     }
     next.limitBook = cur;
   }
+  if (patch.tierBook !== undefined) {
+    // Katı doğrulama: geçersiz alan hata verir (yanlış rakam kaydedilmesin).
+    next.tierBook = patchSavedTierBook(next.tierBook, patch.tierBook);
+    // Paket sırası bozulamaz (alttaki üsttekinden büyük olamaz): kayıt reddedilir.
+    const order = validateTierHierarchy(resolveTierBook(next.tierBook as SavedTierBook));
+    if (order.length) throw new TierBookValidationError(order.join(" "));
+  }
   await setSetting(SITE_SETTING_KEYS.PACKAGES_CONFIG, next);
+}
+
+/** Herkese açık plan uç noktası için: plan başına dosya boyutu ve toplu işlem (kod varsayılanı + panel kaydı). */
+/**
+ * Herkese açık plan sayıları (ön yüz metinleri bunlardan üretilir; elle yazılmaz): dosya boyutu, toplu işlem,
+ * günlük/aylık sunucu işlemi, aylık yapay zekâ hakkı, aylık imza isteği. Panel geçersiz kılması dahil.
+ */
+export type PublicPlanLimit = {
+  fileSizeLimitMB: number;
+  batchLimit: number;
+  dailyOperationLimit: number | null;
+  monthlyOperationLimit: number;
+  aiMonthlyCredits: number;
+  /** Aylık imza isteği (İşletme: ekip havuzu tabanı). */
+  signatureRequests: number;
+};
+
+export async function getPlanLimitsPublic(): Promise<Record<CataloguePlanId, PublicPlanLimit>> {
+  let book: LimitBook;
+  try {
+    book = (await getResolvedPackagesConfig()).limitBook;
+  } catch {
+    book = defaultLimitBook();
+  }
+  const out = {} as Record<CataloguePlanId, PublicPlanLimit>;
+  for (const id of LIMIT_PLAN_IDS) {
+    out[id] = {
+      fileSizeLimitMB: book[id].fileSizeLimitMB,
+      batchLimit: book[id].batchLimit,
+      dailyOperationLimit: book[id].dailyOperationLimit,
+      monthlyOperationLimit: book[id].monthlyOperationLimit,
+      aiMonthlyCredits: book[id].aiMonthlyCredits,
+      signatureRequests: id === "BUSINESS" ? BUSINESS_TEAM.signatureRequestsBase : (SIGNATURE_MONTHLY_QUOTA[id] ?? 0),
+    };
+  }
+  return out;
+}
+
+/** Çalışma anında geçerli plan merdiveni defteri (okunamazsa kod varsayılanı). */
+export async function getTierBook(): Promise<TierBook> {
+  try {
+    return (await getResolvedPackagesConfig()).tierBook;
+  } catch {
+    return resolveTierBook(null);
+  }
 }
 
 export async function putPaymentPricesTry(prices: Record<"PRO" | "BUSINESS", string>) {

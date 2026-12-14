@@ -1,3 +1,4 @@
+import { ToolPlanGate } from "../tools/ToolPlanGate";
 import type { ReactNode } from "react";
 import { RunsWhereBadge } from "./RunsWhereBadge";
 import { isOnDeviceTool } from "../../lib/onDeviceTools";
@@ -58,9 +59,9 @@ export function WorkspaceToolShell({
         <div className="workspace-card__header">
           <div>
             <ToolHeadline id={id} title={copy?.name ?? ""} language={language} />
-            <ToolScore slug={id} language={language} className="mt-2.5" />
+            <ToolScore slug={id} language={language} className="nbs-hide mt-2.5" />
             {copy?.desc ? (
-              <h2 className="mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
+              <h2 className="nbs-hide mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
                 {copy.desc}
               </h2>
             ) : null}
@@ -69,7 +70,7 @@ export function WorkspaceToolShell({
 
         <ToolHowTo slug={id} language={language} className="mb-5" />
 
-        {children}
+        <ToolPlanGate slug={id} language={language}>{children}</ToolPlanGate>
       </div>
     </section>
   );

@@ -9,6 +9,8 @@
 export type PageLimits = Record<string, number>;
 
 import { useSyncExternalStore } from "react";
+import { DEVICE_FILE_SIZE_MB, subscribeTiers } from "./planTiers";
+import { higherSizeText } from "./planLimitCopy";
 
 type LimitCheckItem = {
   pageCount: number | null;
@@ -35,23 +37,58 @@ export function planFileLimitMB(
 ): number {
   if (typeof balanceLimitMB === "number") return balanceLimitMB;
   if (isAdmin) return 999999;
-  return planLimitMB ?? GUEST_FILE_LIMIT_MB;
+  return planLimitMB ?? FREE_FILE_LIMIT_MB;
 }
 
-/** Üyeliksiz ziyaretçinin sınırı; plan bilgisi yokken de bu kullanılır. */
-export const GUEST_FILE_LIMIT_MB = 80;
+/**
+ * Ücretsiz üyenin (ve plan bilgisi henüz gelmemiş hesabın) sınırı. SABİTTİR: panelden değişen
+ * misafir sınırından etkilenmez; ücretsiz üye/Başlangıç sınırları plan tanımından gelir.
+ */
+export let FREE_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.FREE;
+subscribeTiers(() => {
+  FREE_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.FREE;
+});
+
+/** Üyeliksiz ziyaretçinin sınırı. Yalnız misafir içindir; panelden değişebilir. */
+export let GUEST_FILE_LIMIT_MB = DEVICE_FILE_SIZE_MB.GUEST;
+
+/**
+ * Panelden (Paketler > Araç erişimi > Misafir sınırları) değiştirilebilen misafir PDF dosya sınırı.
+ * Kayıt yoksa 80 MB (bugünkü değer). Geçersiz değer yok sayılır.
+ */
+export function applyGuestFileLimit(mb: number): void {
+  if (!Number.isFinite(mb) || mb < 1 || mb > 1000 || mb === GUEST_FILE_LIMIT_MB) return;
+  const was = GUEST_FILE_LIMIT_MB;
+  GUEST_FILE_LIMIT_MB = mb;
+  if (activeIsGuest && activeLimitMB === was) setFileLimitMB(mb, true);
+}
 
 /**
  * OTURUMDAKİ SINIR — plan bilgisini prop olarak almayan araçlar da (misafir sayfaları,
  * paneldeki cihaz araçları) doğru sınırı göstersin diye tek kaynak. App günceller.
  */
 let activeLimitMB = GUEST_FILE_LIMIT_MB;
+/** Oturumdaki sınır misafir sınırı mı (üyeliksiz ziyaretçi)? Üyede false. */
+let activeIsGuest = true;
 const limitListeners = new Set<() => void>();
 
-export function setFileLimitMB(mb: number): void {
-  if (mb === activeLimitMB) return;
+export function setFileLimitMB(mb: number, guest = false): void {
+  if (mb === activeLimitMB && guest === activeIsGuest) return;
   activeLimitMB = mb;
+  activeIsGuest = guest;
   for (const l of limitListeners) l();
+}
+
+/** Oturumdaki ziyaretçi üyeliksiz mi? Araç kuralları misafir ile ücretsiz üyeyi ayırt etsin diye. */
+export function useFileLimitIsGuest(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      limitListeners.add(cb);
+      return () => limitListeners.delete(cb);
+    },
+    () => activeIsGuest,
+    () => true,
+  );
 }
 
 export function useFileLimitMB(): number {
@@ -124,16 +161,11 @@ export function uploadAreaHint(limitMB: number | null, multiple: boolean, free: 
   return tr ? `${limit} ücretsiz` : `free ${limit}`;
 }
 
-/** Sınır uyarısının yanındaki dolaylı plan önerisi. En üst planda (1000 MB) öneri yok. */
+/** Sınır uyarısının yanındaki plan önerisi: bir sonraki paketlerin dosya sınırı (tablodan; elle yazılmaz). En üst planda öneri yok. */
 function upsell(limitMB: number, language: "tr" | "en"): string {
-  if (limitMB >= 1000) return "";
-  if (limitMB <= 80)
-    return language === "tr"
-      ? " Daha büyük dosyalar için ücretli planlarımızı tercih edebilirsiniz."
-      : " For larger files, you can choose one of our paid plans.";
-  return language === "tr"
-    ? " Daha büyük dosyalar için üst planlarımızı tercih edebilirsiniz."
-    : " For larger files, you can choose a higher plan.";
+  const list = higherSizeText(limitMB, language);
+  if (!list) return "";
+  return language === "tr" ? ` Daha büyük dosya için: ${list}.` : ` For larger files: ${list}.`;
 }
 
 /** Dosya plan sınırını aşıyorsa satırda gösterilecek metin; aşmıyorsa null. */

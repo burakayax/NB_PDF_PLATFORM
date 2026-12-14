@@ -169,7 +169,7 @@ export function QuotaWidget({
             Admin
           </span>
         )}
-        {quota.batchLimit > 0 && (
+        {quota.batchLimit > 1 && (
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-gray-500">
             {tr ? `Toplu: ${quota.batchLimit} dosya` : `Batch: ${quota.batchLimit} files`}
           </span>

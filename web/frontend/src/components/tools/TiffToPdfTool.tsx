@@ -6,6 +6,7 @@
  * Motor "Görselden PDF'e" ile aynıdır (`filesToImageInputs` + `imagesToPdf`).
  */
 import { ToolText } from "../common/ToolName";
+import { useToolStage } from "../ui/toolStage";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, FileType2, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -32,6 +33,7 @@ export function TiffToPdfTool({ language }: { language: Language }) {
   const limitMB = useFileLimitMB();
   const { describesTool } = useToolPageContext();
   const [items, setItems] = useState<Item[]>([]);
+  useToolStage(items.length > 0);
   const [pageSize, setPageSize] = useState<ImagePageSize>("original");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

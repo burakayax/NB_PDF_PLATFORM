@@ -2,6 +2,7 @@ import { useOptionalSettings } from "../contexts/SettingsContext";
 import { TOOLS } from "./toolCatalog";
 import { ARAC_SAYISI, TOPLAM_ARAC_SAYISI, TOOL_SLUGS } from "../seo/seoLight.mjs";
 import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 
 /**
  * Sitede şu an kullanılabilir araç sayısı — ekranda ÇALIŞMA ANINDA hesaplanır.
@@ -11,7 +12,7 @@ import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
  * Panelden bir aracı kapatınca sayı yeniden yayın yapmadan değişir.
  * Ayar henüz gelmediyse / SettingsProvider yoksa derleme zamanı değeri (ARAC_SAYISI) gösterilir.
  */
-const PHOTO_SET = new Set<string>(PHOTO_TOOL_SLUGS);
+const PHOTO_SET = new Set<string>([...PHOTO_TOOL_SLUGS, ...VIDEO_TOOL_SLUGS]);
 
 function countSlugs(disabled: Set<string> | null, onlyNonPhoto: boolean): number {
   return TOOL_SLUGS.filter((s) => !(onlyNonPhoto && PHOTO_SET.has(s)) && !(disabled && disabled.has(s))).length;

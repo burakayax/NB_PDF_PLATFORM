@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { BetweenVerticalStart, Crop, File, FileDown, Ruler, Scissors } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { customPaper, CUSTOM_PAPER_OPTION, mmToPx, PAPERS, PRODUCTS, withDpi } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, Warn, SizeInput } from "./fields";
 
 function layout(sw: number, sh: number, pw: number, ph: number, gap: number, margin: number) {
@@ -101,23 +103,24 @@ export function PrintSheetTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={Ruler}
             label={tr ? "Her bir magnet ya da etiket kaç santim olsun?" : "How big is each magnet or sticker?"}
             value={item}
             onChange={setItem}
             options={[...PRODUCTS.filter((x) => x.w <= 150 && x.h <= 150).map((x) => ({ id: x.id, text: tr ? x.tr : x.en })), { id: "custom", text: tr ? "Kendi ölçüm (cm ya da mm)" : "My own size (cm or mm)" }]}
           />
           {custom && <SizeInput tr={tr} wMm={cw} hMm={ch} onChange={(w, h) => { setCw(w); setCh(h); }} />}
-          <Chips label={tr ? "Hangi kâğıda basacaksınız?" : "Which paper will you print on?"} value={paper} onChange={setPaper} options={PAPERS.filter((x) => ["10x15", "13x18", "a5", "a4", "a3"].includes(x.id)).map((x) => ({ id: x.id, text: tr ? x.tr : x.en })).concat([{ id: CUSTOM_PAPER_OPTION.id, text: tr ? CUSTOM_PAPER_OPTION.tr : CUSTOM_PAPER_OPTION.en }])} hint={L.n ? (tr ? `Sayfaya ${L.n} adet sığar (${L.cols} × ${L.rows}).` : `${L.n} fit on the sheet (${L.cols} × ${L.rows}).`) : tr ? "Sığmıyor." : "Does not fit."} />
+          <Chips icon={File} label={tr ? "Hangi kâğıda basacaksınız?" : "Which paper will you print on?"} value={paper} onChange={setPaper} options={PAPERS.filter((x) => ["10x15", "13x18", "a5", "a4", "a3"].includes(x.id)).map((x) => ({ id: x.id, text: tr ? x.tr : x.en })).concat([{ id: CUSTOM_PAPER_OPTION.id, text: tr ? CUSTOM_PAPER_OPTION.tr : CUSTOM_PAPER_OPTION.en }])} hint={L.n ? (tr ? `Sayfaya ${L.n} adet sığar (${L.cols} × ${L.rows}).` : `${L.n} fit on the sheet (${L.cols} × ${L.rows}).`) : tr ? "Sığmıyor." : "Does not fit."} />
           {paper === "custom" && <SizeInput tr={tr} wMm={pcw} hMm={pch} onChange={(w, h) => { setPcw(w); setPch(h); }} label={tr ? "Kâğıdın ölçüsü" : "Paper size"} />}
-          <Chips label={tr ? "Keserken yol gösterecek çizgi olsun mu?" : "Guide lines for cutting?"} value={marks} onChange={setMarks} options={[{ id: "corner", text: tr ? "Köşelere kısa çizgi" : "Short corner lines", hint: tr ? "Resmin üstüne iz düşmez" : "Nothing printed on the picture" }, { id: "frame", text: tr ? "Etrafına ince çizgi" : "Thin outline", hint: tr ? "Çizginin üzerinden kesersiniz" : "Cut along the line" }, { id: "none", text: tr ? "Çizgi olmasın" : "No lines" }]} />
-          <Chips label={tr ? "Resimlerin arasında ne kadar boşluk kalsın?" : "Space between pictures?"} value={gap} onChange={setGap} options={[{ id: 0, text: tr ? "Bitişik" : "No gap" }, { id: 3, text: "3 mm" }, { id: 4, text: "4 mm" }, { id: 6, text: "6 mm" }]} hint={marks === "corner" && gap < 3 ? (tr ? "Köşe çizgilerinin görünmesi için en az 3 mm boşluk bırakın." : "Leave at least 3 mm so corner lines show.") : undefined} />
+          <Chips icon={Scissors} label={tr ? "Keserken yol gösterecek çizgi olsun mu?" : "Guide lines for cutting?"} value={marks} onChange={setMarks} options={[{ id: "corner", text: tr ? "Köşelere kısa çizgi" : "Short corner lines", hint: tr ? "Resmin üstüne iz düşmez" : "Nothing printed on the picture" }, { id: "frame", text: tr ? "Etrafına ince çizgi" : "Thin outline", hint: tr ? "Çizginin üzerinden kesersiniz" : "Cut along the line" }, { id: "none", text: tr ? "Çizgi olmasın" : "No lines" }]} />
+          <Chips icon={BetweenVerticalStart} label={tr ? "Resimlerin arasında ne kadar boşluk kalsın?" : "Space between pictures?"} value={gap} onChange={setGap} options={[{ id: 0, text: tr ? "Bitişik" : "No gap" }, { id: 3, text: "3 mm" }, { id: 4, text: "4 mm" }, { id: 6, text: "6 mm" }]} hint={marks === "corner" && gap < 3 ? (tr ? "Köşe çizgilerinin görünmesi için en az 3 mm boşluk bırakın." : "Leave at least 3 mm so corner lines show.") : undefined} />
           <div className="field--full">
-            <Chips label={tr ? "Fotoğraf kutunun şekline uymazsa ne olsun?" : "If the photo does not match the shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz" : "No gaps" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show it all", hint: tr ? "Kenarda beyaz boşluk kalabilir" : "White margins may remain" }]} />
+            <Chips icon={Crop} label={tr ? "Fotoğraf kutunun şekline uymazsa ne olsun?" : "If the photo does not match the shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz" : "No gaps" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show it all", hint: tr ? "Kenarda beyaz boşluk kalabilir" : "White margins may remain" }]} />
           </div>
-          <Chips label={tr ? "Sayfa hangi dosya olarak insin?" : "Download the sheet as?"} value={out} onChange={setOut} options={[{ id: "pdf", text: "PDF", hint: tr ? "Yazıcıdan ya da baskıcıda basmak için (önerilir)" : "For printing (recommended)" }, { id: "jpg", text: "JPG", hint: tr ? "Resim dosyası olarak" : "As a picture file" }]} />
+          <Chips icon={FileDown} label={tr ? "Sayfa hangi dosya olarak insin?" : "Download the sheet as?"} value={out} onChange={setOut} options={[{ id: "pdf", text: "PDF", hint: tr ? "Yazıcıdan ya da baskıcıda basmak için (önerilir)" : "For printing (recommended)" }, { id: "jpg", text: "JPG", hint: tr ? "Resim dosyası olarak" : "As a picture file" }]} />
           <Warn>{tr ? "Bir baskı firmasına verecekseniz, istedikleri ölçü ve kesim düzenini önceden sorun." : "If a print shop will produce it, ask for their size and cutting layout first."}</Warn>
           {ctx.previewUrl && L.n > 0 && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"} — {L.W} × {L.H} mm</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={520} draw={(c, _w, _h, img) => {
@@ -127,6 +130,7 @@ export function PrintSheetTool({ language }: { language: Language }) {
               }} />
               {ctx.files.length > 1 && <span className="field-hint">{tr ? "Önizlemede ilk fotoğraf görünür; dosyada hepsi sırayla dağıtılır." : "The preview shows the first photo; the file spreads all of them in turn."}</span>}
             </div>
+            </PhotoPreview>
           )}
         </>
       )}

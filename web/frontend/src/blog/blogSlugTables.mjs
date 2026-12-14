@@ -46,3 +46,8 @@ export const PDF_HEDEF_EN_SLUGS = {
 export const TABLO_EN_SLUGS = {
   "pdf-tablo-yazisi-kucuk-buyutme": "enlarge-small-text-in-pdf-table",
 };
+
+export const HAMLE_EN_SLUGS = {
+  "okula-universiteye-dilekce-nasil-yazilir": "how-to-write-petition-school-university",
+  "mp4-video-kucultme-mb-dusurme": "make-mp4-smaller-reduce-video-size-mb",
+};

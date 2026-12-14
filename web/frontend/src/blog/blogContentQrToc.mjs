@@ -236,7 +236,7 @@ export const QR_TOC_POSTS = [
         ] },
         { t: "h2", x: "Adım adım" },
         { t: "steps", items: [
-          { title: "Dosyaları ekleyin", x: "En az 2, en çok 20 PDF seçin. Boyut sınırı tüm dosyaların toplamı içindir: üyeliksiz ve ücretsiz hesapta 80 MB, ücretli planlarda daha yüksek. Her dosya küçük resmi ve sayfa sayısıyla bir kart olur." },
+          { title: "Dosyaları ekleyin", x: "En az 2, en çok 20 PDF seçin. Boyut sınırı tüm dosyaların toplamı içindir: üyeliksiz ve ücretsiz hesapta plana göre belirlenir (yükleme alanında yazar), ücretli planlarda daha yüksektir. Her dosya küçük resmi ve sayfa sayısıyla bir kart olur." },
           { title: "Sıralayın", x: "Kartları sürükleyin ya da oklarla taşıyın; «A-Z sırala» ile ada göre dizin." },
           { title: "Başlıkları düzenleyin", x: "Varsayılan başlık dosya adıdır; alt çizgi ve tireler boşluğa çevrilir. «Ek-1 Kira Sözleşmesi» gibi okuyucuya anlamlı bir ad yazın." },
           { title: "Ayarları seçin", x: "Sayfa başlığını, numaralandırmayı, alt bilgiyi ve geri dönüş bağlantısını belirleyin; dosya adını değiştirin." },
@@ -277,7 +277,7 @@ export const QR_TOC_POSTS = [
         ] },
         { t: "h2", x: "Step by step" },
         { t: "steps", items: [
-          { title: "Add the files", x: "Choose 2 to 20 PDFs. The size limit applies to all files combined: 80 MB without an account or on a free account, higher on paid plans. Every file becomes a card with a thumbnail and its page count." },
+          { title: "Add the files", x: "Choose 2 to 20 PDFs. The size limit applies to all files combined: set by your plan (shown in the upload area), higher on paid plans. Every file becomes a card with a thumbnail and its page count." },
           { title: "Put them in order", x: "Drag the cards or move them with the arrows; use Sort A-Z to order by name." },
           { title: "Edit the titles", x: "The default title is the file name with underscores and dashes turned into spaces. Write something meaningful to the reader, such as Annex 1 Lease Agreement." },
           { title: "Choose the settings", x: "Set the heading, numbering, footer and back link, and change the output file name." },

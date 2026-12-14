@@ -179,6 +179,7 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
   useBodyScrollLock(editorOpen);
   /** Çıktı gerçekten kaydedildi mi — puanlama yalnız o zaman sorulur. */
   const [applied, setApplied] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [annos, setAnnos] = useState<Anno[]>([]);
   const [tool, setTool] = useState<Tool>("highlight");
   const [color, setColor] = useState("#fde047");
@@ -649,7 +650,8 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
       });
       const outBytes = await applyAnnotations(srcBytes.slice(), items);
       const name = `${(file?.name || "belge").replace(/\.pdf$/i, "")}-isaretli.pdf`;
-      await saveBlobToUser(pdfBytesToBlob(outBytes), name).catch(() => {});
+      // Dosya burada, sonuç kısmı çizilmeden önce iner; üyelik daveti bunu ayrıca bilmeli.
+      setSaved(await saveBlobToUser(pdfBytesToBlob(outBytes), name).then(() => true, () => false));
       setEditorOpen(false);
       setApplied(true);
     } catch (e) {
@@ -715,7 +717,7 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
           <ToolRating toolSlug="pdf-yorumla" language={language} />
           {/* Misafir burada değerini yeni aldı (belge işlendi, indirildi) ama hiçbir
               kayıt daveti görmüyordu — araç bedava, doğal bir duvar yok. */}
-          <ValueMomentNudge language={language} source="annotate_success" />
+          <ValueMomentNudge language={language} source="annotate_success" fileTaken={saved} />
         </>
       )}
 
@@ -814,7 +816,7 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
                 />
               )}
 
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
                 <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-1 py-0.5">
                   <button type="button" onClick={undo} disabled={past.length === 0} title={tr ? "Geri al (Ctrl+Z)" : "Undo (Ctrl+Z)"} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30">
                     <Undo2 className="h-4 w-4" />
@@ -853,7 +855,12 @@ export function PdfAnnotate({ language, initialFile }: { language: Language; acc
             {showHelp && (
               <div className="flex items-start gap-2 border-b border-white/[0.06] bg-cyan-500/[0.06] px-3 py-1.5 text-[12px] leading-relaxed text-slate-300 sm:gap-3 sm:px-4 sm:py-2">
                 <span className="hidden shrink-0 pt-0.5 font-bold text-cyan-200 sm:inline">{tr ? "Nasıl kullanılır?" : "How to use?"}</span>
-                <span className="line-clamp-2 min-w-0 flex-1 sm:line-clamp-none">
+                <span className="min-w-0 flex-1 sm:hidden">
+                  {tr
+                    ? "Bir araç seç, sayfada parmağınla çiz. Taşımak veya boyutlandırmak için «Seç»."
+                    : "Pick a tool and draw on the page with your finger. Use «Select» to move or resize."}
+                </span>
+                <span className="hidden min-w-0 flex-1 sm:inline">
                   {tr
                     ? "Bir araç seç → sayfada sürükleyerek çiz. Fosforlu/Kalem'de «Düz/Serbest» ve kalınlık seçebilirsin. «Seç» aracıyla bir nesneye tıkla: sürükleyip taşı, köşeden boyutlandır, renk/kalınlığını değiştir. Kısayollar: Ctrl+Z geri, Ctrl+Y ileri, Ctrl+C/V kopyala-yapıştır, Del sil."
                     : "Pick a tool → drag on the page to draw. Marker/Pen offer «Straight/Free» and thickness. With «Select», click an item: drag to move, resize from the corner, change color/thickness. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+C/V copy-paste, Del delete."}

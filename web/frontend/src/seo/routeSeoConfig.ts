@@ -5,7 +5,7 @@ import { toolSlugForFeature } from "../lib/toolRoutes";
 import type { FeatureKey } from "../api/subscription";
 // Tek gerçek SEO içerik kaynağı — statik prerender (generate-seo-files.mjs) ile
 // runtime'ın aynı metni kullanmasını garanti eder.
-import { LANDING_SEO, LEGAL_SEO, PHOTO_HOME_SEO, PRICING_SEO } from "./seoLight.mjs";
+import { LANDING_SEO, LEGAL_SEO, PHOTO_HOME_SEO, PRICING_SEO, VIDEO_HOME_SEO } from "./seoLight.mjs";
 import { getToolSeo } from "./toolSeoRuntime";
 import { toolSlugToTr } from "./enSlugs.mjs";
 
@@ -214,13 +214,10 @@ export function resolveRouteSeo(context: SeoRouteContext): SeoRouteConfig {
   }
   if (context.view === "video-home" || pathname === "/video" || pathname === "/en/video") {
     return {
-      title: context.language === "tr" ? `Video Araçları | ${BRAND}` : `Video Tools | ${BRAND}`,
-      description:
-        context.language === "tr"
-          ? "Video araçları yakında."
-          : "Video tools are coming soon.",
+      title: VIDEO_HOME_SEO[context.language].title,
+      description: VIDEO_HOME_SEO[context.language].description,
       canonicalPath: "/video",
-      index: false,
+      index: true,
       follow: true,
       ogImage: "/og-image.png",
       ogLocale: locale,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Crop, Scaling } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { encodeGif } from "../../../lib/gifEncoder";
 import { drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
@@ -45,8 +46,8 @@ export function GifMakerTool({ language }: { language: Language }) {
           <div className="field--full">
             <Slider label={tr ? "Her fotoğraf ekranda ne kadar kalsın?" : "How long does each photo stay?"} value={delay} min={100} max={3000} step={100} format={(v) => `${(v / 1000).toLocaleString(tr ? "tr-TR" : "en-US")} ${tr ? "saniye" : "s"}`} onChange={setDelay} />
             </div>
-          <Chips label={tr ? "Hareketli resim ne büyüklükte olsun?" : "How big should the animation be?"} value={side} onChange={setSide} options={[{ id: 320, text: tr ? "Küçük" : "Small", hint: tr ? "320 piksel · en hafif dosya" : "320 px · lightest file" }, { id: 480, text: tr ? "Orta" : "Medium", hint: tr ? "480 piksel · çoğu kişi için uygun" : "480 px · good for most" }, { id: 640, text: tr ? "Büyük" : "Large", hint: tr ? "640 piksel" : "640 px" }, { id: 800, text: tr ? "Çok büyük" : "Extra large", hint: tr ? "800 piksel · dosya ağırlaşır" : "800 px · heavy file" }]} />
-          <Chips label={tr ? "Fotoğrafların boyları farklıysa ne olsun?" : "If the photos differ in shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz, taşan yer gider" : "No gaps, overflow is cut" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show everything", hint: tr ? "Kalan boşluk renkle doldurulur" : "Gaps are filled with colour" }]} />
+          <Chips icon={Scaling} label={tr ? "Hareketli resim ne büyüklükte olsun?" : "How big should the animation be?"} value={side} onChange={setSide} options={[{ id: 320, text: tr ? "Küçük" : "Small", hint: tr ? "320 piksel · en hafif dosya" : "320 px · lightest file" }, { id: 480, text: tr ? "Orta" : "Medium", hint: tr ? "480 piksel · çoğu kişi için uygun" : "480 px · good for most" }, { id: 640, text: tr ? "Büyük" : "Large", hint: tr ? "640 piksel" : "640 px" }, { id: 800, text: tr ? "Çok büyük" : "Extra large", hint: tr ? "800 piksel · dosya ağırlaşır" : "800 px · heavy file" }]} />
+          <Chips icon={Crop} label={tr ? "Fotoğrafların boyları farklıysa ne olsun?" : "If the photos differ in shape?"} value={fit} onChange={setFit} options={[{ id: "cover", text: tr ? "Kenarları kes" : "Crop the edges", hint: tr ? "Boşluk kalmaz, taşan yer gider" : "No gaps, overflow is cut" }, { id: "contain", text: tr ? "Tamamı görünsün" : "Show everything", hint: tr ? "Kalan boşluk renkle doldurulur" : "Gaps are filled with colour" }]} />
           {fit === "contain" && <div className="field--full"><ColorField label={tr ? "Boşluk rengi" : "Padding colour"} value={bg} onChange={setBg} /></div>}
           <p className="field--full text-[12px] text-slate-400">{tr ? "GIF az sayıda renk kullanır; bu yüzden fotoğraflarda renk geçişleri biraz bantlı görünebilir." : "GIF is limited to 256 colours; photos may show slight banding."}</p>
         </>

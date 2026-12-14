@@ -1,4 +1,5 @@
 import { ToolText } from "../../common/ToolName";
+import { RectangleHorizontal, Scaling } from "lucide-react";
 import { useState } from "react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
@@ -88,8 +89,8 @@ export function ProductPhotoTool({ language }: { language: Language }) {
     >
       {() => (
         <>
-          <Chips label={tr ? "Ürün fotoğrafı hangi şekilde olsun?" : "What shape should it be?"} value={square ? "sq" : "orig"} onChange={(v) => setSquare(v === "sq")} options={[{ id: "sq", text: tr ? "Kare" : "Square", hint: tr ? "Satış sitelerinin çoğu bunu ister" : "Most marketplaces ask for this" }, { id: "orig", text: tr ? "Olduğu gibi" : "As it is", hint: tr ? "Fotoğrafın kendi şekli kalır" : "Keeps the photo shape" }]} />
-          {square && <Chips label={tr ? "Kare ne büyüklükte olsun?" : "How big should the square be?"} value={side} onChange={setSide} options={[...[1000, 1200, 1500, 2000].map((n) => ({ id: n, text: `${n} × ${n}` })), { id: 0, text: tr ? "Başka bir ölçü" : "Another size" }]} />}
+          <Chips icon={RectangleHorizontal} label={tr ? "Ürün fotoğrafı hangi şekilde olsun?" : "What shape should it be?"} value={square ? "sq" : "orig"} onChange={(v) => setSquare(v === "sq")} options={[{ id: "sq", text: tr ? "Kare" : "Square", hint: tr ? "Satış sitelerinin çoğu bunu ister" : "Most marketplaces ask for this" }, { id: "orig", text: tr ? "Olduğu gibi" : "As it is", hint: tr ? "Fotoğrafın kendi şekli kalır" : "Keeps the photo shape" }]} />
+          {square && <Chips icon={Scaling} label={tr ? "Kare ne büyüklükte olsun?" : "How big should the square be?"} value={side} onChange={setSide} options={[...[1000, 1200, 1500, 2000].map((n) => ({ id: n, text: `${n} × ${n}` })), { id: 0, text: tr ? "Başka bir ölçü" : "Another size" }]} />}
           {square && side === 0 && <label className="field field--full"><span>{tr ? "Kare kenarı (piksel)" : "Square side (pixels)"}</span><input type="number" min={200} max={6000} value={customSide} onChange={(e) => setCustomSide(Number(e.target.value))} /></label>}
           {square && <Warn>{tr ? "Pazaryerleri farklı ölçü ister; bu rakamlar yaygın kullanıma dayanır. Satış yaptığınız sitenin güncel şartını kontrol edin." : "Marketplaces differ; these numbers reflect common use. Check your sales site's current requirement."}</Warn>}
           <div className="field--full grid gap-4 sm:grid-cols-2">

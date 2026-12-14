@@ -1,5 +1,6 @@
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useToolStage } from "../ui/toolStage";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 import { createPortal } from "react-dom";
 import * as pdfjsLib from "pdfjs-dist";
@@ -22,6 +23,7 @@ import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolRating } from "../common/ToolRating";
+import { notifyFileTaken } from "../../lib/fileTaken";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { zipStore } from "../../lib/zipStore";
 import { DropMenu } from "./photo/fields";
@@ -186,6 +188,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
   const { describesTool } = useToolPageContext();
 
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  useToolStage(bytes !== null);
   const [fileName, setFileName] = useState("belge.pdf");
   const [pageCount, setPageCount] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
@@ -520,6 +523,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 15000);
+    notifyFileTaken();
   }
 
   const baseName = fileName.replace(/\.pdf$/i, "");
@@ -832,7 +836,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
               type="button"
               onClick={() => void addSnip()}
               disabled={busy}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-60"
+              className="nbs-stick mt-3 hidden lg:flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {busy ? t.adding : t.add}
@@ -1002,7 +1006,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
                 type="button"
                 onClick={() => void downloadOutput()}
                 disabled={exporting !== null}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="nbs-stick mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
               >
                 {exporting !== null ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1019,6 +1023,15 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
           )}
 
         </aside>
+        <button
+          type="button"
+          onClick={() => void addSnip()}
+          disabled={busy}
+          className="nbs-stick flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-4 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-60 lg:hidden"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          {busy ? t.adding : t.add}
+        </button>
       </div>
 
       {error && <p className="text-center text-[13px] text-rose-300">{error}</p>}
@@ -1050,7 +1063,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-500 px-5 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110"
+          className="nbs-stick flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-500 px-5 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110"
         >
           <Crop className="h-4 w-4" />
           {tr ? "Kesit seçiciyi aç" : "Open snip editor"}

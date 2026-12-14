@@ -24,6 +24,7 @@
  * demektir. Bu yüzden belge `updateMetadata: false` ile açılır.
  */
 import { PDFDocument, PDFName, PDFRawStream, PDFDict, PDFArray } from "pdf-lib";
+import { erisilmeyenleriSil, nesneIzleriniSil } from "./pdfTemizKopya";
 
 export type UstveriOzeti = {
   /** Belge özelliklerinde dolu olan alanlar (ad → değer). */
@@ -119,9 +120,16 @@ function dctFiltresiVar(dict: PDFDict): boolean {
   return false;
 }
 
+/** Şifreli ya da kısıtlama (sahip parolası) korumalı belge: cihazda güvenle temizlenemez. */
+export class SifreliBelgeHatasi extends Error {}
+
 async function belgeAc(bytes: ArrayBuffer | Uint8Array): Promise<PDFDocument> {
   // updateMetadata: false — yoksa kütüphane kendi adını ve o anın tarihini yazar.
-  return PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  // pdf-lib şifreyi ÇÖZEMEZ: içerik şifreli kalırken belge kimliği silinirse (eski tip
+  // şifrelemede anahtarın parçasıdır) çıktı bir daha açılmaz. Hiç dokunulmaz.
+  if (pdf.isEncrypted) throw new SifreliBelgeHatasi("encrypted");
+  return pdf;
 }
 
 /** Dosyada hangi izlerin bulunduğunu çıkarır (hiçbir şey değiştirmez). */
@@ -187,6 +195,9 @@ export async function ustveriTemizle(
   // 3) Belge kimliği — aynı belgenin kopyalarını birbirine bağlayan parmak izi.
   pdf.context.trailerInfo.ID = undefined;
 
+  // Sayfa/görsel XMP'si, yorum yazarı ve imzacı bilgisi.
+  nesneIzleriniSil(pdf);
+
   // 4) Gömülü JPEG'lerin EXIF/GPS blokları.
   let temizlenenGorsel = 0;
   if (secenekler.gorselleriTemizle) {
@@ -206,6 +217,9 @@ export async function ustveriTemizle(
   if (yeni.Subject?.trim()) pdf.setSubject(yeni.Subject.trim());
   if (yeni.Keywords?.trim())
     pdf.setKeywords(yeni.Keywords.split(",").map((k) => k.trim()).filter(Boolean));
+
+  // Bağlantısı koparılan Info ve XMP nesneleri de dosyaya yazılırdı: gerçekten silinir.
+  await erisilmeyenleriSil(pdf);
 
   return { bytes: await pdf.save({ useObjectStreams: false }), temizlenenGorsel };
 }

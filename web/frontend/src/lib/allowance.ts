@@ -50,4 +50,7 @@ export function planOps(plan: PlanId): { daily: number | null; monthly: number |
 }
 
 /** Ücretsiz üyenin sayısal hakkı: günde X, ayda Y. */
-export const FREE_OPS = planOps("FREE");
+export const FREE_OPS = {
+  get daily(): number | null { return planOps("FREE").daily; },
+  get monthly(): number | null { return planOps("FREE").monthly; },
+};

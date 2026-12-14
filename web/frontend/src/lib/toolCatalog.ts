@@ -12,70 +12,14 @@
  * Sınıf adları TAM yazılmalıdır (Tailwind derleme sırasında metni tarar);
  * `bg-${x}-500` gibi birleştirmeler üretimde renksiz kalır.
  */
-import {
-  ScanLine,
-  Contrast,
-  Shuffle,
-  Scaling,
-  FlipHorizontal2,
-  RectangleHorizontal, ZoomIn,
-  ArrowRightLeft,
-  Camera,
-  Combine,
-  Droplets,
-  Eraser,
-  FileImage,
-  FileInput,
-  FileOutput,
-  FileSearch,
-  FileCheck2,
-  FileSpreadsheet,
-  FileStack,
-  FileText,
-  Archive,
-  Grid2x2,
-  FileSignature,
-  FileType2,
-  Files,
-  Globe,
-  Hash,
-  Highlighter,
-  Image as ImageIcon,
-  Languages,
-  Layers,
-  Layout,
-  ListOrdered,
-  Lock,
-  Maximize2,
-  MessageSquareText,
-  Minimize2,
-  PenTool,
-  Presentation,
-  Repeat,
-  Scale,
-  Scan,
-  Scissors,
-  Sparkles,
-  SquareSplitHorizontal,
-  Table2,
-  Trash2,
-  Unlock,
-  Wrench,
-  QrCode,
-  ListTree,
-  type LucideIcon,
-  Gavel,
-  FilePen,
-  FileUser,
-  UserRound,
-  ListChecks,
-  ScanFace,
-} from "lucide-react";
+import { ScanLine, Contrast, Shuffle, Scaling, FlipHorizontal2, RectangleHorizontal, ZoomIn, ArrowRightLeft, Camera, Combine, Droplets, Eraser, FileImage, FileInput, FileOutput, FileSearch, FileCheck2, FileSpreadsheet, FileStack, FileText, Archive, Grid2x2, FileSignature, FileType2, Files, Globe, Hash, Highlighter, Image as ImageIcon, Languages, Layers, Layout, ListOrdered, Lock, Maximize2, MessageSquareText, Minimize2, PenTool, Presentation, Repeat, Scale, Scan, Scissors, Sparkles, SquareSplitHorizontal, Table2, Trash2, Unlock, Wrench, QrCode, ListTree, type LucideIcon, Gavel, FilePen, FileUser, UserRound, ListChecks, ScanFace, IdCard } from "lucide-react";
 import { PHOTO_TOOL_META } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_META } from "../seo/videoTools.mjs";
+import { VIDEO_ICONS } from "./videoToolIcons";
 import { PHOTO_ICONS } from "./photoToolIcons";
 
 /** Araç kategorileri — ana sayfadaki listede başlık ve süzgeç olarak kullanılır. */
-export type CategoryId = "ai" | "edit" | "scan" | "convert" | "security" | "legal" | "photo";
+export type CategoryId = "ai" | "edit" | "scan" | "convert" | "security" | "legal" | "photo" | "video";
 
 export type Tool = {
   id: string;
@@ -156,8 +100,8 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "yazi-editoru", cat: "edit", Icon: FilePen, account: true,
-    tr: { name: "PDF Yaz (Yazı Editörü)", desc: "Word gibi sıfırdan yaz: tablo, grafik, simge, resim ekle, istediğin yere sürükle; PDF olarak indir." },
-    en: { name: "Write PDF (Document Editor)", desc: "Write from scratch like Word: add tables, charts, symbols and images, drag them anywhere, and download a PDF." },
+    tr: { name: "PDF Oluştur", desc: "Word gibi sıfırdan yaz: tablo, grafik, simge, resim ekle, istediğin yere sürükle; PDF olarak indir." },
+    en: { name: "Create PDF", desc: "Write from scratch like Word: add tables, charts, symbols and images, drag them anywhere, and download a PDF." },
   },
   {
     id: "cv-olustur", cat: "edit", Icon: FileUser, account: true,
@@ -260,9 +204,9 @@ export const TOOLS: Tool[] = [
     en: { name: "Read Aloud", desc: "Listen to a PDF or your text in a natural Turkish voice; download it as an audio file." },
   },
   {
-    id: "kimlik-karti-tek-sayfa", cat: "photo", Icon: Scale, free: true,
-    tr: { name: "Kimlik Ön–Arka Tek Sayfa", desc: "Kimlik, ehliyet veya pasaportunuzun fotoğraflarından, iki yüzü tek A4 kâğıtta gerçek boyutta duran fotokopi hazırlar." },
-    en: { name: "ID Front+Back on One Page", desc: "Put both sides of an ID, licence or passport on one A4 page at real size." },
+    id: "kimlik-karti-tek-sayfa", cat: "photo", Icon: IdCard, free: true,
+    tr: { name: "Kimlik Ön–Arka Tek Sayfa", desc: "Kimlik, ehliyet, pasaport, araç ruhsatı, evlilik cüzdanı ve diğer belgelerinizin fotoğraflarından tek A4 sayfada fotokopi hazırlar." },
+    en: { name: "ID Front+Back on One Page", desc: "Make a one-page A4 copy from photos of your ID, licence, passport, vehicle registration, marriage booklet and other documents." },
   },
   {
     id: "sayfa-duzeni", cat: "edit", Icon: Grid2x2, free: true,
@@ -499,6 +443,15 @@ for (const m of PHOTO_TOOL_META) {
   });
 }
 
+// Video ve ses araçları seo/videoTools.mjs kaydından üretilir (kategori: video, üyeliksiz, cihazda).
+for (const m of VIDEO_TOOL_META) {
+  TOOLS.push({
+    id: m.slug, cat: "video", Icon: VIDEO_ICONS[m.icon] ?? ImageIcon, free: true,
+    tr: { name: m.trName, desc: m.trDesc },
+    en: { name: m.enName, desc: m.enDesc },
+  });
+}
+
 /**
  * ARAÇ RENKLERİ — her aracın kendi rengi var; ikon, renkli bir degrade kutunun
  * içinde durur. Kategori rengi yalnızca başlık ve süzgeç için kullanılır;
@@ -665,6 +618,12 @@ export const TOOL_HUE: Record<string, HueId> = {
   "hassas-veri-gizle": "rose",
   "repair-pdf": "amber",
 };
+
+// Video ve ses araçlarının rengi de aynı yolla.
+for (const m of VIDEO_TOOL_META) {
+  const tone = /from-([a-z]+)-/.exec(m.grad)?.[1] ?? "violet";
+  TOOL_HUE[m.slug] = (tone in HUES ? tone : "violet") as HueId;
+}
 
 // Fotoğraf araçlarının rengi, kayıttaki kart renginin ilk tonundan türetilir (eşleşmezse "teal").
 for (const m of PHOTO_TOOL_META) {

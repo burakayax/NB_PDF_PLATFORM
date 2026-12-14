@@ -1,4 +1,5 @@
 import { Avatar, Pill, PvBtn, PvSearch, PvSelect, type PillTone } from "../shell/ui";
+import { usePanelFocus } from "../search/panelFocus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 import {
@@ -64,6 +65,9 @@ export function AdminUserManagement({ accessToken, uiMode }: Props) {
   const advanced = uiMode === "advanced";
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
+  usePanelFocus("users", (f) => {
+    if (f.query !== undefined) setQ(f.query);
+  });
   const [plan, setPlan] = useState<"all" | "FREE" | "STARTER" | "PLUS" | "PRO" | "BUSINESS">("all");
   const [verified, setVerified] = useState<"all" | "yes" | "no">("all");
   // Sıralama — backend createdAt/email/plan (asc/desc) destekler.
@@ -295,16 +299,16 @@ export function AdminUserManagement({ accessToken, uiMode }: Props) {
               }
             }}
           >
-            <AdminField label="E-posta">
+            <AdminField label="E-posta" description="Yeni hesabın giriş adresi. Daha önce kayıtlı bir adres olamaz.">
               <input required type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={adminInputClass} />
             </AdminField>
-            <AdminField label="Şifre">
+            <AdminField label="Şifre" description="Hesaba verilecek ilk şifre; kullanıcı sonra değiştirebilir.">
               <input required type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={adminInputClass} />
             </AdminField>
-            <AdminField label="Ad">
+            <AdminField label="Ad" description="Kullanıcının adı.">
               <input value={newFirst} onChange={(e) => setNewFirst(e.target.value)} className={adminInputClass} />
             </AdminField>
-            <AdminField label="Soyad">
+            <AdminField label="Soyad" description="Kullanıcının soyadı.">
               <input value={newLast} onChange={(e) => setNewLast(e.target.value)} className={adminInputClass} />
             </AdminField>
             <button type="submit" className="sm:col-span-2 rounded-xl bg-[var(--pv-dugme)] py-2.5 text-sm font-semibold text-white">
@@ -470,7 +474,7 @@ function UsageGrantSection({
         </div>
       ) : null}
 
-      <AdminField label="İşlem nedeni (opsiyonel, audit log'a yazılır)" htmlFor="usg-reason">
+      <AdminField label="İşlem nedeni (opsiyonel, audit log'a yazılır)" htmlFor="usg-reason" description="Yazdığınız neden İşlem günlüğüne kaydedilir; kullanıcıya gösterilmez.">
         <input
           id="usg-reason"
           className={adminInputClass}
@@ -841,7 +845,7 @@ function UserManagePanel({
 
           <div className="space-y-3 rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--pv-soluk)]">Erişim</p>
-            <AdminField label="Plan">
+            <AdminField label="Plan" description="Kullanıcının paketini hemen değiştirir; ödeme almaz, yalnız erişimi değiştirir.">
               <select
                 className={adminInputClass}
                 value={plan}
@@ -903,7 +907,7 @@ function UserManagePanel({
               N günlük plan tanımla; süre bitince kullanıcı önceki planına döner. Mevcut aboneliğinin süresi bu süreçte <span className="text-[var(--pv-yazi)]">durmaz</span>.
             </p>
             <div className="flex gap-2">
-              <AdminField label="Plan">
+              <AdminField label="Plan" description="Geçici verilecek paket; süre bitince kullanıcı eski paketine döner.">
                 <select
                   className={adminInputClass}
                   value={tempPlan}
@@ -915,7 +919,7 @@ function UserManagePanel({
                   <option value="BUSINESS">BUSINESS</option>
                 </select>
               </AdminField>
-              <AdminField label="Gün">
+              <AdminField label="Gün" description="Geçici paketin kaç gün süreceği.">
                 <input
                   type="number"
                   min={1}
@@ -957,7 +961,7 @@ function UserManagePanel({
                 Pakette ekip sahibi dahil 5 kişi vardır. Buraya yazılan sayı mevcut ek koltuk sayısının yerine geçer
                 (0–45). Yalnız ekip sahibinde kullanılır.
               </p>
-              <AdminField label="Ek koltuk">
+              <AdminField label="Ek koltuk" description="İşletme ekibine ödeme almadan eklenecek ek kişi sayısı.">
                 <input
                   type="number"
                   min={0}

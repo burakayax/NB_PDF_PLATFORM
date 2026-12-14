@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildDefaultCampaigns, renderCampaign } from "../modules/email/emailCampaign.service.js";
 import { AI_MONTHLY_CREDITS, PLAN_LIMITS } from "../lib/plan-catalogue.js";
 import { greetingHtml } from "../lib/email-i18n.js";
+import { fillPlanTokens, livePlanLimitsDefaults } from "../lib/live-plan-limits.js";
 
 const all = buildDefaultCampaigns() as Array<Record<string, string | number | null>>;
 const text = (c: Record<string, string | number | null>) =>
@@ -28,7 +29,7 @@ describe("tanıtım e-postası metinleri dürüst", () => {
   });
 
   it("sayılar plan kataloğundan geliyor", () => {
-    const joined = all.map((c) => String(c.bodyTr)).join("\n");
+    const joined = fillPlanTokens(all.map((c) => String(c.bodyTr)).join("\n"), "tr", livePlanLimitsDefaults());
     expect(joined).toContain(`günde ${PLAN_LIMITS.FREE.dailyOperationLimit}, ayda ${PLAN_LIMITS.FREE.monthlyOperationLimit}`);
     expect(joined).toContain(`ayda ${AI_MONTHLY_CREDITS.PRO} yapay zekâ işlemi`);
     expect(joined).toContain(`${PLAN_LIMITS.PRO.fileSizeLimitMB} MB`);
@@ -55,11 +56,19 @@ describe("karşılama satırı", () => {
     expect(greetingHtml("tr", "Burak")).toContain("Burak");
   });
 
-  it("kampanya gövdesindeki araç listesi numaralı satırlara dönüşür", () => {
+  it("kampanya gövdesindeki '[ROZET] **Araç** — metin | etiket' satırları araç kartına dönüşür", () => {
     const c = all[0] as never;
     const { html } = renderCampaign(c, "tr", { name: "Burak", unsubscribeUrl: "https://ornek.test/u" });
     expect(html).toContain("PDF Birleştir");
     expect(html).toContain("E-posta aboneliğinden çık");
+    expect(html).toContain("Cihazınızda çalışır");
+    expect(html).not.toContain("[PDF]");
+  });
+
+  it("rozetsiz '**Başlık** — metin' satırları (elle yazılmış eski kampanyalar) numaralı satırlara dönüşmeye devam eder", () => {
+    const c = { ...(all[0] as object), bodyTr: "**Bir** — ilk madde\n**İki** — ikinci madde" } as never;
+    const { html } = renderCampaign(c, "tr", { name: "Burak", unsubscribeUrl: "https://ornek.test/u" });
     expect(html).toMatch(/>1<\/div>/);
+    expect(html).toMatch(/>2<\/div>/);
   });
 });

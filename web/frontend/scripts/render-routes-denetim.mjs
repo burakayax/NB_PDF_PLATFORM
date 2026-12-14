@@ -163,7 +163,7 @@ async function main() {
     const liste = sayfalar(klasor);
     toplamSayfa += liste.length;
     for (const slug of liste) {
-      if (!kaynaklar.has(`${onek}/${slug}`)) eksikler.push(`${onek}/${slug}`);
+      if (!kaynaklar.has(`${onek}/${slug}`) && !jokerVar(kurallar, `${onek}/:slug`)) eksikler.push(`${onek}/${slug}`);
     }
   }
   console.log(`Yayınlanan araç sayfası: ${toplamSayfa}`);

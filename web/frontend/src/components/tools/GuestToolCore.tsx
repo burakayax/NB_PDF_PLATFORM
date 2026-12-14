@@ -12,6 +12,9 @@ import {
   Loader2,
   Lock,
   Trash2,
+  FilePlus2,
+  Combine,
+  ArrowRight,
   MonitorSmartphone,
   ShieldCheck,
   FileCheck2,
@@ -19,11 +22,18 @@ import {
 import type { Language } from "../../i18n/landing";
 import { ToolUploadPanel } from "../common/ToolUploadPanel";
 import { ToolResultPanel } from "../common/ToolResultPanel";
+import { Button, IconButton } from "../ui/button";
+import { FilePickButton, fileDrop, useToolStage } from "../ui/toolStage";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
 import { sizeLimitMessage, totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { savePendingTool } from "../../lib/appNavigation";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS } from "../../lib/planTiers";
+import { overLimitSentence } from "../../lib/planLimitCopy";
 import { filesToImageInputs, isTiffFile } from "../../lib/tiffPages";
+import { isHeic } from "../../lib/heic";
 import {
   mergePdfs,
   imagesToPdf,
@@ -138,7 +148,7 @@ function FileRow({
           <GripVertical className="h-4 w-4" />
         </button>
       )}
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${f.status === "locked" ? "bg-amber-500/10 text-amber-300" : bad ? "bg-red-500/10 text-red-300" : "bg-white/[0.06] text-cyan-300"}`}>
+      <span className={`h-9 w-9 shrink-0 items-center justify-center rounded-lg ${bad ? "flex" : "flex max-sm:hidden"} ${f.status === "locked" ? "bg-amber-500/10 text-amber-300" : bad ? "bg-red-500/10 text-red-300" : "bg-white/[0.06] text-cyan-300"}`}>
         {f.status === "checking" ? <Loader2 className="h-4 w-4 animate-spin" /> : f.status === "locked" ? <Lock className="h-4 w-4" /> : bad ? <AlertTriangle className="h-4 w-4" /> : isImages ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
       </span>
       <div className="min-w-0 flex-1">
@@ -170,35 +180,18 @@ function FileRow({
         </p>
       </div>
       {!isImages && filesLength > 1 && (
-        <span className="flex shrink-0 items-center">
-          <button
-            type="button"
-            onClick={() => onMove(i, -1)}
-            disabled={i === 0}
-            className="rounded-md p-1 text-slate-400 transition hover:text-white disabled:opacity-30"
-            aria-label={tr ? "Yukarı" : "Up"}
-          >
-            <ArrowUp className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove(i, 1)}
-            disabled={i === filesLength - 1}
-            className="rounded-md p-1 text-slate-400 transition hover:text-white disabled:opacity-30"
-            aria-label={tr ? "Aşağı" : "Down"}
-          >
-            <ArrowDown className="h-4 w-4" />
-          </button>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <IconButton variant="secondary" label={tr ? "Yukarı taşı" : "Move up"} onClick={() => onMove(i, -1)} disabled={i === 0}>
+            <ArrowUp aria-hidden />
+          </IconButton>
+          <IconButton variant="secondary" label={tr ? "Aşağı taşı" : "Move down"} onClick={() => onMove(i, 1)} disabled={i === filesLength - 1}>
+            <ArrowDown aria-hidden />
+          </IconButton>
         </span>
       )}
-      <button
-        type="button"
-        onClick={() => onRemove(f.id)}
-        className="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
-        aria-label={tr ? "Kaldır" : "Remove"}
-      >
-        <Trash2 className="h-4 w-4" />
-      </button>
+      <IconButton variant="danger" label={tr ? "Kaldır" : "Remove"} onClick={() => onRemove(f.id)}>
+        <Trash2 aria-hidden />
+      </IconButton>
     </Reorder.Item>
   );
 }
@@ -224,14 +217,15 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
   // Dosya eklenince listeyi görünüme kaydır — kullanıcı "bir şey olmadı" sanmasın
   // (liste dropzone'un altında kaldığı için ekran dışında kalabiliyordu).
   useEffect(() => {
-    if (files.length > 0) listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [files.length]);
+    // Birleştirme sahnesi kendi konumunu kendisi ayarlar (useToolStage); liste ortalaması onu bozar.
+    if (files.length > 0 && activeTool !== "merge") listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [files.length, activeTool]);
 
   const isImages = activeTool === "image-to-pdf";
   const accept = autoDetect
-    ? "application/pdf,image/png,image/jpeg,image/jpg,image/webp"
+    ? "application/pdf,image/png,image/jpeg,image/jpg,image/webp,.heic,.heif"
     : isImages
-      ? "image/png,image/jpeg,image/jpg,image/webp"
+      ? "image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
       : "application/pdf";
   const minFiles = isImages ? 1 : 2;
   const ctaLabel = isImages
@@ -241,7 +235,14 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
 
   // Zengin özet — kullanıcıya her şeyi anlat: kaç dosya, kaçı geçerli, toplam sayfa/boyut,
   // sonuçta ne oluşacak.
-  const okList = files.filter((f) => f.status === "ok");
+  const tier = useCurrentTier();
+  const itemCap = (isImages ? IMAGE_TO_PDF_LIMITS : MERGE_FILE_LIMITS)[tier];
+  const okAll = files.filter((f) => f.status === "ok");
+  // Plan sınırı ENGELLEMEZ: ilk N dosya işlenir, yanında sade bir bilgi çıkar.
+  const okList = okAll.slice(0, itemCap);
+  const overCapNotice = okAll.length > itemCap
+    ? overLimitSentence({ table: isImages ? IMAGE_TO_PDF_LIMITS : MERGE_FILE_LIMITS, tier, language, nounTr: isImages ? "görsel" : "dosya", nounEn: isImages ? "images" : "files", verbTr: isImages ? "PDF'e konur" : "birleştirilir", verbEn: isImages ? "put into one PDF" : "merged" })
+    : null;
   const badCount = files.filter((f) => f.status !== "ok" && f.status !== "checking").length;
   const checkingCount = files.filter((f) => f.status === "checking").length;
   const totalPages = okList.reduce((s, f) => s + (f.pages ?? 0), 0);
@@ -256,7 +257,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
       const list = Array.from(incoming);
       // TIFF bu araca değil «TIFF'ten PDF'e» aracına aittir; burada kabul edilmez, kullanıcı oraya yönlendirilir.
       const tiffs = list.filter(isTiffFile);
-      const imgs = list.filter((f) => f.type.startsWith("image/") && !isTiffFile(f));
+      const imgs = list.filter((f) => (f.type.startsWith("image/") || isHeic(f)) && !isTiffFile(f));
       const pdfs = list.filter((f) => f.type === "application/pdf");
 
       let next = activeTool;
@@ -330,7 +331,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
   const run = async () => {
     setError(null);
     // Yalnız GEÇERLİ (ok) dosyalarla işle; kusurluları net anlat.
-    const okFiles = files.filter((f) => f.status === "ok");
+    const okFiles = files.filter((f) => f.status === "ok").slice(0, itemCap);
     const bad = files.filter((f) => f.status !== "ok" && f.status !== "checking");
     if (totalSizeError) return;
     if (files.some((f) => f.status === "checking")) {
@@ -386,6 +387,10 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
   };
 
 
+  // PDF birleştirme: dosya eklenince yeni çalışma sahnesi (görselden PDF'e onaydan sonra geçecek).
+  const staged = files.length > 0;
+  const stageRef = useToolStage(staged);
+
   if (result) {
     return (
       <motion.div
@@ -409,6 +414,66 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
     );
   }
 
+  if (staged) {
+    const ready = okList.length >= minFiles && !totalSizeError;
+    return (
+      <div ref={stageRef} className="nbs space-y-2.5" {...fileDrop(addFiles, busy)}>
+        <div className="nbs-bar nbs-bar--wide">
+          <div className="nbs-bar__text">
+            <p className="nbs-bar__name">
+              {files.length} {tr ? "dosya" : "files"}
+              {badCount > 0 && <span className="text-amber-300"> · {badCount} {tr ? "sorunlu" : "with issues"}</span>}
+              {checkingCount > 0 && <span className="nbs-bar__meta"> · {tr ? "denetleniyor…" : "checking…"}</span>}
+            </p>
+            <p className={`nbs-bar__meta ${totalSizeError ? "!text-amber-300" : ""}`}>
+              {tr ? "Toplam" : "Total"} {humanSize(totalSize)}{limitMB < 999999 && ` / ${limitMB} MB`}
+            </p>
+          </div>
+          <FilePickButton accept={accept} multiple disabled={busy} onFiles={addFiles} icon={<FilePlus2 />}>
+            {tr ? "Dosya ekle" : "Add files"}
+          </FilePickButton>
+          <Button variant="danger" size="sm" icon={<Trash2 />} onClick={clearAll} disabled={busy} aria-label={tr ? "Tümünü sil" : "Clear all"}>
+            {tr ? "Tümünü sil" : "Clear all"}
+          </Button>
+        </div>
+
+        <Reorder.Group as="ul" ref={listRef} axis="y" values={files} onReorder={setFiles} className="nbs-list space-y-1.5">
+          {files.map((f, i) => (
+            <FileRow key={f.id} f={f} i={i} isImages={isImages} filesLength={files.length} limitMB={limitMB} tr={tr} onMove={move} onRemove={remove} />
+          ))}
+        </Reorder.Group>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-[13px] text-amber-200">
+            <ToolText text={error} />
+          </p>
+        )}
+        <TotalSizeWarning message={totalSizeError} />
+        <PlanLimitNotice language={language} text={overCapNotice} source={isImages ? "image_to_pdf_count" : "merge_count"} />
+
+        <div className="nbs-actions">
+          <div className="min-w-0 max-sm:w-full max-sm:text-center">
+            <p className="text-[14px] font-bold text-white">
+              {ready
+                ? isImages
+                  ? tr ? `Sonuç: ${okList.length} sayfalık tek PDF` : `Result: one ${okList.length}-page PDF`
+                  : tr ? `Sonuç: ${totalPages || "?"} sayfalık tek PDF` : `Result: one ${totalPages || "?"}-page PDF`
+                : isImages
+                  ? tr ? "En az 1 geçerli görsel ekleyin" : "Add at least 1 valid image"
+                  : tr ? "En az 2 geçerli PDF ekleyin" : "Add at least 2 valid PDFs"}
+            </p>
+            <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />{tr ? "Cihazında işlenir, gizli" : "Processed on your device, private"}
+            </p>
+          </div>
+          <Button variant="primary" size="lg" className="nbs-run" data-run loading={busy} icon={isImages ? undefined : <Combine />} iconAfter={<ArrowRight />} onClick={() => void run()} disabled={totalSizeError !== null || okList.length < minFiles}>
+            {busy ? (tr ? "İşleniyor…" : "Processing…") : ctaLabel}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <ToolUploadPanel
@@ -429,7 +494,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
         }
         hint={[
           tr ? "ya da tıklayıp seç" : "or click to choose",
-          autoDetect ? "PDF, JPG, PNG" : isImages ? "JPG, PNG" : null,
+          autoDetect ? "PDF, JPG, PNG" : isImages ? "JPG, PNG, HEIC" : null,
         ].filter(Boolean).join(" · ")}
         limitMB={limitMB}
       />
@@ -516,6 +581,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
       )}
 
       <TotalSizeWarning message={totalSizeError} className="mt-3" />
+      <PlanLimitNotice language={language} text={overCapNotice} source={isImages ? "image_to_pdf_count" : "merge_count"} className="mt-3" />
 
       <button
         type="button"

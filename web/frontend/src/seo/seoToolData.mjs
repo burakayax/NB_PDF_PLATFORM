@@ -5,6 +5,7 @@ import { CV_PROFESSION_SLUGS } from "../blog/blogSlugTables.mjs";
 import { TOOL_GUIDE, getToolGuide as _getToolGuide } from "./toolGuides.mjs";
 import { T, markaEkle } from "./seoLight.mjs";
 import { PHOTO_TOOL_SEO_RAW, PHOTO_TOOL_RELATED } from "./photoTools.mjs";
+import { VIDEO_TOOL_SEO_RAW, VIDEO_TOOL_RELATED } from "./videoTools.mjs";
 export const getToolGuide = _getToolGuide;
 
 // ─── Araç SEO içeriği (slug bazlı, TR + EN) ──────────────────────────────────
@@ -22,7 +23,7 @@ export const TOOL_SEO = {
         { q: "Kalite ne kadar düşer?", a: "Hedefe ulaşmak için kullanılan kalite sonuç ekranında yüzde olarak yazar ve ne anlama geldiği düz Türkçe açıklanır. %80 üzeri kayıp gözle fark edilmez; %45 altında yazılar ve ince ayrıntılar bozulmaya başlar." },
         { q: "Hedefe inilemezse ne olur?", a: "Size bunu açıkça söyleriz ve elde edilen en küçük hâli veririz — sessizce hedefin üstünde bir dosya vermeyiz. Böyle bir durumda ölçüyü düşürmeyi ya da hedefi biraz yükseltmeyi deneyin." },
         { q: "Boyutu düşürmek için fotoğrafı kırpmalı mıyım?", a: "Hayır. Kırpmak görüntünün bir kısmını kalıcı olarak atar ve çoğu zaman gereksizdir. Hedef boyut modu görüntünün tamamını koruyarak dosyayı küçültür." },
-        { q: "Birden çok fotoğrafı aynı anda sıkıştırabilir miyim?", a: "Evet, Pro üyelikle: hepsi tek seferde işlenir ve ZIP olarak iner. Üyeliksiz ve ücretsiz kullanımda her seferinde bir fotoğraf sıkıştırılır." },
+        { q: "Birden çok fotoğrafı aynı anda sıkıştırabilir miyim?", a: "Evet, ücretli planla: hepsi tek seferde işlenir ve ZIP olarak iner. Üyeliksiz ve ücretsiz kullanımda her seferinde bir fotoğraf sıkıştırılır." },
         { q: "Görselim sunucuya yüklenir mi?", a: "Hayır. Sıkıştırma tamamen tarayıcınızda (cihazınızda) çalışır; görseliniz internete hiç gönderilmez, üyelik de gerekmez." },
       ],
     ),
@@ -38,7 +39,7 @@ export const TOOL_SEO = {
         { q: "How much quality is lost?", a: "The quality used to reach your target is shown as a percentage on the result screen, with a plain-language note on what it means. Above 80% the loss is invisible; below 45% text and fine detail start to degrade." },
         { q: "What if the target cannot be reached?", a: "We say so plainly and give you the smallest version achieved — we never quietly hand back a file above your target. When that happens, try lowering the dimensions or raising the target slightly." },
         { q: "Should I crop the photo to make it smaller?", a: "No. Cropping permanently discards part of the picture and is usually unnecessary. Target-size mode shrinks the file while keeping the whole image." },
-        { q: "Can I compress several photos at once?", a: "Yes, with Pro: they are all processed together and download as a ZIP. Free use without an account compresses one photo at a time." },
+        { q: "Can I compress several photos at once?", a: "Yes, with a paid plan: they are all processed together and download as a ZIP. Free use without an account compresses one photo at a time." },
         { q: "Is my image uploaded to a server?", a: "No. Compression runs entirely in your browser (on your device); your image is never sent to the internet and no account is needed." },
       ],
     ),
@@ -144,12 +145,12 @@ export const TOOL_SEO = {
       "PDF Birleştirme — online ve ücretsiz",
       "PDF dosyalarını tarayıcınızda anında birleştirin. Birden fazla PDF'i tek belgede toplayın — kurulum veya üyelik gerekmez.",
       "PDF Birleştirme",
-      "Birden fazla PDF'i sürükle-bırak ile tek belgede birleştirin — üyelik veya kayıt gerekmez. Dosyalarınız sunucuya gitmeden tarayıcınızda işlenir (tamamen gizli), sonuç saniyeler içinde otomatik indirilir; 80 MB'a kadar ücretsiz ve sınırsız.",
+      "Birden fazla PDF'i sürükle-bırak ile tek belgede birleştirin — üyelik veya kayıt gerekmez. Dosyalarınız sunucuya gitmeden tarayıcınızda işlenir (tamamen gizli), sonuç saniyeler içinde otomatik indirilir; dosya boyutu sınırı yükleme alanında yazar.",
       ["pdf birleştirme", "pdf birleştir", "pdf merge", "kayıt olmadan pdf birleştirme", "üyeliksiz pdf birleştirme", "iki pdf birleştirme"],
       [
         { q: "PDF dosyalarını üye olmadan, online ve ücretsiz nasıl birleştiririm?", a: "Dosyalarınızı sürükleyip bırakın, sırayı ayarlayın ve birleştir deyin. PDF'iniz sunucuya gönderilmeden cihazınızda birleştirilir ve saniyeler içinde otomatik indirilir — üyelik yok, kurulum yok." },
         { q: "Dosyalarım güvende mi?", a: "Evet — birleştirme tamamen tarayıcınızda (cihazınızda) yapılır. Dosyalarınız sunucuya hiç yüklenmez, bilgisayarınızdan çıkmaz." },
-        { q: "Kaç PDF dosyasını aynı anda birleştirebilirim?", a: "İstediğiniz kadar; onlarca PDF'i tek belgede toplayabilirsiniz. Toplam boyut 80 MB'a kadar ücretsiz ve sınırsızdır." },
+        { q: "Kaç PDF dosyasını aynı anda birleştirebilirim?", a: "İstediğiniz kadar; onlarca PDF'i tek belgede toplayabilirsiniz. Toplam boyut sınırı yükleme alanında yazar; sınır içinde ücretsiz ve sınırsızdır." },
         { q: "Birleştirmeden önce sayfaların sırasını değiştirebilir miyim?", a: "Evet. Dosyaları sürükleyip bırakarak istediğiniz sıraya dizin; PDF'ler tam o sırayla birleştirilir." },
         { q: "Telefonda veya tablette PDF birleştirebilir miyim?", a: "Evet. Araç tarayıcı tabanlıdır; kurulum gerektirmeden Android, iPhone ve iPad dahil her cihazda çalışır." },
       ],
@@ -158,12 +159,12 @@ export const TOOL_SEO = {
       "Merge PDF files online — free",
       "Merge PDF files instantly in your browser. Combine multiple PDFs into one document — no installation, no sign-up required.",
       "Merge PDF",
-      "Combine multiple PDFs into a single document with drag-and-drop ordering — no account or sign-up needed. Your files are processed in your browser (never uploaded to a server, fully private), and the result downloads automatically in seconds — free and unlimited up to 80 MB.",
+      "Combine multiple PDFs into a single document with drag-and-drop ordering — no account or sign-up needed. Your files are processed in your browser (never uploaded to a server, fully private), and the result downloads automatically in seconds — free and unlimited within the size limit shown in the upload area.",
       ["merge pdf", "combine pdf", "join pdf files", "merge pdf without signup", "merge pdf no upload", "merge pdf online"],
       [
         { q: "How do I merge PDF files without signing up, online and free?", a: "Drag and drop your files, set the order, and click merge. Your PDF is combined on your device — never sent to a server — and downloads automatically in seconds. No sign-up, no installation." },
         { q: "Are my files safe?", a: "Yes — merging happens entirely in your browser (on your device). Your files are never uploaded to a server and never leave your computer; it's 100% private." },
-        { q: "How many PDF files can I merge at once?", a: "As many as you like — combine dozens of PDFs into one document. Total size is free and unlimited up to 80 MB." },
+        { q: "How many PDF files can I merge at once?", a: "As many as you like — combine dozens of PDFs into one document. The total size limit is shown in the upload area; within it, merging is free and unlimited." },
         { q: "Can I change the page order before merging?", a: "Yes. Drag and drop the files into any order, and the PDFs are merged in exactly that sequence." },
         { q: "Can I merge PDFs on a phone or tablet?", a: "Yes. The tool runs in your browser, so it works on any device — including Android, iPhone, and iPad — with no installation." },
       ],
@@ -443,7 +444,7 @@ export const TOOL_SEO = {
         { q: "Çıkan verileri Excel'de düzenleyebilir miyim?", a: "Evet. Çıktı hücre bazlıdır; formül ekleyebilir, sıralayabilir ve analiz edebilirsiniz." },
         { q: "Birden fazla tablosu olan PDF'i dönüştürebilir miyim?", a: "Evet. Sayfalardaki tablolar tespit edilip hücrelere ayrılır; her tablo Excel'de düzenlenebilir olur." },
         { q: "Taranmış (görsel) tabloyu Excel'e çevirebilir miyim?", a: "Metin katmanı olan PDF'ler en iyi sonucu verir; taranmış tablolar için önce OCR gerekir." },
-        { q: "PDF'ten Excel'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; Plus ve üzeri planlara dahildir. PDF'inizi yükleyin, düzenlenebilir .xlsx dosyasını saniyeler içinde indirin." },
+        { q: "PDF'ten Excel'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; ücretli planlara dahildir. PDF'inizi yükleyin, düzenlenebilir .xlsx dosyasını saniyeler içinde indirin." },
       ],
     ),
     en: T(
@@ -457,7 +458,7 @@ export const TOOL_SEO = {
         { q: "Can I edit the extracted data in Excel?", a: "Yes. The output is cell-based, so you can add formulas, sort and analyze it." },
         { q: "Can I convert a PDF with multiple tables?", a: "Yes. Tables across pages are detected and split into cells, so each table is editable in Excel." },
         { q: "Can I convert a scanned (image) table to Excel?", a: "PDFs with a text layer work best; scanned tables need OCR first." },
-        { q: "Is PDF to Excel conversion free?", a: "Not on the free account; it is included in Plus and above. Upload your PDF and download the editable .xlsx in seconds." },
+        { q: "Is PDF to Excel conversion free?", a: "Not on the free account; it is included in the paid plans. Upload your PDF and download the editable .xlsx in seconds." },
       ],
     ),
   },
@@ -474,7 +475,7 @@ export const TOOL_SEO = {
         { q: "Slaytları sonradan düzenleyebilir miyim?", a: "Evet. Çıktı PowerPoint'te açılır ve metin/öğeler düzenlenebilir." },
         { q: "Her PDF sayfası bir slayt mı olur?", a: "Evet. Her sayfa bir slayda dönüştürülür; sunum sırası PDF ile aynı kalır." },
         { q: "Çıktıyı Google Slaytlar'da açabilir miyim?", a: "Evet. Dosya standart .pptx'tir; PowerPoint, Google Slaytlar ve Keynote ile uyumludur." },
-        { q: "PDF'ten PowerPoint'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; Plus ve üzeri planlara dahildir. PDF'inizi yükleyin, düzenlenebilir .pptx sunumu saniyeler içinde indirin." },
+        { q: "PDF'ten PowerPoint'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; ücretli planlara dahildir. PDF'inizi yükleyin, düzenlenebilir .pptx sunumu saniyeler içinde indirin." },
       ],
     ),
     en: T(
@@ -488,7 +489,7 @@ export const TOOL_SEO = {
         { q: "Can I edit the slides afterwards?", a: "Yes. The output opens in PowerPoint with editable text and elements." },
         { q: "Does each PDF page become a slide?", a: "Yes. Each page is converted into one slide, keeping the same order as the PDF." },
         { q: "Can I open the output in Google Slides?", a: "Yes. The file is a standard .pptx, compatible with PowerPoint, Google Slides, and Keynote." },
-        { q: "Is PDF to PowerPoint conversion free?", a: "Not on the free account; it is included in Plus and above. Upload your PDF and download an editable .pptx presentation in seconds." },
+        { q: "Is PDF to PowerPoint conversion free?", a: "Not on the free account; it is included in the paid plans. Upload your PDF and download an editable .pptx presentation in seconds." },
       ],
     ),
   },
@@ -672,7 +673,7 @@ export const TOOL_SEO = {
         { q: "Sayfa düzeni korunur mu?", a: "Evet. İçerik render edilip PDF'e yazıldığı için görünüm büyük ölçüde korunur." },
         { q: "URL yerine kendi HTML kodumu yapıştırabilir miyim?", a: "Evet. Bir web adresi girebilir ya da doğrudan HTML içeriğinizi yapıştırıp PDF'e dönüştürebilirsiniz." },
         { q: "Görseller ve CSS stilleri PDF'e aktarılır mı?", a: "Evet. Sayfa gerçek bir tarayıcı gibi render edilir; görseller, yazı tipleri ve CSS düzeni PDF'e yansır." },
-        { q: "HTML'den PDF'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; Plus ve üzeri planlara dahildir. Adresi veya kodu girin, sabit düzenli PDF'i saniyeler içinde indirin — kurulum gerekmez." },
+        { q: "HTML'den PDF'e dönüştürmek ücretsiz mi?", a: "Ücretsiz üyelikte kapalıdır; ücretli planlara dahildir. Adresi veya kodu girin, sabit düzenli PDF'i saniyeler içinde indirin — kurulum gerekmez." },
       ],
     ),
     en: T(
@@ -686,7 +687,7 @@ export const TOOL_SEO = {
         { q: "Is the page layout preserved?", a: "Yes. Content is rendered and written to PDF, so the appearance is largely preserved." },
         { q: "Can I paste my own HTML instead of a URL?", a: "Yes. Enter a web address, or paste your HTML content directly and convert it to PDF." },
         { q: "Are images and CSS styles included in the PDF?", a: "Yes. The page is rendered like a real browser, so images, fonts, and CSS layout carry into the PDF." },
-        { q: "Is HTML to PDF conversion free?", a: "Not on the free account; it is included in Plus and above. Enter the URL or code and download a fixed-layout PDF in seconds — no installation needed." },
+        { q: "Is HTML to PDF conversion free?", a: "Not on the free account; it is included in the paid plans. Enter the URL or code and download a fixed-layout PDF in seconds — no installation needed." },
       ],
     ),
   },
@@ -1005,7 +1006,7 @@ export const TOOL_SEO = {
         { q: "Form alanları ve bağlantılar ne olur?", a: "Doldurulabilir form alanları ve tıklanabilir bağlantılar yeni konumlarına taşınır ve çalışmaya devam eder." },
         { q: "Zaten yatay olan sayfalara ne olur?", a: "Dokunulmaz, olduğu gibi kalır. Karışık yönlü belgelerde yalnız dikey sayfalar dönüştürülür; sayfa sırası bozulmaz." },
         { q: "Metin arama ve kopyalamada bir sorun olur mu?", a: "«Yan yana» düzende bir sayfa iki sütuna bölünürse, o sayfanın metni dosyada iki parça hâlinde bulunur. Ekranda tek görünür; ancak arama ya da kopyalamada o sayfanın kelimeleri çift çıkabilir." },
-        { q: "Bu araç hangi planlarda var?", a: "PDF Yatay Yap, Plus, Pro ve İşletme planlarına dahildir." },
+        { q: "Bu araç hangi planlarda var?", a: "PDF Yatay Yap, ücretli planlara dahildir." },
       ],
     ),
     en: T(
@@ -1022,7 +1023,7 @@ export const TOOL_SEO = {
         { q: "What happens to form fields and links?", a: "Fillable form fields and clickable links move to their new positions and keep working." },
         { q: "What about pages that are already landscape?", a: "They are left untouched. In mixed-orientation documents only the portrait pages are converted and the page order is preserved." },
         { q: "Any issue with searching or copying text?", a: "In side-by-side layout, if a page is split across two columns, that page's text exists in the file as two parts. It looks single on screen, but search or copy may return that page's words twice." },
-        { q: "Which plans include this tool?", a: "PDF to Landscape is included in the Plus, Pro and Business plans." },
+        { q: "Which plans include this tool?", a: "PDF to Landscape is included in the paid plans." },
       ],
     ),
   },
@@ -1040,7 +1041,7 @@ export const TOOL_SEO = {
         { q: "Her PDF'te çalışır mı?", a: "Satır çizgileri olan, metin içeren tablolarda çalışır. Taranmış (resim) belgelerde ve çizgisiz tablolarda çalışmaz; araç bunu açıkça söyler. En çok 40 sayfa işlenir." },
         { q: "Birleştirilmiş hücreli tablolarda ne olur?", a: "Tablo yine büyütülür, ancak yazıların kesilmemesi için sütun boşlukları daraltılmaz." },
         { q: "Sayfa sayısı değişir mi?", a: "Evet. Yazı büyüdüğü için satırlar daha fazla sayfaya dağılır. Yatay sayfa seçeneği daha büyük yazı ve daha çok sayfa demektir." },
-        { q: "Bu araç hangi planlarda var?", a: "PDF Tablo Büyüt, Plus, Pro ve İşletme planlarına dahildir." },
+        { q: "Bu araç hangi planlarda var?", a: "PDF Tablo Büyüt, ücretli planlara dahildir." },
       ],
     ),
     en: T(
@@ -1055,7 +1056,7 @@ export const TOOL_SEO = {
         { q: "Does it work on every PDF?", a: "It works on text-based tables with row lines. It does not work on scanned images or tables without lines, and says so clearly. Up to 40 pages." },
         { q: "What about merged cells?", a: "The table is still enlarged, but column space is not tightened so that no text gets cut." },
         { q: "Does the page count change?", a: "Yes. Bigger text means rows spread over more pages. Landscape gives bigger text and more pages." },
-        { q: "Which plans include this tool?", a: "Enlarge PDF Table is included in the Plus, Pro and Business plans." },
+        { q: "Which plans include this tool?", a: "Enlarge PDF Table is included in the paid plans." },
       ],
     ),
   },
@@ -1260,7 +1261,7 @@ export const TOOL_SEO = {
         { q: "Metin gerçekten siliniyor mu, yoksa üstü mü örtülüyor?", a: "Gerçekten siliniyor. PyMuPDF redaction ile seçili bölgedeki metin PDF'ten kaldırılır (örtme değil), yerine yeni metin yazılır." },
         { q: "Dosyam güvende mi?", a: "Evet. Gerçek metin düzenleme için dosya güvenli sunucumuzda işlenir ve işlem biter bitmez silinir, saklanmaz. (Birleştirme, bölme, kırpma, imzalama, işaretleme, tarama ve OCR gibi araçlarımız ise tamamen cihazınızda çalışır.)" },
         { q: "Yeni metin, görsel veya sayfa ekleyebilir miyim?", a: "Evet. Mevcut yazıyı değiştirmenin yanı sıra yeni metin kutuları ve görsel ekleyebilir, düzenlemenizi PDF olarak indirebilirsiniz." },
-        { q: "Taranmış PDF'i düzenleyebilir miyim?", a: "Metin katmanı olan PDF'lerde en iyi sonucu alırsınız. Taranmış (resim) belgelerde yazıyı tanıyıp düzenlenebilir hâle getiren OCR, Plus ve üzeri planlarda otomatik çalışır." },
+        { q: "Taranmış PDF'i düzenleyebilir miyim?", a: "Metin katmanı olan PDF'lerde en iyi sonucu alırsınız. Taranmış (resim) belgelerde yazıyı tanıyıp düzenlenebilir hâle getiren OCR, ücretli planlarda otomatik çalışır." },
       ],
     ),
     en: T(
@@ -1274,7 +1275,7 @@ export const TOOL_SEO = {
         { q: "Is the text truly deleted or just covered?", a: "Truly deleted. Using PyMuPDF redaction, the text in the selected area is removed from the PDF (not covered), and new text is written in its place." },
         { q: "Is my file safe?", a: "Yes. For real text editing the file is processed on our secure server and deleted right after — never stored. (Tools such as merge, split, crop, sign, annotate, scan and OCR do run entirely on your device.)" },
         { q: "Can I add new text, images, or pages?", a: "Yes. Besides changing existing text, you can add new text boxes and images, then download your edit as a PDF." },
-        { q: "Can I edit a scanned PDF?", a: "You get the best results on PDFs with a text layer. For scanned (image) documents, OCR — which recognizes the text and makes it editable — runs automatically on Plus and above." },
+        { q: "Can I edit a scanned PDF?", a: "You get the best results on PDFs with a text layer. For scanned (image) documents, OCR — which recognizes the text and makes it editable — runs automatically on the paid plans." },
       ],
     ),
   },
@@ -1449,7 +1450,7 @@ export const TOOL_SEO = {
   },
   "yazi-editoru": {
     tr: T(
-      "PDF Yaz — Belge Yaz, Tablo ve Grafik Ekle, PDF İndir",
+      "PDF Oluştur — Belge Yaz, Tablo ve Grafik Ekle, PDF İndir",
       "Word'e gerek kalmadan tarayıcıda yazın: tablo, grafik, simge, resim ekleyin, istediğiniz yere sürükleyin, PDF indirin. Cihazınızdan çıkmaz.",
       "Sıfırdan Belge Yaz ve PDF Olarak İndir",
       "Elinizde hazır bir dosya yok, doğrudan yazıp PDF üretmek istiyorsunuz: dilekçe, rapor, teklif, ders notu, menü, davetiye. Bu editör Word'ün alışkın olduğunuz araçlarını sunar: yazı tipi, boyut, renk, kalın-italik, listeler, başlıklar, hizalama; birleştirilebilir hücreli tablolar; sütun, çizgi, pasta gibi grafikler; matematik, ok ve para birimi simgeleri; sayfa numarası, üst-alt bilgi ve filigran. Fotoğrafı sayfaya sürükleyip bırakın, tutup istediğiniz yere taşıyın, köşesinden büyütün. Çıktı gerçek, aranabilir bir PDF'tir; Türkçe karakterler eksiksiz basılır ve her şey tarayıcınızda hazırlanır.",
@@ -1465,7 +1466,7 @@ export const TOOL_SEO = {
       ],
     ),
     en: T(
-      "Write PDF — Type, Add Tables and Charts, Download PDF",
+      "Create PDF — Type, Add Tables and Charts, Download PDF",
       "Write in your browser without Word: add tables, charts, symbols and images, drag them anywhere, download a PDF. Never leaves your device.",
       "Write a Document from Scratch and Download It as PDF",
       "No file to start from — you just want to type and get a PDF: a petition, report, quote, lecture notes, menu or invitation. This editor gives you the tools you know from Word: fonts, sizes, colours, bold and italic, lists, headings, alignment; tables with mergeable cells; column, line and pie charts; maths, arrow and currency symbols; page numbers, headers, footers and a watermark. Drop a photo on the page, grab it to move it anywhere and resize from a corner. The output is a real, searchable PDF with full Turkish character support, built entirely in your browser.",
@@ -1866,7 +1867,7 @@ export const TOOL_SEO = {
         { q: "CV için hangi fotoğraf ölçüsü uygun?", a: "Çoğu CV şablonu dikey 3:4 portre ya da kare alan kullanır. CV portre ve CV kare ön ayarları, yüzü kadrajın yaklaşık yarısında tutan ferah bir kadraj üretir; LinkedIn için kare 800×800 ön ayarı da vardır." },
         { q: "Telefonla çektiğim fotoğraf olur mu?", a: "Evet. Düz bir duvarın önünde, pencere ışığıyla, kameraya karşıdan ve göz hizasında çekilmiş bir fotoğraf yeterlidir. Çok karanlık, bulanık ya da yüzün kısmen kapalı olduğu fotoğraflarda araç sizi uyarır." },
         { q: "Aynı fotoğraftan birden fazla ölçü alabilir miyim?", a: "Evet. Birden fazla ölçüyü işaretleyip hepsini tek ZIP dosyası olarak indirebilirsiniz. 10×15 cm ya da A4 baskı sayfası seçerseniz fotoğraf kâğıda gerçek boyutunda dizilir." },
-        { q: "Bu araç ücretsiz mi?", a: "Yapay zekâ araçları gibi ücretli planlara (Başlangıç ve üzeri) açılacak. Çok yakında kullanıma sunulacak." },
+        { q: "Bu araç ücretsiz mi?", a: "Yapay zekâ araçları gibi ücretli planlara (ücretli planlar) açılacak. Çok yakında kullanıma sunulacak." },
       ],
     ),
     en: T(
@@ -1883,7 +1884,7 @@ export const TOOL_SEO = {
         { q: "What photo size works for a CV?", a: "Most CV templates use a 3:4 portrait or a square. The CV portrait and CV square presets keep the face at about half the frame with comfortable space around it; an 800×800 LinkedIn preset is included." },
         { q: "Can I use a photo taken with my phone?", a: "Yes. A photo taken front-on at eye level, in window light in front of a plain wall, is enough. If the image is too dark, blurry or the face is partly covered the tool warns you." },
         { q: "Can I get several sizes from one photo?", a: "Yes. Tick several sizes and download them together as one ZIP. If you pick a 10×15 cm or A4 print sheet, copies are laid out at true size." },
-        { q: "Is it free?", a: "Like the other AI tools it will be for paid plans (Starter and above), and it is opening very soon." },
+        { q: "Is it free?", a: "Like the other AI tools it will be for paid plans (paid plans), and it is opening very soon." },
       ],
     ),
   },
@@ -1893,7 +1894,7 @@ export const TOOL_SEO = {
       "CV Oluştur — Hazır Şablonlar, PDF İndir",
       "30 hazır CV şablonu (Europass tarzı dahil): bilgilerinizi girin, CV canlı oluşsun. ATS röntgeni, ilan eşleştirici, Word/PDF indirme ve yapay zekâ asistanı.",
       "Online CV Oluşturun — Canlı Önizlemeli Hazır Şablonlar",
-      "Bir şablon seçin, sağdaki forma bilgilerinizi yazın; CV'niz solda anında şekillensin. Adınızı yazdığınız an CV'nin üzerinde görürsünüz. Fotoğraf ekleyebilir, rengi ve yazı boyutunu değiştirebilir, Türkçe ya da İngilizce başlıklar seçebilirsiniz. Boş bıraktığınız bölümler önizlemede soluk görünür ama indirdiğiniz PDF'e hiç eklenmez; böylece \"Referanslar\" gibi başlıklar boş kalmaz. PDF'teki yazılar seçilebilir gerçek metindir, başvuru sistemleri (ATS) okuyabilir. Bilgileriniz yalnızca tarayıcınızda işlenir. Dört şablon ücretsiz üyelikle kullanılır; diğer şablonlar Pro üyelere özeldir. Toplam 30 şablon arasında tek sütunlu, kenar çubuklu, bantlı, zaman çizgili ve Europass tarzı tarih sütunlu düzenler vardır. Analiz sekmesi tutarlılık hatalarını, zayıf ifadeleri ve iş ilanındaki eksik anahtar kelimeleri gösterir; ATS röntgeni PDF'inizin başvuru sistemlerince nasıl okunduğunu denetler. Tek sayfaya sığdır, Word ve düz metin olarak indirme ve fotoğrafı yapay zekâ ile CV'ye uygun hazırlama da araçta yer alır. İndirdiğiniz PDF'i daha sonra geri yükleyip kaldığınız yerden düzenleyebilirsiniz. Yapay Zekâ sekmesi (ücretli plan) özet ve madde önerir, CV'yi ilana göre uyarlar, ön yazı hazırlar ve eski CV'nizi içe aktarır. İsterseniz boş şablonu indirip kendiniz de doldurabilirsiniz.",
+      "Bir şablon seçin, sağdaki forma bilgilerinizi yazın; CV'niz solda anında şekillensin. Adınızı yazdığınız an CV'nin üzerinde görürsünüz. Fotoğraf ekleyebilir, rengi ve yazı boyutunu değiştirebilir, Türkçe ya da İngilizce başlıklar seçebilirsiniz. Boş bıraktığınız bölümler önizlemede soluk görünür ama indirdiğiniz PDF'e hiç eklenmez; böylece \"Referanslar\" gibi başlıklar boş kalmaz. PDF'teki yazılar seçilebilir gerçek metindir, başvuru sistemleri (ATS) okuyabilir. Bilgileriniz yalnızca tarayıcınızda işlenir. Dört şablon ücretsiz üyelikle kullanılır; diğer şablonlar ücretli üyelere özeldir. Toplam 30 şablon arasında tek sütunlu, kenar çubuklu, bantlı, zaman çizgili ve Europass tarzı tarih sütunlu düzenler vardır. Analiz sekmesi tutarlılık hatalarını, zayıf ifadeleri ve iş ilanındaki eksik anahtar kelimeleri gösterir; ATS röntgeni PDF'inizin başvuru sistemlerince nasıl okunduğunu denetler. Tek sayfaya sığdır, Word ve düz metin olarak indirme ve fotoğrafı yapay zekâ ile CV'ye uygun hazırlama da araçta yer alır. İndirdiğiniz PDF'i daha sonra geri yükleyip kaldığınız yerden düzenleyebilirsiniz. Yapay Zekâ sekmesi (ücretli plan) özet ve madde önerir, CV'yi ilana göre uyarlar, ön yazı hazırlar ve eski CV'nizi içe aktarır. İsterseniz boş şablonu indirip kendiniz de doldurabilirsiniz.",
       ["cv oluşturma", "online cv hazırlama", "ücretsiz cv şablonu", "cv örnekleri", "ats uyumlu cv", "cv şablonu indir", "özgeçmiş hazırlama", "cv maker türkçe", "europass cv", "ön yazı hazırlama", "cv word indir", "cv ats kontrolü"],
       [
         { q: "CV oluşturmak ücretsiz mi?", a: "Ücretsiz üyelikle dört şablonu sınırsız kullanabilirsiniz. Diğer şablonlar ücretli planlara (ya da CV Geçişi'ne) özeldir; ücretsiz kullanıcılar bu şablonları örnek içerikle, soluk önizlemede görür." },
@@ -1915,7 +1916,7 @@ export const TOOL_SEO = {
       "Resume Builder with ATS Check — 30 Templates",
       "Build a resume or CV in your browser: 30 templates, a built-in ATS check, job-ad keyword matching, one-page fit and PDF or Word download. Nothing is uploaded.",
       "Resume & CV Builder That Checks Itself Against ATS Filters",
-      "Most resumes are read by software before a person sees them, so this builder is organised around that. Pick one of 30 templates, fill in the form, and the page redraws as you type. Then run the checks: the ATS X-ray opens your finished PDF the way an applicant-tracking system would and reports whether your name comes first, whether the email and phone are picked up, whether the headings are recognised and whether a multi-column layout is likely to scramble the reading order. Paste a job ad and the keyword matcher lists which of its terms your resume already uses and which are missing. A Fit-to-one-page option squeezes a long resume onto a single sheet, and empty sections never reach the PDF. Export as PDF with selectable text, as Word (.docx) or as plain text. Everything is assembled in your browser and the draft stays on your device, with room for up to 12 saved versions, which is handy when you keep one resume per role. A free account unlocks four templates; the remaining ones, the AI tab and the AI photo tools are Pro. Layouts range from a single plain column to sidebars, banners, timelines and dated-column designs in the spirit of Europass (not an official Europass file). Headings can be set in English or Turkish, and the content can be written in any language.",
+      "Most resumes are read by software before a person sees them, so this builder is organised around that. Pick one of 30 templates, fill in the form, and the page redraws as you type. Then run the checks: the ATS X-ray opens your finished PDF the way an applicant-tracking system would and reports whether your name comes first, whether the email and phone are picked up, whether the headings are recognised and whether a multi-column layout is likely to scramble the reading order. Paste a job ad and the keyword matcher lists which of its terms your resume already uses and which are missing. A Fit-to-one-page option squeezes a long resume onto a single sheet, and empty sections never reach the PDF. Export as PDF with selectable text, as Word (.docx) or as plain text. Everything is assembled in your browser and the draft stays on your device, with room for up to 12 saved versions, which is handy when you keep one resume per role. A free account unlocks four templates; the remaining ones, the AI tab and the AI photo tools need a paid plan. Layouts range from a single plain column to sidebars, banners, timelines and dated-column designs in the spirit of Europass (not an official Europass file). Headings can be set in English or Turkish, and the content can be written in any language.",
       ["resume builder", "cv builder online", "ats resume checker", "free resume templates", "resume keyword matcher", "one page resume", "resume pdf download", "resume to word", "europass style cv", "job ad keyword check", "private resume builder", "resume maker no upload"],
       [
         { q: "What does the ATS X-ray actually check?", a: "It reads your exported PDF back as plain text, the way a hiring system would, and reports four things: whether your name is the first line, whether your email and phone number are recognised, whether your section headings are understood, and whether the page is multi-column. Multi-column templates trigger a warning; the Plain template gives the simplest reading order." },
@@ -1977,10 +1978,10 @@ export const TOOL_SEO = {
         { q: "UDF dosyasını program kurmadan nasıl açarım?", a: "Dosyayı bu sayfadaki alana bırakın; içeriği tarayıcınızda çözülür ve PDF olarak indirilir. UYAP Doküman Editörü ya da Java kurulumu gerekmez." },
         { q: "Belgem sunucunuza yükleniyor mu?", a: "Hayır. Dönüştürme tamamen tarayıcınızda (cihazınızda) yapılır; dosya internete hiç gönderilmez. Adli evrak kişisel veri taşıdığı için bu araçta işlem bilerek cihazda tutulur." },
         { q: "Tablolar ve biçimlendirme korunuyor mu?", a: "Evet. Paragraf hizalaması, kalın ve altı çizili yazılar, yazı boyutu, renkler, tablolar ve belgeye gömülü görseller PDF'ye aktarılır." },
-        { q: "Birden fazla UDF'yi tek seferde çevirebilir miyim?", a: "Tek dosya çevirme herkese açık ve ücretsizdir. Toplu çevirme (tek seferde 20 dosyaya kadar, sonuç tek ZIP) Pro aboneliğe dahildir; ücretsiz kullanımda eklediğiniz dosyalardan ilki çevrilir." },
+        { q: "Birden fazla UDF'yi tek seferde çevirebilir miyim?", a: "Tek dosya çevirme herkese açık ve ücretsizdir. Toplu çevirme (tek seferde 20 dosyaya kadar, sonuç tek ZIP) ücretli planlara dahildir; ücretsiz kullanımda eklediğiniz dosyalardan ilki çevrilir." },
         { q: "PDF'nin e-imzası geçerli olur mu?", a: "Hayır. Çıktı, belgenin okunabilir bir PDF kopyasıdır; UDF dosyasındaki elektronik imzayı taşımaz. Resmî işlemlerde imzalı UDF aslını kullanmaya devam edin." },
         { q: "Çıkan PDF'te yazı seçilebilir ve aranabilir mi?", a: "Evet. Metin görüntü olarak değil gerçek metin olarak yazılır ve Türkçe karakterler (ş, ğ, ı, İ) için yazı tipi PDF'e gömülür; yazıyı seçip kopyalayabilir, Ctrl+F ile arayabilirsiniz." },
-        { q: "Dosya boyutu ya da adet sınırı var mı?", a: "Tek seferde toplam 40 MB'a kadar dosya eklenebilir. Tek dosya çevirme ücretsizdir; tek seferde 20 dosyaya kadar toplu çevirme Pro'ya dahildir." },
+        { q: "Dosya boyutu ya da adet sınırı var mı?", a: "Tek seferde toplam 40 MB'a kadar dosya eklenebilir. Tek dosya çevirme ücretsizdir; tek seferde 20 dosyaya kadar toplu çevirme ücretli planlara dahildir." },
       ],
     ),
     en: T(
@@ -1994,10 +1995,10 @@ export const TOOL_SEO = {
         { q: "How do I open a UDF file without installing software?", a: "Drop the file into the area on this page; its contents are decoded in your browser and downloaded as a PDF. No UYAP Document Editor or Java installation is needed." },
         { q: "Is my document uploaded to your server?", a: "No. Conversion happens entirely in your browser (on your device); the file is never sent over the internet. Court documents carry personal data, so this tool deliberately keeps the work on your machine." },
         { q: "Are tables and formatting preserved?", a: "Yes. Paragraph alignment, bold and underlined text, font size, colours, tables and images embedded in the document are carried into the PDF." },
-        { q: "Can I convert several UDF files at once?", a: "Converting a single file is free for everyone. Batch conversion (up to 20 files at once, delivered as one ZIP) is included with Pro; on the free tier the first file you added is converted." },
+        { q: "Can I convert several UDF files at once?", a: "Converting a single file is free for everyone. Batch conversion (up to 20 files at once, delivered as one ZIP) is included with the paid plans; on the free tier the first file you added is converted." },
         { q: "Is the electronic signature valid on the PDF?", a: "No. The output is a readable PDF copy of the document; it does not carry the electronic signature held in the UDF file. Keep using the signed original UDF for official filings." },
         { q: "Can I select and search the text in the PDF?", a: "Yes. The text is written as real text rather than as an image, and a font covering the Turkish characters (ş, ğ, ı, İ) is embedded, so you can select and copy it and search it with Ctrl+F." },
-        { q: "Is there a file size or count limit?", a: "Up to 40 MB in total can be added at once. Converting a single file is free; batch conversion of up to 20 files at once is included with Pro." },
+        { q: "Is there a file size or count limit?", a: "Up to 40 MB in total can be added at once. Converting a single file is free; batch conversion of up to 20 files at once is included with the paid plans." },
       ],
     ),
   },
@@ -2401,30 +2402,30 @@ export const TOOL_SEO = {
   "kimlik-karti-tek-sayfa": {
     tr: T(
       "Kimlik Ön Arka Tek Sayfa PDF — Ücretsiz",
-      "Kimlik, ehliyet veya pasaportun ön ve arkasını tek A4 sayfaya koyun. Fotoğraflar cihazınızdan çıkmaz; üyeliksiz, ücretsiz.",
+      "Kimlik, ehliyet, pasaport, ruhsat ve diğer belgeleri tek A4 sayfaya koyun. Fotoğraflar cihazınızdan çıkmaz; üyeliksiz, ücretsiz.",
       "Kimlik Ön–Arka Tek Sayfa",
-      "Kimlik kartı, ehliyet ya da pasaportun iki yüzünü gerçek boyutunda tek A4 sayfaya yerleştirir; isteğe bağlı filigran ekler. Fotoğraflar yalnızca tarayıcınızda işlenir.",
+      "Kimlik, ehliyet, pasaport, araç ruhsatı, evlilik cüzdanı ve diğer belgeleri tek A4 sayfaya yerleştirir; kimlik boyu belgeler ve pasaport gerçek boyda basılır, isteğe bağlı filigran eklenir. Fotoğraflar yalnızca tarayıcınızda işlenir.",
       ["kimlik ön arka tek sayfa", "kimlik fotokopisi pdf", "ehliyet ön arka tek sayfa", "kimlik kartı a4", "kimlik filigran"],
       [
         {"q": "Kimlik fotoğrafım sunucuya yükleniyor mu?", "a": "Hayır. Fotoğraflar yalnızca tarayıcınızda işlenir ve cihazınızdan çıkmaz. Kimlik gibi hassas bir belgede bu bilerek böyle tasarlandı."},
-        {"q": "Kimliğin ön ve arka yüzünü tek sayfaya nasıl koyarım?", "a": "Ön ve arka yüzün fotoğrafını ekleyin; açılan pencerede kimliği kutunun içine alacak şekilde kırpıp «Tamam»a basın, ardından «Tek sayfa PDF oluştur»a basın. İki yüz gerçek boyutunda, ön yüz üstte arka yüz altta olacak şekilde tek A4 sayfaya yerleşir. İsterseniz önce «Önizle» ile çıktıya bakabilirsiniz."},
-        {"q": "Ehliyet ve pasaport için de kullanılır mı?", "a": "Evet. Ehliyet kimlik kartıyla aynı boyuttadır. Pasaportta ön/arka yüz yoktur; yalnızca fotoğraflı bilgi sayfası tek sayfa olarak A4'e yerleşir."},
+        {"q": "Kimliğin ön ve arka yüzünü tek sayfaya nasıl koyarım?", "a": "Ön ve arka yüzün fotoğrafını ekleyin; açılan pencerede kimliği kutunun içine alacak şekilde kırpıp «Tamam»a basın, ardından «PDF Oluştur»a basın. İki yüz gerçek boyutunda, ön yüz üstte arka yüz altta olacak şekilde tek A4 sayfaya yerleşir. İsterseniz önce «Önizle» ile çıktıya bakabilirsiniz."},
+        {"q": "Ehliyet ve pasaport için de kullanılır mı?", "a": "Evet. Ehliyet kimlik kartıyla aynı boyuttadır. Pasaportta ön/arka yüz yoktur; yalnızca fotoğraflı bilgi sayfası tek sayfa olarak A4'e yerleşir. Araç ruhsatı, evlilik cüzdanı ve diğer belgelerde kenarları siz seçersiniz; belge sayfaya o şekliyle yerleşir."},
         {"q": "Filigran ne işe yarar?", "a": "Üzerine «Yalnızca X kurumu için – tarih» gibi bir yazı basarak kimliğin başka amaçlarla kullanılmasını zorlaştırır. Bazı kurumlar filigranlı kimliği kabul etmeyebilir; önce kuruma sorun."},
-        {"q": "Kimliği nasıl kırparım?", "a": "Fotoğrafı ekleyince küçük bir kırpma penceresi açılır. Kutuyu sürükleyip köşelerinden büyüterek yalnızca kimlik kartını içine alın, fotoğraf yan duruyorsa döndürün ve «Tamam»a basın. Kırptığınız hali sayfaya aynen yerleşir. Kimliği ne kadar yakından çekerseniz sonuç o kadar net olur."},
+        {"q": "Kimliği nasıl kırparım?", "a": "Fotoğrafı ekleyince küçük bir kırpma penceresi açılır. Kutuyu sürükleyip köşelerinden büyüterek yalnızca belgeyi içine alın; yan çekildiyse «Köşeleri işaretle» ile dört köşeyi gösterin. Alt + fare tekerleğiyle yakınlaştırabilirsiniz. Sonra «Tamam»a basın. Kırptığınız hali sayfaya aynen yerleşir. Kimliği ne kadar yakından çekerseniz sonuç o kadar net olur."},
       ],
     ),
     en: T(
       "ID Front and Back on One Page PDF — Free",
-      "Put both sides of an ID, licence or passport on one A4 page. Photos never leave your device; no signup, free.",
+      "Put an ID, licence, passport, vehicle registration or other document on one A4 page. Photos never leave your device; free.",
       "ID Front+Back on One Page",
-      "Places both sides of an ID card, driving licence or passport at real size on one A4 page, with an optional watermark. Photos are processed only in your browser.",
+      "Places your ID card, driving licence, passport, vehicle registration, marriage booklet or other document on one A4 page; cards and passports print at real size, with an optional watermark. Photos are processed only in your browser.",
       ["id front back one page", "id copy pdf", "driving licence copy a4"],
       [
         {"q": "Is my ID photo uploaded?", "a": "No. Photos are processed only in your browser and never leave your device. For a sensitive document like an ID this is deliberate."},
-        {"q": "How do I put both sides of an ID on one page?", "a": "Add the front and back photos; in the window that opens, crop so the card fills the box and click Done, then click Create. Both sides are placed at real size on one A4 page, front on top and back below. You can preview the output first."},
-        {"q": "Does it work for driving licences and passports?", "a": "Yes. A licence is the same size as an ID card. A passport has no front/back; only the photo data page is placed on the A4 page."},
+        {"q": "How do I put both sides of an ID on one page?", "a": "Add the front and back photos; in the window that opens, crop so the card fills the box and click Done, then click Create PDF. Both sides are placed at real size on one A4 page, front on top and back below. You can preview the output first."},
+        {"q": "Does it work for driving licences and passports?", "a": "Yes. A licence is the same size as an ID card. A passport has no front/back; only the photo data page is placed on the A4 page. For vehicle registrations, marriage booklets and other documents you choose the edges yourself and that shape is placed on the page."},
         {"q": "What does the watermark do?", "a": "It overlays text such as 'Only for X – date' to make other uses of the ID harder. Some institutions may refuse a watermarked ID; check first."},
-        {"q": "How do I crop the card?", "a": "A small crop window opens when you add a photo. Drag the box and resize it from the corners so only the card is inside, rotate if the photo is sideways and click Done. Your crop is placed on the page exactly as is. The closer you shoot the card the sharper the result."},
+        {"q": "How do I crop the card?", "a": "A small crop window opens when you add a photo. Drag the box and resize it from the corners so only the document is inside; if it is tilted use “Mark corners”. Hold Alt and turn the mouse wheel to zoom, then click Done. Your crop is placed on the page exactly as is. The closer you shoot the card the sharper the result."},
       ],
     ),
   },
@@ -2754,13 +2755,13 @@ export const BLOG_RELATED_TOOLS = {
 };
 
 /** Fotoğraf araçlarının SEO içeriği ve ilgili araçları kayıt dosyasından eklenir. */
-for (const [slug, v] of Object.entries(PHOTO_TOOL_SEO_RAW)) {
+for (const [slug, v] of Object.entries({ ...PHOTO_TOOL_SEO_RAW, ...VIDEO_TOOL_SEO_RAW })) {
   TOOL_SEO[slug] = {
     tr: { ...v.tr, title: markaEkle(v.tr.title) },
     en: { ...v.en, title: markaEkle(v.en.title) },
   };
 }
-Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED);
+Object.assign(RELATED_TOOLS, PHOTO_TOOL_RELATED, VIDEO_TOOL_RELATED);
 // Mevcut görsel araçlarından yeni araçlara iç bağlantı.
 for (const s of ["gorsel-sikistir", "gorsel-boyutlandir"]) {
   RELATED_TOOLS[s] = [...new Set([...(RELATED_TOOLS[s] || []), "resim-donusturucu", "fotograf-kirpma"])];

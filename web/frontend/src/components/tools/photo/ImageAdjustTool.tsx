@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { WandSparkles } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName, resolveOutFormat } from "../../../lib/imageEdit";
 import { ADJUST_DEFAULT, applyAdjust, canvasToBlob, fileToCanvas, type Adjust } from "../../../lib/imageOps";
 import { extForFormat } from "../../../lib/imageCompress";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, Slider } from "./fields";
 
 /** FOTOĞRAF DÜZENLE — parlaklık, kontrast, canlılık, sıcaklık, keskinlik, vinyet ve hazır filtreler. */
@@ -30,6 +32,7 @@ export function ImageAdjustTool({ language }: { language: Language }) {
       {(ctx) => (
         <>
           {ctx.previewUrl && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={640} draw={(c, w, h, img) => { c.drawImage(img, 0, 0, w, h); if (!peek) applyAdjust(c, w, h, a); }} />
@@ -44,8 +47,9 @@ export function ImageAdjustTool({ language }: { language: Language }) {
                 {peek ? (tr ? "Orijinal gösteriliyor" : "Showing original") : (tr ? "Orijinali görmek için basılı tutun" : "Hold to see the original")}
               </button>
             </div>
+            </PhotoPreview>
           )}
-          <Chips
+          <Chips icon={WandSparkles}
             label={tr ? "Tek dokunuşla hazır görünüm" : "One-tap look"}
             value={a.filter}
             onChange={(v) => set("filter", v)}

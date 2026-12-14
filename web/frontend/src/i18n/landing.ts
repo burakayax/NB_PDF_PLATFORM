@@ -1,6 +1,7 @@
 import { AUDIENCE_TAGS, type AudienceTag } from "../content/audienceTags.mjs";
 import { ARAC_SAYISI } from "../seo/seoLight.mjs";
 import { PRICING_FAQ_TR, PRICING_FAQ_EN } from "./pricingFaq";
+import { fillPlanTokens } from "../lib/planCopy";
 
 export type Language = "tr" | "en";
 
@@ -440,7 +441,7 @@ export const landingTranslations: Record<Language, LandingTranslation> = {
         answer:
           "Yes. The web version opens right in your browser — no installation, no plugins. Tools like merge process your file on your device; heavier jobs such as conversion run on our server. A Windows desktop app for offline use and higher-volume operations is coming soon.",
       },
-      ...PRICING_FAQ_EN.map((f) => ({ ...f, group: "pricing" as const })),
+      ...PRICING_FAQ_EN.map((f) => ({ question: f.question, get answer() { return fillPlanTokens(f.answer, "en"); }, group: "pricing" as const })),
     ],
   },
 
@@ -762,7 +763,7 @@ export const landingTranslations: Record<Language, LandingTranslation> = {
         answer:
           "Evet. Web sürümü doğrudan tarayıcınızdan açılır — kurulum veya eklenti gerekmez. Birleştirme gibi araçlar dosyanızı cihazınızda işler; dönüştürme gibi ağır işlemler sunucuda yapılır. Çevrimdışı kullanım ve yüksek hacimli işlemler için Windows masaüstü uygulaması çok yakında geliyor.",
       },
-      ...PRICING_FAQ_TR.map((f) => ({ ...f, group: "pricing" as const })),
+      ...PRICING_FAQ_TR.map((f) => ({ question: f.question, get answer() { return fillPlanTokens(f.answer, "tr"); }, group: "pricing" as const })),
     ],
   },
 };

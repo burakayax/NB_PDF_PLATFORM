@@ -13,6 +13,7 @@ import { prisma } from "../../lib/prisma.js";
 import { effectiveOrgPlan, syncTeamSafely, totalExtraSeats } from "../../lib/team-entitlement.js";
 import { createTeamForOwner } from "../team/team.service.js";
 import { getResolvedPackagesConfig, type LimitRow } from "../../lib/packages-config.service.js";
+import { defaultTierBook, TierBookValidationError, validateTrialTools } from "../../lib/tier-book.js";
 import { applyTemporaryPlan } from "../organization/organization.service.js";
 import { getSetting, setSetting } from "../../lib/site-config.service.js";
 import { SITE_SETTING_KEYS } from "../../lib/site-setting-keys.js";
@@ -26,11 +27,12 @@ import {
   BUSINESS_TEAM,
   EXTRA_SEAT_PRICE,
   KDV_RATE,
+  PHOTO_STUDIO_TOOL_ID,
   PLAN_LIMITS,
   PLAN_PRICES,
   YEARLY_BILLING_PLANS,
 } from "../../lib/plan-catalogue.js";
-import { getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
+import { GUEST_LIMIT_BOUNDS, getGuestClosedTools, getGuestLimits, getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
 import { updatePlanConfigAndPropagate } from "../organization/organization.service.js";
 import { getJourneyFunnelSummary } from "./journey/journey.service.js";
 
@@ -912,6 +914,26 @@ export async function adminPutPaymentPrices(
   }
 }
 
+export async function adminPutTierBook(body: { tierBook: Record<string, unknown> }, actor: AdminActor) {
+  try {
+    // Deneme listesi: yalnız ücretsiz üyede kapalı + Başlangıç'ta açık araçlar (plan tanımlarından okunur).
+    const trial = (body.tierBook as { monthlyTrialTools?: unknown } | undefined)?.monthlyTrialTools;
+    if (Array.isArray(trial)) {
+      const defs = await getPlanDefinitionsResolved();
+      const bad = validateTrialTools(trial.filter((x): x is string => typeof x === "string"), {
+        freeFeatures: defs.FREE.allowedFeatures,
+        starterFeatures: defs.STARTER.allowedFeatures,
+        extraAllowed: [PHOTO_STUDIO_TOOL_ID],
+      });
+      if (bad.length) throw new TierBookValidationError(bad.join(" "));
+    }
+    await auditedPackagesPartial({ tierBook: body.tierBook }, actor, "plans.tiers", "Plan merdiveni (dosya sayısı, sayfa, süre, deneme) güncellendi");
+  } catch (e) {
+    if (e instanceof TierBookValidationError) throw new HttpError(400, e.message);
+    throw new HttpError(400, "Invalid tier values.");
+  }
+}
+
 export async function adminPutPlanLimits(
   body: { limits: Partial<Record<"FREE" | "STARTER" | "PLUS" | "PRO" | "BUSINESS", Partial<LimitRow>>> },
   actor: AdminActor,
@@ -1042,6 +1064,7 @@ export async function getPlansAdminPayload() {
     description: p.description,
     dailyLimit: p.dailyLimit,
     allowedFeatures: p.allowedFeatures,
+    closedDeviceTools: p.closedDeviceTools,
     multiUser: p.multiUser,
   }));
 
@@ -1095,8 +1118,14 @@ export async function getPlansAdminPayload() {
     priceBook,
     limitBook: pkg.limitBook,
     savedLimits: pkg.savedLimits,
+    tierBook: pkg.tierBook,
+    savedTierBook: pkg.savedTierBook,
+    defaultTierBook: defaultTierBook(),
     catalogue,
     featureCatalog: [...featureCatalog],
+    guestClosedTools: await getGuestClosedTools(),
+    guestLimits: await getGuestLimits(),
+    guestLimitBounds: GUEST_LIMIT_BOUNDS,
   };
 }
 

@@ -14,7 +14,9 @@
  * rozetler KOD varsayılanlarını yansıtır.
  */
 import { AI_SOON_TOOL_IDS } from "./aiAvailability";
-import { FREE_PLAN_TOOL_IDS, STARTER_TOOL_IDS } from "./planConfig";
+import { freePlanToolSet, starterPlanToolSet } from "./deviceToolAccess";
+import { fillEditorTokens } from "./editorLimits";
+import { fillPlanTokens } from "./planCopy";
 
 /** Rozetin rengini belirler: guest=yeşil, account=mavi, starter=sarı, plus=mor, ai=fuşya. */
 export type AccessTone = "guest" | "account" | "starter" | "plus" | "ai";
@@ -67,8 +69,8 @@ const SPECIAL: Record<string, Special> = {
     tone: "guest",
     suffix: { tr: "sınırlı hak", en: "limited" },
     detail: {
-      tr: "Üyeliksiz günlük sınırlı hak (varsayılan 1). Ücretsiz üyelikte günlük ortak havuz (3 işlem). Paketlerde planın kendi hakkı.",
-      en: "Limited daily allowance without an account (default 1). Free account: shared daily pool (3 operations). Paid plans use their own allowance.",
+      tr: "Üyeliksiz günlük sınırlı hak. Ücretsiz üyelikte günlük ortak havuz ({daily.FREE} işlem). Paketlerde planın kendi hakkı.",
+      en: "Limited daily allowance without an account. Free account: shared daily pool ({daily.FREE} operations). Paid plans use their own allowance.",
     },
   },
   // Kaynak: backend/app/core/editor_daily_limit.py (misafir 1, ücretsiz üye 2, Başlangıç 5; Plus/Pro/Business sınırsız).
@@ -76,17 +78,17 @@ const SPECIAL: Record<string, Special> = {
     tone: "guest",
     suffix: { tr: "sınırlı hak", en: "limited" },
     detail: {
-      tr: "Kaydetme/indirme: üyeliksiz günde 1, ücretsiz üye günde 2, Başlangıç günde 5. Plus ve üzeri sınırsız.",
-      en: "Saving/downloading: 1/day without an account, 2/day for free members, 5/day for Starter. Unlimited on Plus and above.",
+      tr: "Kaydetme/indirme: üyeliksiz günde {editorGuest}, ücretsiz üye günde {editorFree}, Başlangıç günde {editorStarter}. Plus ve üzeri sınırsız.",
+      en: "Saving/downloading: {editorGuest}/day without an account, {editorFree}/day for free members, {editorStarter}/day for Starter. Unlimited on Plus and above.",
     },
   },
   // Kaynak: api/src/modules/signature/signature.service.ts → AYLIK_KONTENJAN.
   "imza-iste": {
     tone: "account",
-    suffix: { tr: "ayda 1 istek", en: "1 request/mo" },
+    suffix: { tr: "ayda {sig.FREE} istek", en: "{sig.FREE} request/mo" },
     detail: {
-      tr: "Aylık imza isteği kontenjanı: ücretsiz üye 1, Başlangıç 3, Plus 10, Pro 20, İşletme ayda 300 (ekip havuzu, ek koltuk başına +20).",
-      en: "Monthly signature-request quota: Free 1, Starter 3, Plus 10, Pro 20, Business 300/month (team pool, +20 per extra seat).",
+      tr: "Aylık imza isteği kontenjanı: ücretsiz üye {sig.FREE}, Başlangıç {sig.STARTER}, Plus {sig.PLUS}, Pro {sig.PRO}, İşletme ayda {team.sigBase} (ekip havuzu, ek koltuk başına +{team.extraSig}).",
+      en: "Monthly signature-request quota: Free {sig.FREE}, Starter {sig.STARTER}, Plus {sig.PLUS}, Pro {sig.PRO}, Business {team.sigBase}/month (team pool, +{team.extraSig} per extra seat).",
     },
   },
   // Kaynak: components/tools/AiRedactTool.tsx → gate (giriş + Başlangıç+ plan), ai.middleware.ts.
@@ -134,7 +136,7 @@ type ToolFlags = { id: string; free?: boolean; account?: boolean; ai?: boolean }
 
 /** Bir aracın erişim rozetini (etiket + renk + açıklama) üretir. */
 export function toolAccessBadge(t: ToolFlags, tr: boolean, aiNotOpen = false): AccessBadge {
-  const pick = (b: Bi) => (tr ? b.tr : b.en);
+  const pick = (b: Bi) => fillPlanTokens(fillEditorTokens(tr ? b.tr : b.en), tr ? "tr" : "en");
   // Yapay zekâ araçları halka açık değilken sayfaları "Çok yakında"dır; rozet de aynısını söylemeli.
   if (aiNotOpen && (AI_SOON_TOOL_IDS.has(t.id) || isPlainAiTool(t.id, t.ai))) {
     return { tone: "ai", label: tr ? "Çok yakında" : "Coming soon", detail: pick(AI_SOON_DETAIL) };
@@ -149,10 +151,10 @@ export function toolAccessBadge(t: ToolFlags, tr: boolean, aiNotOpen = false): A
     return { tone: "ai", label: `${pick(BASE_LABEL.ai)} · ${pick(AI_GIFT)}`, detail: pick(AI_DETAIL) };
   }
   if (t.free) return { tone: "guest", label: pick(BASE_LABEL.guest) };
-  if (t.account || (FREE_PLAN_TOOL_IDS as string[]).includes(t.id)) {
+  if (t.account || freePlanToolSet().has(t.id)) {
     return { tone: "account", label: pick(BASE_LABEL.account) };
   }
-  if ((STARTER_TOOL_IDS as string[]).includes(t.id)) return { tone: "starter", label: pick(BASE_LABEL.starter) };
+  if (starterPlanToolSet().has(t.id)) return { tone: "starter", label: pick(BASE_LABEL.starter) };
   return { tone: "plus", label: pick(BASE_LABEL.plus) };
 }
 

@@ -35,6 +35,7 @@ export function ToolHowTo({
   return (
     <section
       aria-label={tr ? "Nasıl çalışır" : "How it works"}
+      data-howto
       className={`rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-cyan-500/[0.09] to-transparent ${compact ? "p-3.5" : "p-4 sm:p-5"} ${className}`}
     >
       <button

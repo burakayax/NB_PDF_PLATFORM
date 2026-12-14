@@ -124,10 +124,10 @@ export function TodayHome({
 
   const pc = today?.pending;
   const pending: PendingItem[] = [];
-  if (pc && pc.invoices > 0) pending.push({ icon: <FileText className="h-5 w-5" aria-hidden />, title: `${pc.invoices} fatura bekliyor`, sub: "Satışlar", go: "payments" });
-  if (pc && pc.checkouts > 0) pending.push({ icon: <CreditCard className="h-5 w-5" aria-hidden />, title: `${pc.checkouts} ödeme bekliyor`, sub: "Satışlar", go: "payments" });
-  if (pc && pc.socialDrafts > 0) pending.push({ icon: <Share2 className="h-5 w-5" aria-hidden />, title: `${pc.socialDrafts} gönderi onay bekliyor`, sub: "Pazarlama", go: "cmd-social" });
-  if (pc && pc.unansweredFeedback > 0) pending.push({ icon: <MessageSquare className="h-5 w-5" aria-hidden />, title: `${pc.unansweredFeedback} yorum yanıtsız`, sub: "Müşteriler", go: "ratings" });
+  if (pc && pc.invoices > 0) pending.push({ icon: <FileText className="h-5 w-5" aria-hidden />, title: `${pc.invoices} fatura bekliyor`, sub: "Satış ve ödeme", go: "payments" });
+  if (pc && pc.checkouts > 0) pending.push({ icon: <CreditCard className="h-5 w-5" aria-hidden />, title: `${pc.checkouts} ödeme bekliyor`, sub: "Satış ve ödeme", go: "payments" });
+  if (pc && pc.socialDrafts > 0) pending.push({ icon: <Share2 className="h-5 w-5" aria-hidden />, title: `${pc.socialDrafts} gönderi onay bekliyor`, sub: "Sosyal medya", go: "cmd-social" });
+  if (pc && pc.unansweredFeedback > 0) pending.push({ icon: <MessageSquare className="h-5 w-5" aria-hidden />, title: `${pc.unansweredFeedback} yorum yanıtsız`, sub: "Kullanıcılar", go: "ratings" });
 
   return (
     <div className="space-y-4">

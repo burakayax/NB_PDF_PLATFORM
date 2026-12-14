@@ -1,4 +1,6 @@
+import { DEVICE_PROCESSING_MAX_MB } from "../lib/deviceProcessing.mjs";
 import { PHOTO_TOOL_META } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_META } from "../seo/videoTools.mjs";
 /**
  * ARAÇ BAZINDA DOSYA İŞLEME TABLOSU — gizlilik metnindeki tablonun TEK kaynağı.
  *
@@ -24,12 +26,12 @@ export const OUTPUT_RETENTION_HOURS = 24;
 /** [id, trAd, enAd, nerede, trNot, enNot] */
 const ROWS = [
   // ── Cihazda ──
-  ["merge", "PDF Birleştir", "Merge PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["split", "PDF Böl", "Split PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["rotate-pdf", "PDF Döndür", "Rotate PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["delete-pages", "Sayfa Sil", "Delete Pages", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["organize-pdf", "Sayfa Sırala", "Reorder Pages", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
-  ["image-to-pdf", "Görselden PDF'e", "Image to PDF", "device", "80 MB üstü veya parolalı dosyada sunucu kullanılır", "Over 80 MB or password-protected files use the server"],
+  ["merge", "PDF Birleştir", "Merge PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["split", "PDF Böl", "Split PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["rotate-pdf", "PDF Döndür", "Rotate PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["delete-pages", "Sayfa Sil", "Delete Pages", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["organize-pdf", "Sayfa Sırala", "Reorder Pages", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
+  ["image-to-pdf", "Görselden PDF'e", "Image to PDF", "device", `${DEVICE_PROCESSING_MAX_MB} MB üstü veya parolalı dosyada sunucu kullanılır`, `Over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected files use the server`],
   ["pdf-imzala", "PDF İmzala", "Sign PDF", "device", "", ""],
   ["pdf-yorumla", "PDF Yorumla", "Annotate PDF", "device", "", ""],
   ["pdf-kesit-al", "PDF Kesit Al", "PDF Snip", "device", "", ""],
@@ -42,7 +44,7 @@ const ROWS = [
   ["form-doldur", "Form Doldur", "Fill Form", "device", "", ""],
   ["ustveri-temizle", "Gizli Bilgi Temizle", "Clean Metadata", "device", "", ""],
   ["pdf-qr-ekle", "PDF'ye QR Kod Ekle", "Add QR Code to PDF", "device", "", ""],
-  ["yazi-editoru", "PDF Yaz (Yazı Editörü)", "Write PDF (Document Editor)", "device", "", ""],
+  ["yazi-editoru", "PDF Oluştur", "Create PDF", "device", "", ""],
   ["pdf-birlestir-icindekiler", "Birleştir + İçindekiler", "Merge + Table of Contents", "device", "", ""],
   ["sayfa-duzeni", "Sayfa Düzeni", "Page Layout", "device", "", ""],
   ["udf-to-pdf", "UDF'den PDF'e", "UDF to PDF", "device", "", ""],
@@ -107,7 +109,8 @@ const ROWS = [
 ];
 
 // Fotoğraf araçlarının hepsi cihazda çalışır (seo/photoTools.mjs).
-for (const m of PHOTO_TOOL_META) ROWS.push([m.slug, m.trName, m.enName, "device", "", ""]);
+// Video ve ses araçları da cihazda çalışır (seo/videoTools.mjs).
+for (const m of [...PHOTO_TOOL_META, ...VIDEO_TOOL_META]) ROWS.push([m.slug, m.trName, m.enName, "device", "", ""]);
 
 export const TOOL_PROCESSING = ROWS.map(([id, nameTr, nameEn, where, noteTr, noteEn]) => ({
   id,

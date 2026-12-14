@@ -22,6 +22,8 @@
  */
 
 import { PHOTO_TOOL_SLUGS } from "./photoTools.mjs";
+import { MEDIA_PLAN_LIMITS, MEDIA_MOBILE_INPUT_MB, formatMediaSize, mediaSizeSentence } from "../lib/mediaPlanLimits.mjs";
+import { VIDEO_TOOL_SLUGS } from "./videoTools.mjs";
 
 export const BRAND = "PDF Platform";
 
@@ -142,6 +144,8 @@ export const ARAC_SAYISI = TOOL_SLUGS.length;
 
 // Fotoğraf araçları (seo/photoTools.mjs) site haritasına ve SEO sayfalarına eklenir; "PDF aracı sayısı" sabiti yukarıda kaldı.
 TOOL_SLUGS.push(...PHOTO_TOOL_SLUGS);
+// Video ve ses araçları (seo/videoTools.mjs) de aynı biçimde eklenir.
+TOOL_SLUGS.push(...VIDEO_TOOL_SLUGS);
 /** Fotoğraf araçları DAHİL toplam: "toplam X araç" diyen yerler bunu kullanır; "PDF aracı" diyenler ARAC_SAYISI'nı. */
 export const TOPLAM_ARAC_SAYISI = TOOL_SLUGS.length;
 
@@ -179,7 +183,7 @@ export const PHOTO_HOME_SEO = {
     "Başvuru fotoğrafı hazırlayın, fotoğrafı boyutlandırın ve sıkıştırın, uzantısını değiştirin, konum bilgisini silin, baskıya hazırlayın. Fotoğraf araçları tarayıcınızda çalışır; fotoğrafınız cihazınızdan çıkmaz. Tek fotoğraf için üyelik gerekmez.",
     ["fotoğraf araçları", "başvuru fotoğrafı hazırlama", "fotoğraf boyutlandırma", "fotoğraf sıkıştırma", "uzantı değiştirme"],
     [
-      { q: "Fotoğraf araçları ücretsiz mi?", a: "Tek fotoğraf için ücretsizdir ve üyelik gerektirmez. Birden çok fotoğrafı tek seferde işlemek Pro'ya aittir." },
+      { q: "Fotoğraf araçları ücretsiz mi?", a: "Tek fotoğraf için ücretsizdir ve üyelik gerektirmez. Birden çok fotoğrafı tek seferde işlemek ücretli planlara aittir." },
       { q: "Fotoğrafım sunucuya yüklenir mi?", a: "Hayır. Fotoğraf araçları tarayıcınızda, cihazınızda çalışır; fotoğrafınız internete gönderilmez." },
       { q: "Başvuru fotoğrafını nasıl hazırlarım?", a: "Başvuru Fotoğrafı Hazırla aracında başvuracağınız yeri seçin; araç fotoğrafı kırpar, ölçüyü ayarlar ve dosya boyutunu sınıra sığdırır." },
     ],
@@ -191,9 +195,37 @@ export const PHOTO_HOME_SEO = {
     "Prepare an application photo, resize and compress a photo, change its file type, remove location data and get it ready for print. Photo tools run in your browser; your photo never leaves your device. No account is needed for a single photo.",
     ["photo tools", "application photo maker", "resize photo", "compress photo", "change photo format"],
     [
-      { q: "Are the photo tools free?", a: "A single photo is free with no account. Processing many photos in one go is a Pro feature." },
+      { q: "Are the photo tools free?", a: "A single photo is free with no account. Processing many photos in one go is a paid-plan feature." },
       { q: "Is my photo uploaded to a server?", a: "No. The photo tools run in your browser on your device; your photo is never sent over the internet." },
       { q: "How do I prepare an application photo?", a: "In the Application Photo Maker choose where you are applying; the tool crops the photo, sets the size and fits the file under the size limit." },
+    ],
+  ),
+};
+
+/** /video ana sayfası (video ve ses araçlarının girişi). */
+export const VIDEO_HOME_SEO = {
+  tr: T(
+    "Video Araçları: Sıkıştır, Kes, Dönüştür, Sesi Ayır",
+    "Videoyu sıkıştırın, kesin, birleştirin, MP4'e çevirin, sesini ayırın, GIF yapın. Tarayıcıda çalışır, dosya yüklenmez; filigran yok.",
+    "Video ve Ses Araçları",
+    `Video sıkıştırma, kesme, birleştirme, dönüştürme, altyazı ve yazı ekleme, ekran kaydı, ses kesme ve dönüştürme. Video ve ses araçları tarayıcınızda çalışır; dosyanız cihazınızdan çıkmaz. Üyeliksiz ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir, çıktıya filigran eklenmez.`,
+    ["video araçları", "video sıkıştırma", "video kesme", "videodan ses çıkarma", "mp4 dönüştürücü", "ses kesme"],
+    [
+      { q: "Video araçları ücretsiz mi?", a: `Evet. Üyeliksiz dosya başına ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir ve çıktıya filigran eklenmez.` },
+      { q: "Videom sunucuya yüklenir mi?", a: "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez." },
+      { q: "Ne kadar büyük video işleyebilirim?", a: `${mediaSizeSentence(true)}; telefonda en fazla ${formatMediaSize(MEDIA_MOBILE_INPUT_MB)}. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer.` },
+    ],
+  ),
+  en: T(
+    "Video Tools: Compress, Cut, Convert, Extract Audio",
+    "Compress, cut, merge and convert videos, extract audio and make GIFs. Runs in your browser, nothing is uploaded and no watermark is added.",
+    "Video and Audio Tools",
+    `Compress, cut, merge and convert video, add subtitles and text, record your screen, cut and convert audio. The video and audio tools run in your browser; your file never leaves your device. It is free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}, and no watermark is added.`,
+    ["video tools", "compress video", "cut video", "extract audio from video", "mp4 converter", "audio cutter"],
+    [
+      { q: "Are the video tools free?", a: `Yes. It is free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)} per file, and no watermark is added.` },
+      { q: "Is my video uploaded to a server?", a: "No. Processing happens in your browser on your device; the file is never sent over the internet." },
+      { q: "How large can my video be?", a: `${mediaSizeSentence(false)}; up to ${formatMediaSize(MEDIA_MOBILE_INPUT_MB)} on phones. Long, high-resolution videos take longer on weak devices.` },
     ],
   ),
 };
@@ -218,7 +250,7 @@ export const LANDING_SEO = {
       `PDF birleştirme, Word'e çevirme, küçültme, JPG'ye çevirme, düzenleme ve toplam ${TOPLAM_ARAC_SAYISI} araç. Üyeliksiz ve ücretsiz; birleştirme tarayıcınızda çalışır, kurulum yok.`,
     h1: `PDF Birleştir, Word'e Çevir, Küçült ve Düzenle — ${ARAC_SAYISI} PDF Aracı Tek Platformda`,
     intro:
-      `PDF Platform ${TOPLAM_ARAC_SAYISI} araç sunar: PDF birleştirme, ayırma, küçültme (sıkıştırma), Word/Excel/PowerPoint ve JPG dönüştürme, düzenleme, imzalama, form doldurma, tarama, filigran ve şifreleme. Birleştirme ve görselden PDF gibi araçlar üyelik gerektirmeden, tamamen tarayıcınızda çalışır — dosyalarınız cihazınızdan hiç çıkmaz, anında ve 80 MB'a kadar ücretsizdir. Kurulum gerekmez.`,
+      `PDF Platform ${TOPLAM_ARAC_SAYISI} araç sunar: PDF birleştirme, ayırma, küçültme (sıkıştırma), Word/Excel/PowerPoint ve JPG dönüştürme, düzenleme, imzalama, form doldurma, tarama, filigran ve şifreleme. Birleştirme ve görselden PDF gibi araçlar üyelik gerektirmeden, tamamen tarayıcınızda çalışır — dosyalarınız cihazınızdan hiç çıkmaz, anında ve ücretsizdir; dosya boyutu sınırı yükleme alanında yazar. Kurulum gerekmez.`,
     faq: [
       { q: "PDF birleştirmek için üye olmam gerekiyor mu?", a: "Hayır. Birleştirme, görselden PDF gibi temel araçları üyelik veya kayıt olmadan, ücretsiz ve sınırsız kullanabilirsiniz. Üyelik yalnızca işlem geçmişini kaydetmek, Word/Excel dönüştürme gibi gelişmiş araçlar ve daha büyük dosyalar için gerekir." },
       { q: "Dosyalarım güvende mi? Sunucuya yükleniyor mu?", a: "Birleştirme ve görselden PDF gibi araçlarda dosyalarınız tamamen TARAYICINIZDA (cihazınızda) işlenir — sunucuya hiç gönderilmez, bilgisayarınızdan çıkmaz. Sunucu gerektiren dönüştürme gibi işlemlerde ise içerik saklanmaz ve şifreli bağlantı kullanılır." },
@@ -236,7 +268,7 @@ export const LANDING_SEO = {
       `PDF to Word, merge, compress, PDF to JPG, edit and ${TOPLAM_ARAC_SAYISI} tools in total. Free, no sign-up; merge runs in your browser and your files never leave your device.`,
     h1: "Merge PDF, Convert, Compress and Edit — All PDF Tools in One Place",
     intro:
-      "PDF Platform brings PDF merge, split, compress, Word/Excel/PowerPoint conversion, watermarking and encryption into one platform. Tools like merge and image-to-PDF need no account and run entirely in your browser — your files never leave your device, processing is instant and free up to 80 MB. No installation required.",
+      "PDF Platform brings PDF merge, split, compress, Word/Excel/PowerPoint conversion, watermarking and encryption into one platform. Tools like merge and image-to-PDF need no account and run entirely in your browser — your files never leave your device, processing is instant and free; the file size limit is shown in the upload area. No installation required.",
     faq: [
       { q: "Do I need an account to merge PDF files?", a: "No. You can use basic tools like merge and image-to-PDF for free and without any sign-up or account. An account is only needed to save your history, for tools like Word/Excel conversion and OCR, and for larger files." },
       { q: "Are my files safe? Are they uploaded to a server?", a: "For tools like merge and image-to-PDF your files are processed entirely IN YOUR BROWSER (on your device) — they are never sent to a server and never leave your computer, so they're 100% private. Server-based tools like conversion don't retain content and use encrypted connections." },
@@ -391,7 +423,7 @@ export const API_SEO = {
     keywords: ["pdf api", "belge işleme api", "fatura okuma api", "pdf veri çıkarma api", "yapay zeka pdf api", "pdf özetleme api", "document ai api"],
     faq: [
       { q: "PDF Platform API'si ne yapar?", a: "PDF/belge metninden yapılandırılmış veri çıkarma, özetleme ve çeviriyi programatik sunar. /v1 uçlarını API anahtarınızla çağırır, JSON yanıt alırsınız." },
-      { q: "Nasıl başlarım?", a: "API anahtarı yalnızca Pro ve İşletme planlarında üretilir. Planınız varsa panelden bir anahtar üretin ve /v1/extract, /v1/summarize, /v1/translate uçlarını çağırın; her istek AI kredinizden düşer. Yapay zekâ uçları şu an çok yakında durumundadır." },
+      { q: "Nasıl başlarım?", a: "API anahtarı yalnızca API erişimi olan ücretli planlarda üretilir. Planınız varsa panelden bir anahtar üretin ve /v1/extract, /v1/summarize, /v1/translate uçlarını çağırın; her istek AI kredinizden düşer. Yapay zekâ uçları şu an çok yakında durumundadır." },
       { q: "Faturalandırma nasıl?", a: "Kullanım kredi bazlıdır: kredi paketi (top-up) alır, her API çağrısı metin uzunluğuna göre kredi harcar (her 60 bin karakter 1 kredi; çeviride her 20 bin karakter 1 kredi). Fatura otomatik kesilir." },
       { q: "Hangi işlemler API üzerinden yapılabiliyor?", a: "Faturalardan ve tablolardan yapılandırılmış veri çıkarma, uzun belgeleri özetleme, 12'den fazla dile çeviri ve iki belgeyi karşılaştırma. Hepsi tek API anahtarı ve aynı istek biçimiyle çalışır." },
       { q: "Yanıtlar hangi biçimde geliyor?", a: "Tüm uçlar JSON döner. Veri çıkarma uçlarında alan adları sabittir, böylece yanıtı doğrudan kendi veritabanınıza ya da muhasebe yazılımınıza yazabilirsiniz; serbest metin ayrıştırmanıza gerek kalmaz." },

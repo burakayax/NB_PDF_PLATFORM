@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { MonitorSmartphone } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { canvasToBlob, drawFit, drawTextOverlay, fileToCanvas, makeCanvas, type TextOverlay } from "../../../lib/imageOps";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, ColorField, LiveCanvas, ShapeIcon, Slider } from "./fields";
 
 const COVERS = [
@@ -57,7 +59,7 @@ export function CoverMakerTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips
+          <Chips icon={MonitorSmartphone}
             label={tr ? "Kapağı nerede kullanacaksınız?" : "Where will you use the cover?"}
             value={size}
             onChange={setSize}
@@ -77,6 +79,7 @@ export function CoverMakerTool({ language }: { language: Language }) {
             <ColorField label={tr ? "Yazı rengi" : "Text colour"} value={color} onChange={setColor} />
             <Slider label={tr ? "Arkayı koyulaştır (yazı okunsun)" : "Darken the back (so text reads)"} value={dark} min={0} max={80} unit="%" onChange={setDark} />
           </div>
+          <PhotoPreview>
           <div className="field field--full">
             <span>{tr ? "Önizleme" : "Preview"}</span>
             {ctx.previewUrl ? (
@@ -90,6 +93,7 @@ export function CoverMakerTool({ language }: { language: Language }) {
                 ref={(c) => { if (c) { const k = 640 / Math.max(cov.w, cov.h); c.width = Math.round(cov.w * k); c.height = Math.round(cov.h * k); paint(c.getContext("2d")!, c.width, c.height); } }} />
             )}
           </div>
+          </PhotoPreview>
         </>
       )}
     </PhotoToolShell>

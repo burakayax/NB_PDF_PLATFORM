@@ -1,4 +1,6 @@
 import { ToolText } from "../common/ToolName";
+import { ChainResult } from "../chain/ChainResult";
+import { useToolStage } from "../ui/toolStage";
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Pause, Play, Square } from "lucide-react";
@@ -25,6 +27,7 @@ export function TtsReadTool({ language }: { language: Language }) {
   const [src, setSrc] = useState<"pdf" | "text">("pdf");
   const [pages, setPages] = useState<string[] | null>(null);
   const [fileName, setFileName] = useState("");
+  useToolStage(Boolean(fileName) || pages !== null);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(1);
   const [typed, setTyped] = useState("");
@@ -252,7 +255,7 @@ export function TtsReadTool({ language }: { language: Language }) {
 
       {msg && <p className="field--full rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300" role="alert"><ToolText text={msg} /></p>}
 
-      <div className="field--full flex flex-wrap gap-2">
+      <div className="field--full sticky bottom-3 z-[6] flex flex-wrap gap-2">
         {!running ? (
           <button type="button" className="primary-action" disabled={!canStart} onClick={() => void start()}>
             {phase === "loading" ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{tr ? "Yükleniyor…" : "Loading…"}</span> : <span className="inline-flex items-center gap-2"><Play className="h-4 w-4" />{tr ? "Oku" : "Read aloud"}</span>}
@@ -279,6 +282,7 @@ export function TtsReadTool({ language }: { language: Language }) {
         )}
       </div>
 
+      {wav && <div className="field--full"><ChainResult blob={wav} filename={`${fileName.replace(/\.pdf$/i, "") || "sesli-okuma"}.wav`} source="pdf-sesli-oku" language={language} /></div>}
       <p className="field--full text-center text-[12px] text-slate-400">
         {tr
           ? "Yapay zekâ sesi tarayıcınızda çalışır — metniniz sunucumuza gönderilmez. Ses yapay olarak üretilmiştir; birini taklit etmek ya da dinleyiciyi yanıltmak için kullanmayın."

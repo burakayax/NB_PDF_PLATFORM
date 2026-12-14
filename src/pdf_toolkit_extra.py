@@ -7,6 +7,7 @@ pikepdf, pypdfium2 (PDFium), reportlab, PyPDF2 ve mevcut pdf_engine yardımcıla
 from __future__ import annotations
 
 import io
+import logging
 import os
 import shutil
 import subprocess
@@ -44,6 +45,8 @@ PDF_EXPORT_DPI_WEB = 300
 # NEDEN 2: Sayfa sayfa işlemek aynı zamanda daha hızlı — bellek baskısı altında
 # takas/çöp toplama maliyeti, paralellikten kazanılandan fazlaydı.
 _RASTER_PAGE_BATCH = 1
+
+logger = logging.getLogger(__name__)
 
 
 def _guvenli_raster_dpi(sayfa_sayisi: int, istenen_dpi: int) -> int:
@@ -666,6 +669,31 @@ def _egrilik_acisi(gri, azami: float = 10.0) -> float:
     return round(ince_aci, 2)
 
 
+def _gorunur_not_var(sayfa) -> bool:
+    """Sayfada bağlantı dışında görünen bir ek (annotation) var mı?"""
+    return any(str(a.get("/Subtype", "")) != "/Link" for a in (sayfa.obj.get("/Annots") or []))
+
+
+def _sayfayi_dondur(sayfa, aci: float) -> None:
+    """Sayfa içeriğini merkez çevresinde `aci` derece (saat yönünün tersine) döndürür.
+
+    Taranmış görüntü yeniden kodlanmaz: dosya büyümez, kalite kaybı olmaz. Sayfa kutusu
+    aynı kalır, taşan köşeler kırpılır, açılan köşeler beyaz görünür.
+    """
+    import math
+
+    x0, y0, x1, y1 = (float(v) for v in sayfa.cropbox)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    c, s = math.cos(math.radians(aci)), math.sin(math.radians(aci))
+    bas = (
+        f"q {c:.6f} {s:.6f} {-s:.6f} {c:.6f} "
+        f"{cx - c * cx + s * cy:.4f} {cy - s * cx - c * cy:.4f} cm "
+        f"{min(x0, x1):.4f} {min(y0, y1):.4f} {abs(x1 - x0):.4f} {abs(y1 - y0):.4f} re W n q\n"
+    )
+    sayfa.contents_add(bas.encode("ascii"), prepend=True)
+    sayfa.contents_add(b"\nQ Q\n")
+
+
 def deskew_pdf(
     input_path: str,
     output_path: str,
@@ -678,7 +706,7 @@ def deskew_pdf(
 
     Metin katmanı olan sayfalara DOKUNULMAZ (OCR'lı ya da dijital sayfa zaten düz; yeniden
     resme çevirmek metni seçilemez yapardı). `esik_aci`'ndan az eğri sayfa da olduğu gibi kalır.
-    Düzeltilen sayfa aynı ölçüde yeni bir sayfa olur; dönen köşeler beyazla dolar.
+    Düzeltilen sayfanın ölçüsü değişmez; içeriği yerinde döndürülür (bkz. `_sayfayi_dondur`).
     Döner: {"duzeltilen": n, "atlanan_metinli": m, "atlanan_duz": k, "acilar": {sayfa: derece}}.
     """
     import io
@@ -710,12 +738,18 @@ def deskew_pdf(
                 out.pages.append(src.pages[i])
                 atlanan_duz += 1
                 continue
-            im = reader.render(i, dpi=int(dpi)).convert("RGB")
-            im = im.rotate(aci, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
-            buf = io.BytesIO()
-            im.save(buf, format="JPEG", quality=88, optimize=True, dpi=(int(dpi), int(dpi)))
-            pw, ph = reader.page_size(i)
-            _pc.add_image_page(out, buf.getvalue(), im.width, im.height, pw, ph)
+            if _gorunur_not_var(src.pages[i]):
+                # Damga, imza kutusu gibi görünen ekler sayfa içeriğiyle birlikte dönmez;
+                # bu sayfa tek resme çevrilip öyle döndürülür.
+                im = reader.render(i, dpi=int(dpi)).convert("RGB")
+                im = im.rotate(aci, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+                buf = io.BytesIO()
+                im.save(buf, format="JPEG", quality=88, optimize=True, dpi=(int(dpi), int(dpi)))
+                pw, ph = reader.page_size(i)
+                _pc.add_image_page(out, buf.getvalue(), im.width, im.height, pw, ph)
+            else:
+                out.pages.append(src.pages[i])
+                _sayfayi_dondur(out.pages[-1], aci)
             duzeltilen += 1
             acilar[i + 1] = aci
         if duzeltilen == 0:
@@ -749,6 +783,7 @@ def _aralik_boyutu(src, a: int, b: int) -> int:
     d = _pc.new_pdf()
     try:
         _pc.append_pages(d, src, range(a, b + 1))
+        _pc.strip_unselected_content(d)
         return len(_pc.pdf_to_bytes(d))
     finally:
         d.close()
@@ -2612,6 +2647,56 @@ def _pptx_to_pdf_impl(pptx_path: str, pdf_path: str) -> bool:
 _PDFA_SURUMLERI = {"2b": 2, "3b": 3}
 
 
+def _pdfa_yazi_tipi_alt_kumesi() -> None:
+    """pdftopdfa'nın tam gömdüğü yazı tiplerini de alt kümeye indirir (dosya şişmesin).
+
+    Kütüphane (0.10.0) iki durumda yazı tipinin tamamını bırakıyor: Arial/Times gibi alt kümeleri
+    kendi tam yazı tipiyle değiştirdiğinde (değiştirme, alt kümelemeden SONRA gelir) ve belgede
+    tanımlı olup hiç kullanılmayan yazı tipinde (ör. Helvetica, ~560 KB). İkinci alt kümeleme
+    o adımın hemen ardından, PDF/A temizliğinden önce çalışır. Kütüphane içi yapı değişirse
+    sessizce devre dışı kalır: dosya büyük olur ama dönüşüm bozulmaz.
+    """
+    try:
+        from pdftopdfa.fonts import FontEmbedder
+        from pdftopdfa.fonts.analysis import get_font_name, get_font_type, is_font_embedded
+        from pdftopdfa.fonts.glyph_usage import collect_font_usage
+        from pdftopdfa.fonts.subsetter import FontSubsetter, SubsettingResult
+        from pdftopdfa.fonts.traversal import iter_all_page_fonts
+
+        asil = FontEmbedder.replace_subsetted_standard14_fonts
+    except Exception:
+        return
+    if getattr(asil, "_nb_alt_kume", False):
+        return
+
+    def sarmal(self, *args, **kwargs):
+        sonuc = asil(self, *args, **kwargs)
+        try:
+            kullanim = collect_font_usage(self.pdf, require_resolved_font=True)
+            kumeleyici, rapor = FontSubsetter(self.pdf), SubsettingResult()
+            bakilan: set = set()
+            for sayfa in self.pdf.pages:
+                for _ad, yazi in iter_all_page_fonts(sayfa):
+                    try:
+                        anahtar = yazi.objgen
+                        if anahtar == (0, 0) or anahtar in bakilan or not is_font_embedded(yazi):
+                            continue
+                        bakilan.add(anahtar)
+                        # Kullanımı görülmeyen basit yazı tipinde 256 kodun TAMAMI tutulur:
+                        # basit yazı tipi başka kod kullanamaz, yani hiçbir harf kaybolamaz.
+                        if get_font_type(yazi) in ("TrueType", "Type1", "MMType1"):
+                            kullanim.setdefault(anahtar, set(range(256)))
+                        kumeleyici._subset_font(yazi, anahtar, kullanim, rapor)
+                    except Exception:
+                        logger.debug("Yazı tipi alt kümelenemedi: %s", get_font_name(yazi), exc_info=True)
+        except Exception:
+            logger.warning("PDF/A yazı tipi alt kümeleme atlandı", exc_info=True)
+        return sonuc
+
+    sarmal._nb_alt_kume = True
+    FontEmbedder.replace_subsetted_standard14_fonts = sarmal
+
+
 def pdf_to_pdfa(
     input_path: str,
     output_path: str,
@@ -2636,6 +2721,8 @@ def pdf_to_pdfa(
         from pdftopdfa import convert_to_pdfa
     except Exception as exc:  # kütüphane kurulu değil
         raise Exception("PDF/A dönüşümü bu sunucuda kullanılamıyor.") from exc
+
+    _pdfa_yazi_tipi_alt_kumesi()
 
     with tempfile.TemporaryDirectory() as gecici:
         kaynak = Path(input_path)

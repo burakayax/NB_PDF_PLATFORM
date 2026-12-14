@@ -112,7 +112,7 @@ export function CvWizard({ data, onChange, tpl, tr, aiComingSoon, aiLocked, onAi
   }, [step]);
 
   return (
-    <div ref={rootRef} className="scroll-mt-28 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] shadow-[0_30px_80px_-40px_rgba(56,189,248,0.35)]">
+    <div ref={rootRef} className="scroll-mt-28 overflow-x-clip rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] shadow-[0_30px_80px_-40px_rgba(56,189,248,0.35)]">
       {/* İlerleme */}
       <div className="border-b border-white/10 px-5 pb-4 pt-5">
         <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-sky-300/90">
@@ -300,7 +300,7 @@ export function CvWizard({ data, onChange, tpl, tr, aiComingSoon, aiLocked, onAi
       </fieldset>
 
       {/* Alt gezinme */}
-      <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-black/20 px-5 py-3.5">
+      <div className="sticky bottom-[4.75rem] z-[6] flex items-center justify-between gap-2 rounded-b-2xl border-t border-white/10 bg-slate-900 px-5 py-3.5 lg:bottom-0">
         <button type="button" onClick={back} disabled={i === 0} className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-slate-300 hover:bg-white/10 disabled:opacity-30"><ArrowLeft className="h-4 w-4" />{tr ? "Geri" : "Back"}</button>
         <div className="flex items-center gap-2">
           {step !== "done" && step !== "you" && step !== "start" ? <button type="button" onClick={next} className="rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-slate-400 hover:bg-white/10 hover:text-white">{tr ? "Atla" : "Skip"}</button> : null}

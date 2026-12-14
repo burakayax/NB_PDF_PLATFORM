@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { GUEST_FILE_LIMIT_MB, totalSizeLimitMessage, useFileLimitMB } from "./uploadLimits";
+import { FREE_FILE_LIMIT_MB, GUEST_FILE_LIMIT_MB, totalSizeLimitMessage, useFileLimitIsGuest, useFileLimitMB } from "./uploadLimits";
 
 /**
  * Kendi dosyasını kendisi alan tek araçların boyut kuralı.
@@ -36,10 +36,20 @@ export const SIGNATURE_REQUEST_MAX_MB = 15;
  */
 export const TEXT_CONVERT_MAX_MB = 60;
 
-export function toolSizeLimitMB(userLimitMB: number, rule: ToolSizeRule): number | null {
+/**
+ * Misafirin sınırı panelden değişebilir; ücretsiz üyeninki (80) değişmez. Bu yüzden ikisi ayrı
+ * tutulur: `guest` true ise misafir sınırı, değilse ve kullanıcı ücretsiz düzeydeyse sabit 80 uygulanır.
+ */
+function freeTierLimitMB(userLimitMB: number, guest: boolean): number | null {
+  if (guest) return GUEST_FILE_LIMIT_MB;
+  return userLimitMB <= FREE_FILE_LIMIT_MB ? FREE_FILE_LIMIT_MB : null;
+}
+
+export function toolSizeLimitMB(userLimitMB: number, rule: ToolSizeRule, guest = false): number | null {
   if ("fixedMB" in rule) return rule.fixedMB;
-  if (userLimitMB <= GUEST_FILE_LIMIT_MB) return GUEST_FILE_LIMIT_MB;
-  return rule.paidCapMB === null ? null : Math.max(GUEST_FILE_LIMIT_MB, rule.paidCapMB);
+  const free = freeTierLimitMB(userLimitMB, guest);
+  if (free !== null) return free;
+  return rule.paidCapMB === null ? null : Math.max(FREE_FILE_LIMIT_MB, rule.paidCapMB);
 }
 
 /** Sınır aşılmışsa gösterilecek uyarı; aşılmamışsa null. */
@@ -48,8 +58,9 @@ export function toolSizeMessage(
   userLimitMB: number,
   rule: ToolSizeRule,
   language: "tr" | "en",
+  guest = false,
 ): string | null {
-  const limit = toolSizeLimitMB(userLimitMB, rule);
+  const limit = toolSizeLimitMB(userLimitMB, rule, guest);
   if (limit === null) return null;
   if ("fixedMB" in rule && rule.approxPages) {
     const big = files.find((f) => f.size > limit * 1024 * 1024);
@@ -60,15 +71,17 @@ export function toolSizeMessage(
       : `“${big.name}” is ${mb} MB. Up to ${limit} MB (about ${rule.approxPages.toLocaleString("en-US")} pages) can be converted. You can split the file and convert the parts separately.`;
   }
   // Plan önerisi yalnız ücretli planda bu araçta gerçekten daha büyük dosya açılıyorsa yazılır.
+  const freeLimit = freeTierLimitMB(userLimitMB, guest);
   const paidGetsMore =
     "paidCapMB" in rule &&
-    userLimitMB <= GUEST_FILE_LIMIT_MB &&
-    (rule.paidCapMB === null || rule.paidCapMB > GUEST_FILE_LIMIT_MB);
+    freeLimit !== null &&
+    (rule.paidCapMB === null || rule.paidCapMB > freeLimit);
   return totalSizeLimitMessage(files, limit, language, { toolCap: !paidGetsMore });
 }
 
 export function useToolSizeLimit(language: "tr" | "en", rule: ToolSizeRule) {
   const userLimitMB = useFileLimitMB();
+  const guest = useFileLimitIsGuest();
   const [message, setMessage] = useState<string | null>(null);
   const paidCapMB = "paidCapMB" in rule ? rule.paidCapMB : undefined;
   const fixedMB = "fixedMB" in rule ? rule.fixedMB : undefined;
@@ -78,12 +91,12 @@ export function useToolSizeLimit(language: "tr" | "en", rule: ToolSizeRule) {
   const reject = useCallback(
     (files: ReadonlyArray<{ name: string; size: number }>) => {
       const r: ToolSizeRule = fixedMB !== undefined ? { fixedMB, approxPages } : { paidCapMB: paidCapMB ?? null };
-      const next = toolSizeMessage(files, userLimitMB, r, language);
+      const next = toolSizeMessage(files, userLimitMB, r, language, guest);
       setMessage(next);
       return next !== null;
     },
-    [userLimitMB, language, paidCapMB, fixedMB, approxPages],
+    [userLimitMB, guest, language, paidCapMB, fixedMB, approxPages],
   );
 
-  return { limitMB: toolSizeLimitMB(userLimitMB, rule), message, reject };
+  return { limitMB: toolSizeLimitMB(userLimitMB, rule, guest), message, reject };
 }

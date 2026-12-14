@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChainResult } from "../chain/ChainResult";
 import { Check, Download, FileCheck2, FileText, Loader2, Lock, Search, Share2, Sparkles, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { ToolRating } from "../common/ToolRating";
@@ -6,11 +7,17 @@ import { RunsWhereBadge } from "../common/RunsWhereBadge";
 import { ToolUploadPanel } from "../common/ToolUploadPanel";
 import { imagesToSearchablePdf, pdfBytesToBlob } from "../../lib/clientPdf";
 import {
+  getPdfPageCount,
   imageFileToCanvas,
   ocrImagesToWords,
   pdfAlreadyHasText,
   renderPdfToCanvases,
+  type OcrWord,
 } from "../../lib/ocr";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { OCR_PAGE_LIMITS } from "../../lib/planTiers";
+import { pageCapSentence } from "../../lib/planLimitCopy";
 import { canvasToJpegBlob } from "../../lib/documentScan";
 import { totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
@@ -47,7 +54,22 @@ export function SearchablePdfTool({
   const [ocrPct, setOcrPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showJoin, setShowJoin] = useState(false);
-  const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
+  const [result, setResult] = useState<{ blob: Blob; filename: string; capped: boolean } | null>(null);
+  const tier = useCurrentTier();
+  // Belge başına sayfa sınırı (paket merdiveni; panelden değişir). 0 = üyelik ister (kayıt duvarı zaten çıkar).
+  const pageCap = OCR_PAGE_LIMITS[tier] > 0 ? OCR_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
+  const [pageCounts, setPageCounts] = useState<number[]>([]);
+  const totalPages = pageCounts.reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    let off = false;
+    void Promise.all(files.map((f) => (f.type === "application/pdf" ? getPdfPageCount(f) : Promise.resolve(1)))).then((c) => {
+      if (!off) setPageCounts(c);
+    });
+    return () => {
+      off = true;
+    };
+  }, [files]);
+  const capNotice = Number.isFinite(pageCap) && totalPages > pageCap ? pageCapSentence({ table: OCR_PAGE_LIMITS, tier, language, total: totalPages, done: false }) : null;
 
   function addFiles(list: FileList | File[]) {
     setError(null);
@@ -104,30 +126,53 @@ export function SearchablePdfTool({
     }
     setOcrPct(0);
     try {
-      // Kaynakları sayfa görüntülerine çevir: PDF → render, görsel → canvas.
-      const canvases: HTMLCanvasElement[] = [];
-      for (const f of files) {
+      // Sayfalar PARÇA PARÇA işlenir (tümü aynı anda bellekte tutulmaz); plan sınırını aşan sayfalar işlenmez, sonuçta söylenir.
+      const fontBytes = await fetch("/fonts/Roboto-Regular.ttf").then((r) => r.arrayBuffer());
+      const counts = await Promise.all(files.map((f, i) => (pageCounts[i] ?? (f.type === "application/pdf" ? getPdfPageCount(f) : Promise.resolve(1)))));
+      const grand = counts.reduce((a, b) => a + b, 0);
+      const toDo = Math.max(1, Math.min(grand || 1, pageCap));
+      const pages: Array<{ bytes: ArrayBuffer; mime: string; words: OcrWord[] }> = [];
+      let remaining = pageCap;
+      let capped = false;
+      const CHUNK = 8;
+      const doChunk = async (canvases: HTMLCanvasElement[]) => {
+        const before = pages.length;
+        const jpegs = await Promise.all(canvases.map((c) => canvasToJpegBlob(c, 0.9)));
+        const words = await ocrImagesToWords(canvases, (p) => setOcrPct(Math.min(1, (before + p.ratio * canvases.length) / toDo)));
+        const bufs = await Promise.all(jpegs.map((b) => b.arrayBuffer()));
+        bufs.forEach((bytes, i) => pages.push({ bytes, mime: "image/jpeg", words: words[i] ?? [] }));
+        for (const c of canvases) {
+          c.width = 0;
+          c.height = 0;
+        }
+      };
+      for (let fi = 0; fi < files.length; fi++) {
+        const f = files[fi]!;
+        if (remaining <= 0) {
+          capped = true;
+          break;
+        }
         if (f.type === "application/pdf") {
-          canvases.push(...(await renderPdfToCanvases(f)));
+          const n = counts[fi] || 0;
+          if (n === 0) {
+            await doChunk(await renderPdfToCanvases(f, 2, Number.isFinite(remaining) ? remaining : 300));
+            remaining -= 1;
+            continue;
+          }
+          const take = Math.min(n, remaining);
+          if (take < n) capped = true;
+          for (let from = 1; from <= take; from += CHUNK) {
+            await doChunk(await renderPdfToCanvases(f, 2, Math.min(CHUNK, take - from + 1), from));
+          }
+          remaining -= take;
         } else {
-          canvases.push(await imageFileToCanvas(f));
+          await doChunk([await imageFileToCanvas(f)]);
+          remaining -= 1;
         }
       }
-      if (canvases.length === 0) throw new Error("no pages");
-
-      const [fontBytes, jpegBlobs] = await Promise.all([
-        fetch("/fonts/Roboto-Regular.ttf").then((r) => r.arrayBuffer()),
-        Promise.all(canvases.map((c) => canvasToJpegBlob(c, 0.9))),
-      ]);
-      const wordsPerPage = await ocrImagesToWords(canvases, (p) => setOcrPct(p.ratio));
-      const pageBufs = await Promise.all(jpegBlobs.map((b) => b.arrayBuffer()));
-      const pages = pageBufs.map((bytes, i) => ({
-        bytes,
-        mime: "image/jpeg",
-        words: wordsPerPage[i] ?? [],
-      }));
+      if (pages.length === 0) throw new Error("no pages");
       const outBytes = await imagesToSearchablePdf(pages, fontBytes);
-      setResult({ blob: pdfBytesToBlob(outBytes), filename: "aranabilir.pdf" });
+      setResult({ blob: pdfBytesToBlob(outBytes), filename: "aranabilir.pdf", capped });
     } catch {
       setError(tr ? "Aranabilir PDF oluşturulamadı." : "Could not create the searchable PDF.");
     } finally {
@@ -176,6 +221,7 @@ export function SearchablePdfTool({
         <p className="mt-1 text-sm text-slate-400">
           {tr ? "Artık Ctrl+F ile arayabilir, metni kopyalayabilirsiniz." : "You can now search with Ctrl+F and copy text."}
         </p>
+        {result.capped && <PlanLimitNotice language={language} source="ocr_pages" className="mx-auto mt-4 max-w-xl text-left" text={pageCapSentence({ table: OCR_PAGE_LIMITS, tier, language, total: 0, done: true })} />}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
@@ -204,6 +250,7 @@ export function SearchablePdfTool({
           </button>
         </div>
         <ToolRating toolSlug="aranabilir-pdf" language={language} />
+        <ChainResult blob={result.blob} filename={result.filename} source="aranabilir-pdf" language={language} />
       </div>
     );
   }
@@ -256,6 +303,8 @@ export function SearchablePdfTool({
           {error}
         </p>
       )}
+
+      <PlanLimitNotice language={language} source="ocr_pages" text={capNotice} className="mt-3" />
 
       {ocrPct !== null && (
         <div className="mt-4 rounded-2xl border border-violet-400/25 bg-violet-500/[0.08] px-5 py-3.5">

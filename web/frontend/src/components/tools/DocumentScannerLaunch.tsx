@@ -53,7 +53,7 @@ export function DocumentScannerLaunch({
           {tr
             ? isPro
               ? "Kamerayı belgeye doğrult — kenarlar canlı bulunur, belge sabitlenince kendiliğinden çekilir ve PDF olur."
-              : "Kamerayı belgeye doğrult, fotoğrafı çek — kenarlar otomatik bulunur, perspektif düzelir ve PDF olur. (Sabitlenince kendiliğinden çekme Pro'da.)"
+              : "Kamerayı belgeye doğrult, fotoğrafı çek — kenarlar otomatik bulunur, perspektif düzelir ve PDF olur. (Sabitlenince kendiliğinden çekme ücretli planlarda.)"
             : isPro
               ? "Point the camera at the document — edges are tracked live, it captures when steady and becomes a PDF."
               : "Point the camera and take the shot — edges are detected for you, perspective is fixed and you get a PDF. (Hands-free auto capture is on Pro.)"}
@@ -62,6 +62,8 @@ export function DocumentScannerLaunch({
         <button
           type="button"
           onClick={() => setOpen(true)}
+          // Zincirden taşınan fotoğraf için tarayıcı kendiliğinden açılır (lib/chain/deliver.ts).
+          data-chain-open="belge-tara"
           className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-6 py-4 text-[16px] font-bold text-white shadow-[0_18px_44px_-12px_rgba(6,182,212,0.7)] ring-1 ring-white/10 transition hover:from-cyan-500 hover:to-blue-500"
         >
           <Camera className="h-5 w-5" />

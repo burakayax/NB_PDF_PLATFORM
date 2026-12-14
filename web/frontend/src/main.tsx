@@ -2,6 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { ChainBarHost } from "./components/chain/ChainBar";
+import { installChainCapture } from "./lib/chain/capture";
+import { installTranslateGuard } from "./lib/translateGuard";
 import { BackToTopButton } from "./components/common/BackToTopButton";
 import { CookieConsentGate } from "./components/common/CookieConsentGate";
 import { PwaPrompts } from "./components/common/PwaPrompts";
@@ -36,6 +39,7 @@ try {
 import "./styles/readability.css";
 import "./styles/theme-light.css";
 import "./styles/canlandirma.css";
+import "./styles/tool-ui.css";
 
 // Eski e-postalardaki doğrulama bağlantısı SPA'nın kendi alanına (/api/auth/verify-email) düşüyordu
 // ve ana sayfaya atıyordu. API adresi biliniyorsa isteği API'ye ilet; API doğrular ve
@@ -86,8 +90,10 @@ async function setDocumentLanguage() {
 // Kritik render yolundan çıkar: ilk boyamayı bloklamasın.
 void setDocumentLanguage();
 
+installTranslateGuard();
 installProductionGuards();
 installChunkReloadGuard();
+installChainCapture();
 
 if (import.meta.env.VITE_BLOCK_SEARCH_INDEXING === "true") {
   const tag = document.querySelector('meta[name="robots"]');
@@ -171,6 +177,7 @@ if (googleKayitSayfasi) {
           <BrowserRouter>
             <SettingsProvider>
               <App />
+              <ChainBarHost />
               <BackToTopButton />
               <PwaPrompts />
               <CookieConsentGate />

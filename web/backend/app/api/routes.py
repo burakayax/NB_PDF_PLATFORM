@@ -745,12 +745,15 @@ async def pdf_to_excel(
         sp = str(saved_file)
         output_name = format_derived_filename(file.filename or saved_file.name, "Excel", "xlsx")
         output_path = workdir / output_name
+        # Eski (yedek) uç: motor ayrı süreçte çalışabildiği için sınır uygulanır ama atlanan sayfa bilgisi
+        # geri taşınmaz; arayüz bu işi `/start` ucundan yapar (orada bilgi sonuç ekranına gelir).
         await run_sandboxed(
             engine.pdf_text_to_excel,
             sp,
             str(output_path),
             preserve_tables=True,
             password=password.strip() or None,
+            ocr_max_pages=_ocr_page_limit(decision),
         )
         user_id = await saas_current_user_id(token)
 
@@ -931,6 +934,8 @@ async def pdf_to_excel_start(
         output_name = format_derived_filename(file.filename or saved_file.name, "Excel", "xlsx")
         output_path = workdir / output_name
         pwd = password.strip() or None
+        ocr_info: dict = {}
+        ocr_limit = _ocr_page_limit(decision)
 
         def _run(progress_cb):
             engine.pdf_text_to_excel(
@@ -939,6 +944,8 @@ async def pdf_to_excel_start(
                 progress_callback=progress_cb,
                 preserve_tables=True,
                 password=pwd,
+                ocr_max_pages=ocr_limit,
+                bilgi=ocr_info,
             )
             return output_path
 
@@ -958,6 +965,7 @@ async def pdf_to_excel_start(
             workdir=workdir,
             owner_id=user_id,
             saas_gating=_saas_gating_from_check(decision),
+            extra=ocr_info,
             running_message="Excel'e dönüştürülüyor...",
             done_message="Excel dosyanız hazır.",
             fail_message="Excel'e dönüştürme başarısız oldu.",
@@ -969,6 +977,13 @@ async def pdf_to_excel_start(
         cleanup_and_raise(workdir, error)
 
 
+def _ocr_page_limit(decision: dict) -> int | None:
+    """Planın belge başına taranmış-sayfa (OCR) sınırı. Karar Node'dan gelir (``ocrPageLimit``; panelden değişir);
+    alan yoksa ya da geçersizse None → motorun eski sunucu sınırı geçerli."""
+    v = decision.get("ocrPageLimit")
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None
+
+
 def _parse_compress_target(target_kb: int, allow_rasterize: str) -> tuple[int, bool]:
     """Hedef boyut alanlarını doğrular. Döner: (hedef_bayt — 0 = hedef yok, görüntüye çevirme izni)."""
     if not target_kb:
@@ -977,6 +992,38 @@ def _parse_compress_target(target_kb: int, allow_rasterize: str) -> tuple[int, b
     if target_kb < 20 or target_kb > 200 * 1024:
         raise HTTPException(status_code=400, detail="Hedef boyut 20 KB ile 200 MB arasında olmalıdır.")
     return int(target_kb) * 1024, (allow_rasterize or "").strip().lower() in ("1", "true", "on", "yes")
+
+
+def _require_target_size_allowed(target_bytes: int, decision: dict) -> None:
+    """Hedef boyut (örn. 200 KB) yalnız Başlangıç ve üstünde (panelden değişir). Hazır 3 seviye herkese açık.
+
+    Karar Node'dan gelir (``targetSizeAllowed``). GÜVENLİ VARSAYILAN: alan yoksa ya da ``True`` değilse kapı KAPALI
+    kalır (eksik/bozuk yanıt asla kapıyı açmaz). Mesaj yalnız gerçekten ücretsiz/misafir için "Başlangıç ve üstü" der;
+    ücretli üyede alan eksikse "doğrulanamadı", panel eşiği daha yüksekse "paketinde açık değil" denir."""
+    if not target_bytes:
+        return
+    allowed = decision.get("targetSizeAllowed")
+    if allowed is True:
+        return
+    plan = str(decision.get("plan") or "").upper()
+    paid = plan in ("STARTER", "PLUS", "PRO", "BUSINESS")
+    if allowed is None:
+        if paid:
+            raise HTTPException(
+                status_code=503,
+                detail="Paket bilgin şu an doğrulanamadı. Lütfen birkaç saniye sonra yeniden dene.",
+            )
+        detail = "Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık."
+        raise HTTPException(status_code=403, detail=detail)
+    if paid:
+        raise HTTPException(
+            status_code=403,
+            detail="Tam istediğin boyuta sıkıştırma mevcut paketinde açık değil; daha üst bir pakette açık. Hazır kalite seviyeleri herkese açık.",
+        )
+    raise HTTPException(
+        status_code=403,
+        detail="Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık.",
+    )
 
 
 @router.post("/compress/start")
@@ -997,6 +1044,7 @@ async def compress_pdf_start(
     """
     target_bytes, want_raster = _parse_compress_target(target_kb, allow_rasterize)
     decision = await entitlement_check(token, "compress")
+    _require_target_size_allowed(target_bytes, decision)
     workdir = create_workdir()
     try:
         saved_file = await save_upload(file, workdir, max_bytes=max_bytes_from_decision(decision))
@@ -1070,6 +1118,7 @@ async def compress_pdf(
     ``GET /api/pdf/result/{id}/download`` (not on this POST)."""
     target_bytes, want_raster = _parse_compress_target(target_kb, allow_rasterize)
     decision = await entitlement_check(token, "compress")
+    _require_target_size_allowed(target_bytes, decision)
 
     workdir = create_workdir()
     try:

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PaintBucket, Printer, Ruler, Scissors } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
@@ -49,11 +50,11 @@ export function BleedTool({ language }: { language: Language }) {
     >
       {() => (
         <>
-          <Chips label={tr ? "Basılıp kesildikten sonra hangi boyda olacak?" : "What size after printing and trimming?"} value={paper} onChange={setPaper} options={[...PAPERS.map((x) => ({ id: x.id, text: tr ? x.tr : x.en })), { id: CUSTOM_PAPER_OPTION.id, text: tr ? CUSTOM_PAPER_OPTION.tr : CUSTOM_PAPER_OPTION.en }]} />
+          <Chips icon={Ruler} label={tr ? "Basılıp kesildikten sonra hangi boyda olacak?" : "What size after printing and trimming?"} value={paper} onChange={setPaper} options={[...PAPERS.map((x) => ({ id: x.id, text: tr ? x.tr : x.en })), { id: CUSTOM_PAPER_OPTION.id, text: tr ? CUSTOM_PAPER_OPTION.tr : CUSTOM_PAPER_OPTION.en }]} />
           {paper === "custom" && <SizeInput tr={tr} wMm={cw} hMm={chh} onChange={(w, h) => { setCw(w); setChh(h); }} />}
-          <Chips label={tr ? "Kenardan ne kadar fazlalık bırakılsın? (taşma payı)" : "How much extra at the edges? (bleed)"} value={bleed} onChange={setBleed} options={[{ id: 2, text: "2 mm", hint: tr ? "Dar" : "Narrow" }, { id: 3, text: "3 mm", hint: tr ? "En yaygın olanı" : "Most common" }, { id: 5, text: "5 mm", hint: tr ? "Geniş" : "Wide" }]} hint={tr ? "Matbaanız farklı bir pay isteyebilir; önce onlara sorun." : "Your printer may want a different bleed; ask them first."} />
-          <Chips label={tr ? "Fazlalık neyle doldurulsun?" : "Fill the extra with what?"} value={mode} onChange={setMode} options={[{ id: "fill", text: tr ? "Fotoğrafı biraz büyüt" : "Enlarge the photo a little", hint: tr ? "Kenardaki bir kısım kesimde gidebilir" : "A bit of the edge may be trimmed" }, { id: "mirror", text: tr ? "Kenarları yansıt" : "Mirror the edges", hint: tr ? "Fotoğrafın tamamı kalır, fazlalık ayna görüntüsüyle dolar" : "Whole photo stays; extra is a mirror image" }]} />
-          <Chips label={tr ? "Baskı netliği" : "Print sharpness"} value={dpi} onChange={setDpi} options={[{ id: 300, text: tr ? "Standart" : "Standard", hint: tr ? "300 DPI · matbaaların istediği" : "300 DPI · what printers ask for" }, { id: 600, text: tr ? "Çok ince" : "Extra fine", hint: tr ? "600 DPI · dosya büyür" : "600 DPI · bigger file" }]} />
+          <Chips icon={Scissors} label={tr ? "Kenardan ne kadar fazlalık bırakılsın? (taşma payı)" : "How much extra at the edges? (bleed)"} value={bleed} onChange={setBleed} options={[{ id: 2, text: "2 mm", hint: tr ? "Dar" : "Narrow" }, { id: 3, text: "3 mm", hint: tr ? "En yaygın olanı" : "Most common" }, { id: 5, text: "5 mm", hint: tr ? "Geniş" : "Wide" }]} hint={tr ? "Matbaanız farklı bir pay isteyebilir; önce onlara sorun." : "Your printer may want a different bleed; ask them first."} />
+          <Chips icon={PaintBucket} label={tr ? "Fazlalık neyle doldurulsun?" : "Fill the extra with what?"} value={mode} onChange={setMode} options={[{ id: "fill", text: tr ? "Fotoğrafı biraz büyüt" : "Enlarge the photo a little", hint: tr ? "Kenardaki bir kısım kesimde gidebilir" : "A bit of the edge may be trimmed" }, { id: "mirror", text: tr ? "Kenarları yansıt" : "Mirror the edges", hint: tr ? "Fotoğrafın tamamı kalır, fazlalık ayna görüntüsüyle dolar" : "Whole photo stays; extra is a mirror image" }]} />
+          <Chips icon={Printer} label={tr ? "Baskı netliği" : "Print sharpness"} value={dpi} onChange={setDpi} options={[{ id: 300, text: tr ? "Standart" : "Standard", hint: tr ? "300 DPI · matbaaların istediği" : "300 DPI · what printers ask for" }, { id: 600, text: tr ? "Çok ince" : "Extra fine", hint: tr ? "600 DPI · dosya büyür" : "600 DPI · bigger file" }]} />
         </>
       )}
     </PhotoToolShell>

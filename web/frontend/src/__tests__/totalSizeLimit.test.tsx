@@ -65,7 +65,7 @@ describe("totalSizeLimitMessage", () => {
 describe("Misafir PDF Birleştir — toplam sınır", () => {
   const add = (container: HTMLElement, files: File[]) =>
     fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files } });
-  const mergeButton = () => screen.getByRole("button", { name: /Birleştir →/ }) as HTMLButtonElement;
+  const mergeButton = () => screen.getByRole("button", { name: /PDF.i Birleştir/ }) as HTMLButtonElement;
 
   it("ilk ekranda sınırın toplam olduğunu yazar", () => {
     render(<GuestToolCore tool="merge" language="tr" />);

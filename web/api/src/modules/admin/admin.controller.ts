@@ -30,6 +30,7 @@ import {
   adminPatchSettingsSchema,
   adminPaymentPricesBodySchema,
   adminPlanLimitsBodySchema,
+  adminTierBookBodySchema,
   adminResetBodySchema,
   adminRevisionsQuerySchema,
   adminGrantTempPlanSchema,
@@ -51,6 +52,7 @@ import {
   adminAddBlockedEmailRaw,
   adminPutPaymentPrices,
   adminPutPlanLimits,
+  adminPutTierBook,
   adminRemoveBlockedEmailRaw,
   buildUsageExportCsv,
   createUserForAdmin,
@@ -395,6 +397,15 @@ export async function adminPutPlanLimitsController(request: Request, response: R
     throw new HttpError(400, parsed.error.issues[0]?.message ?? "Invalid body.");
   }
   await adminPutPlanLimits(parsed.data, adminActor(request));
+  response.json({ ok: true });
+}
+
+export async function adminPutTierBookController(request: Request, response: Response) {
+  const parsed = adminTierBookBodySchema.safeParse(request.body);
+  if (!parsed.success) {
+    throw new HttpError(400, parsed.error.issues[0]?.message ?? "Invalid body.");
+  }
+  await adminPutTierBook(parsed.data, adminActor(request));
   response.json({ ok: true });
 }
 

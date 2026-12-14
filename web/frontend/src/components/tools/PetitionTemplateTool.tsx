@@ -1,3 +1,4 @@
+import { useToolStage } from "../ui/toolStage";
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -15,6 +16,7 @@ export function PetitionTemplateTool({ language }: { language: Language }) {
   const tr = language === "tr";
   const [tid, setTid] = useState(PETITION_TEMPLATES[0]!.id);
   const [values, setValues] = useState<Values>({ tarih: todayTr() });
+  const stageRef = useToolStage(true);
   const [format, setFormat] = useState<"pdf" | "udf">("pdf");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export function PetitionTemplateTool({ language }: { language: Language }) {
   }
 
   return (
+    <div ref={stageRef} className="nbs">
     <div className="tool-form">
       <div className="field field--full">
         <span>{tr ? "Hangi dilekçeyi yazacaksınız?" : "Which petition?"}</span>
@@ -115,12 +118,13 @@ export function PetitionTemplateTool({ language }: { language: Language }) {
         <p className="field--full rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300" role="alert">{error}</p>
       )}
 
-      <button type="button" className="primary-action" onClick={() => void create()} disabled={busy}>
+      <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" onClick={() => void create()} disabled={busy}>
         {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{tr ? "Hazırlanıyor…" : "Preparing…"}</span> : tr ? "Dilekçeyi oluştur" : "Create letter"}
       </button>
       <p className="field--full text-center text-[12px] text-slate-400">
         {tr ? "Bilgileriniz tarayıcınızda kalır — sunucumuza gönderilmez." : "Your details stay in your browser — nothing is sent to our servers."}
       </p>
+    </div>
     </div>
   );
 }

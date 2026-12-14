@@ -625,7 +625,7 @@ def _is_scanned_pdf(pdf_path: str, password: Optional[str] = None) -> bool:
         scanned_pages = 0
         for i in range(n):
             # Sayfa taranmış mı: görsel var AND metin çok az (sayfa başına <30 karakter)
-            if r.has_images(i) and r.text_len(i) < 30:
+            if r.has_images(i) and r.visible_text_len(i) < 30:
                 scanned_pages += 1
         return scanned_pages >= max(1, n * 0.5)
 
@@ -821,6 +821,29 @@ def _build_docx_from_paragraphs(dw: "Document", paragraphs: List[str], page_num:
                 run.font.size = Pt(11)
 
 
+def _docx_sayfa_bolumu(dw, boyut, ilk: bool, sayfa_sonu: bool = False) -> None:
+    """Word bölümünü PDF sayfasının boyut ve yönüne uydurur (python-docx varsayılanı Letter'dır).
+
+    İlk sayfa var olan bölümü ayarlar; boyut değişince yeni bölüm açılır, aynı
+    boyutta istenirse yalnızca sayfa sonu eklenir.
+    """
+    from docx.enum.section import WD_ORIENT, WD_SECTION
+    from docx.shared import Pt
+
+    w, h = float(boyut[0]), float(boyut[1])
+    sec = dw.sections[-1]
+    if not ilk:
+        if abs(sec.page_width.pt - w) <= 2 and abs(sec.page_height.pt - h) <= 2:
+            if sayfa_sonu:
+                dw.add_page_break()
+            return
+        sec = dw.add_section(WD_SECTION.NEW_PAGE)
+    sec.orientation = WD_ORIENT.LANDSCAPE if w > h else WD_ORIENT.PORTRAIT
+    sec.page_width, sec.page_height = Pt(w), Pt(h)
+    kenar = Pt(min(56.0, w * 0.08))
+    sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = kenar
+
+
 def _pdf_to_word_easyocr(
     pdf_path: str,
     docx_path: str,
@@ -871,8 +894,7 @@ def _pdf_to_word_easyocr(
             img_bytes = _buf.getvalue()
             page_w_px = _pil.width
 
-            if i > 0:
-                dw.add_page_break()
+            _docx_sayfa_bolumu(dw, doc_pdf.page_size(i), i == 0, sayfa_sonu=True)
 
             try:
                 results = _reader.readtext(img_bytes, detail=1, paragraph=False)
@@ -1177,9 +1199,8 @@ def _pdf_to_word_ocr(
             img_proc = _preprocess_ocr_image(img)
             page_w = img_proc.width
 
-            # Sayfa sonu (ilk sayfa hariç)
-            if i > 0:
-                dw.add_page_break()
+            # Sayfa boyutu/yönü korunur; ilk sayfa hariç sayfa sonu eklenir.
+            _docx_sayfa_bolumu(dw, doc_pdf.page_size(i), i == 0, sayfa_sonu=True)
 
             # --psm 3: Otomatik sayfa segmentasyonu — tek sütun varsaymaz,
             # çok sütunlu ve karışık sayfa yapılarını doğru tanır.
@@ -1341,6 +1362,7 @@ def _pdf_tables_to_docx(
             if progress_callback:
                 progress_callback(i, max(1, toplam), f"Sayfa {i}/{toplam} Word'e aktarılıyor")
             try:
+                _docx_sayfa_bolumu(doc, (page.width, page.height), i == 1)
                 found = page.find_tables(table_settings=_TABLE_SETTINGS_LINES)
                 if found:
                     # SAYFADAKİ TABLO DIŞI YAZILAR DA AKTARILIR.
@@ -2392,10 +2414,48 @@ def _excel_hucre_degeri(ham: str):
 
 
 class _OkunacakMetinYok(Exception):
-    """PDF'te aktarılacak metin yok; iletisi kullanıcıya olduğu gibi gösterilir."""
+    """PDF'te aktarılacak metin yok; iletisi kullanıcıya olduğu gibi gösterilir.
+
+    `ocr_denendi`: taranmış sayfalar zaten OCR'dan geçti ve boş döndü; satır satır
+    aktarım aynı OCR'ı ikinci kez çalıştırmasın.
+    """
+
+    ocr_denendi = False
 
 
-def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, password: Optional[str] = None) -> bool:
+class _OcrSayfaSiniriAsildi(Exception):
+    """OCR'a düşecek (taranmış) sayfa sayısı sınırı aştı; iletisi kullanıcıya olduğu gibi gösterilir."""
+
+
+def _excel_ocr_sayfa_siniri() -> int:
+    """Excel aktarımında OCR'lanacak en fazla taranmış sayfa (Word sınırıyla aynı: 150).
+
+    Metin katmanı olan sayfalar bu sınıra sayılmaz; yalnız OCR'a düşen sayfalar sayılır.
+    """
+    try:
+        return max(1, int(os.environ.get("NB_EXCEL_OCR_MAX_PAGES", "150")))
+    except ValueError:
+        return 150
+
+
+def _ocr_sinir_hatasi(sayfa: Optional[int]) -> "_OcrSayfaSiniriAsildi":
+    limit = _excel_ocr_sayfa_siniri()
+    sayi = f"{sayfa} sayfa" if sayfa else f"{limit}'den fazla sayfa"
+    return _OcrSayfaSiniriAsildi(
+        f"Bu belgede metin katmanı olmayan (taranmış) {sayi} var. Taranmış sayfalar okunarak "
+        f"Excel'e aktarılıyor ve bu işlem en fazla {limit} taranmış sayfada yapılabiliyor. "
+        f"Belgeyi «PDF Böl» aracıyla {limit} sayfalık parçalara ayırıp her parçayı ayrı ayrı dönüştürebilirsiniz."
+    )
+
+
+def _pdf_tables_to_excel(
+    pdf_path: str,
+    xlsx_path: str,
+    progress_callback=None,
+    password: Optional[str] = None,
+    ocr_max_pages: Optional[int] = None,
+    bilgi: Optional[dict] = None,
+) -> bool:
     """PDF'teki tabloları Excel'e aktarır.
 
     ÇIKTI BİÇİMİ — sayfa başına ayrı sekme DEĞİL, KESİNTİSİZ tek tablo.
@@ -2430,6 +2490,7 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
         collected: list[list[list[str]]] = []          # mantıksal tablolar
         text_pages: list[tuple[int, str]] = []          # tablosuz sayfaların metni
         headers: list[Optional[list[str]]] = []         # her mantıksal tablonun başlığı
+        scanned_pages: list[int] = []                   # metni olmayan (taranmış) sayfalar
 
         with pdfplumber.open(pdf_path, password=password) as pdf:
             total_pages = len(pdf.pages)
@@ -2502,6 +2563,8 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
                     text = (page.extract_text() or "").strip()
                     if text:
                         text_pages.append((i, text))
+                    else:
+                        scanned_pages.append(i)  # metin katmanı yok → aşağıda OCR
 
                 # Sayfa önbelleğini boşalt — bellek için ŞART.
                 #
@@ -2516,6 +2579,35 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
                     page.get_textmap.cache_clear()
                 except Exception:
                     pass
+
+        # ── 1b) Taranmış sayfalar sessizce atlanmasın: Tesseract OCR ile oku ──
+        if scanned_pages:
+            if ocr_max_pages is not None and ocr_max_pages > 0:
+                # Plan sınırı: ilk N taranmış sayfa okunur, kalanı atlanır (engelleme yok; sonuçta söylenir).
+                if bilgi is not None:
+                    bilgi["ocr_sayfa_toplam"] = len(scanned_pages)
+                    bilgi["ocr_sayfa_islenen"] = min(len(scanned_pages), ocr_max_pages)
+                scanned_pages = scanned_pages[:ocr_max_pages]
+            elif len(scanned_pages) > _excel_ocr_sayfa_siniri():
+                raise _ocr_sinir_hatasi(len(scanned_pages))
+            from src.pdfcore import PdfiumReader as _PdfiumReader
+            _odoc = None
+            try:
+                for n, pno in enumerate(scanned_pages, start=1):
+                    if progress_callback:
+                        progress_callback(n, max(1, len(scanned_pages)), f"Taranmış sayfa okunuyor: {n}/{len(scanned_pages)}")
+                    try:
+                        if _odoc is None:
+                            _odoc = _PdfiumReader(pdf_path, (password or "").strip() or None)
+                        ocr_txt = ocr_page_text(_odoc, pno - 1)
+                    except Exception:
+                        ocr_txt = ""
+                    if ocr_txt.strip():
+                        text_pages.append((pno, ocr_txt))
+            finally:
+                if _odoc is not None:
+                    _odoc.close()
+            text_pages.sort(key=lambda t: t[0])
 
         # ── 2) Tek sayfada, kesintisiz yaz ─────────────────────────────────
         wb = Workbook()
@@ -2600,15 +2692,21 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
             tws.column_dimensions["B"].width = 100
             tws.freeze_panes = "A2"
 
+        if current_row == 1 and text_pages:
+            # Hiç tablo yok (ör. taranmış belge): boş "Tablo" sekmesi bırakma.
+            wb.remove(ws)
+
         if current_row == 1 and not text_pages:
             # Boş dosya teslim edip hak düşürmek yerine sebebi söyle.
-            raise _OkunacakMetinYok(
+            yok = _OkunacakMetinYok(
                 "Bu PDF'te okunacak metin yok (taranmış sayfa olabilir). Excel'e aktarılacak veri bulunamadı."
             )
+            yok.ocr_denendi = bool(scanned_pages)
+            raise yok
 
         wb.save(xlsx_path)
         return True
-    except _OkunacakMetinYok:
+    except (_OkunacakMetinYok, _OcrSayfaSiniriAsildi):
         raise
     except Exception as e:
         raise Exception(f"PDF tablo -> Excel Hatası: {e}") from e
@@ -2630,9 +2728,15 @@ def pdf_text_to_excel(
     progress_callback=None,
     preserve_tables: bool = False,
     password: Optional[str] = None,
+    ocr_max_pages: Optional[int] = None,
+    bilgi: Optional[dict] = None,
 ) -> bool:
     """
     PDF'i Excel'e aktarır.
+
+    `ocr_max_pages`: planın belge başına taranmış-sayfa (OCR) sınırı. Verilirse ilk N taranmış sayfa
+    okunur, kalanı atlanır (hata verilmez); `bilgi` sözlüğüne `ocr_sayfa_toplam` / `ocr_sayfa_islenen`
+    yazılır. Verilmezse eski davranış: sunucu sınırı (NB_EXCEL_OCR_MAX_PAGES) aşılırsa açıklamalı hata.
     preserve_tables=True ise önce tablo yapısını korumaya çalışır.
     Aksi halde sayfa/satır bazlı metin aktarımı yapar.
     """
@@ -2642,12 +2746,20 @@ def pdf_text_to_excel(
     with tempfile.TemporaryDirectory() as yon_dir:
         duz = upright_copy(pdf_path, yon_dir, password)
         if duz != pdf_path:
-            return pdf_text_to_excel(duz, xlsx_path, progress_callback, preserve_tables, None)
+            return pdf_text_to_excel(duz, xlsx_path, progress_callback, preserve_tables, None, ocr_max_pages, bilgi)
 
+    ocr_denendi = False
     if preserve_tables:
         try:
-            return _pdf_tables_to_excel(pdf_path, xlsx_path, progress_callback=progress_callback, password=password)
-        except _OkunacakMetinYok:
+            return _pdf_tables_to_excel(
+                pdf_path, xlsx_path, progress_callback=progress_callback, password=password,
+                ocr_max_pages=ocr_max_pages, bilgi=bilgi,
+            )
+        except _OkunacakMetinYok as e:
+            # Metin katmanı yok (taranmış belge): hata vermek yerine aşağıdaki
+            # satır satır aktarıma düş. Tablo yolu OCR'ı zaten denediyse tekrarlanmaz.
+            ocr_denendi = e.ocr_denendi
+        except _OcrSayfaSiniriAsildi:
             raise
         except Exception as e:
             raise Exception(f"PDF -> Excel (tablo koruma) Hatası: {e}") from e
@@ -2666,6 +2778,8 @@ def pdf_text_to_excel(
         ws.append(["Sayfa", "Satır No", "Metin"])
 
         _fdoc = None  # taranmış sayfalar için lazy açılan PDFium okuyucusu (OCR)
+        _any_text = False
+        _ocr_sayisi = 0
         try:
             for i in range(num):
                 if progress_callback:
@@ -2676,8 +2790,19 @@ def pdf_text_to_excel(
                 except Exception:
                     text = ""
                 lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-                if not lines:
+                if not lines and not ocr_denendi:
                     # Metin katmanı yok (taranmış sayfa) → Tesseract OCR ile metni tanı.
+                    _ocr_sayisi += 1
+                    if ocr_max_pages is not None and ocr_max_pages > 0:
+                        if _ocr_sayisi > ocr_max_pages:
+                            # Plan sınırı aşıldı: bu taranmış sayfa okunmaz (satır yazılmaz), sonuçta söylenir.
+                            if bilgi is not None:
+                                bilgi["ocr_sayfa_islenen"] = ocr_max_pages
+                                bilgi["ocr_sayfa_toplam"] = _ocr_sayisi
+                            continue
+                    elif _ocr_sayisi > _excel_ocr_sayfa_siniri():
+                        # Sayfa sayısı baştan bilinmediği için sınır aşıldığı anda durur.
+                        raise _ocr_sinir_hatasi(None)
                     try:
                         from src.pdfcore import PdfiumReader as _PdfiumReader
                         if _fdoc is None:
@@ -2689,14 +2814,23 @@ def pdf_text_to_excel(
                 if not lines:
                     ws.append([i + 1, 1, "(Bu sayfada metin çıkarılamadı)"])
                 else:
+                    _any_text = True
                     for j, line in enumerate(lines, start=1):
                         ws.append([i + 1, j, line])
         finally:
             if _fdoc is not None:
                 _fdoc.close()
 
+        if not _any_text:
+            # Boş dosya teslim edip hak düşürmek yerine sebebi söyle.
+            raise _OkunacakMetinYok(
+                "Bu PDF'te okunacak metin yok (taranmış sayfa olabilir). Excel'e aktarılacak veri bulunamadı."
+            )
+
         wb.save(xlsx_path)
         return True
+    except _OcrSayfaSiniriAsildi:
+        raise
     except Exception as e:
         raise Exception(f"PDF -> Excel Hatası: {e}")
 
@@ -3075,6 +3209,14 @@ def _fast_image_compress_pipeline(
 
             except Exception:
                 continue
+
+        # Birleştirilmiş belgelerdeki birebir aynı yazı tipi / görüntü kopyaları teke iner (kayıpsız).
+        try:
+            from src.pdfcore.dedupe import kopyalari_birlestir
+
+            kopyalari_birlestir(pdf)
+        except Exception as e:
+            logger.warning("kopya birlestirme atlandi: %s", e)
 
         # Thumbnail'ları temizle
         try:

@@ -43,12 +43,13 @@ export function MergeProgressBar({
 }: MergeProgressBarProps) {
   return (
     <div
-      className="merge-progress-fixed"
+      className="merge-progress-fixed merge-progress-fixed--floating"
       role="status"
       aria-live="polite"
     >
       <div className="merge-progress-fixed__inner">
         <div className="merge-progress-fixed__head">
+          <span className="merge-progress-fixed__spinner" aria-hidden="true" />
           <div className="merge-progress-fixed__titles">
             <strong className="merge-progress-fixed__title">
               {mergeJob.status === "failed"
@@ -80,9 +81,9 @@ export function MergeProgressBar({
               {W.toolRunCancel}
             </button>
           ) : null}
-          <span className="merge-progress-fixed__pct">
-            {indeterminate ? "…" : `%${mergeJob.percent}`}
-          </span>
+          {indeterminate ? null : (
+            <span className="merge-progress-fixed__pct">{`%${mergeJob.percent}`}</span>
+          )}
         </div>
         <div
           className={`progress-bar progress-bar--merge progress-bar--gradient ${indeterminate ? "progress-bar--indeterminate" : ""} ${mergeJob.status === "failed" ? "progress-bar--failed" : ""}`}

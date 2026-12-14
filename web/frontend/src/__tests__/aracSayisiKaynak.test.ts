@@ -3,7 +3,11 @@ import { TOOLS } from "../lib/toolCatalog";
 import { toolSlugForFeature } from "../lib/toolRoutes";
 import type { FeatureKey } from "../api/subscription";
 import { ARAC_SAYISI, TOPLAM_ARAC_SAYISI, TOOL_SLUGS } from "../seo/seoContent.mjs";
-import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
+import { PHOTO_TOOL_SLUGS as FOTO } from "../seo/photoTools.mjs";
+import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
+
+/** "PDF aracı" sayılmayanlar: fotoğraf ile video/ses araçları. */
+const PHOTO_TOOL_SLUGS = [...FOTO, ...VIDEO_TOOL_SLUGS];
 
 /**
  * Araç sayısı (başlık, açıklama, ana sayfa, fiyat kartı) TOOL_SLUGS uzunluğundan türer.

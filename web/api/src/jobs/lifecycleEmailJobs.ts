@@ -3,6 +3,8 @@ import type { EmailCampaign } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { logError } from "../lib/app-logger.js";
 import { logger } from "../lib/file-log.js";
+import { HttpError } from "../lib/http-error.js";
+import { Sentry } from "../lib/sentry.js";
 import { readEmailAutomationConfig } from "../modules/marketing/email-automation.js";
 import { seedDefaultCampaigns, sendCampaignToUser } from "../modules/email/emailCampaign.service.js";
 import { arePaymentsEnabled } from "../modules/payment/payments-gate.middleware.js";
@@ -11,6 +13,7 @@ import {
   CommercialConsentError,
   commercialRecipientWhere,
 } from "../lib/commercial-email-gate.js";
+import { withinWeeklyMarketingCap } from "../modules/marketing/journey-emails.js";
 import {
   SenderIdentityError,
   missingSenderIdentityFields,
@@ -83,6 +86,8 @@ async function runCampaign(c: EmailCampaign): Promise<void> {
   for (const u of users) {
     if (!u.email) continue;
     if (await alreadySent(u.id, c.id)) continue;
+    // Haftada en çok 2 pazarlama e-postası: sınır doluysa bu seferlik atlanır.
+    if (!(await withinWeeklyMarketingCap(u.id))) continue;
     try {
       await sendCampaignToUser(c, u);
       await logAutomationEmailAudit(`email.campaign.${c.id}`, u.id, `Campaign "${c.name}" → ${u.email}`, {
@@ -98,6 +103,15 @@ async function runCampaign(c: EmailCampaign): Promise<void> {
       }
       // Kapı reddi hata değil: liste çekildikten sonra çıkmış olabilir.
       if (err instanceof CommercialConsentError) continue;
+      // Yer tutucu bekçisi reddettiyse kampanya içeriği bozuk demektir: sessiz geçme, görünür kıl
+      // ve aynı hatayla her kullanıcıyı denemek yerine kampanyayı bırak.
+      if (err instanceof HttpError && /Doldurulmamış yer/.test(err.message)) {
+        const msg = `campaign "${c.name}" gönderilmedi: ${err.message}`;
+        logger.error("lifecycle", msg, { campaignId: c.id });
+        logError({ category: "validation", message: `[cron/lifecycle] ${msg}`, status: 400, method: "CRON", path: "/lifecycle/campaign" });
+        Sentry.captureException(err, { tags: { area: "lifecycle-campaign", campaignId: c.id } });
+        return;
+      }
       logger.error("lifecycle", `campaign ${c.id} email failed (non-fatal)`, { detail: String(err) });
     }
   }

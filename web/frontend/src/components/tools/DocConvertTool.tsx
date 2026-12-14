@@ -13,6 +13,7 @@ import { useState } from "react";
 import { FileText, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { useToolStage } from "../ui/toolStage";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { ValueMomentNudge } from "./ValueMomentNudge";
@@ -91,6 +92,7 @@ export function DocConvertTool({ language, mode }: { language: Language; mode: D
   const cfg = CFG[mode];
   const t = tr ? cfg.tr : cfg.en;
   const [file, setFile] = useState<File | null>(null);
+  const stageRef = useToolStage(!!file);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -183,7 +185,7 @@ export function DocConvertTool({ language, mode }: { language: Language; mode: D
   }
 
   return (
-    <div>
+    <div ref={stageRef} className={file ? "nbs" : undefined}>
       <div className="tool-form">
         <WorkspaceUploadField
           toolId={mode}
@@ -194,7 +196,7 @@ export function DocConvertTool({ language, mode }: { language: Language; mode: D
           accept={cfg.accept}
           multiple={false}
           disabled={busy}
-          appendMode={false}
+          appendMode={!!file}
           label={t.label}
           note={t.note}
           hideHeader={describesTool}
@@ -239,7 +241,7 @@ export function DocConvertTool({ language, mode }: { language: Language; mode: D
           </p>
         )}
 
-        <button type="button" className="primary-action" onClick={() => void run()} disabled={busy || !file}>
+        <button type="button" className="nbtn nbtn--primary nbtn--lg nbs-run" onClick={() => void run()} disabled={busy || !file}>
           {busy ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />

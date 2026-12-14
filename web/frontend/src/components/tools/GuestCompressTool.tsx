@@ -1,7 +1,10 @@
 import { touchifyDropText } from "../../lib/touchCopy";
 import { DropMenu } from "./photo/fields";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Lock, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
+import { FilePlus2, Loader2, Lock, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
+import { Button } from "../ui/button";
+import { FilePickButton } from "../ui/toolStage";
+import { PhotoStageLayout } from "./photo/photoStage";
 import type { Language } from "../../i18n/landing";
 import {
   GuestCompressLimitError,
@@ -15,6 +18,7 @@ import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { useToolPageContext } from "../common/toolPageContext";
+import { fillPlanTokens } from "../../lib/planCopy";
 
 /**
  * MİSAFİR PDF SIKIŞTIR — üye olmayan ziyaretçiye günde 1 ücretsiz deneme.
@@ -95,7 +99,7 @@ const L = {
       `Üye olmadan günde ${n} PDF sıkıştırma hakkı var ve yarın yenilenir. Hemen devam etmek için ücretsiz üye ol: günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez.`,
     capTitle: "Bugünkü misafir kapasitesi doldu",
     capBody: `Çok sayıda ziyaretçi aynı anda kullandı. Ücretsiz üye olursan beklemeden devam edebilirsin (günde ${MEMBER_DAILY_OPS} işlem), ya da yarın tekrar dene.`,
-    inviteTitle: "Beğendin mi? Üye olunca günde 3 işlem seninle",
+    inviteTitle: "Beğendin mi? Üye olunca günde {daily.FREE} işlem seninle",
     inviteBody: `Ücretsiz üyelikle PDF sıkıştırma dahil günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez. Paket alırsan daha yüksek günlük hak ve daha büyük dosyalar.`,
     deviceTitle: "Üyeliksiz, sınırsız ve cihazında",
     deviceBody: "Birleştir, böl, döndür gibi araçlar tarayıcında çalışır: dosyan sunucuya gitmez.",
@@ -146,7 +150,7 @@ const L = {
       `Without an account you get ${n} PDF compression per day, renewed tomorrow. To continue right away, create a free account: ${MEMBER_DAILY_OPS} a day, no card needed.`,
     capTitle: "Today's guest capacity is full",
     capBody: `Many visitors used it at once. A free account lets you continue right away (${MEMBER_DAILY_OPS} a day), or try again tomorrow.`,
-    inviteTitle: "Liked it? A free account gives you 3 a day",
+    inviteTitle: "Liked it? A free account gives you {daily.FREE} a day",
     inviteBody: `A free account includes PDF compression — ${MEMBER_DAILY_OPS} operations a day, no card. A paid plan adds a higher daily allowance and larger files.`,
     deviceTitle: "No account, unlimited, on your device",
     deviceBody: "Merge, split and rotate run in your browser: your file never reaches our server.",
@@ -366,7 +370,7 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
         <div className="mt-5 rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/[0.12] to-fuchsia-500/[0.06] p-4 text-left">
           <p className="flex items-center gap-2 text-[14px] font-bold text-white">
             <Sparkles className="h-4 w-4 text-indigo-300" />
-            {t.inviteTitle}
+            {fillPlanTokens(t.inviteTitle, tr ? "tr" : "en")}
           </p>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-300">{t.inviteBody}</p>
           <p className="mt-1.5 text-[12px] text-slate-400">{t.usedUp}</p>
@@ -390,16 +394,34 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
   }
 
   // ── Form ─────────────────────────────────────────────────────────────────
+  const bar = file ? (
+    <div className="nbs-bar nbs-bar--wide">
+      <div className="nbs-bar__text">
+        <p className="nbs-bar__name">{file.name}</p>
+        <p className="nbs-bar__meta">{humanSize(file.size)}</p>
+      </div>
+      <FilePickButton accept="application/pdf,.pdf" disabled={phase === "running"} onFiles={pick} icon={<FilePlus2 />}>
+        {language === "tr" ? "Değiştir" : "Change"}
+      </FilePickButton>
+      <Button variant="danger" size="sm" icon={<Trash2 />} disabled={phase === "running"} onClick={() => setFile(null)}>
+        {t.remove}
+      </Button>
+    </div>
+  ) : null;
+
   return (
-    <div>
-      <div className="tool-form">
+    <PhotoStageLayout
+      staged={!!file}
+      bar={bar}
+      upload={
+        <>
         {/* Hak: yüklemeden ÖNCE açıkça yazılır — sürpriz yok, üyelik avantajı görünür. */}
-        <div className="field field--full flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] px-4 py-2.5 text-[12.5px] text-emerald-100">
+        <div className="field field--full flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-amber-400/25 bg-amber-500/[0.08] px-4 py-2.5 text-[12.5px] text-amber-100">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <ShieldCheck className="h-4 w-4" />
             {t.allowance(limit)}
           </span>
-          <span className="text-emerald-200/80">· {t.allowanceMember}</span>
+          <span className="text-amber-200/80">· {t.allowanceMember}</span>
           <button
             type="button"
             onClick={() => registerClick("compress_banner")}
@@ -421,28 +443,15 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
           hideHeader={describesTool}
           onFiles={pick}
         />
-
-        {file && (
-          <>
-            <div className="field field--full">
-              <span>{t.selected}</span>
-              <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-slate-100">{file.name}</p>
-                  <p className="text-[12px] text-slate-400">{humanSize(file.size)}</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={phase === "running"}
-                  onClick={() => setFile(null)}
-                  aria-label={t.remove}
-                  className="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
+          {error && (
+            <p className="field--full rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300">
+              {error}
+            </p>
+          )}
+          <p className="field--full mt-1 text-center text-[12px] text-slate-400">{t.privacy}</p>
+        </>
+      }
+    >
             <div className="field field--full">
               <span>{t.quality}</span>
               <DropMenu
@@ -456,8 +465,6 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
               />
               <span className="field-hint">{t.qualityMore}</span>
             </div>
-          </>
-        )}
 
         {error && (
           <p className="field--full rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300">
@@ -479,7 +486,7 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
 
         <button
           type="button"
-          className="primary-action"
+          className="nbtn nbtn--primary nbtn--lg nbs-run"
           onClick={() => void run()}
           disabled={phase === "running" || !file}
         >
@@ -493,8 +500,7 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
           )}
         </button>
         <p className="field--full mt-1 text-center text-[12px] text-slate-400">{t.privacy}</p>
-      </div>
-    </div>
+    </PhotoStageLayout>
   );
 }
 

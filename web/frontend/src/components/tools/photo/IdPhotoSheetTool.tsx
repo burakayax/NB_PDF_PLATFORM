@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { File, Ruler } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
 import { baseName } from "../../../lib/imageEdit";
 import { canvasToBlob, drawFit, fileToCanvas, makeCanvas } from "../../../lib/imageOps";
 import { mmToPx, withDpi } from "../../../lib/printMeta";
 import { PhotoToolShell } from "./PhotoToolShell";
+import { PhotoPreview } from "./photoStage";
 import { Chips, LiveCanvas, SizeInput, Slider, Warn } from "./fields";
 
 const PHOTO = [
@@ -80,16 +82,17 @@ export function IdPhotoSheetTool({ language }: { language: Language }) {
     >
       {(ctx) => (
         <>
-          <Chips label={tr ? "Her bir fotoğraf kaç santim olsun?" : "How big is each photo?"} value={ph} onChange={setPh} options={[...PHOTO.map((x) => ({ id: x.id as string, text: tr ? x.tr : x.en })), { id: "custom", text: tr ? "Başka bir ölçü (siz yazın)" : "Another size (type it)" }]} hint={tr ? "Başvurduğunuz yer hangi ölçüyü istiyorsa onu seçin." : "Pick the size the office asks for."} />
+          <Chips icon={Ruler} label={tr ? "Her bir fotoğraf kaç santim olsun?" : "How big is each photo?"} value={ph} onChange={setPh} options={[...PHOTO.map((x) => ({ id: x.id as string, text: tr ? x.tr : x.en })), { id: "custom", text: tr ? "Başka bir ölçü (siz yazın)" : "Another size (type it)" }]} hint={tr ? "Başvurduğunuz yer hangi ölçüyü istiyorsa onu seçin." : "Pick the size the office asks for."} />
           {ph === "custom" && <SizeInput tr={tr} wMm={pcw} hMm={pch} onChange={(w, h) => { setPcw(w); setPch(h); }} label={tr ? "Fotoğrafın ölçüsü" : "Photo size"} />}
           <Warn>{tr ? "Kurumların istediği ölçü zamanla değişebilir. Başvurmadan önce başvuru ekranındaki ya da kılavuzdaki şartı kontrol edin." : "Required sizes can change. Check the application screen or guide before you apply."}</Warn>
-          <Chips label={tr ? "Hangi kâğıda basacaksınız?" : "Which paper will you print on?"} value={sh} onChange={setSh} options={[...SHEET.map((x) => ({ id: x.id as string, text: x.t })), { id: "custom", text: tr ? "Başka bir ölçü (siz yazın)" : "Another size (type it)" }]} hint={L.n ? (tr ? `Sayfaya ${L.n} adet sığar.` : `${L.n} fit on the sheet.`) : tr ? "Sığmıyor." : "Does not fit."} />
+          <Chips icon={File} label={tr ? "Hangi kâğıda basacaksınız?" : "Which paper will you print on?"} value={sh} onChange={setSh} options={[...SHEET.map((x) => ({ id: x.id as string, text: x.t })), { id: "custom", text: tr ? "Başka bir ölçü (siz yazın)" : "Another size (type it)" }]} hint={L.n ? (tr ? `Sayfaya ${L.n} adet sığar.` : `${L.n} fit on the sheet.`) : tr ? "Sığmıyor." : "Does not fit."} />
           {sh === "custom" && <SizeInput tr={tr} wMm={scw} hMm={sch} onChange={(w, h) => { setScw(w); setSch(h); }} label={tr ? "Kâğıdın ölçüsü" : "Paper size"} />}
           <div className="field--full grid gap-4 sm:grid-cols-2">
             <Slider label={tr ? "Yüzü yukarı–aşağı kaydır" : "Move face up–down"} value={off} min={-100} max={100} onChange={setOff} />
             <label className="field"><span>{tr ? "Kesme kolaylığı" : "Easy cutting"}</span><label className="flex items-center gap-2 text-[13px] text-nb-muted"><input type="checkbox" checked={marks} onChange={(e) => setMarks(e.target.checked)} style={{ width: "1rem" }} />{tr ? "Her fotoğrafın etrafına ince çizgi çiz" : "Draw a thin line around each photo"}</label></label>
           </div>
           {ctx.previewUrl && L.n > 0 && (
+            <PhotoPreview>
             <div className="field field--full">
               <span>{tr ? "Önizleme" : "Preview"}</span>
               <LiveCanvas url={ctx.previewUrl} maxSide={480} draw={(c, _w, _h, img) => {
@@ -98,6 +101,7 @@ export function IdPhotoSheetTool({ language }: { language: Language }) {
                 paint(c, k, img, img.naturalWidth, img.naturalHeight);
               }} />
             </div>
+            </PhotoPreview>
           )}
         </>
       )}

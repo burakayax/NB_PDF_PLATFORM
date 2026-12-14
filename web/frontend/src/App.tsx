@@ -3,6 +3,7 @@
 // Bu bileşen parçalanırsa üst düzey hook ve görünüm geçişleri yeniden kablolanmak zorunda kalır.
 import { withAiMemberGate } from "./components/tools/withAiMemberGate";
 import { ScannedWordNote } from "./components/tools/ScannedWordNote";
+import { ScannedExcelNote } from "./components/tools/ScannedExcelNote";
 import { applyTheme, isLightReady, setLightReady, useThemePreference } from "./lib/theme";
 import { ACCOUNT_PANEL_PATHS, accountPanelFromPath } from "./lib/accountPaths";
 import {
@@ -14,11 +15,13 @@ import {
   useRef,
   useState,
 } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { lazyWithRetry } from "./lib/lazyWithRetry";
 import { PhotoToolHost, isPhotoHostSlug } from "./components/tools/photo/photoToolHost";
+import { VideoToolHost, isVideoHostSlug } from "./components/tools/video/videoToolHost";
 import { OPEN_PHOTO_TOOL_EVENT } from "./lib/photoNext";
-import { loadLastPhotoTool, loadWorkspaceMedia, saveLastPhotoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
+import { loadLastPhotoTool, loadLastVideoTool, loadWorkspaceMedia, saveLastPhotoTool, saveLastVideoTool, saveWorkspaceMedia, type WorkspaceMedia } from "./components/dashboard/WorkspaceMediaNav";
 import {
   ModalSkeleton,
   PageSkeleton,
@@ -144,6 +147,9 @@ import { ToolPublicLanding } from "./components/tools/ToolPublicLanding";
 import { GuestPdfTool, type GuestToolId } from "./components/tools/GuestPdfTool";
 import { GuestSeoToolPage } from "./components/tools/GuestSeoToolPage";
 import { ToolUploadPanel } from "./components/common/ToolUploadPanel";
+import { Button, IconButton } from "./components/ui/button";
+import { FilePickButton, useToolStage } from "./components/ui/toolStage";
+import { ArrowDown as StageDown, ArrowRight as StageArrow, ArrowUp as StageUp, Combine as StageCombine, FilePlus2 as StageAdd, Trash2 as StageTrash } from "lucide-react";
 const ToolFilePreview = lazyWithRetry(() =>
   import("./components/common/ToolFilePreview").then((m) => ({ default: m.ToolFilePreview })),
 );
@@ -225,7 +231,15 @@ import {
 } from "./lib/oauthRedirect";
 import { readMaintenanceHint } from "./lib/maintenanceHint";
 import { parseWorkspaceToolPath, toolSlugForFeature } from "./lib/toolRoutes";
-import { setCurrentPlan } from "./lib/currentPlan";
+import { registerChainHost } from "./lib/chain/navigate";
+import { resetChain } from "./lib/chain/store";
+import { cancelDelivery } from "./lib/chain/deliver";
+import { setCurrentPlan, useCurrentTier } from "./lib/currentPlan";
+import { preloadPlanRuntime } from "./lib/deviceToolAccess";
+import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS, OCR_PAGE_LIMITS } from "./lib/planTiers";
+import { overLimitSentence, pageCapSentence } from "./lib/planLimitCopy";
+import { PlanLimitNotice } from "./components/common/PlanLimitNotice";
+import { consumePendingPlan, rememberPendingPlan, type PendingPlanId } from "./lib/pendingPlan";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
 import {
@@ -237,10 +251,6 @@ import {
 } from "./lib/workspaceToolSelection";
 import {
   BACKGROUND_JOB_TOOLS,
-  CHAIN_SUGGESTIONS,
-  CHAIN_BY_OUTPUT_EXT,
-  fileExt,
-  CHAIN_FALLBACK,
 } from "./lib/toolChaining";
 import {
   workspacePathForFeature,
@@ -254,7 +264,7 @@ import {
   getInitialViewFromLocation,
   isFullPageSeoToolPath,
   SPECIAL_TOOL_PANELS,
-  PANEL_TO_TOOL_SLUG,
+  panelToolSlug,
   AI_MODE_TO_TOOL_SLUG,
   AI_TOOL_MODES,
   hasInAppPanelForSeoSlug,
@@ -264,6 +274,8 @@ import {
   clearPendingTool,
 } from "./lib/appNavigation";
 import { isDocToolSlug } from "./lib/docToolSlugs";
+import type { DocMode } from "./components/tools/DocConvertTool";
+import type { UdfHubMode } from "./components/tools/UdfHub";
 import type {
   AppView,
   ContentPanel,
@@ -584,8 +596,14 @@ const pdfInspectionFeatures: FeatureId[] = [
 
 
 /** Fotoğraf bölümüne ait araç adresi mi (ortak foto kabuğu + kendi paneli olanlar). */
+/** Aracın sol listede durduğu bölüm. */
+const sectionOfSlug = (slug: string): "photo" | "video" => (isVideoHostSlug(slug) ? "video" : "photo");
+const loadLastMediaTool = (m: WorkspaceMedia) => (m === "video" ? loadLastVideoTool() : loadLastPhotoTool());
+const saveLastMediaTool = (slug: string) => (isVideoHostSlug(slug) ? saveLastVideoTool(slug) : saveLastPhotoTool(slug));
+
+/** Fotoğraf YA DA video bölümünün aracı. */
 function isPhotoSectionSlug(slug: string): boolean {
-  return isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
+  return isVideoHostSlug(slug) || isPhotoHostSlug(slug) || slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla";
 }
 
 function App() {
@@ -658,6 +676,15 @@ function App() {
   // Sekmeli bölümlerde (UDF, belge dönüştürme) açık sekmenin adı; başlık onu gösterir.
   const [udfTab, setUdfTab] = useState<string>("udf-to-pdf");
   const [docTab, setDocTab] = useState<string>("txt-to-pdf");
+  /** Metin ve UDF ailesi tek panelde sekmeli: hangi araca gidildiyse o sekme açılsın. */
+  const selectFamilyTab = useCallback((slug: string) => {
+    if (SPECIAL_TOOL_PANELS[slug] === "docconv") setDocTab(slug);
+    else if (SPECIAL_TOOL_PANELS[slug] === "udf") setUdfTab(slug);
+  }, []);
+  const openFamilyTab = (slug: string) => {
+    selectFamilyTab(slug);
+    window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
+  };
   const [contentPanel, setContentPanel] = useState<ContentPanel>(() =>
     typeof window !== "undefined" ? (accountPanelFromPath(window.location.pathname) ?? "tool") : "tool",
   );
@@ -694,8 +721,11 @@ function App() {
   const changeWorkspaceMedia = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
     saveWorkspaceMedia(m);
-    if (m === "photo" && !photoActiveSlug) openPhotoTool(loadLastPhotoTool());
-    if (m === "pdf" && photoActiveSlug) setContentPanel("tool");
+    if (m !== "pdf" && (!photoActiveSlug || sectionOfSlug(photoActiveSlug) !== m)) openPhotoFromMenu(loadLastMediaTool(m));
+    if (m === "pdf" && photoActiveSlug) {
+      pushToolPath(toolSlugForFeature(selectedFeatureId));
+      setContentPanel("tool");
+    }
   };
   const rememberSection = (m: WorkspaceMedia) => {
     setWorkspaceMedia(m);
@@ -704,15 +734,16 @@ function App() {
   /** Kullanıcı fotoğraf tarafından geldiyse çalışma alanını son kullandığı fotoğraf aracıyla açar. */
   const reopenPhotoSection = (pendingTool?: string | null): boolean => {
     const fromTool = pendingTool && isPhotoSectionSlug(pendingTool) ? pendingTool : null;
-    if (!fromTool && (pendingTool || loadWorkspaceMedia() !== "photo")) return false;
-    const slug = fromTool ?? loadLastPhotoTool();
-    rememberSection("photo");
+    const media = loadWorkspaceMedia();
+    if (!fromTool && (pendingTool || media === "pdf")) return false;
+    const slug = fromTool ?? loadLastMediaTool(media);
+    rememberSection(sectionOfSlug(slug));
     openPhotoTool(slug);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     return true;
   };
   useEffect(() => {
-    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastPhotoTool(photoActiveSlug);
+    if (photoActiveSlug && photoActiveSlug !== "kimlik-karti-tek-sayfa") saveLastMediaTool(photoActiveSlug);
   }, [photoActiveSlug]);
   // Dashboard içerik bölgesi kaydırma kabı (sayfa değil, bu bölge kayar).
   const dashboardScrollRef = useRef<HTMLDivElement>(null);
@@ -750,7 +781,17 @@ function App() {
   const [balanceFailed, setBalanceFailed] = useState(false);
   const [balanceRetryNonce, setBalanceRetryNonce] = useState(0);
   const [workspaceSlateNonce, setWorkspaceSlateNonce] = useState(0);
-  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [uploadsAll, setUploads] = useState<UploadItem[]>([]);
+  // Plan merdiveni: birleştirme ve görselden PDF'te dosya sayısı pakete bağlıdır. ENGELLEMEZ: ilk N dosya işlenir,
+  // fazlası listede görünmez ve yanında "Paketleri gör" bilgisi çıkar (PlanLimitNotice).
+  const planTier = useCurrentTier();
+  const uploadCountTable = selectedFeatureId === "merge" ? MERGE_FILE_LIMITS : selectedFeatureId === "image-to-pdf" ? IMAGE_TO_PDF_LIMITS : null;
+  const uploadCountCap = uploadCountTable ? uploadCountTable[planTier] : Infinity;
+  const uploads = useMemo(() => (uploadsAll.length > uploadCountCap ? uploadsAll.slice(0, uploadCountCap) : uploadsAll), [uploadsAll, uploadCountCap]);
+  const uploadCountNotice =
+    uploadCountTable && uploadsAll.length > uploadCountCap
+      ? overLimitSentence({ table: uploadCountTable, tier: planTier, language, nounTr: selectedFeatureId === "merge" ? "dosya" : "görsel", nounEn: selectedFeatureId === "merge" ? "files" : "images", verbTr: selectedFeatureId === "merge" ? "birleştirilir" : "PDF'e konur", verbEn: selectedFeatureId === "merge" ? "merged" : "put into one PDF" })
+      : null;
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [password, setPassword] = useState("");
   const [inputPassword, setInputPassword] = useState("");
@@ -838,6 +879,8 @@ function App() {
   const [compressAllowRaster, setCompressAllowRaster] = useState(false);
   const lastRunCompressTargetKbRef = useRef(0);
   const lastRunCompressRasterRef = useRef(false);
+  /** Son işte plan sayfa sınırı yüzünden taranmış sayfaların bir kısmı okunmadı mı (PDF'ten Excel). */
+  const lastRunOcrCapRef = useRef(false);
   const [pdfToImgFmt, setPdfToImgFmt] = useState("jpg");
   const [pdfToImgPages, setPdfToImgPages] = useState("");
   /** PDF/A uyumluluk düzeyi — 2b çoğu kurumun istediği düzey. */
@@ -949,14 +992,20 @@ function App() {
   // ücretli aboneye çıkmasın (araçların çoğu kimlik bilgisini prop almıyor).
   useEffect(() => {
     // Admin her zaman en üst düzey (Business) özelliklerle çalışır.
-    setCurrentPlan(user?.role === "ADMIN" ? "BUSINESS" : (user?.plan ?? null), Boolean(user?.isTeamMember), user?.cvPassUntil ?? null);
-  }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil]);
+    setCurrentPlan(user?.role === "ADMIN" ? "BUSINESS" : (user?.plan ?? null), Boolean(user?.isTeamMember), user?.cvPassUntil ?? null, user?.role === "ADMIN" || demoActive, user?.role === "ADMIN");
+  }, [user?.plan, user?.role, user?.isTeamMember, user?.cvPassUntil, demoActive]);
+  // Plan merdiveni çalışma anı değerleri (panel geçersiz kılma dahil) açılışta bir kez yüklenir.
+  useEffect(() => {
+    preloadPlanRuntime();
+  }, []);
   // Boyut sınırını da duyur: kendi yükleme alanını çizen araçlar plana göre sınır göstersin.
   useEffect(() => {
-    setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB);
+    setFileLimitMB(isAuthenticated ? currentFileLimitMB() : GUEST_FILE_LIMIT_MB, !isAuthenticated);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currentFileLimitMB aşağıdaki değerlerden hesaplanır
   }, [isAuthenticated, user?.role, userBalance?.fileSizeLimitMB, subscriptionSummary?.currentPlan.name]);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  // Fiyat sayfasında seçilip kayıt/girişten sonra ödeme adımına dönülecek paket (lib/pendingPlan.ts).
+  const [pendingPlanId, setPendingPlanId] = useState<PendingPlanId | null>(null);
   // Yükseltme modalını hangi aracın (payment_required) açtığı — modalda o araca özgü
   // bağlam banner'ı gösterip dönüşümü artırmak için. Modal kapanınca temizlenir.
   const [upgradeReasonTool, setUpgradeReasonTool] = useState<string | null>(null);
@@ -1333,6 +1382,8 @@ function App() {
     compressTargetKb?: number;
     /** Hedef boyutta görüntüye çevirmeye izin verilmiş miydi. */
     compressRasterAllowed?: boolean;
+    /** Plan sayfa sınırı yüzünden taranmış sayfaların yalnız ilk N tanesi okundu. */
+    ocrCapped?: boolean;
   } | null>(null);
   const prevSelectedFeatureIdRef = useRef<FeatureId | null>(null);
   const chainPendingRef = useRef<{ files: File[]; toolId: FeatureId } | null>(null);
@@ -1976,18 +2027,6 @@ function App() {
     [resetForm, lockedFeatures],
   );
 
-  // Araç zincirleme: bir aracın PDF sonucunu tekrar yükleme OLMADAN başka bir araca aktarır.
-  const chainToTool = useCallback(
-    (targetId: FeatureId, blob: Blob, filename: string) => {
-      // Tür SABİT DEĞİL: Excel/Word/görsel çıktıları da zincirlenebiliyor.
-      // Sabit "application/pdf" verilirse hedef araç dosyayı reddeder.
-      carryFilesToTool(targetId, [
-        new File([blob], filename, { type: blob.type || "application/octet-stream" }),
-      ]);
-    },
-    [carryFilesToTool],
-  );
-
   // Bekleyen zincir dosyası, hedef araca geçildikten SONRA (temiz state ile) yüklenir.
   // ÖNEMLİ: araç değişince çalışan reset effect'i (aşağıda, `resetForm(true)`)
   // aynı commit'te uploads'ı boşaltıyor ve bu effect'ten SONRA koştuğu için
@@ -2496,6 +2535,7 @@ function App() {
             sourceBytes: lastRunInputBytesRef.current || undefined,
             compressTargetKb: lastRunCompressTargetKbRef.current || undefined,
             compressRasterAllowed: lastRunCompressRasterRef.current,
+            ocrCapped: lastRunOcrCapRef.current,
           });
         } else {
           showToast(
@@ -2880,16 +2920,16 @@ function App() {
   }, [view, photoActiveSlug, contentPanel, isAuthenticated, isRestoring, language, selectedFeatureId]);
 
   useEffect(() => {
-    if (view === "photo-home") {
-      rememberSection("photo");
+    if (view === "photo-home" || view === "video-home") {
+      rememberSection(view === "video-home" ? "video" : "photo");
       return;
     }
     if (view !== "web") return;
     const slug = currentToolSlugFromUrl();
     if (!slug) return;
     if (isPhotoSectionSlug(slug)) {
-      rememberSection("photo");
-      saveLastPhotoTool(slug);
+      rememberSection(sectionOfSlug(slug));
+      saveLastMediaTool(slug);
     } else if (!isAuthenticated && !isRestoring) {
       rememberSection("pdf");
     }
@@ -3494,21 +3534,26 @@ function App() {
     const p = stripLangPrefix(window.location.pathname.replace(/\/+$/, "")) || "/";
     const slug = p.startsWith("/tools/") ? p.slice("/tools/".length) : "";
     // Fotoğraf araçları (ortak foto kabuğu): yenileyince aynı araç, aynı sol liste.
-    if (slug && isPhotoHostSlug(slug)) {
+    if (slug && (isPhotoHostSlug(slug) || isVideoHostSlug(slug))) {
       setPhotoSlug(slug);
       setContentPanel("photo-tool");
-      setWorkspaceMedia("photo");
-      saveWorkspaceMedia("photo");
+      setWorkspaceMedia(sectionOfSlug(slug));
+      saveWorkspaceMedia(sectionOfSlug(slug));
       setView("web");
       return true;
     }
     if (!slug || !hasInAppPanelForSeoSlug(slug)) return false;
-    // Kendi paneli olan fotoğraf araçlarında da sol liste Fotoğraf olsun.
+    // Kendi paneli olan fotoğraf araçlarında da sol liste Fotoğraf olsun; PDF panellerinde PDF
+    // (geri tuşuyla fotoğraf aracından dönüşte). Kimlik aracı iki listede de var: dokunma.
     if (slug === "gorsel-sikistir" || slug === "gorsel-boyutlandir" || slug === "basvuru-fotografi-hazirla") {
       setWorkspaceMedia("photo");
       saveWorkspaceMedia("photo");
+    } else if (slug !== "kimlik-karti-tek-sayfa") {
+      setWorkspaceMedia("pdf");
+      saveWorkspaceMedia("pdf");
     }
     const aiMode = AI_TOOL_MODES[slug];
+    selectFamilyTab(slug);
     setSelectedFeatureId(slug as FeatureId);
     setActiveSidebar(slug as unknown as SidebarToolId);
     if (aiMode) {
@@ -3519,7 +3564,7 @@ function App() {
     }
     setView("web");
     return true;
-  }, []);
+  }, [selectFamilyTab]);
 
   // useLayoutEffect: geçiş ekran BOYANMADAN yapılır. useEffect ile üyeye bir an varsayılan araç
   // (PDF Böl) görünüyordu; o anda seçilen/sürüklenen dosya yanlış araca gidip kayboluyordu.
@@ -3666,12 +3711,20 @@ function App() {
         setView((v) => (v === "landing" || v === "photo-home" || v === "video-home" ? target : v));
         if (mediaPath !== "/") return;
       }
+      // Hesap ekranları (profil, taramalarım…) kendi adresine sahip.
+      const account = accountPanelFromPath(window.location.pathname);
+      if (isAuthenticated && account) {
+        setContentPanel(account);
+        setView("web");
+        return;
+      }
       // Panel araçları (editör/imza/yorum/kırp/AI) FeatureKey değil → önce onları dene.
       if (isAuthenticated && syncPanelFromSeoToolPath()) {
         return;
       }
       const next = parseWorkspaceToolPath(window.location.pathname);
       if (next) {
+        rememberSection(isPhotoSectionSlug(next) ? sectionOfSlug(next) : "pdf");
         setSelectedFeatureId(next);
         setActiveSidebar(next);
         setContentPanel("tool");
@@ -3876,7 +3929,7 @@ function App() {
   );
   const canUseBatch = Boolean(
     isAuthenticated &&
-    ((userBalance?.isAdmin ?? false) || (userBalance?.batchLimit ?? 0) > 0),
+    ((userBalance?.isAdmin ?? false) || (userBalance?.batchLimit ?? 0) > 1),
   );
   const batchMaxFiles = userBalance?.isAdmin
     ? 50
@@ -3985,7 +4038,9 @@ function App() {
   const [scannedWordWarn, setScannedWordWarn] = useState(false);
   const [scannedWordPages, setScannedWordPages] = useState(0);
   const wordWarnFile =
-    selectedFeatureId === "pdf-to-word" ? uploads[0]?.file ?? null : null;
+    selectedFeatureId === "pdf-to-word" || selectedFeatureId === "pdf-to-excel"
+      ? uploads[0]?.file ?? null
+      : null;
   const wordWarnEncrypted = uploads[0]?.encrypted ?? false;
   useEffect(() => {
     setScannedWordWarn(false);
@@ -4086,35 +4141,6 @@ function App() {
 
   // İşlem bitince gösterilecek "sıradaki adım" önerileri: yalnız PDF çıktısı olan
   // araçlar için, ilgili (ters/anlamsız olmayan) ve o an GÖRÜNÜR araçlardan 3 tanesi.
-  // Kilitli araçlar da gösterilir (keşif/upgrade fırsatı); tıklanınca chainToTool
-  // yükseltme akışına yönlendirir. Gizli (disabled) araçlar workspaceFeatures'ta
-  // olmadığı için doğal olarak elenir.
-  const chainSuggestions = useMemo<Feature[]>(() => {
-    const r = mergeShareReady;
-    if (!r?.toolId) return [];
-    const byId = new Map(workspaceFeatures.map((f) => [f.id, f]));
-    const out: Feature[] = [];
-    const seen = new Set<FeatureId>([r.toolId]);
-    const tryPush = (id: FeatureId) => {
-      if (out.length >= 3 || seen.has(id)) return;
-      const f = byId.get(id);
-      if (f) {
-        out.push(f);
-        seen.add(id);
-      }
-    };
-    const ext = fileExt(r.filename);
-    if (ext !== "pdf") {
-      // PDF olmayan çıktı: yalnızca bu türü kabul eden araçlar. Genel yedek
-      // havuz KULLANILMAZ — o havuzdaki araçlar PDF bekler.
-      for (const id of CHAIN_BY_OUTPUT_EXT[ext] ?? []) tryPush(id);
-      return out;
-    }
-    // Önce araca-özgü ilgili öneriler, sonra 3'e tamamlamak için genel yedek havuz.
-    for (const id of CHAIN_SUGGESTIONS[r.toolId] ?? []) tryPush(id);
-    if (out.length < 3) for (const id of CHAIN_FALLBACK) tryPush(id);
-    return out;
-  }, [mergeShareReady, workspaceFeatures]);
   /** Sonuç paneli açık mı (paylaşım diyaloğu öndeyken gizlenir). */
   const resultReady = mergeShareReady && !mergeShare ? mergeShareReady : null;
   /**
@@ -4169,6 +4195,10 @@ function App() {
           language,
         )
       : null;
+  /* PDF Birleştir: dosya eklenince çalışma sahnesi (ortak düğmeler, başlık küçülür). */
+  const mergeStaged = contentPanel === "tool" && (uploads.length > 0 || selectedFeatureId === "html-to-pdf");
+  const mergeStageRef = useToolStage<HTMLElement>(mergeStaged);
+
   const submitDisabled =
     submitting ||
     totalSizeError !== null ||
@@ -4225,6 +4255,10 @@ function App() {
     !!previewItem &&
     previewItem.file.type === "application/pdf" &&
     !previewItem.inspecting &&
+    // Bozuk / şifreli / okunamayan PDF'te dosya kartı (uyarı etiketiyle) görünür kalır.
+    !previewItem.corrupt &&
+    !previewItem.inspectFailed &&
+    !(previewItem.encrypted && !password) &&
     selectedFeature.id !== "compress" &&
     // Birleştirmede sayfa önizlemesi gereksiz: sıralanabilir dosya listesi yeterli.
     selectedFeature.id !== "merge" &&
@@ -4414,17 +4448,18 @@ function App() {
 
   function navigateToTool(featureId: FeatureId) {
     const photoSection = isPhotoSectionSlug(featureId as string);
-    rememberSection(photoSection ? "photo" : "pdf");
-    if (isPhotoHostSlug(featureId as string)) {
+    rememberSection(photoSection ? sectionOfSlug(featureId as string) : "pdf");
+    if (isPhotoHostSlug(featureId as string) || isVideoHostSlug(featureId as string)) {
       openPhotoTool(featureId as string);
       setAuthError("");
-      window.history.pushState({}, "", withLangPrefix(`/tools/${featureId}`, language));
+      pushToolPath(featureId as string);
       setView("web");
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
     const special = SPECIAL_TOOL_PANEL[featureId as string];
     const aiMode = AI_TOOL_MODE[featureId as string];
+    selectFamilyTab(featureId as string);
     setSelectedFeatureId(featureId);
     setActiveSidebar(featureId as unknown as SidebarToolId);
     if (aiMode) {
@@ -4434,7 +4469,7 @@ function App() {
       setContentPanel(special ?? "tool");
     }
     setAuthError("");
-    window.history.pushState({}, "", `/tools/${toolSlugForFeature(featureId)}`);
+    pushToolPath(toolSlugForFeature(featureId));
     setView("web");
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -4446,14 +4481,38 @@ function App() {
     navigateToTool(slug as FeatureId);
     window.history.replaceState({}, "", withLangPrefix(`/tools/${slug}`, language));
     setPhotoNavTick((n) => n + 1);
+    const media = isVideoHostSlug(slug);
     showToast(
       "success",
-      language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
+      media ? (language === "tr" ? "Dosya taşındı" : "File carried over") : language === "tr" ? "Fotoğraf taşındı" : "Photo carried over",
       language === "tr"
-        ? `${count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
-        : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
+        ? `${media ? (count === 1 ? "Dosyanız" : `${count} dosya`) : count === 1 ? "Fotoğrafınız" : `${count} fotoğraf`} bu araca aktarıldı.`
+        : media
+          ? `${count === 1 ? "Your file is" : `${count} files are`} now in this tool.`
+          : `${count === 1 ? "Your photo is" : `${count} photos are`} now in this tool.`,
     );
   };
+  // Zincirleme işlem: sonuç ekranlarındaki "Sıradaki işlem" araca buradan gider; dosyayı
+  // lib/chain/deliver.ts hedef aracın kendi yükleme alanına bırakır.
+  registerChainHost({
+    locked: (slug) => lockedFeatures.has(slug as FeatureId),
+    needsAccount: () => !isAuthenticated,
+    open: (slug) => {
+      if (lockedFeatures.has(slug as FeatureId)) {
+        setUpgradeModalOpen(true);
+        return false;
+      }
+      setMergeShareReady(null);
+      setMergeShare(null);
+      setPendingToolFile(null);
+      setScanTransfer(null);
+      resetForm(true);
+      navigateToTool(slug as FeatureId);
+      window.history.replaceState({}, "", withLangPrefix(`/tools/${toolSlugForFeature(slug as FeatureId)}`, language));
+      setPhotoNavTick((n) => n + 1);
+      return true;
+    },
+  });
   useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<{ slug: string; count: number }>).detail;
@@ -4543,10 +4602,28 @@ function App() {
    */
   function pushToolPath(slug: string | undefined) {
     if (!slug) return;
-    const target = `/tools/${slug}`;
+    selectFamilyTab(slug);
+    const target = withLangPrefix(`/tools/${slug}`, language);
     if (window.location.pathname !== target) {
       window.history.pushState({}, "", target);
     }
+  }
+
+  /**
+   * Menüden panel açmanın TEK yolu: önce adres, sonra panel. Adres eski araçta kalırsa
+   * sekme başlığı da yanlış olur, yenileme başka araca düşer, geri tuşu şaşar.
+   */
+  function openMenuPanel(panel: ContentPanel) {
+    setMergeShareReady(null);
+    setMergeShare(null);
+    pushToolPath(panelToolSlug(panel, { docTab, udfTab }));
+    setContentPanel(panel);
+  }
+
+  /** Menüden fotoğraf aracı: `openPhotoTool` açılışta da koştuğu için adresi burada yazarız. */
+  function openPhotoFromMenu(slug: string) {
+    pushToolPath(slug);
+    openPhotoTool(slug);
   }
 
   async function openPanelWithOpenPdf(panel: ContentPanel) {
@@ -4555,7 +4632,7 @@ function App() {
     setMergeShareReady(null);
     setMergeShare(null);
     if (!carried) setPendingToolFile(null);
-    pushToolPath(PANEL_TO_TOOL_SLUG[panel]);
+    pushToolPath(panelToolSlug(panel, { docTab, udfTab }));
     setContentPanel(panel);
   }
 
@@ -4767,6 +4844,8 @@ function App() {
       setContentPanel("subscription");
       return;
     }
+    // Adres de seçilen araca geçer (yenileme ve geri tuşu bunu okur).
+    pushToolPath(toolSlugForFeature(id as FeatureKey));
     // Açık dosya(lar) varken başka bir araca geçiliyorsa dosyayı YENİDEN YÜKLETME:
     // hedef araç bu türü kabul ediyorsa olduğu gibi taşı (araç değişince koşan
     // reset effect'i dosyayı silmesin diye carryFilesToTool/rAF yolunu kullanır).
@@ -4902,9 +4981,9 @@ function App() {
       if (pendingTool) syncPanelFromSeoToolPath();
       reopenPhotoSection(pendingTool);
 
-      const pendingPlan = sessionStorage.getItem("nb_pending_plan");
+      const pendingPlan = consumePendingPlan();
       if (pendingPlan) {
-        sessionStorage.removeItem("nb_pending_plan");
+        setPendingPlanId(pendingPlan);
         setUpgradeModalOpen(true);
       }
     } catch (error) {
@@ -5037,6 +5116,8 @@ function App() {
       setContentPanel("subscription");
       setView("web");
       window.history.replaceState({}, "", "/workspace");
+      const pendingPlanAfterRegister = consumePendingPlan();
+      if (pendingPlanAfterRegister) setPendingPlanId(pendingPlanAfterRegister);
       setUpgradeModalOpen(true);
     } catch (error) {
       const fallback =
@@ -5061,6 +5142,8 @@ function App() {
     clearNbResumeProcess();
     clearPendingTool();
     void clearAllScans(); // gizlilik: çıkışta cihazda bekleyen dosya kalmasın
+    resetChain();
+    cancelDelivery();
     await logout();
     setAuthError("");
     const nextLanguage = detectInitialLanguage();
@@ -5399,6 +5482,7 @@ function App() {
       lastRunCompressTargetKbRef.current =
         selectedFeature.id === "compress" && uploads.length <= 1 ? compressTargetKb : 0;
       lastRunCompressRasterRef.current = compressAllowRaster;
+      lastRunOcrCapRef.current = false;
       setToolRunClock(0);
 
       genericToolStalemateTriggeredRef.current = false;
@@ -5514,6 +5598,8 @@ function App() {
                 getAccessToken: () => accessTokenLiveRef.current,
                 onProgress: (st) => setToolJobProgress(st),
               });
+              const ocrX = done.extra;
+              lastRunOcrCapRef.current = !!ocrX && typeof ocrX.ocr_sayfa_toplam === "number" && typeof ocrX.ocr_sayfa_islenen === "number" && ocrX.ocr_sayfa_islenen < ocrX.ocr_sayfa_toplam;
               // toolJobProgress burada SIFIRLANMAZ: sonuç indirilirken çubuk geri
               // sarıp sahte yüzde göstermesin; işlem bitince aşağıda temizlenir.
               return {
@@ -6069,7 +6155,7 @@ function App() {
   // panelin içinde, sidebar + "Merhaba <ad>" üst barıyla açılır (harici SEO sayfası değil).
   if (
     pathname.startsWith("/tools/") &&
-    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "")))
+    !(isAuthenticated && (hasInAppPanelForSeoSlug(pathname.split("/tools/")[1] ?? "") || isPhotoHostSlug(pathname.split("/tools/")[1] ?? "") || isVideoHostSlug(pathname.split("/tools/")[1] ?? "")))
   ) {
     const seoSlug = pathname.split("/tools/")[1] ?? "";
     // Adres /tools/<araç> kaldığı sürece bu tam-sayfa blok yeniden çizilir ve giriş/kayıt ekranı
@@ -6125,6 +6211,14 @@ function App() {
       return (
         <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
           <PhotoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
+        </GuestSeoToolPage>
+      );
+    }
+    // Video ve ses araçları (seo/videoTools.mjs): aynı sayfa kabuğu.
+    if (isVideoHostSlug(seoSlug)) {
+      return (
+        <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
+          <VideoToolHost slug={seoSlug} language={language} fallback={<PageSkeleton />} />
         </GuestSeoToolPage>
       );
     }
@@ -6398,6 +6492,7 @@ function App() {
         <GuestSeoToolPage slug={seoSlug} language={language} onLogin={goLogin} onRegister={goRegister} isAuthenticated={isAuthenticated} onOpenApp={goToWorkspaceApp} userName={user?.name ?? null} overlay={scanTransferModal}>
           <Suspense fallback={<PageSkeleton />}>
             <AiPdfTool
+              key={aiMode}
               mode={aiMode}
               language={language}
               accessToken={accessToken}
@@ -6591,6 +6686,7 @@ function App() {
     if (isClientCapableTool(selectedFeatureId)) {
       return (
         <GuestPdfTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as GuestToolId}
           language={language}
@@ -6608,6 +6704,7 @@ function App() {
     if (isGuestPageTool(selectedFeatureId)) {
       return (
         <GuestPageTool
+          key={toolSlug}
           slug={toolSlug}
           tool={selectedFeatureId as PageToolId}
           language={language}
@@ -6802,7 +6899,7 @@ function App() {
                 openWorkspace();
                 setUpgradeModalOpen(true);
               } else {
-                sessionStorage.setItem("nb_pending_plan", planId);
+                rememberPendingPlan(planId);
                 setAuthError("");
                 setView("register");
               }
@@ -7181,6 +7278,8 @@ function App() {
               reasonToolId={upgradeReasonTool}
               reasonKind={upgradeReasonKind}
               initialCoupon={pendingCoupon}
+              initialPlanId={pendingPlanId}
+              onInitialPlanUsed={() => setPendingPlanId(null)}
             />
           </Suspense>
         )}
@@ -7491,31 +7590,31 @@ function App() {
           onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
           media={workspaceMedia}
           onMediaChange={changeWorkspaceMedia}
-          onOpenPhoto={openPhotoTool}
+          onOpenPhoto={openPhotoFromMenu}
           photoActiveSlug={photoActiveSlug}
           hiddenAiModes={demoHiddenAiModes}
           onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
           onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
           onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
           onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
-          onOpenCompressImage={demoMenu("gorsel-sikistir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("compress-image"); })}
-          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("resize-image"); })}
-          onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("application-photo-maker"); })}
-          onOpenUdf={demoMenu("udf-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("udf"); })}
-          onOpenDocConv={demoMenu("txt-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("docconv"); })}
-          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("idcard"); })}
-          onOpenTts={demoMenu("pdf-sesli-oku", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tts"); })}
-          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("headerfooter"); })}
-          onOpenTiff={demoMenu("tiff-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tiff"); })}
-          onOpenCv={demoMenu("cv-olustur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("cv-olustur"); setContentPanel("cv"); })}
-          onOpenSearchable={demoMenu("aranabilir-pdf", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("aranabilir-pdf"); setContentPanel("searchable"); })}
-          onOpenLayout={demoMenu("sayfa-duzeni", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("sayfa-duzeni"); setContentPanel("layout"); })}
-          onOpenFormFill={demoMenu("form-doldur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("form-doldur"); setContentPanel("formfill"); })}
-          onOpenSignRequest={demoMenu("imza-iste", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("imza-iste"); setContentPanel("signrequest"); })}
-          onOpenMetadata={demoMenu("ustveri-temizle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("ustveri-temizle"); setContentPanel("metadata"); })}
-          onOpenQr={demoMenu("pdf-qr-ekle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-qr-ekle"); setContentPanel("qr"); })}
-          onOpenDocWriter={demoMenu("yazi-editoru", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("yazi-editoru"); setContentPanel("docwriter"); })}
-          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-birlestir-icindekiler"); setContentPanel("toc"); })}
+          onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
+          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
+          onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
+          onOpenUdf={demoMenu("udf-to-pdf", () => openMenuPanel("udf"))}
+          onOpenDocConv={demoMenu("txt-to-pdf", () => openMenuPanel("docconv"))}
+          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => openMenuPanel("idcard"))}
+          onOpenTts={demoMenu("pdf-sesli-oku", () => openMenuPanel("tts"))}
+          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => openMenuPanel("headerfooter"))}
+          onOpenTiff={demoMenu("tiff-to-pdf", () => openMenuPanel("tiff"))}
+          onOpenCv={demoMenu("cv-olustur", () => openMenuPanel("cv"))}
+          onOpenSearchable={demoMenu("aranabilir-pdf", () => openMenuPanel("searchable"))}
+          onOpenLayout={demoMenu("sayfa-duzeni", () => openMenuPanel("layout"))}
+          onOpenFormFill={demoMenu("form-doldur", () => openMenuPanel("formfill"))}
+          onOpenSignRequest={demoMenu("imza-iste", () => openMenuPanel("signrequest"))}
+          onOpenMetadata={demoMenu("ustveri-temizle", () => openMenuPanel("metadata"))}
+          onOpenQr={demoMenu("pdf-qr-ekle", () => openMenuPanel("qr"))}
+          onOpenDocWriter={demoMenu("yazi-editoru", () => openMenuPanel("docwriter"))}
+          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => openMenuPanel("toc"))}
           onOpenScan={demoMenu("belge-tara", openScannerFromMenu)}
           onScansClick={accessToken ? handleNavScans : undefined}
           contentPanel={contentPanel}
@@ -7525,9 +7624,13 @@ function App() {
           collapsed={toolsCollapsed}
           onCollapsedChange={changeToolsCollapsed}
         />
-        <div className="app-shell__scroll" ref={dashboardScrollRef}>
         <div
-          className={`flex w-full flex-auto shrink-0 flex-col bg-nb-bg pt-14 ${narrowShell ? "" : toolsCollapsed ? "lg:pl-0" : "lg:pl-72"} transition-[padding] duration-200 ease-out ${bottomToolProgressActive ? "pb-32 lg:pb-36" : "pb-2"}`}
+          className="app-shell__scroll"
+          ref={dashboardScrollRef}
+          style={{ "--nb-sidebar-offset": narrowShell || toolsCollapsed ? "0px" : "18rem" } as CSSProperties}
+        >
+        <div
+          className={`flex w-full flex-auto shrink-0 flex-col bg-nb-bg pt-14 ${narrowShell ? "" : toolsCollapsed ? "lg:pl-0" : "lg:pl-72"} transition-[padding] duration-200 ease-out pb-2`}
         >
           {/* Dar pencerede (768–1279px) araç gezgini overlay sidebar'a devredilir —
               iki menü birden görünmesin. */}
@@ -7545,31 +7648,31 @@ function App() {
             onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
             media={workspaceMedia}
             onMediaChange={changeWorkspaceMedia}
-            onOpenPhoto={openPhotoTool}
+            onOpenPhoto={openPhotoFromMenu}
             photoActiveSlug={photoActiveSlug}
             hiddenAiModes={demoHiddenAiModes}
           onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
           onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
           onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
           onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
-          onOpenCompressImage={demoMenu("gorsel-sikistir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("compress-image"); })}
-          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("resize-image"); })}
-            onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("application-photo-maker"); })}
-          onOpenUdf={demoMenu("udf-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("udf"); })}
-          onOpenDocConv={demoMenu("txt-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("docconv"); })}
-          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("idcard"); })}
-          onOpenTts={demoMenu("pdf-sesli-oku", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tts"); })}
-          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("headerfooter"); })}
-          onOpenTiff={demoMenu("tiff-to-pdf", () => { setMergeShareReady(null); setMergeShare(null); setContentPanel("tiff"); })}
-          onOpenCv={demoMenu("cv-olustur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("cv-olustur"); setContentPanel("cv"); })}
-          onOpenSearchable={demoMenu("aranabilir-pdf", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("aranabilir-pdf"); setContentPanel("searchable"); })}
-          onOpenLayout={demoMenu("sayfa-duzeni", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("sayfa-duzeni"); setContentPanel("layout"); })}
-          onOpenFormFill={demoMenu("form-doldur", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("form-doldur"); setContentPanel("formfill"); })}
-          onOpenSignRequest={demoMenu("imza-iste", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("imza-iste"); setContentPanel("signrequest"); })}
-          onOpenMetadata={demoMenu("ustveri-temizle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("ustveri-temizle"); setContentPanel("metadata"); })}
-          onOpenQr={demoMenu("pdf-qr-ekle", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-qr-ekle"); setContentPanel("qr"); })}
-          onOpenDocWriter={demoMenu("yazi-editoru", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("yazi-editoru"); setContentPanel("docwriter"); })}
-          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => { setMergeShareReady(null); setMergeShare(null); pushToolPath("pdf-birlestir-icindekiler"); setContentPanel("toc"); })}
+          onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
+          onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
+            onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
+          onOpenUdf={demoMenu("udf-to-pdf", () => openMenuPanel("udf"))}
+          onOpenDocConv={demoMenu("txt-to-pdf", () => openMenuPanel("docconv"))}
+          onOpenIdcard={demoMenu("kimlik-karti-tek-sayfa", () => openMenuPanel("idcard"))}
+          onOpenTts={demoMenu("pdf-sesli-oku", () => openMenuPanel("tts"))}
+          onOpenHeaderFooter={demoMenu("pdf-ust-alt-bilgi", () => openMenuPanel("headerfooter"))}
+          onOpenTiff={demoMenu("tiff-to-pdf", () => openMenuPanel("tiff"))}
+          onOpenCv={demoMenu("cv-olustur", () => openMenuPanel("cv"))}
+          onOpenSearchable={demoMenu("aranabilir-pdf", () => openMenuPanel("searchable"))}
+          onOpenLayout={demoMenu("sayfa-duzeni", () => openMenuPanel("layout"))}
+          onOpenFormFill={demoMenu("form-doldur", () => openMenuPanel("formfill"))}
+          onOpenSignRequest={demoMenu("imza-iste", () => openMenuPanel("signrequest"))}
+          onOpenMetadata={demoMenu("ustveri-temizle", () => openMenuPanel("metadata"))}
+          onOpenQr={demoMenu("pdf-qr-ekle", () => openMenuPanel("qr"))}
+          onOpenDocWriter={demoMenu("yazi-editoru", () => openMenuPanel("docwriter"))}
+          onOpenToc={demoMenu("pdf-birlestir-icindekiler", () => openMenuPanel("toc"))}
           onOpenScan={demoMenu("belge-tara", openScannerFromMenu)}
           onScansClick={accessToken ? handleNavScans : undefined}
           />
@@ -7668,6 +7771,7 @@ function App() {
                     />
                   ) : (
                     <AiPdfTool
+                      key={aiModal}
                       mode={aiModal}
                       language={language}
                       accessToken={accessToken}
@@ -7792,7 +7896,9 @@ function App() {
 
             {contentPanel === "photo-tool" ? (
               <WorkspaceToolShell id={photoSlug} language={language} wide>
-                <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                {isVideoHostSlug(photoSlug)
+                  ? <VideoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />
+                  : <PhotoToolHost slug={photoSlug} language={language} fallback={<PageSkeleton />} />}
               </WorkspaceToolShell>
             ) : null}
 
@@ -7849,7 +7955,7 @@ function App() {
             {contentPanel === "docconv" ? (
               <WorkspaceToolShell id={docTab} language={language}>
                 <Suspense fallback={<PageSkeleton />}>
-                  <DocHub language={language} onMode={setDocTab} />
+                  <DocHub language={language} mode={docTab as DocMode} onMode={openFamilyTab} />
                 </Suspense>
               </WorkspaceToolShell>
             ) : null}
@@ -7857,7 +7963,7 @@ function App() {
             {contentPanel === "udf" ? (
               <WorkspaceToolShell id={udfTab} language={language}>
                 <Suspense fallback={<PageSkeleton />}>
-                  <UdfHub language={language} onMode={setUdfTab} />
+                  <UdfHub language={language} mode={udfTab as UdfHubMode} onMode={openFamilyTab} />
                 </Suspense>
               </WorkspaceToolShell>
             ) : null}
@@ -8024,52 +8130,20 @@ function App() {
                       subtitle={compressResultSubtitle}
                       onClose={() => setMergeShareReady(null)}
                     >
-                      {chainSuggestions.length > 0 ? (
-                        <div className="mt-7 border-t border-white/10 pt-5">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            {language === "tr"
-                              ? "Yeniden yükleme yapmadan şunları da yapabilirsiniz"
-                              : "Do more with it — no re-upload needed"}
-                          </p>
-                          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                            {chainSuggestions.map((f) => {
-                              const locked = lockedFeatures.has(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.08]"
-                                  onClick={() =>
-                                    chainToTool(
-                                      f.id,
-                                      resultReady.blob,
-                                      resultReady.filename,
-                                    )
-                                  }
-                                  title={
-                                    locked
-                                      ? language === "tr"
-                                        ? `${f.title} — Pro ile aç`
-                                        : `${f.title} — unlock with Pro`
-                                      : language === "tr"
-                                        ? `${f.title} aracına aktar`
-                                        : `Send to ${f.title}`
-                                  }
-                                >
-                                  <span aria-hidden="true">{f.icon}</span>
-                                  {f.title}
-                                  {locked ? <span aria-hidden="true">🔒</span> : null}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                      {resultReady.ocrCapped ? (
+                        <PlanLimitNotice
+                          language={language}
+                          source="ocr_pages_excel"
+                          className="mx-auto mt-4 max-w-xl"
+                          text={pageCapSentence({ table: OCR_PAGE_LIMITS, tier: planTier, language, total: 0, done: true })}
+                        />
                       ) : null}
                     </ToolResultPanel>
                   </section>
                 ) : null}
                 <section
-                  className={`workspace-card relative overflow-x-hidden${resultReady ? " hidden" : ""}`}
+                  ref={mergeStageRef}
+                  className={`workspace-card relative overflow-x-hidden${resultReady ? " hidden" : ""}${mergeStaged ? " nbs" : ""}`}
                 >
                   <div className="workspace-card__header">
                     <div>
@@ -8080,20 +8154,18 @@ function App() {
                       <ToolScore
                         slug={toolSlugForFeature(selectedFeature.id)}
                         language={language}
-                        className="mt-2.5"
+                        className="nbs-hide mt-2.5"
                       />
-                      <h2 className="mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
+                      <h2 className="nbs-hide mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
                         {selectedFeature.description}
                       </h2>
                     </div>
                   </div>
 
                   {/* Nasıl çalışır? — her araçta aynı yerde, formun hemen üstünde. */}
-                  <ToolHowTo
-                    slug={toolSlugForFeature(selectedFeature.id)}
-                    language={language}
-                    className="mb-5"
-                  />
+                  {!/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                    <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mb-5" />
+                  )}
 
                   <div className="relative min-h-[180px] md:min-h-[220px] xl:min-h-[260px]">
                     <div
@@ -8118,7 +8190,7 @@ function App() {
                           resetAt={userBalance.daily?.resetAt ?? null}
                           monthly={userBalance.monthly ?? null}
                           onUpgrade={() => setContentPanel("pricing")}
-                          className="mb-4"
+                          className={`mb-4${mergeStaged && (userBalance?.daily?.limit == null || (userBalance.daily.limit - userBalance.daily.used) >= 2) ? " nbs-hide" : ""}`}
                         />
                       )}
                       <form
@@ -8240,7 +8312,22 @@ function App() {
                             </div>
                           )}
 
-                        {toolNeedsUpload ? (
+                        {mergeStaged && uploads.length > 0 ? (
+                          <div className="field--full nbs-bar nbs-bar--wide">
+                            <div className="nbs-bar__text">
+                              <p className="nbs-bar__name">{uploads.length === 1 ? uploads[0].file.name : `${uploads.length} ${language === "tr" ? "dosya" : "files"}`}</p>
+                              <p className="nbs-bar__meta">
+                                {uploads.length === 1 ? "" : language === "tr" ? "Toplam " : "Total "}{formatFileSize(uploads.reduce((sum, u) => sum + u.file.size, 0))}
+                              </p>
+                            </div>
+                            <FilePickButton accept={selectedFeature.accept || "*"} multiple={Boolean(selectedFeature.multiple)} disabled={submitting} onFiles={(picked) => { void handleNewFiles(picked); }} icon={<StageAdd />}>
+                              {selectedFeature.multiple ? (language === "tr" ? "Dosya ekle" : "Add files") : (language === "tr" ? "Dosyayı değiştir" : "Change file")}
+                            </FilePickButton>
+                            <Button variant="danger" size="sm" icon={<StageTrash />} disabled={submitting} onClick={clearAllUploads}>
+                              {language === "tr" ? "Tümünü sil" : "Clear all"}
+                            </Button>
+                          </div>
+                        ) : toolNeedsUpload ? (
                           /* Yükleme ekranı artık TÜM araçlarda ortak (ToolUploadPanel): aracın
                              rengi, ikonu, ne yaptığı ve nerede çalıştığı aynı düzende gösterilir.
                              Burada eskiden küçük bir "Dosya Seç" kutusu vardı; ana sayfadaki
@@ -9317,7 +9404,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-word" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "En iyi sonuç, yazı ağırlıklı belgelerde alınır. Karışık düzen, tablo ve resimler biraz kayabilir."
                               : "Works well for text-based PDFs. Complex layouts, tables, and images may not be fully preserved."}
@@ -9328,8 +9415,12 @@ function App() {
                           <ScannedWordNote language={language} pages={scannedWordPages} />
                         ) : null}
 
+                        {selectedFeature.id === "pdf-to-excel" && scannedWordWarn ? (
+                          <ScannedExcelNote language={language} />
+                        ) : null}
+
                         {selectedFeature.id === "pdf-to-excel" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "İçinde tablo olan belgelerde en iyi sonucu verir. Hücreler kayabilir; sonucu gözden geçirin."
                               : "Best for PDFs with tables. Cell structure may not be perfectly preserved; review the result before use."}
@@ -9337,7 +9428,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "pdf-to-ppt" ? (
-                          <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Her sayfa bir slayt olur. Slaytlara resim olarak konur; yazıları değiştiremezsiniz."
                               : "Each page is converted to one slide. Animations and transitions are not supported; output may contain image-based slides."}
@@ -9345,7 +9436,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "word-to-pdf" ? (
-                          <div className="rounded-lg border border-green-400/20 bg-green-500/10 px-3 py-2 text-xs text-green-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Çok özel yazı tipleri ve karışık biçimler PDF'te biraz farklı görünebilir; sonucu kontrol edin."
                               : "Best results when Microsoft Word is available on the server. Some fonts or complex formatting may not transfer perfectly."}
@@ -9353,7 +9444,7 @@ function App() {
                         ) : null}
 
                         {selectedFeature.id === "excel-to-pdf" ? (
-                          <div className="rounded-lg border border-green-400/20 bg-green-500/10 px-3 py-2 text-xs text-green-200/90">
+                          <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200/90">
                             {language === "tr"
                               ? "Dosyadaki bütün sayfalar PDF olur. Geniş tablolar bölünebilir; Excel'de baskı önizlemesine bakmanız iyi olur."
                               : "All sheets are exported to PDF. Content outside print areas may be clipped; check your page layout first."}
@@ -9439,7 +9530,7 @@ function App() {
 
                         {toolNeedsUpload ? (
                           <div className="selected-files">
-                            <div className="selected-files__header">
+                            {mergeStaged ? null : <div className="selected-files__header">
                               <div className="selected-files__title-row">
                                 <p className="flex items-center gap-2.5">
                                   <span
@@ -9500,7 +9591,7 @@ function App() {
                                   {W.mergeReorderHint}
                                 </span>
                               ) : null}
-                            </div>
+                            </div>}
                             {uploads.length === 0 &&
                             selectedFeature.id === "html-to-pdf" ? (
                               <p className="px-1 py-4 text-sm text-nb-muted">
@@ -9530,7 +9621,7 @@ function App() {
                             ) : (
                               <div
                                 ref={mergeListScrollRef}
-                                className="selected-files__list"
+                                className={`selected-files__list${mergeStaged ? " nbs-list" : ""}${mergeStaged && uploads.length === 1 && selectedFeature.id !== "compress" && !uploadLimitMessage(uploads[0], selectedFeatureId, language) ? " nbs-off" : ""}`}
                               >
                                 {uploads.map((item, index) => {
                                   const compressEst =
@@ -9727,34 +9818,19 @@ function App() {
                                         <div className="selected-file-card__actions flex shrink-0 items-center gap-1">
                                           {selectedFeature.id === "merge" ? (
                                             <>
-                                              <button
-                                                type="button"
-                                                draggable={false}
-                                                className="nb-transition rounded-lg border border-white/[0.12] bg-nb-panel/80 px-2 py-1 text-xs font-semibold text-nb-text hover:border-nb-primary/40 disabled:opacity-35"
-                                                disabled={index === 0}
-                                                onClick={() =>
-                                                  moveUploadUp(index)
-                                                }
-                                                aria-label={W.up}
-                                              >
-                                                ↑
-                                              </button>
-                                              <button
-                                                type="button"
-                                                draggable={false}
-                                                className="nb-transition rounded-lg border border-white/[0.12] bg-nb-panel/80 px-2 py-1 text-xs font-semibold text-nb-text hover:border-nb-primary/40 disabled:opacity-35"
-                                                disabled={
-                                                  index >= uploads.length - 1
-                                                }
-                                                onClick={() =>
-                                                  moveUploadDown(index)
-                                                }
-                                                aria-label={W.down}
-                                              >
-                                                ↓
-                                              </button>
+                                              <IconButton variant="secondary" draggable={false} label={W.up} disabled={index === 0} onClick={() => moveUploadUp(index)}>
+                                                <StageUp aria-hidden />
+                                              </IconButton>
+                                              <IconButton variant="secondary" draggable={false} label={W.down} disabled={index >= uploads.length - 1} onClick={() => moveUploadDown(index)}>
+                                                <StageDown aria-hidden />
+                                              </IconButton>
                                             </>
                                           ) : null}
+                                          {mergeStaged ? (
+                                            <IconButton variant="danger" draggable={false} label={`${W.remove}: ${item.file.name}`} onClick={() => removeUpload(item.id)}>
+                                              <StageTrash aria-hidden />
+                                            </IconButton>
+                                          ) : (
                                           <button
                                             type="button"
                                             draggable={false}
@@ -9780,6 +9856,7 @@ function App() {
                                             </svg>
                                             <span>{W.remove}</span>
                                           </button>
+                                          )}
                                         </div>
                                       </div>
 
@@ -9889,21 +9966,27 @@ function App() {
                           message={totalSizeError}
                           className="field--full"
                         />
+                        <PlanLimitNotice language={language} text={uploadCountNotice} source={`${selectedFeature.id}_count`} />
 
                         <button
                           ref={primaryActionRef}
                           data-tour="process"
-                          className="primary-action"
+                          className={mergeStaged ? "nbtn nbtn--primary nbtn--lg nbs-run" : "primary-action"}
                           type="submit"
                           disabled={submitDisabled}
                         >
+                          {mergeStaged && selectedFeature.id === "merge" ? <span className="nbtn__icon" aria-hidden><StageCombine /></span> : null}
                           {submitting
                             ? premiumProcessingLane
                               ? W.processingPremium
                               : W.processing
                             : selectedFeature.buttonText}
+                          {mergeStaged ? <span className="nbtn__icon" aria-hidden><StageArrow /></span> : null}
                         </button>
                       </form>
+                      {/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                        <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mt-5" />
+                      )}
                     </div>
                     {!selectedFeatureAllowed && !demoLockShown ? (
                       <div className="absolute inset-0 z-20 flex flex-col items-center bg-nb-bg/70 px-5 text-center backdrop-blur-sm">
@@ -10014,12 +10097,17 @@ function App() {
         {/* Sol araç menüsü açıkken alt bölüm de içerik kadar içeriden başlar; yoksa solu menünün altında kalır. */}
         <div className={`mt-auto flex w-full shrink-0 flex-col transition-[padding] duration-200 ease-out ${narrowShell || toolsCollapsed ? "" : "lg:pl-72"}`}>
           <WorkspaceFooter language={language} onOpenLegal={openLegalPage} onContact={openContactModal} columnClass={`mx-auto w-full max-w-5xl px-2 sm:px-4 md:px-8 lg:max-w-6xl ${toolsCollapsed && !narrowShell ? "xl:max-w-[1760px]" : contentPanel === "cv" ? "xl:max-w-[1500px] 2xl:max-w-[1700px]" : "xl:max-w-7xl"}`} />
+          {/* İşlem çubuğu ekranın altında yüzer; altbilgi çubuğun altında kalmasın diye boşluk bırakılır. */}
+          {bottomToolProgressActive ? <div aria-hidden="true" className="h-44 shrink-0" /> : null}
         </div>
         </div>
 
         {contactModalEl}
 
         {scanTransferModal}
+        <Suspense fallback={null}>
+          <ToolAssistant language={language} autoOpen={false} onOpenTool={navigateToTool} onContact={openContactModal} onOpenPrivacy={() => openLegalPage("privacy")} />
+        </Suspense>
       </div>
     </CheckoutCurrencyProvider>
   );

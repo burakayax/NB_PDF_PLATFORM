@@ -1,3 +1,4 @@
+import { DEVICE_PROCESSING_MAX_MB } from "../lib/deviceProcessing.mjs";
 /**
  * İÇERİĞİ KISA KALAN ARAÇ SAYFALARI İÇİN REHBER METİNLERİ (toolGuides.mjs'in devamı).
  *
@@ -392,7 +393,7 @@ export const TOOL_GUIDE_EXTRA = {
         { title: "Yükleme sınırına uymak", x: "Portalın izin verdiği sayfa sayısına inmek için gereksiz ekleri silin." },
       ],
       faq: [
-        { q: "Çok büyük dosyada da cihazda çalışır mı?", a: "80 MB'a kadar ve parolası olmayan dosyalar cihazınızda işlenir; bunun üstündeki ya da parolalı dosyalarda sunucu kullanılır." },
+        { q: "Çok büyük dosyada da cihazda çalışır mı?", a: `${DEVICE_PROCESSING_MAX_MB} MB'a kadar ve parolası olmayan dosyalar cihazınızda işlenir; bunun üstündeki ya da parolalı dosyalarda sunucu kullanılır.` },
         { q: "Yanlışlıkla sildiğim sayfayı nasıl geri alırım?", a: "Özgün dosyanız değişmediği için aynı dosyayı yeniden yükleyip doğru sayfaları seçmeniz yeterlidir." },
       ],
     },
@@ -409,7 +410,7 @@ export const TOOL_GUIDE_EXTRA = {
         { title: "Meeting an upload limit", x: "Delete unnecessary attachments to get under the number of pages a portal allows." },
       ],
       faq: [
-        { q: "Does it work on very large files on my device?", a: "Files up to 80 MB without a password are processed on your device; larger or password-protected files use the server." },
+        { q: "Does it work on very large files on my device?", a: `Files up to ${DEVICE_PROCESSING_MAX_MB} MB without a password are processed on your device; larger or password-protected files use the server.` },
         { q: "How do I get back a page I deleted by mistake?", a: "Your original file is unchanged, so upload it again and select the right pages." },
       ],
     },

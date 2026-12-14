@@ -2397,7 +2397,7 @@
       "tags": [
         "#eDevlet"
       ],
-      "hook": "e-Devlet Belgelerini Tek PDF Yap",
+      "hook": "e-Devlet'ten PDF İndirme ve Belgeleri Tek PDF Yapma",
       "tips": [
         {
           "title": "Barkod belgenin kimliği",

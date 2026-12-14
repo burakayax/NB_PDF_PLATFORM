@@ -189,6 +189,15 @@ export function trackFunnelEvent(
 }
 
 /**
+ * "PAKETLERİ GÖR" / YÜKSELTME TIKLAMASI — her yükseltme bağlantısı bunu çağırır. Yalnız olay adı + kaynak ekran
+ * gider (kişisel veri yok); admin "Kullanıcı Yolculuğu" ekranındaki `upgrade_cta_clicked` olayıyla aynıdır.
+ * `source` ekranı/aracı belirtir (ör. "quota_wall", "tool_locked:encrypt", "batch_gate:merge").
+ */
+export function trackUpgradeClick(source: string, extra?: Record<string, string | number | boolean | undefined>): void {
+  trackFunnelEvent("upgrade_cta_clicked", { source, ...(extra ?? {}) });
+}
+
+/**
  * SPA rota / sorgu değişiminde sayfa görüntülemesi gönderir.
  *
  * ÖNEMLİ İKİ DÜZELTME:

@@ -332,3 +332,120 @@ def test_ppt_turns_sideways_page_upright_and_keeps_text_editable(tmp_path, aci):
     yazi = " ".join(s.text_frame.text for s in sunum.slides[0].shapes if s.has_text_frame)
     assert "quarterly report" in yazi
     assert sunum.slide_height > sunum.slide_width
+
+
+@pytest.mark.skipif(not _ocr_hazir(), reason="Tesseract (tur, eng, osd) kurulu değil")
+def test_scanned_pdf_to_excel_reads_text_with_ocr(tmp_path):
+    """Taranmış (yalnız görüntü) PDF Excel'e 'okunacak metin yok' hatasıyla düşmez; OCR satırları gelir."""
+    from PIL import Image, ImageDraw, ImageFont
+    from reportlab.lib.utils import ImageReader
+
+    img = Image.new("L", (1654, 2339), 255)
+    ciz = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=42)
+    for i in range(10):
+        ciz.text((150, 200 + i * 90), f"Invoice line {i + 1}: payment received for the annual contract", font=font, fill=0)
+    tampon = io.BytesIO()
+    img.save(tampon, "PNG")
+    tampon.seek(0)
+    src, out = tmp_path / "tarama.pdf", tmp_path / "tarama.xlsx"
+    c = canvas.Canvas(str(src), pagesize=(595, 842))
+    c.drawImage(ImageReader(tampon), 0, 0, 595, 842)
+    c.save()
+
+    engine.pdf_text_to_excel(str(src), str(out), preserve_tables=True)
+    ws = openpyxl.load_workbook(out).worksheets[0]
+    metin = " ".join(str(r[-1]) for r in ws.iter_rows(min_row=2, values_only=True) if r[-1])
+    assert metin.count("payment received") >= 9
+
+
+@pytest.mark.skipif(not _ocr_hazir(), reason="Tesseract (tur, eng, osd) kurulu değil")
+def test_mixed_pdf_to_excel_keeps_table_and_ocrs_scanned_page(tmp_path):
+    """Bir sayfa metinli tablo, bir sayfa taranmış: taranmış sayfa sessizce atlanmaz, OCR ile eklenir."""
+    from PIL import Image, ImageDraw, ImageFont
+    from reportlab.lib.utils import ImageReader
+
+    img = Image.new("L", (1654, 2339), 255)
+    ciz = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=42)
+    for i in range(8):
+        ciz.text((150, 200 + i * 90), f"Scanned receipt line {i + 1}: total amount paid in full", font=font, fill=0)
+    tampon = io.BytesIO()
+    img.save(tampon, "PNG")
+    tampon.seek(0)
+    src, out = tmp_path / "karisik.pdf", tmp_path / "karisik.xlsx"
+    c = canvas.Canvas(str(src), pagesize=(595, 842))
+    for r in range(6):
+        for x, t in zip((50, 200, 350), ("Urun", "Adet", "Fiyat") if r == 0 else (f"Kalem{r}", str(r), "10.50")):
+            c.drawString(x, 780 - r * 20, t)
+    for r in range(7):
+        c.line(40, 790 - r * 20, 500, 790 - r * 20)
+    for x in (40, 190, 340, 500):
+        c.line(x, 790, x, 670)
+    c.showPage()
+    c.drawImage(ImageReader(tampon), 0, 0, 595, 842)
+    c.showPage()
+    c.save()
+
+    engine.pdf_text_to_excel(str(src), str(out), preserve_tables=True)
+    wb = openpyxl.load_workbook(out)
+    tablo = [r for r in wb["Tablo"].iter_rows(values_only=True)]
+    assert tablo[0][:3] == ("Urun", "Adet", "Fiyat")
+    metin = " ".join(str(r[1]) for r in wb["Metin"].iter_rows(min_row=2, values_only=True) if r[1])
+    assert metin.count("total amount paid") >= 7
+
+
+def test_pdf_to_excel_scanned_page_limit_gives_clear_error(tmp_path, monkeypatch):
+    """OCR'a düşecek (metinsiz) sayfa sayısı sınırı aşarsa iş başlamadan anlaşılır hata verilir."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "2")
+    src = str(tmp_path / "taranmis.pdf")
+    c = canvas.Canvas(src)
+    for _ in range(3):
+        c.rect(10, 10, 100, 100)
+        c.showPage()
+    c.save()
+    with pytest.raises(Exception, match="en fazla 2 taranmış sayfa"):
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+
+
+def test_pdf_to_excel_text_pdf_not_limited_by_ocr_cap(tmp_path, monkeypatch):
+    """Metinli sayfalar OCR sınırına sayılmaz."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "1")
+    src = str(tmp_path / "metin.pdf")
+    c = canvas.Canvas(src)
+    for i in range(3):
+        c.drawString(50, 800, f"Sayfa metni {i}")
+        c.showPage()
+    c.save()
+    assert engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+
+
+def test_pdf_to_excel_ocr_runs_once_when_nothing_readable(tmp_path, monkeypatch):
+    """Okunamayan taramada OCR tablo yolunda denendiyse satır satır yolda tekrarlanmaz."""
+    cagri = []
+    monkeypatch.setattr(engine, "ocr_page_text", lambda reader, index, *a, **k: cagri.append(index) or "")
+    src = str(tmp_path / "bos.pdf")
+    c = canvas.Canvas(src)
+    c.rect(10, 10, 100, 100)
+    c.save()
+    with pytest.raises(Exception, match="okunacak metin yok"):
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
+    assert cagri == [0]
+
+
+def test_pdf_to_excel_plan_page_limit_processes_first_n_pages_and_reports(tmp_path, monkeypatch):
+    """Paket sınırı verilince (ocr_max_pages) env sınırı hata vermez: ilk N taranmış sayfa işlenir, bilgi doldurulur."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "1")
+    src = str(tmp_path / "taranmis.pdf")
+    c = canvas.Canvas(src)
+    for _ in range(4):
+        c.rect(10, 10, 100, 100)
+        c.showPage()
+    c.save()
+    bilgi: dict = {}
+    try:
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True, ocr_max_pages=2, bilgi=bilgi)
+    except Exception as exc:  # bos sayfalarda okunacak metin cikmayabilir; onemli olan sinirin uygulanmasi
+        assert "en fazla" not in str(exc)
+    assert bilgi.get("ocr_sayfa_toplam") == 4
+    assert bilgi.get("ocr_sayfa_islenen") == 2

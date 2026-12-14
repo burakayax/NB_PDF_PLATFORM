@@ -11,6 +11,7 @@ import {
 } from "../modules/email/sender-identity.service.js";
 import type { Locale } from "../lib/email-i18n.js";
 import { emailUtm, withUtm } from "../lib/utm.js";
+import { withinWeeklyMarketingCap } from "../modules/marketing/journey-emails.js";
 
 /**
  * Checkout recovery (terk edilen yükseltme geri kazanımı).
@@ -107,6 +108,8 @@ async function runCheckoutRecovery(): Promise<void> {
       select: { id: true },
     });
     if (recent) continue;
+
+    if (!(await withinWeeklyMarketingCap(r.userId))) continue;
 
     const locale: Locale = u.preferredLanguage === "tr" ? "tr" : "en";
     const label = PLAN_LABELS[r.plan] ?? { tr: r.plan, en: r.plan };

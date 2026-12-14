@@ -1,3 +1,4 @@
+import { ToolPlanGate } from "./ToolPlanGate";
 import { ToolLangLink } from "../common/ToolLangLink";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -579,7 +580,7 @@ export function GuestPageTool({ slug, tool, language, onLogin, onRegister, initi
         <ToolHowTo slug={slug} language={language} className="mt-8" />
 
         <div className="mt-6">
-          <GuestPageToolCore tool={tool} language={language} initialFile={initialFile} />
+          <ToolPlanGate slug={tool} language={language}><GuestPageToolCore tool={tool} language={language} initialFile={initialFile} /></ToolPlanGate>
         </div>
 
         <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">

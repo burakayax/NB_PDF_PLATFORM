@@ -1,5 +1,6 @@
 import type { Language } from "../../i18n/landing";
 import { PHOTO_TOOL_STEPS } from "../../seo/photoTools.mjs";
+import { VIDEO_TOOL_STEPS } from "../../seo/videoTools.mjs";
 
 /**
  * ARAÇ ADIMLARI — "Nasıl çalışır?" kartının metinleri.
@@ -221,13 +222,13 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
   "belge-tara": S(
     [
       { title: "Kameraya izin ver", detail: "Telefonun kamerasını açar. Sorduğunda «İzin ver» de." },
-      { title: "Belgeyi çerçeveye al", detail: "Kâğıdı düz bir zemine koy, telefonu üstünde tut. Pro'daysan kenarları canlı bulup kendi çeker; değilse yuvarlak düğmeye basıp çekersin." },
+      { title: "Belgeyi çerçeveye al", detail: "Kâğıdı düz bir zemine koy, telefonu üstünde tut. Ücretli plandaysan kenarları canlı bulup kendi çeker; değilse yuvarlak düğmeye basıp çekersin." },
       { title: "Kullan, yeniden çek ya da kenarları düzelt", detail: "Çekim beğenildiyse «Kullan» de. Bulanıksa «Yeniden çek». Kenarlar yanlış bulunduysa «Kenarları düzelt» deyip mavi yuvarlakları köşelere sürükle." },
       { title: "PDF olarak kaydet", detail: "Sayfa eklemeye devam edebilir ya da bitirip PDF olarak indirebilirsin." },
     ],
     [
       { title: "Allow the camera", detail: "It opens your phone camera. Tap «Allow» when asked." },
-      { title: "Frame the document", detail: "Put the paper on a flat surface and hold the phone above it. On Pro it finds the edges live and shoots by itself; otherwise tap the round button." },
+      { title: "Frame the document", detail: "Put the paper on a flat surface and hold the phone above it. On a paid plan it finds the edges live and shoots by itself; otherwise tap the round button." },
       { title: "Use it, retake, or adjust the edges", detail: "Happy with it? Tap «Use this page». Blurry? «Retake». Edges wrong? Tap «Adjust edges» and drag the blue circles to the corners." },
       { title: "Save as PDF", detail: "Keep adding pages, or finish and download your PDF." },
     ],
@@ -721,18 +722,18 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
 
   "kimlik-karti-tek-sayfa": S(
     [
-      { title: "Ön ve arka yüzün fotoğrafını ekle", detail: "Açılan küçük pencerede kimliği kutunun içine alacak şekilde kırp ve «Tamam»a bas." },
-      { title: "«Tek sayfa PDF oluştur»a bas", detail: "İki yüz gerçek boyutunda tek A4 sayfaya yerleşir; önce «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
-      TR_DOWNLOAD,
+      { title: "Belgeni seç, fotoğrafı ekle", detail: "Belge türünü, basılacak yüzü ve sayfa düzenini seç; sonra ön ve arka yüzün fotoğrafını ekle." },
+      { title: "Kenarları ayarla", detail: "Açılan pencerede belgeyi kutunun içine al. Fotoğraf yan çekildiyse «Köşeleri işaretle» ile dört köşeyi göster, «Tamam»a bas." },
+      { title: "«PDF Oluştur»a bas ve indir", detail: "Belge tek A4 sayfaya yerleşir. Önce «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
     ],
     [
-      { title: "Add front and back photos", detail: "In the small window that opens, crop so the card fills the box and click Done." },
-      { title: "Click Create one-page PDF", detail: "Both sides are placed at real size on one A4 page; preview it first, and add a watermark if you like." },
-      EN_DOWNLOAD,
+      { title: "Choose the document, add photos", detail: "Pick the document type, the sides to print and the page layout, then add the front and back photos." },
+      { title: "Set the edges", detail: "In the window that opens, fit the box around the document. If the photo is tilted use “Mark corners”, then click Done." },
+      { title: "Click Create PDF and download", detail: "The document is placed on one A4 page. Preview it first, and add a watermark if you like." },
     ],
     {
-      tr: "Kimliği ne kadar yakından çekerseniz sonuç o kadar net ve kaliteli olur. Belge kadrajın büyük bölümünü kaplasın; düz bir zemine koyun, ışık yansıması olmasın. Kırparken kartın kenarlarını kutuya tam oturtun.",
-      en: "The closer you shoot the ID, the sharper the result. Let the document fill most of the frame, place it on a plain surface and avoid glare. When cropping, fit the box snugly to the card edges.",
+      tr: "Belgeyi ne kadar yakından çekersen sonuç o kadar net olur. Düz bir zemine koy, ışık yansımasın. Kimlik, ehliyet, pasaport ve kartlar gerçek boyda basılır; yazdırırken «Gerçek boyut» ya da %100 seç.",
+      en: "The closer you shoot, the sharper the result. Use a plain surface and avoid glare. ID cards, licences, passports and cards print at real size; choose “Actual size” or 100% when printing.",
     },
   ),
 
@@ -992,7 +993,7 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
 };
 
 // Fotoğraf araçlarının adımları seo/photoTools.mjs kaydından gelir.
-for (const [slug, st] of Object.entries(PHOTO_TOOL_STEPS)) TOOL_HOW_TO[slug] = S(st.tr, st.en);
+for (const [slug, st] of Object.entries({ ...PHOTO_TOOL_STEPS, ...VIDEO_TOOL_STEPS })) TOOL_HOW_TO[slug] = S(st.tr, st.en);
 
 
 /** Aracın adımlarını dile göre verir; kayıt yoksa null. */

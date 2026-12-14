@@ -100,7 +100,7 @@ export async function decideDemoOperation(ctx: DemoContext, op: DemoOperation, d
   if (!(await isDemoToolOpen(config, op.toolType))) return { reason: "tool_not_allowed_on_plan" };
   if (op.totalSizeMB > config.fileSizeLimitMB) return { reason: "file_size_exceeded" };
   if (op.fileCount > 1) {
-    if (config.batchLimit === 0) return { reason: "batch_not_allowed_on_plan" };
+    if (config.batchLimit <= 1) return { reason: "batch_not_allowed_on_plan" };
     if (op.fileCount > config.batchLimit) return { reason: "batch_limit_exceeded" };
   }
   const counters = await readCounters(ctx.account.id, db);

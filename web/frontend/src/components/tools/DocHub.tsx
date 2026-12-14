@@ -1,14 +1,5 @@
-import { useEffect, useState } from "react";
 import type { Language } from "../../i18n/landing";
 import { DocConvertTool, type DocMode } from "./DocConvertTool";
-import { isDocToolSlug } from "../../lib/docToolSlugs";
-
-/** Adres /tools/<araç> ise o sekmeyi açar. */
-function modeFromPath(): DocMode | null {
-  if (typeof window === "undefined") return null;
-  const slug = window.location.pathname.replace(/^\/en/, "").replace("/tools/", "").replace(/\/$/, "");
-  return isDocToolSlug(slug) ? slug : null;
-}
 
 const TABS: { id: DocMode; tr: string; en: string }[] = [
   { id: "txt-to-pdf", tr: "TXT'den PDF'e", en: "TXT to PDF" },
@@ -25,21 +16,20 @@ export function DocModeTool({ language, mode }: { language: Language; mode: DocM
   return <DocConvertTool key={mode} language={language} mode={mode} />;
 }
 
-/** Panel içi: tüm ek dönüştürmeler tek yerde, üstte sekmelerle. */
-export function DocHub({ language, initial, onMode }: { language: Language; initial?: DocMode; onMode?: (m: DocMode) => void }) {
+/** Panel içi: tüm ek dönüştürmeler tek yerde, üstte sekmelerle. Açık sekme üst bileşende tutulur:
+ *  kenar çubuğu, arama ve geri tuşu da sekmeyi değiştirebilsin. */
+export function DocHub({ language, mode, onMode }: { language: Language; mode: DocMode; onMode: (m: DocMode) => void }) {
   const tr = language === "tr";
-  const [mode, setMode] = useState<DocMode>(initial ?? modeFromPath() ?? "txt-to-pdf");
-  useEffect(() => onMode?.(mode), [mode, onMode]);
   return (
     <div>
-      <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+      <div role="tablist" className="nbs-tabs mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={mode === t.id}
             type="button"
-            onClick={() => setMode(t.id)}
+            onClick={() => onMode(t.id)}
             className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition ${
               mode === t.id ? "border-sky-400/50 bg-sky-400/10 text-sky-200" : "border-white/10 text-slate-300 hover:bg-white/5"
             }`}

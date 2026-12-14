@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { useToolStage } from "../ui/toolStage";
 import { useToolPageContext } from "../common/toolPageContext";
 import { ToolResultPanel } from "../common/ToolResultPanel";
+import { notifyFileTaken } from "../../lib/fileTaken";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { ProBatchNotice } from "./ProBatchNotice";
-import { canBatchProcess, useCurrentPlan } from "../../lib/currentPlan";
+import { deviceBatchCap, useCurrentPlan } from "../../lib/currentPlan";
 import { zipStore } from "../../lib/zipStore";
 import { parseUdf, udfPlainText, UdfParseError, type UdfDocument } from "../../lib/udf";
 import { udfToPdf } from "../../lib/udfPdf";
@@ -79,8 +81,10 @@ export function UdfToPdfTool({ language }: { language: Language }) {
   // tanıtım şeridinin İÇİNDEYSE, yükleme panelinin kendi başlığı tekrar etmesin.
   const { describesTool } = useToolPageContext();
   // Toplu çevirme Pro kazanımıdır; tek dosya herkese açık kalır.
-  const paid = canBatchProcess(useCurrentPlan());
+  const batchCap = deviceBatchCap(useCurrentPlan());
+  const paid = batchCap > 1;
   const [files, setFiles] = useState<Picked[]>([]);
+  const stageRef = useToolStage(files.length > 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -167,7 +171,7 @@ export function UdfToPdfTool({ language }: { language: Language }) {
 
       // Ücretsiz kullanıcıda yalnız ilk dosya işlenir. Bu, düğmeye basılmadan
       // ÖNCE hem kartta hem düğme metninde yazar; burada sürpriz yapılmaz.
-      const islenecek = paid ? files : files.slice(0, 1);
+      const islenecek = files.slice(0, batchCap);
 
       // 1) Ayrıştır — bir dosya bozuksa hangisi olduğunu söyleyebilmek için ayrı adım.
       const parsed: Parsed[] = [];
@@ -230,6 +234,7 @@ export function UdfToPdfTool({ language }: { language: Language }) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    notifyFileTaken();
   };
 
   // ── Sonuç — TÜM araçlarla ortak panel ─────────────────────────────────────
@@ -282,7 +287,7 @@ export function UdfToPdfTool({ language }: { language: Language }) {
   }
 
   return (
-    <div>
+    <div ref={stageRef} className={files.length > 0 ? "nbs" : undefined}>
       <div className="tool-form">
         <WorkspaceUploadField
             toolId="udf-to-pdf"
@@ -296,11 +301,11 @@ export function UdfToPdfTool({ language }: { language: Language }) {
           note={
             tr
               ? paid
-                ? "UYAP'tan indirdiğiniz .udf dosyası · tek seferde 20 dosyaya kadar"
-                : "UYAP'tan indirdiğiniz .udf dosyası · toplu çevirme Pro'da"
+                ? `UYAP'tan indirdiğiniz .udf dosyası · tek seferde ${batchCap} dosyaya kadar`
+                : "UYAP'tan indirdiğiniz .udf dosyası · toplu çevirme Plus'ta"
               : paid
-                ? ".udf files from UYAP · up to 20 files at once"
-                : ".udf files from UYAP · batch conversion is Pro"
+                ? `.udf files from UYAP · up to ${batchCap} files at once`
+                : ".udf files from UYAP · batch conversion starts on Plus"
           }
           hideHeader={describesTool}
           onFiles={(fl) => addFiles(fl)}
@@ -338,10 +343,11 @@ export function UdfToPdfTool({ language }: { language: Language }) {
           </div>
         )}
 
-        {!paid && (
+        {files.length > batchCap && (
           <ProBatchNotice
             language={language}
             fileCount={files.length}
+            freeCount={batchCap}
             toolName={tr ? "UDF çevirme" : "UDF conversion"}
             source="udf_to_pdf"
           />
@@ -360,7 +366,7 @@ export function UdfToPdfTool({ language }: { language: Language }) {
 
         <button
           type="button"
-          className="primary-action"
+          className="nbtn nbtn--primary nbtn--lg nbs-run"
           onClick={() => void run()}
           disabled={busy || files.length === 0 || totalSizeError !== null}
         >
@@ -369,9 +375,11 @@ export function UdfToPdfTool({ language }: { language: Language }) {
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr ? "Çevriliyor…" : "Converting…"}
             </span>
-          ) : !paid && files.length > 1 ? (
+          ) : files.length > batchCap ? (
             // Düğme metni ne olacağını birebir söyler — kullanıcı bilerek basar.
-            tr ? "İlk dosyayı çevir (ücretsiz)" : "Convert the first file (free)"
+            batchCap > 1
+              ? tr ? `İlk ${batchCap} dosyayı çevir` : `Convert the first ${batchCap} files`
+              : tr ? "İlk dosyayı çevir (ücretsiz)" : "Convert the first file (free)"
           ) : tr ? (
             "PDF'e çevir"
           ) : (

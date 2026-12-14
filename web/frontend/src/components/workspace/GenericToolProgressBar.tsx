@@ -48,12 +48,13 @@ export function GenericToolProgressBar({
 }: GenericToolProgressBarProps) {
   return (
     <div
-      className="merge-progress-fixed merge-progress-fixed--generic"
+      className="merge-progress-fixed merge-progress-fixed--generic merge-progress-fixed--floating"
       role="status"
       aria-live="polite"
     >
       <div className="merge-progress-fixed__inner">
         <div className="merge-progress-fixed__head">
+          <span className="merge-progress-fixed__spinner" aria-hidden="true" />
           <div className="merge-progress-fixed__titles">
             <strong className="merge-progress-fixed__title">
               {selectedFeature.title}
@@ -84,11 +85,9 @@ export function GenericToolProgressBar({
               {W.toolRunCancel}
             </button>
           ) : null}
-          <span className="merge-progress-fixed__pct">
-            {indeterminate
-              ? "…"
-              : `%${percent}`}
-          </span>
+          {indeterminate ? null : (
+            <span className="merge-progress-fixed__pct">{`%${percent}`}</span>
+          )}
         </div>
         <div
           className={`progress-bar progress-bar--merge progress-bar--gradient ${indeterminate ? "progress-bar--indeterminate" : ""}`}

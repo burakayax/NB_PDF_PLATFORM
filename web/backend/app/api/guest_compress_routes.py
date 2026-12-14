@@ -95,6 +95,12 @@ async def guest_compress_start(
 ):
     """Misafir sıkıştırmasını ARKA PLANDA başlatır; hakkı BU AN düşer, hata olursa iade eder."""
     target_bytes, want_raster = _parse_target(target_kb, allow_rasterize)
+    if target_bytes:
+        # Misafir (üyeliksiz) hedef boyut kullanamaz: yalnız hazır kalite seviyeleri. Üye akışı ana sıkıştırma ucundadır.
+        raise HTTPException(
+            status_code=403,
+            detail="Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık.",
+        )
     q = quality if quality in ("auto", "low", "medium", "high") else "auto"
 
     ip = _client_ip(request)

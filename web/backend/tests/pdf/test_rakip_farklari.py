@@ -499,3 +499,38 @@ class TestEgriTarama:
     def test_dijital_pdf_hata_verir(self, agir_pdf: Path, tmp_path: Path):
         with pytest.raises(Exception, match="taranmış görüntü değil"):
             ptx.deskew_pdf(str(agir_pdf), str(tmp_path / "x.pdf"))
+
+
+class TestEgriTaramaBoyut:
+    def test_dosya_buyumez_dondurulmus_ve_kirpik_sayfada_da_duzelir(self, tmp_path: Path):
+        import numpy as np
+        import pikepdf
+
+        kaynak = _tarama_pdf(tmp_path, 3.0, sayfa=2)
+        donuk = tmp_path / "donuk.pdf"
+        with pikepdf.open(str(kaynak)) as p:
+            p.pages[0].obj["/Rotate"] = 180
+            p.pages[1].obj["/CropBox"] = pikepdf.Array([20, 30, 575, 812])
+            p.save(str(donuk))
+        out = tmp_path / "duz.pdf"
+        assert ptx.deskew_pdf(str(donuk), str(out))["duzeltilen"] == 2
+        assert out.stat().st_size < donuk.stat().st_size * 1.02
+        for sayfa in fitz.open(str(out)):
+            px = sayfa.get_pixmap(dpi=150, colorspace=fitz.csGRAY)
+            gri = np.frombuffer(px.samples, np.uint8).reshape(px.h, px.w)
+            assert abs(ptx._egrilik_acisi(gri, 10)) <= 0.3
+
+    def test_gorunen_ek_varsa_sayfayla_birlikte_doner(self, tmp_path: Path):
+        import pikepdf
+
+        yol = tmp_path / "ekli.pdf"
+        with pikepdf.open(str(_tarama_pdf(tmp_path, 3.0, sayfa=1))) as p:
+            ek = pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Square, Rect=[100, 100, 200, 160], C=[1, 0, 0]
+            )
+            p.pages[0].obj["/Annots"] = pikepdf.Array([p.make_indirect(ek)])
+            p.save(str(yol))
+        out = tmp_path / "duz.pdf"
+        ptx.deskew_pdf(str(yol), str(out))
+        with pikepdf.open(str(out)) as p:
+            assert "/Annots" not in p.pages[0].obj  # ek, resmin içine işlendi

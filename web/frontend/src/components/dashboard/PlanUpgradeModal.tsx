@@ -7,6 +7,11 @@ import { BillingInfoModal } from "../pricing/BillingInfoModal";
 import { PaymentSummaryModal } from "./PaymentSummaryModal";
 import PricingSection from "../ui/pricing-section";
 import { trackFunnelEvent } from "../../lib/analytics";
+import { tierOf } from "../../lib/planTiers";
+import { fillPlanTokens, useTierVersion } from "../../lib/planCopy";
+import { dailyLimitSentence, lockedToolSentence, lowestPlanWithTool } from "../../lib/upgradeMoments";
+import { usePlanPriceText } from "../../lib/usePlanPrice";
+import { usePlanDefinitions } from "../../lib/deviceToolAccess";
 
 /**
  * Server-gated araçların insan-okur adları (TR/EN) — modal açıldığında kullanıcının
@@ -64,6 +69,9 @@ interface PlanUpgradeModalProps {
   reasonKind?: "daily" | "monthly" | null;
   /** E-posta CTA'sından gelen kupon (?coupon=…) — ödeme özetinde otomatik uygulanır. */
   initialCoupon?: string | null;
+  /** Fiyat sayfasında seçilip üyelikten sonra gelinen paket: açılınca doğrudan o paketin ödeme adımına geçilir. */
+  initialPlanId?: "STARTER" | "PLUS" | "PRO" | "BUSINESS" | null;
+  onInitialPlanUsed?: () => void;
 }
 
 export function PlanUpgradeModal({
@@ -77,9 +85,22 @@ export function PlanUpgradeModal({
   reasonToolId,
   reasonKind,
   initialCoupon,
+  initialPlanId,
+  onInitialPlanUsed,
 }: PlanUpgradeModalProps) {
   const tr = language === "tr";
+  useTierVersion(); // plan sayıları panelden değişince cümleler yenilenir
   const reasonLabel = reasonToolId ? GATED_TOOL_LABELS[reasonToolId] : undefined;
+  const livePlans = usePlanDefinitions();
+  const tier = tierOf(user?.plan, user?.isTeamMember === true);
+  // Hak bitince ÖNCE en ucuz sonraki adım önerilir (Başlangıç); tek cümle, plan verisinden.
+  const dailyNext = dailyLimitSentence({ tier, language, priceText: null });
+  const lockedPlan = reasonToolId ? lowestPlanWithTool(livePlans, reasonToolId) : null;
+  const lockedPrice = usePlanPriceText(lockedPlan);
+  const dailyTarget = tier === "GUEST" || tier === "FREE" ? "STARTER" : "PLUS";
+  const dailyPrice = usePlanPriceText(dailyTarget);
+  const dailyLine = dailyLimitSentence({ tier, language, priceText: dailyPrice }) ?? dailyNext;
+  const lockedLine = reasonToolId ? lockedToolSentence({ toolId: reasonToolId, plan: lockedPlan, language, priceText: lockedPrice }) : null;
   const isFreePlan = !user?.plan || user.plan === "FREE";
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId | null>(null);
   const [billingInfoOpen, setBillingInfoOpen] = useState(false);
@@ -130,6 +151,14 @@ export function PlanUpgradeModal({
     [accessToken, user, showToast, language],
   );
 
+  // Üyelikten önce seçilen paket: modal açılır açılmaz o paketin fatura adımına geç (bir kez).
+  useEffect(() => {
+    if (!open || !initialPlanId || !accessToken || !user) return;
+    handleSelectPlan(initialPlanId, "MONTHLY");
+    onInitialPlanUsed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialPlanId, accessToken, user?.id]);
+
   const handleBillingInfoComplete = useCallback(() => {
     setBillingInfoOpen(false);
     if (billingInfoPlanId) {
@@ -171,7 +200,7 @@ export function PlanUpgradeModal({
                   {reasonKind === "monthly"
                     ? tr ? "Bu ayki işlem hakkın doldu" : "You've used this month's operations"
                     : tr
-                      ? isFreePlan ? "Bugünkü ücretsiz hakkın doldu" : "Bugünkü işlem hakkın doldu"
+                      ? isFreePlan ? "Bugünkü ücretsiz sunucu hakkın doldu" : "Bugünkü sunucu işlem hakkın doldu"
                       : isFreePlan ? "You've used today's free operations" : "You've used today's operations"}
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-md text-[13.5px] leading-snug text-slate-300">
@@ -180,8 +209,8 @@ export function PlanUpgradeModal({
                       ? "Hakkın ay başında yenilenir ya da daha yüksek bir plana geçebilirsin."
                       : "Your allowance renews at the start of the month, or you can move to a higher plan."
                     : tr
-                      ? "Hakkın gece yarısı yenilenir ya da Pro'ya geçerek günlük sınır olmadan kullanabilirsin."
-                      : "Your allowance renews at midnight, or upgrade to Pro to use it without a daily limit."}
+                      ? `Hakkın gece yarısı yenilenir.${dailyLine ? ` ${dailyLine}` : ""} Cihazında çalışan araçlar (Birleştir, Böl, Döndür…) bu sınıra sayılmaz.`
+                      : `Your allowance renews at midnight.${dailyLine ? ` ${dailyLine}` : ""} Tools that run on your device (merge, split, rotate…) are not counted.`}
                 </p>
               </div>
             </div>
@@ -199,9 +228,11 @@ export function PlanUpgradeModal({
                     : <>One step away from «{reasonLabel.en}»</>}
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-md text-[13.5px] leading-snug text-slate-300">
-                  {tr
-                    ? "Bu araç ücretli planlarda. Yükselt, kilidi anında açılsın ve kaldığın yerden devam et — dosyan hazır bekliyor."
-                    : "This tool is on the paid plans. Upgrade to unlock it instantly and pick up right where you left off — your file is ready."}
+                  {lockedLine
+                    ? <>{fillPlanTokens(lockedLine, language)} {tr ? "Yükselt, kilidi anında açılsın ve kaldığın yerden devam et — dosyan hazır bekliyor." : "Upgrade to unlock it instantly and pick up right where you left off — your file is ready."}</>
+                    : tr
+                      ? "Bu araç ücretli planlarda. Yükselt, kilidi anında açılsın ve kaldığın yerden devam et — dosyan hazır bekliyor."
+                      : "This tool is on the paid plans. Upgrade to unlock it instantly and pick up right where you left off — your file is ready."}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[12px] text-slate-400">
                   <span className="inline-flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-fuchsia-300" />{tr ? "Anında erişim" : "Instant access"}</span>

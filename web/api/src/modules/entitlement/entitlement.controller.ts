@@ -12,14 +12,19 @@ import {
   getQuotaSummary,
   chargeExtraOperations,
   operationWeight,
+  starterPriceLabel,
 } from "../../lib/quota.js";
-import { MAX_SERVER_BATCH } from "../../lib/plan-catalogue.js";
+import { MAX_SERVER_BATCH, MONTHLY_TRIAL_PER_TOOL, STUDIO_TRIAL_MAX_SIDE_PX } from "../../lib/plan-catalogue.js";
+import { decideMonthlyTrial, trialUsesThisMonth } from "../../lib/monthly-trial.js";
 import { canExecute } from "./entitlement.engine.js";
 import { notePdfHeartbeat, recordHttpFailure } from "../../lib/service-health.js";
 import { recordToolCall } from "../../lib/tool-call-log.js";
 import { consumeEditorDownload, peekEditorDownload } from "./editor-download.service.js";
 import { downloadLogCreateSchema, entitlementBodySchema } from "./entitlement.schema.js";
 import { getSpendableBonus } from "../ai/ai.quota.js";
+import { getTierBook } from "../../lib/packages-config.service.js";
+import { tierReaches } from "../../lib/tier-book.js";
+import { tierOf } from "../../lib/plan-catalogue.js";
 
 function clientIpFromRequest(request: Request): string | null {
   const xff = request.headers["x-forwarded-for"];
@@ -50,6 +55,9 @@ export async function entitlementCheckController(
     ? request.body.fileCount
     : 1;
   const result = await canExecute(userId, toolId, fileCount, 0);
+  // Paket bilgisi HER yanıtta gelir: hak doldu / dosya sınırı aşıldı gibi ret kararlarında `result.plan` boş olabilir;
+  // eskiden bu durumda paket "bilinmiyor" sayılıp ücretli üyeye bile "Başlangıç ve üstünde açık" denirdi.
+  const plan = result.plan ?? (await getQuotaSummary(userId))?.plan ?? null;
 
   response.status(200).json({
     allowed: result.allowed,
@@ -65,8 +73,98 @@ export async function entitlementCheckController(
     resetAt: result.resetAt?.toISOString() ?? null,
     watermarkEnabled: result.watermarkEnabled ?? false,
     fileSizeLimitMB: result.fileSizeLimitMB ?? 999999,
-    plan: result.plan ?? null,
+    plan,
+    // Sıkıştırmada "hedef boyut" yalnız panelde belirlenen en düşük pakette ve üstünde (sunucu zorlaması; PDF sunucusu okur).
+    targetSizeAllowed: await targetSizeAllowedFor(userId, plan),
+    // Belge başına taranmış-sayfa (OCR) sınırı: paket merdiveninden (panelde değişir); PDF sunucusu ilk N sayfayı işler.
+    ocrPageLimit: await ocrPageLimitFor(userId, plan),
   });
+}
+
+async function ocrPageLimitFor(userId: string, plan: string | null): Promise<number> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const book = await getTierBook();
+  return book.ocrPageLimits[user?.role === "ADMIN" ? "BUSINESS" : tierOf(plan)];
+}
+
+async function targetSizeAllowedFor(userId: string, plan: string | null): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (user?.role === "ADMIN") return true;
+  const book = await getTierBook();
+  return tierReaches(tierOf(plan), book.targetSizeMinPlan);
+}
+
+const trialToolSchema = z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,63}$/);
+
+/**
+ * GET /api/entitlement/trial-status?toolId=… — "ayda 1 deneme" durumu (ücretsiz üye).
+ * Ekran işlemi başlatmadan ÖNCE kalan hakkı gösterir. `applies` false → bu kullanıcıya deneme kavramı yok
+ * (ücretli plan / yönetici) ya da araç deneme listesinde değil.
+ */
+export async function trialStatusController(request: Request, response: Response) {
+  const userId = request.authUser?.id;
+  if (!userId) throw new HttpError(401, "Authentication is required.");
+  const toolId = trialToolSchema.parse(request.query.toolId);
+  const summary = await getQuotaSummary(userId);
+  const book = await getTierBook();
+  if (!summary || summary.isAdmin || summary.plan !== "FREE" || !book.monthlyTrialTools.includes(toolId)) {
+    response.status(200).json({ applies: false });
+    return;
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+  const used = await trialUsesThisMonth(prisma, userId, toolId, user?.timezone || "Europe/Istanbul");
+  const remaining = Math.max(0, MONTHLY_TRIAL_PER_TOOL - used);
+  response.status(200).json({
+    applies: true,
+    limit: MONTHLY_TRIAL_PER_TOOL,
+    used,
+    remaining,
+    starterPrice: await starterPriceLabel(),
+    maxSidePx: STUDIO_TRIAL_MAX_SIDE_PX,
+  });
+}
+
+/**
+ * POST /api/entitlement/trial-use { toolId } — deneme hakkını kullanır (indirme anında çağrılır).
+ * Ücretsiz üye: hak varsa işlem kaydı yazılır (ortak günlük/aylık haktan da düşer), yoksa 403 + açıklayıcı ileti.
+ * Ücretli plan / yönetici: hiçbir şey yapılmaz (deneme kavramı yok).
+ */
+export async function trialUseController(request: Request, response: Response) {
+  const userId = request.authUser?.id;
+  if (!userId) throw new HttpError(401, "Authentication is required.");
+  const toolId = trialToolSchema.parse((request.body as { toolId?: unknown })?.toolId);
+  const summary = await getQuotaSummary(userId);
+  if (!summary || summary.isAdmin || summary.plan !== "FREE") {
+    response.status(200).json({ ok: true, applies: false });
+    return;
+  }
+  const book = await getTierBook();
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+  const label = await starterPriceLabel();
+  const decision = book.monthlyTrialTools.includes(toolId)
+    ? await decideMonthlyTrial({
+        db: prisma,
+        userId,
+        toolType: toolId,
+        trialTools: book.monthlyTrialTools,
+        timeZone: user?.timezone || "Europe/Istanbul",
+        starterPriceLabel: label,
+      })
+    : null;
+  if (!decision || !decision.allowed) {
+    response.status(403).json({
+      ok: false,
+      reason: "tool_not_allowed_on_plan",
+      message: decision && !decision.allowed ? decision.message : `Bu araç Başlangıç paketinde açık (${label}).`,
+    });
+    return;
+  }
+  const consumed = await checkAndIncrementQuota(userId, toolId, 1, 0);
+  if (!consumed.allowed) {
+    response.status(403).json({ ok: false, reason: consumed.reason, message: "Bugünkü ya da bu ayki işlem hakkın dolduğu için deneme şimdi kullanılamıyor." });
+    return;
+  }
+  response.status(200).json({ ok: true, applies: true, remaining: 0, starterPrice: label });
 }
 
 /** POST /api/entitlement/charge-extra — toplu işlemin ek dosyaları için hak düşer. */

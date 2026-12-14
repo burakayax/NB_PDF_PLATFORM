@@ -377,6 +377,14 @@ export async function putAdminPlanLimits(
   }
 }
 
+/** Plan merdiveni defterini (dosya sayısı, sayfa, süre, deneme araçları…) kaydeder; yalnız gönderilen alanlar değişir. */
+export async function putAdminTierBook(accessToken: string, tierBook: Record<string, unknown>): Promise<void> {
+  const r = await adminFetch(accessToken, "/plans/tiers", { method: "PUT", body: JSON.stringify({ tierBook }) });
+  if (!r.ok) {
+    throw new Error(await r.text());
+  }
+}
+
 export async function createAdminUser(
   accessToken: string,
   body: {
@@ -773,6 +781,9 @@ export type EmailAutomationConfig = {
   lifecycleEnabled: boolean;
   upgradeCtaUrl: string;
   winbackCouponCode: string;
+  planUpsellEnabled: boolean;
+  paidWinbackEnabled: boolean;
+  reengageEnabled: boolean;
 };
 
 export async function fetchAdminMarketing(

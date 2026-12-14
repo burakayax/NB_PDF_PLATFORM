@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { applyGuestFileLimit, FREE_FILE_LIMIT_MB, GUEST_FILE_LIMIT_MB, planFileLimitMB } from "../lib/uploadLimits";
 import {
   EDITOR_SERVER_MAX_MB,
   SIGNATURE_REQUEST_MAX_MB,
@@ -58,5 +59,27 @@ describe("tek dosyalı araçların boyut kuralı", () => {
       `EN_BUYUK_BELGE = ${SIGNATURE_REQUEST_MAX_MB} * 1024 * 1024`,
     );
     expect(read("backend/app/api/tool_routes_extra.py")).toContain(`decision = {"fileSizeLimitMB": ${EDITOR_SERVER_MAX_MB}}`);
+  });
+});
+
+describe("misafir sınırı ayrı: panelden değişince ücretsiz üye etkilenmez", () => {
+  it("misafir sınırı yükselince ücretsiz üye 80'de kalır, misafir kendi sınırını alır", () => {
+    applyGuestFileLimit(120);
+    try {
+      expect(GUEST_FILE_LIMIT_MB).toBe(120);
+      expect(FREE_FILE_LIMIT_MB).toBe(80);
+      // Plan bilgisi gelmemiş üye hesabı da 80 (misafir değerine kaymaz).
+      expect(planFileLimitMB(undefined, undefined, false)).toBe(80);
+      // Araç kuralı: ücretsiz üye 80, misafir 120.
+      expect(toolSizeLimitMB(80, { paidCapMB: 150 })).toBe(80);
+      expect(toolSizeLimitMB(120, { paidCapMB: 150 }, true)).toBe(120);
+      // Ücretli plan (ör. 100) misafir değerinden etkilenmez.
+      expect(toolSizeLimitMB(100, { paidCapMB: 150 })).toBe(150);
+      expect(toolSizeMessage(file(100), 80, { paidCapMB: 150 }, "tr")).toContain("80 MB sınırını aştınız");
+      expect(toolSizeMessage(file(100), 120, { paidCapMB: 150 }, "tr", true)).toBeNull();
+    } finally {
+      applyGuestFileLimit(80);
+    }
+    expect(GUEST_FILE_LIMIT_MB).toBe(80);
   });
 });

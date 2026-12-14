@@ -1,3 +1,5 @@
+import { addOutput } from "./lib/chain/store";
+import { slugFromPath } from "./lib/chain/navigate";
 import { envHttpUrlIsLoopback, isNonLocalDeployedHost } from "./lib/runtimeApiOrigin";
 import type { SaaSGating } from "./lib/saasGating";
 
@@ -524,6 +526,8 @@ export type MergeJobStatus = {
   filename?: string | null;
   mime?: string | null;
   size_bytes?: number | null;
+  /** Motorun işlem sırasında bildirdiği ek bilgi (ör. plan sınırı yüzünden okunmayan taranmış sayfalar). */
+  extra?: { ocr_sayfa_islenen?: number; ocr_sayfa_toplam?: number } | null;
 };
 
 function extractFilename(response: Response, fallback: string) {
@@ -1029,6 +1033,8 @@ export async function askSaveLocation(
  */
 export async function saveBlobToUser(blob: Blob, filename: string): Promise<string> {
   const delivered = await deliverBlobAsDownload(blob, filename, false);
+  // Yerel kaydetme penceresi bağlantı tıklamaz; indirilen çıktı zincire burada girer.
+  addOutput(slugFromPath(), [new File([blob], delivered.filename ?? filename, { type: blob.type })]);
   return delivered.filename ?? filename;
 }
 

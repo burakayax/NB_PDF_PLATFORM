@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 from src import pdf_designed_scan as ds
+from src.pdfcore import scan_text
 
 _Y_OFFSET = 0.2  # satır kutusunun üstü ile harf üstü arasındaki fark (punto oranı)
 
@@ -137,7 +138,7 @@ def _runs(l: Dict[str, Any], text: str) -> List[Tuple[str, bool]]:
 def _natural_width(runs: List[Tuple[str, bool]], size: float) -> float:
     from src.pdfcore.overlay import text_width
     # Yerleşik Helvetica yalnızca Latin-1 biliyor; Türkçe harfler 0 genişlik sayılıp punto şişmesin
-    tr = str.maketrans("İıŞşĞğ", "IiSsGg")
+    tr = str.maketrans("İıŞşĞğ₺", "IiSsGgL")
     return sum(text_width(t.translate(tr), "hebo" if b else "helv", size)
                for t, b in runs)
 
@@ -225,10 +226,16 @@ def _frame_line(doc, l: Dict[str, Any], k: float, size: float, text: str, page_w
             r._element.get_or_add_rPr().append(sp)
 
         space_nat = _natural_width([(" ", False)], size)
+        # Harf aralığı kelimeden kelimeye aşırı oynamasın (OCR kutusu komşu kelimeyi
+        # kapsayınca tek kelime açık çıkıyordu): satırın medyanına yakın tut.
+        sps = []
+        for tok, w, i in zip(words, ow, range(len(ow))):
+            b = flags[i] if i < len(flags) else False
+            sps.append((w["width"] * k - _natural_width([(tok, b)], size)) / max(1, len(tok)))
+        med = sorted(sps)[len(sps) // 2] if sps else 0.0
         for i, (tok, w) in enumerate(zip(words, ow)):
             b = flags[i] if i < len(flags) else False
-            nat = _natural_width([(tok, b)], size)
-            sp = (w["width"] * k - nat) / max(1, len(tok))
+            sp = max(med - 0.25, min(med + 0.25, sps[i]))
             _add(tok, b, max(-0.6, min(1.0, sp)))
             if i + 1 < len(ow):
                 gap = (ow[i + 1]["left"] - (w["left"] + w["width"])) * k
@@ -248,6 +255,40 @@ def _frame_line(doc, l: Dict[str, Any], k: float, size: float, text: str, page_w
         sp = OxmlElement("w:spacing")
         sp.set(qn("w:val"), str(int(round(spacing * 20))))
         r._element.get_or_add_rPr().append(sp)
+
+
+def _put_table(doc, table: Dict[str, Any], cells: List[Dict[str, Any]], k: float) -> None:
+    from docx.shared import Pt
+
+    scan_text.add_table(doc, table, cells, k)
+    # ardışık iki tablo Word'de tek tablo olmasın
+    gap = doc.add_paragraph()
+    gap.paragraph_format.space_before = gap.paragraph_format.space_after = Pt(0)
+    gap.paragraph_format.line_spacing = Pt(1)
+
+
+def _straighten(img: Image.Image) -> Image.Image:
+    """Hafif eğik taramayı düzeltir (satırlar ve tablo çizgileri düz bulunsun)."""
+    from src.pdf_toolkit_extra import _egrilik_acisi
+
+    angle = _egrilik_acisi(np.asarray(img.convert("L")))
+    if not 0.2 <= abs(angle) < 10.0:
+        return img
+    paper = ds._dominant(np.asarray(img).reshape(-1, 3))[0]
+    return img.rotate(angle, resample=Image.BICUBIC, fillcolor=paper)
+
+
+def _take_tables(arr: np.ndarray) -> List[Tuple[Dict[str, Any], List[Dict[str, Any]]]]:
+    """Çizgili tabloları okur ve görüntüden siler; yazısı okunamayan ızgaralar (çizim vb.) olduğu gibi kalır."""
+    taken = []
+    for table in scan_text.find_tables(arr):
+        cells = scan_text.read_cells(arr, table)
+        filled = sum(1 for c in cells if c["lines"])
+        if filled < 4 or filled < 0.4 * len(cells):
+            continue
+        scan_text.erase_table(arr, table, cells)
+        taken.append((table, cells))
+    return taken
 
 
 def hybrid_pdf_to_word(pdf_path: str, docx_path: str, *, use_claude: bool = False,
@@ -273,8 +314,11 @@ def hybrid_pdf_to_word(pdf_path: str, docx_path: str, *, use_claude: bool = Fals
         if progress_callback:
             progress_callback(i + 1, len(doc), f"Görünüm korunarak okunuyor: sayfa {i + 1}/{len(doc)}")
         scale = max(1.5, min(3.0, 1700.0 / max(1.0, doc.page_size(i)[0])))
-        img = doc.render(i, scale).convert("RGB")
+        img = _straighten(doc.render(i, scale).convert("RGB"))
         arr = np.asarray(img).copy()
+        tables = _take_tables(arr)
+        if tables:
+            img = Image.fromarray(arr)
         lay = ds.analyze_page(img) or {"zones": [{"x0": 0, "x1": img.width, "role": "main", "bands": [],
                                                   "bg": ds._dominant(arr.reshape(-1, 3))[0]}]}
         lines: List[Dict[str, Any]] = []
@@ -308,8 +352,14 @@ def hybrid_pdf_to_word(pdf_path: str, docx_path: str, *, use_claude: bool = Fals
             dw.add_page_break()
         _anchor_background(dw, buf, wpt, hpt)
         sizes = _fit_sizes(lines, texts, k)
+        # okuma sırası bozulmasın: tablolar satırların arasına, yüksekliğine göre girer
+        pending = list(tables)
         for l, t, sz in zip(lines, texts, sizes):
+            while pending and pending[0][0]["box"][1] < l["top"]:
+                _put_table(dw, *pending.pop(0), k)
             _frame_line(dw, l, k, sz, t, wpt)
+        for table, cells in pending:
+            _put_table(dw, table, cells, k)
     dw.save(docx_path)
     doc.close()
     return info
