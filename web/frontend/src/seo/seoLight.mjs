@@ -250,7 +250,7 @@ export const LANDING_SEO = {
       `PDF birleştirme, Word'e çevirme, küçültme, JPG'ye çevirme, düzenleme ve toplam ${TOPLAM_ARAC_SAYISI} araç. Üyeliksiz ve ücretsiz; birleştirme tarayıcınızda çalışır, kurulum yok.`,
     h1: `PDF Birleştir, Word'e Çevir, Küçült ve Düzenle — ${ARAC_SAYISI} PDF Aracı Tek Platformda`,
     intro:
-      `PDF Platform ${TOPLAM_ARAC_SAYISI} araç sunar: PDF birleştirme, ayırma, küçültme (sıkıştırma), Word/Excel/PowerPoint ve JPG dönüştürme, düzenleme, imzalama, form doldurma, tarama, filigran ve şifreleme. Birleştirme ve görselden PDF gibi araçlar üyelik gerektirmeden, tamamen tarayıcınızda çalışır — dosyalarınız cihazınızdan hiç çıkmaz, anında ve 80 MB'a kadar ücretsizdir. Kurulum gerekmez.`,
+      `PDF Platform ${TOPLAM_ARAC_SAYISI} araç sunar: PDF birleştirme, ayırma, küçültme (sıkıştırma), Word/Excel/PowerPoint ve JPG dönüştürme, düzenleme, imzalama, form doldurma, tarama, filigran ve şifreleme. Birleştirme ve görselden PDF gibi araçlar üyelik gerektirmeden, tamamen tarayıcınızda çalışır — dosyalarınız cihazınızdan hiç çıkmaz, anında ve üyeliksiz 50 MB'a, ücretsiz üyelikle 80 MB'a kadar ücretsizdir. Kurulum gerekmez.`,
     faq: [
       { q: "PDF birleştirmek için üye olmam gerekiyor mu?", a: "Hayır. Birleştirme, görselden PDF gibi temel araçları üyelik veya kayıt olmadan, ücretsiz ve sınırsız kullanabilirsiniz. Üyelik yalnızca işlem geçmişini kaydetmek, Word/Excel dönüştürme gibi gelişmiş araçlar ve daha büyük dosyalar için gerekir." },
       { q: "Dosyalarım güvende mi? Sunucuya yükleniyor mu?", a: "Birleştirme ve görselden PDF gibi araçlarda dosyalarınız tamamen TARAYICINIZDA (cihazınızda) işlenir — sunucuya hiç gönderilmez, bilgisayarınızdan çıkmaz. Sunucu gerektiren dönüştürme gibi işlemlerde ise içerik saklanmaz ve şifreli bağlantı kullanılır." },
@@ -268,7 +268,7 @@ export const LANDING_SEO = {
       `PDF to Word, merge, compress, PDF to JPG, edit and ${TOPLAM_ARAC_SAYISI} tools in total. Free, no sign-up; merge runs in your browser and your files never leave your device.`,
     h1: "Merge PDF, Convert, Compress and Edit — All PDF Tools in One Place",
     intro:
-      "PDF Platform brings PDF merge, split, compress, Word/Excel/PowerPoint conversion, watermarking and encryption into one platform. Tools like merge and image-to-PDF need no account and run entirely in your browser — your files never leave your device, processing is instant and free up to 80 MB. No installation required.",
+      "PDF Platform brings PDF merge, split, compress, Word/Excel/PowerPoint conversion, watermarking and encryption into one platform. Tools like merge and image-to-PDF need no account and run entirely in your browser — your files never leave your device, processing is instant and free up to 50 MB without an account (80 MB with a free account). No installation required.",
     faq: [
       { q: "Do I need an account to merge PDF files?", a: "No. You can use basic tools like merge and image-to-PDF for free and without any sign-up or account. An account is only needed to save your history, for tools like Word/Excel conversion and OCR, and for larger files." },
       { q: "Are my files safe? Are they uploaded to a server?", a: "For tools like merge and image-to-PDF your files are processed entirely IN YOUR BROWSER (on your device) — they are never sent to a server and never leave your computer, so they're 100% private. Server-based tools like conversion don't retain content and use encrypted connections." },

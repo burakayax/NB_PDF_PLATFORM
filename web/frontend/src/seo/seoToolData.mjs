@@ -150,7 +150,7 @@ export const TOOL_SEO = {
       [
         { q: "PDF dosyalarını üye olmadan, online ve ücretsiz nasıl birleştiririm?", a: "Dosyalarınızı sürükleyip bırakın, sırayı ayarlayın ve birleştir deyin. PDF'iniz sunucuya gönderilmeden cihazınızda birleştirilir ve saniyeler içinde otomatik indirilir — üyelik yok, kurulum yok." },
         { q: "Dosyalarım güvende mi?", a: "Evet — birleştirme tamamen tarayıcınızda (cihazınızda) yapılır. Dosyalarınız sunucuya hiç yüklenmez, bilgisayarınızdan çıkmaz." },
-        { q: "Kaç PDF dosyasını aynı anda birleştirebilirim?", a: "İstediğiniz kadar; onlarca PDF'i tek belgede toplayabilirsiniz. Toplam boyut 80 MB'a kadar ücretsiz ve sınırsızdır." },
+        { q: "Kaç PDF dosyasını aynı anda birleştirebilirim?", a: "İstediğiniz kadar; onlarca PDF'i tek belgede toplayabilirsiniz. Toplam boyut üyeliksiz 50 MB'a, ücretsiz üyelikle 80 MB'a kadar ücretsiz ve sınırsızdır." },
         { q: "Birleştirmeden önce sayfaların sırasını değiştirebilir miyim?", a: "Evet. Dosyaları sürükleyip bırakarak istediğiniz sıraya dizin; PDF'ler tam o sırayla birleştirilir." },
         { q: "Telefonda veya tablette PDF birleştirebilir miyim?", a: "Evet. Araç tarayıcı tabanlıdır; kurulum gerektirmeden Android, iPhone ve iPad dahil her cihazda çalışır." },
       ],
@@ -159,12 +159,12 @@ export const TOOL_SEO = {
       "Merge PDF files online — free",
       "Merge PDF files instantly in your browser. Combine multiple PDFs into one document — no installation, no sign-up required.",
       "Merge PDF",
-      "Combine multiple PDFs into a single document with drag-and-drop ordering — no account or sign-up needed. Your files are processed in your browser (never uploaded to a server, fully private), and the result downloads automatically in seconds — free and unlimited up to 80 MB.",
+      "Combine multiple PDFs into a single document with drag-and-drop ordering — no account or sign-up needed. Your files are processed in your browser (never uploaded to a server, fully private), and the result downloads automatically in seconds — free and unlimited up to 50 MB without an account (80 MB with a free account).",
       ["merge pdf", "combine pdf", "join pdf files", "merge pdf without signup", "merge pdf no upload", "merge pdf online"],
       [
         { q: "How do I merge PDF files without signing up, online and free?", a: "Drag and drop your files, set the order, and click merge. Your PDF is combined on your device — never sent to a server — and downloads automatically in seconds. No sign-up, no installation." },
         { q: "Are my files safe?", a: "Yes — merging happens entirely in your browser (on your device). Your files are never uploaded to a server and never leave your computer; it's 100% private." },
-        { q: "How many PDF files can I merge at once?", a: "As many as you like — combine dozens of PDFs into one document. Total size is free and unlimited up to 80 MB." },
+        { q: "How many PDF files can I merge at once?", a: "As many as you like — combine dozens of PDFs into one document. Total size is free and unlimited up to 50 MB without an account (80 MB with a free account)." },
         { q: "Can I change the page order before merging?", a: "Yes. Drag and drop the files into any order, and the PDFs are merged in exactly that sequence." },
         { q: "Can I merge PDFs on a phone or tablet?", a: "Yes. The tool runs in your browser, so it works on any device — including Android, iPhone, and iPad — with no installation." },
       ],
