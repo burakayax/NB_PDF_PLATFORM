@@ -63,7 +63,7 @@
     "mediabunny": "^1.66.6",
     "onnxruntime-web": "^1.30.0",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^4.10.38",
+    "pdfjs-dist": "^6.5.438",
     "pdfmake": "^0.3.16",
     "pica": "^10.0.3",
     "qrcode": "^1.5.4",
