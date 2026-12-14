@@ -17,6 +17,8 @@ import {
   chargeExtraController,
   entitlementConsumeController,
   entitlementTransactionsController,
+  trialStatusController,
+  trialUseController,
 } from "./entitlement.controller.js";
 
 /**
@@ -29,6 +31,9 @@ export const entitlementRouter = Router();
 entitlementRouter.get("/balance", asyncHandler(entitlementBalanceController));
 entitlementRouter.get("/transactions", asyncHandler(entitlementTransactionsController));
 entitlementRouter.post("/check", asyncHandler(entitlementCheckController));
+// "Ayda 1 deneme": kalan hak (ekranda önceden gösterilir) ve hakkı kullanma (AI Fotoğraf Stüdyosu gibi cihazda çalışan araçlar).
+entitlementRouter.get("/trial-status", asyncHandler(trialStatusController));
+entitlementRouter.post("/trial-use", asyncHandler(trialUseController));
 entitlementRouter.post("/consume", asyncHandler(entitlementConsumeController));
 // Toplu işlemde 2. dosyadan itibaren hak (PDF API, kullanıcının oturum anahtarıyla). Yalnız hak DÜŞER.
 entitlementRouter.post("/charge-extra", asyncHandler(chargeExtraController));

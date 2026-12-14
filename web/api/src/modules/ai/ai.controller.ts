@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 import { trackAiUsage, type AiUsage } from "./ai-usage.js";
 import type { Request, Response } from "express";
 import { prisma } from "../../lib/prisma.js";
-import { chargeCurrencyForCountry } from "../../lib/plan-catalogue.js";
+import { chargeCurrencyForCountry, tierOf } from "../../lib/plan-catalogue.js";
+import { getTierBook } from "../../lib/packages-config.service.js";
+import { aiPageLimitMessage, checkAiDocPages } from "../../lib/ai-page-limit.js";
 import { HttpError } from "../../lib/http-error.js";
 import {
   summarizeDocument,
@@ -53,6 +55,23 @@ function ensureReadable(chars: number, limit = AI_MAX_DOC_CHARS): void {
     `Belge tek işlemde okunamayacak kadar uzun (${Math.round(chars / 1000)} bin karakter; üst sınır ` +
       `${limit / 1000} bin). Belgeyi bölüp parça parça işleyin. Hakkınız düşülmedi.`,
   );
+}
+
+/**
+ * BELGE SAYFA SINIRI (plan merdiveni; panelden değişir): hak düşülmeden ÖNCE denetlenir, aşan belge reddedilir.
+ * `declared`: istemcinin bildirdiği sayfa sayısı (ilk N sayfayı kesip gönderen istemci N bildirir); `chars`: metin uzunluğu.
+ * Yönetici işletme kademesi sayılır.
+ */
+async function ensureDocPages(req: Request, declared: unknown, chars: number): Promise<void> {
+  const u = req.authUser;
+  if (!u) return;
+  const book = await getTierBook();
+  const limit = book.aiDocPageLimits[u.role === "ADMIN" ? "BUSINESS" : tierOf(u.plan)];
+  const r = checkAiDocPages(limit, declared, chars);
+  if (r.ok) return;
+  const err = new HttpError(413, aiPageLimitMessage(r.pages, r.limit));
+  (err as HttpError & { code?: string }).code = "doc_pages_exceeded";
+  throw err;
 }
 
 function getLang(req: Request): "tr" | "en" {
@@ -272,6 +291,7 @@ export async function summarizeController(req: Request, res: Response): Promise<
     throw new HttpError(400, "Özetlenecek metin boş. PDF'ten metin çıkarılamamış olabilir.");
   }
   ensureReadable(text.length);
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const run = await runWithQuota(req, res, "summarize", () =>
     asAiResult(() => summarizeDocument(text, getLang(req))),
     docCreditUnits(text.length),
@@ -289,6 +309,7 @@ export async function extractController(req: Request, res: Response): Promise<vo
     throw new HttpError(400, "Veri çıkarılacak metin boş. PDF'ten metin çıkarılamamış olabilir.");
   }
   ensureReadable(text.length);
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const run = await runWithQuota(req, res, "extract", () => asAiResult(async () => {
     try {
       return await extractData(text, getLang(req));
@@ -321,6 +342,7 @@ export async function translateController(req: Request, res: Response): Promise<
     throw new HttpError(400, "Çevrilecek metin boş. PDF'ten metin çıkarılamamış olabilir.");
   }
   if (text.length > MAX_TRANSLATE_CHARS) throw translateTooLong(text.length);
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const run = await runWithQuota(
     req,
     res,
@@ -346,6 +368,7 @@ export async function translateSegmentsController(req: Request, res: Response): 
   }
   const chars = totalSegmentChars(segments);
   if (chars > MAX_TRANSLATE_CHARS) throw translateTooLong(chars);
+  await ensureDocPages(req, req.body?.pageCount, chars);
   const cost = translationCreditCost(segments);
   const run = await runWithQuota(req, res, "translate", () => translateSegments(segments, target), cost);
   if (!run.ok) return;
@@ -363,6 +386,9 @@ export async function compareController(req: Request, res: Response): Promise<vo
   }
   ensureReadable(textA.length, AI_MAX_COMPARE_CHARS);
   ensureReadable(textB.length, AI_MAX_COMPARE_CHARS);
+  // Her belge kendi sayfa sınırına bakar.
+  await ensureDocPages(req, req.body?.pageCountA, textA.length);
+  await ensureDocPages(req, req.body?.pageCountB, textB.length);
   const run = await runWithQuota(req, res, "compare", () => asAiResult(async () => {
     try {
       return await compareDocuments(textA, textB, getLang(req));
@@ -386,6 +412,7 @@ export async function detectSensitiveController(req: Request, res: Response): Pr
     throw new HttpError(400, "Metin boş.");
   }
   ensureReadable(text.length);
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const run = await runWithQuota(req, res, "redact", () =>
     asAiResult(() => detectSensitive(text, getLang(req))),
     docCreditUnits(text.length),
@@ -422,6 +449,7 @@ export async function chatController(req: Request, res: Response): Promise<void>
   }
 
   ensureReadable(text.length);
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const units = docCreditUnits(text.length);
   const run = await runWithQuota(
     req,
@@ -522,6 +550,7 @@ export async function quizController(req: Request, res: Response): Promise<void>
   if (text.trim().length < QUIZ_LIMITS.minChars) {
     throw new HttpError(400, "Soru üretmek için belgede yeterli metin yok. Taranmış bir belgeyse önce metne çevrilmesi gerekir.");
   }
+  await ensureDocPages(req, req.body?.pageCount, text.length);
   const rawCount = Number(req.body?.count);
   const count = Number.isFinite(rawCount)
     ? Math.max(QUIZ_LIMITS.minCount, Math.min(QUIZ_LIMITS.maxCount, Math.round(rawCount)))

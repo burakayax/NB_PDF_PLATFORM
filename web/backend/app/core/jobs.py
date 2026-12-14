@@ -101,6 +101,8 @@ def _serialize(job: dict) -> dict:
         "mime": job.get("result_mime"),
         "size_bytes": job.get("result_size_bytes"),
         "saas_gating": job.get("saas_gating"),
+        # İş sırasında motorun doldurduğu ek bilgi (ör. plan sınırı yüzünden atlanan OCR sayfaları).
+        "extra": dict(job["extra"]) if isinstance(job.get("extra"), dict) else None,
     }
 
 
@@ -239,6 +241,7 @@ def create_conversion_job(
     workdir: Path,
     owner_id: str | None,
     saas_gating: dict | None = None,
+    extra: dict | None = None,
     running_message: str = "Dönüştürülüyor...",
     done_message: str = "Dönüştürme tamamlandı.",
     fail_message: str = "Dönüştürme başarısız oldu.",
@@ -274,6 +277,7 @@ def create_conversion_job(
         "cancelled": False,
         "last_seen": _now(),
         "saas_gating": saas_gating,
+        "extra": extra,
     }
     with _lock:
         _jobs[job_id] = job

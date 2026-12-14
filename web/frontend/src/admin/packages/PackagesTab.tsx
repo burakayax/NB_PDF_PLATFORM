@@ -8,6 +8,7 @@ import {
   putAdminPlansOverride,
 } from "../../api/admin";
 import { PLANS } from "../../lib/planConfig";
+import { MEDIA_MOBILE_INPUT_MB } from "../../lib/mediaPlanLimits.mjs";
 import { TOOLS as TOOL_CATALOG } from "../../lib/toolCatalog";
 import { notifyRuntimeRefresh } from "../../lib/runtimeRefreshEvents";
 import { usePanelFocus } from "../search/panelFocus";
@@ -1043,7 +1044,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
             <div className="grid gap-4 sm:grid-cols-3">
               {([
                 ["pdf", "PDF araçlarında dosya başına en çok (MB)", "Cihazda çalışan PDF ve fotoğraf araçları. 10–200 arası; şimdiki: 80."],
-                ["media", "Video ve ses araçlarında dosya başına en çok (MB)", "10–500 arası; şimdiki: 100. Telefonda cihazın kendi 500 MB sınırı ayrıca geçerlidir."],
+                ["media", "Video ve ses araçlarında dosya başına en çok (MB)", `10–500 arası; şimdiki: 100. Telefonda cihazın kendi ${MEDIA_MOBILE_INPUT_MB} MB sınırı ayrıca geçerlidir.`],
                 ["batch", "Video ve ses araçlarında tek seferde dosya sayısı", "1–10 arası; şimdiki: 1."],
               ] as const).map(([key, label, hint]) => (
                 <AdminField key={key} label={label} description={hint}>

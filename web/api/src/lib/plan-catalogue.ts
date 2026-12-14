@@ -465,6 +465,10 @@ export const MONTHLY_TRIAL_TOOLS = [
 export type MonthlyTrialTool = (typeof MONTHLY_TRIAL_TOOLS)[number];
 /** Ücretsiz üye ayda bu kadar deneme yapar (araç başına). */
 export const MONTHLY_TRIAL_PER_TOOL = 1;
+/** AI Fotoğraf Stüdyosu denemesinde çıktının en uzun kenarı (piksel): küçük çözünürlük, filigran YOK. Ön yüz kopyası: planTiers.ts. */
+export const STUDIO_TRIAL_MAX_SIDE_PX = 800;
+/** Stüdyonun sunucu araç kimliği (deneme sayacı bu adla tutulur). */
+export const PHOTO_STUDIO_TOOL_ID = "ai-photo-studio";
 
 export function isMonthlyTrialTool(toolId: string): toolId is MonthlyTrialTool {
   return (MONTHLY_TRIAL_TOOLS as readonly string[]).includes(toolId);

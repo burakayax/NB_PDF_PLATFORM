@@ -4,6 +4,7 @@ import {
   VideoSample, type InputAudioTrack, type VideoCodec,
 } from "mediabunny";
 import { pcmLength, resample } from "./audioDsp";
+import { capScale } from "./limits";
 import {
   VIDEO_CODECS, audioCodecFor, audioOutputFormat, check, even, newOutput, noVideoDecode, noVideoEncode, openInput,
   pickVideoCodec, rateFor, toBlob, unsupported, usableBitrate, videoBitrateFor, videoOutputFormat,
@@ -67,10 +68,15 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
     const srcRate = stats.averageBitrate || 0;
     const fps = spec.fps ?? Math.min(60, stats.averagePacketRate || 30);
     const rot = spec.rotate ?? 0;
-    const outW = even(spec.overlay?.width ?? spec.size?.width ?? spec.crop?.width ?? (rot % 180 ? srcH : srcW));
-    const outH = even(spec.overlay?.height ?? spec.size?.height ?? spec.crop?.height ?? (rot % 180 ? srcW : srcH));
+    const baseW = even(spec.overlay?.width ?? spec.size?.width ?? spec.crop?.width ?? (rot % 180 ? srcH : srcW));
+    const baseH = even(spec.overlay?.height ?? spec.size?.height ?? spec.crop?.height ?? (rot % 180 ? srcW : srcH));
+    // Paketin çıktı çözünürlüğü sınırı: aşan çıktı oranı bozulmadan küçültülür (kesme/sıkıştırma da yeniden kodlanır).
+    const k = capScale(baseW, baseH);
+    const capped = k < 1;
+    const outW = capped ? even(baseW * k) : baseW;
+    const outH = capped ? even(baseH * k) : baseH;
 
-    const reencode = !!(spec.forceVideo || spec.overlay || spec.size || spec.crop || spec.fps);
+    const reencode = !!(spec.forceVideo || spec.overlay || spec.size || spec.crop || spec.fps || capped);
     // Ayar verilmediyse: kaynağın bit hızı korunur (ölçü küçüldüyse orantılı); görünür kayıp olmayacak tabanın altına inilmez.
     const ratio = Math.min(1, (outW * outH) / Math.max(1, srcW * srcH));
     const bitrate = Math.round(spec.videoBitrate ?? Math.max(videoBitrateFor(outW, outH, fps, 0.09), Math.min(srcRate * ratio * 1.15, videoBitrateFor(outW, outH, fps, 0.25))));
@@ -109,15 +115,16 @@ export async function convert(file: Blob, spec: ConvertSpec, opts: RunOpts = {})
               processedHeight: outH,
               process: (sample: VideoSample) => {
                 ctx!.save();
+                if (capped) ctx!.scale(outW / baseW, outH / baseH);
                 spec.overlay!.draw(ctx!, sample, sample.timestamp + (spec.trim?.start ?? 0));
                 ctx!.restore();
                 return new VideoSample(canvas!, { timestamp: sample.timestamp, duration: sample.duration, encodeOptions: pick?.(sample.timestamp) });
               },
             }
           : {
-              width: spec.size ? outW : undefined,
-              height: spec.size ? outH : undefined,
-              fit: spec.size?.fit,
+              width: spec.size || capped ? outW : undefined,
+              height: spec.size || capped ? outH : undefined,
+              fit: spec.size?.fit ?? (capped ? "fill" : undefined),
               crop: spec.crop && { ...spec.crop, width: even(spec.crop.width), height: even(spec.crop.height) },
               rotate: rot,
               flip: spec.flip,

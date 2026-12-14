@@ -431,3 +431,21 @@ def test_pdf_to_excel_ocr_runs_once_when_nothing_readable(tmp_path, monkeypatch)
     with pytest.raises(Exception, match="okunacak metin yok"):
         engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True)
     assert cagri == [0]
+
+
+def test_pdf_to_excel_plan_page_limit_processes_first_n_pages_and_reports(tmp_path, monkeypatch):
+    """Paket sınırı verilince (ocr_max_pages) env sınırı hata vermez: ilk N taranmış sayfa işlenir, bilgi doldurulur."""
+    monkeypatch.setenv("NB_EXCEL_OCR_MAX_PAGES", "1")
+    src = str(tmp_path / "taranmis.pdf")
+    c = canvas.Canvas(src)
+    for _ in range(4):
+        c.rect(10, 10, 100, 100)
+        c.showPage()
+    c.save()
+    bilgi: dict = {}
+    try:
+        engine.pdf_text_to_excel(src, str(tmp_path / "o.xlsx"), preserve_tables=True, ocr_max_pages=2, bilgi=bilgi)
+    except Exception as exc:  # bos sayfalarda okunacak metin cikmayabilir; onemli olan sinirin uygulanmasi
+        assert "en fazla" not in str(exc)
+    assert bilgi.get("ocr_sayfa_toplam") == 4
+    assert bilgi.get("ocr_sayfa_islenen") == 2

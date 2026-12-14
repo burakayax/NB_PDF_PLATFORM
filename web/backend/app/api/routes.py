@@ -745,12 +745,15 @@ async def pdf_to_excel(
         sp = str(saved_file)
         output_name = format_derived_filename(file.filename or saved_file.name, "Excel", "xlsx")
         output_path = workdir / output_name
+        # Eski (yedek) uç: motor ayrı süreçte çalışabildiği için sınır uygulanır ama atlanan sayfa bilgisi
+        # geri taşınmaz; arayüz bu işi `/start` ucundan yapar (orada bilgi sonuç ekranına gelir).
         await run_sandboxed(
             engine.pdf_text_to_excel,
             sp,
             str(output_path),
             preserve_tables=True,
             password=password.strip() or None,
+            ocr_max_pages=_ocr_page_limit(decision),
         )
         user_id = await saas_current_user_id(token)
 
@@ -931,6 +934,8 @@ async def pdf_to_excel_start(
         output_name = format_derived_filename(file.filename or saved_file.name, "Excel", "xlsx")
         output_path = workdir / output_name
         pwd = password.strip() or None
+        ocr_info: dict = {}
+        ocr_limit = _ocr_page_limit(decision)
 
         def _run(progress_cb):
             engine.pdf_text_to_excel(
@@ -939,6 +944,8 @@ async def pdf_to_excel_start(
                 progress_callback=progress_cb,
                 preserve_tables=True,
                 password=pwd,
+                ocr_max_pages=ocr_limit,
+                bilgi=ocr_info,
             )
             return output_path
 
@@ -958,6 +965,7 @@ async def pdf_to_excel_start(
             workdir=workdir,
             owner_id=user_id,
             saas_gating=_saas_gating_from_check(decision),
+            extra=ocr_info,
             running_message="Excel'e dönüştürülüyor...",
             done_message="Excel dosyanız hazır.",
             fail_message="Excel'e dönüştürme başarısız oldu.",
@@ -967,6 +975,13 @@ async def pdf_to_excel_start(
         # İş başlatılamadıysa geçici klasörü hemen temizle. Başlatıldıysa
         # temizlik işin kendi sonunda yapılır (dosya hâlâ kullanılıyor).
         cleanup_and_raise(workdir, error)
+
+
+def _ocr_page_limit(decision: dict) -> int | None:
+    """Planın belge başına taranmış-sayfa (OCR) sınırı. Karar Node'dan gelir (``ocrPageLimit``; panelden değişir);
+    alan yoksa ya da geçersizse None → motorun eski sunucu sınırı geçerli."""
+    v = decision.get("ocrPageLimit")
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None
 
 
 def _parse_compress_target(target_kb: int, allow_rasterize: str) -> tuple[int, bool]:

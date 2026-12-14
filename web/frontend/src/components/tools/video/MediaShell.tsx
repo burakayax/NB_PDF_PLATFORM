@@ -15,7 +15,11 @@ import { ValueMomentNudge } from "../ValueMomentNudge";
 import { usePhotoHandoff } from "../../../lib/usePhotoHandoff";
 import { MEDIA_PLAN_LIMITS, formatMediaSize } from "../../../lib/mediaPlanLimits.mjs";
 import { mediaPlan, useMediaPlan, type MediaPlanId } from "../../../lib/media/planLimits";
-import { mediaLimits, type MediaLimits } from "../../../lib/media/limits";
+import { mediaLimits, setOutputHeightCap, type MediaLimits } from "../../../lib/media/limits";
+import { currentTier, useCurrentTier } from "../../../lib/currentPlan";
+import { AUDIO_DURATION_LIMITS, VIDEO_DURATION_LIMITS } from "../../../lib/planTiers";
+import { durationOverSentence, resolutionCapSentence } from "../../../lib/planLimitCopy";
+import { localizedPath } from "../../../seo/enSlugs.mjs";
 import { MediaCancelled, MediaUserError, type MediaInfo, type RunOpts } from "../../../lib/media/types";
 import { fmtSize, fmtTime } from "./kit";
 import { Button } from "../../ui/button";
@@ -115,6 +119,7 @@ export function MediaShell({
   const { describesTool } = useToolPageContext();
   const [limits] = useState(mediaLimits);
   const plan = useMediaPlan();
+  const tier = useCurrentTier();
   const batch = BATCH_TOOLS.has(toolId);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -206,6 +211,7 @@ export function MediaShell({
       const read: (MediaInfo | null)[] = [];
       const kept: File[] = [];
       let problem: string | null = null;
+      let tooLong: string | null = null;
       for (const f of chosen) {
         if (noProbe || kind === "image" || kind === "any" || matchesKind(f, "image")) {
           read.push(null);
@@ -217,6 +223,18 @@ export function MediaShell({
           const info = await probe(f);
           if (kind === "video" && !info.video) throw new MediaUserError("Bu dosyada görüntü yok.", "This file has no video.");
           if (kind === "audio" && !info.audio) throw new MediaUserError("Bu dosyada ses yok.", "This file has no audio.");
+          // Paket süre sınırı (panelden değişir): aşan dosya işleme girmeden önce sade bir cümleyle söylenir.
+          const over = durationOverSentence({
+            table: info.video ? VIDEO_DURATION_LIMITS : AUDIO_DURATION_LIMITS,
+            tier: currentTier(),
+            language: tr ? "tr" : "en",
+            kind: info.video ? "video" : "audio",
+            minutes: info.duration / 60,
+          });
+          if (over) {
+            tooLong = over;
+            continue;
+          }
           read.push(info);
           kept.push(f);
         } catch (e) {
@@ -224,6 +242,7 @@ export function MediaShell({
         }
       }
       setReading(false);
+      if (tooLong) setBlocked({ kind: "duration", text: tooLong });
       if (problem) setError(problem);
       if (!kept.length) return;
       setResult(null);
@@ -282,6 +301,15 @@ export function MediaShell({
   const enough = files.length >= (multiple ? minFiles : 1);
   const stageNode = ctx && stage ? stage(ctx) : null;
   const batching = batch && files.length > 1;
+  // Çıktı çözünürlüğü sınırı: paketin sınırını aşan bir video varsa işlemeden ÖNCE söylenir (engelleme yok, küçültülerek işlenir).
+  const resNote = (() => {
+    for (const inf of infos) {
+      if (!inf?.video) continue;
+      const s = resolutionCapSentence({ table: VIDEO_DURATION_LIMITS, tier, language: tr ? "tr" : "en", sourceHeight: Math.min(inf.video.width, inf.video.height) });
+      if (s) return s;
+    }
+    return null;
+  })();
   /** İkinci dosya alamayan durum: büyük yükleme kutusu yerine tek satır (Değiştir, sil). */
   const single = !multiple && !(batch && plan.batch > 1);
   /** Girdi dosyaları için geçerli boyut: paket ile cihazın küçüğü. */
@@ -292,6 +320,8 @@ export function MediaShell({
     setError(null);
     setBusy(true);
     setProgress(0);
+    // Çıktı çözünürlüğü sınırı bu paketin değeriyle ayarlanır (aşan çıktı oranı bozulmadan küçültülür).
+    setOutputHeightCap(VIDEO_DURATION_LIMITS[tier].maxHeightPx);
     const ac = new AbortController();
     abort.current = ac;
     // Telefon ekranı kapanıp işlem yarıda kalmasın.
@@ -407,7 +437,8 @@ export function MediaShell({
         )}
 
 
-        {blocked && <PlanCard kind={blocked.kind} plan={plan.id} tr={tr} />}
+        {blocked && <PlanCard kind={blocked.kind} text={blocked.text} plan={plan.id} tr={tr} />}
+        {resNote && <PlanCard kind="resolution" text={resNote} plan={plan.id} tr={tr} />}
 
         {ctx && children?.(ctx)}
 
@@ -459,12 +490,12 @@ export const BATCH_TOOLS: ReadonlySet<string> = new Set([
 /** ZIP biçimi 4 GB'ın üstünü taşımaz; toplu işte toplam bununla sınırlıdır. */
 const MAX_BATCH_BYTES = 3.9 * 1024 * 1024 * 1024;
 
-type Blocked = { kind: "size" | "batch" };
+type Blocked = { kind: "size" | "batch" | "duration"; /** Hazır cümle (süre sınırı); yoksa ilgili türün standart cümlesi. */ text?: string };
 
 /** Sınır aşıldığında tek, kibar kart: geri sayım ya da baskı yok. */
-function PlanCard({ kind, plan, tr }: { kind: Blocked["kind"]; plan: MediaPlanId; tr: boolean }) {
+function PlanCard({ kind, plan, tr, text: given }: { kind: Blocked["kind"] | "resolution"; plan: MediaPlanId; tr: boolean; text?: string }) {
   const guest = plan === "GUEST";
-  const text = kind === "batch"
+  const text = given ? given : kind === "batch"
     ? tr ? `Birden çok dosyayı tek seferde işlemek Plus (${MEDIA_PLAN_LIMITS.PLUS.batchLimit} dosya), Pro (${MEDIA_PLAN_LIMITS.PRO.batchLimit}) ve İşletme (${MEDIA_PLAN_LIMITS.BUSINESS.batchLimit}) paketlerinde. İlk dosyanız eklendi, onu şimdi işleyebilirsiniz.` : `Processing several files at once is part of Plus (${MEDIA_PLAN_LIMITS.PLUS.batchLimit} files), Pro (${MEDIA_PLAN_LIMITS.PRO.batchLimit}) and Business (${MEDIA_PLAN_LIMITS.BUSINESS.batchLimit}). Your first file was added and you can process it now.`
     : guest
       ? tr ? `Üye olmadan dosya başına en fazla ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}. Ücretsiz üye olun, ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)}'a kadar işleyin.` : `Without an account files can be up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}. Join free to process up to ${formatMediaSize(MEDIA_PLAN_LIMITS.FREE.fileSizeLimitMB)}.`
@@ -474,7 +505,11 @@ function PlanCard({ kind, plan, tr }: { kind: Blocked["kind"]; plan: MediaPlanId
   return (
     <div className="field--full ph-alert ph-alert--warn" role="note" data-plan-card={kind}>
       <span className="flex-1">{text}</span>
-      <a className="underline underline-offset-2 whitespace-nowrap" href={guest ? "/register" : "/?upgrade=1"}>{guest ? (tr ? "Ücretsiz üye ol" : "Join free") : tr ? "Paketleri gör" : "See plans"}</a>
+      {given ? (
+        <a className="underline underline-offset-2 whitespace-nowrap" href={localizedPath("/pricing", tr ? "tr" : "en")} target="_blank" rel="noopener">{tr ? "Paketleri gör" : "See plans"}</a>
+      ) : (
+        <a className="underline underline-offset-2 whitespace-nowrap" href={guest ? "/register" : "/?upgrade=1"}>{guest ? (tr ? "Ücretsiz üye ol" : "Join free") : tr ? "Paketleri gör" : "See plans"}</a>
+      )}
     </div>
   );
 }

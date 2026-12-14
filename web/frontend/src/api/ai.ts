@@ -124,8 +124,10 @@ export async function aiSummarize(
   text: string,
   lang: "tr" | "en",
   token: string | null,
+  /** Gönderilen belgenin sayfa sayısı (sunucu plan sayfa sınırını hak düşmeden önce denetler). */
+  pageCount?: number,
 ): Promise<{ summary: string; quota?: AiQuota }> {
-  const d = await postAi<{ summary?: string; quota?: AiQuota }>("summarize", { text, lang }, token);
+  const d = await postAi<{ summary?: string; quota?: AiQuota }>("summarize", { text, lang, pageCount }, token);
   return { summary: d.summary ?? "", quota: d.quota };
 }
 
@@ -142,8 +144,9 @@ export async function aiExtract(
   text: string,
   lang: "tr" | "en",
   token: string | null,
+  pageCount?: number,
 ): Promise<{ data: ExtractedData; quota?: AiQuota }> {
-  const d = await postAi<{ data?: ExtractedData; quota?: AiQuota }>("extract", { text, lang }, token);
+  const d = await postAi<{ data?: ExtractedData; quota?: AiQuota }>("extract", { text, lang, pageCount }, token);
   return {
     data: d.data ?? { docType: "", fields: [], tables: [] },
     quota: d.quota,
@@ -171,8 +174,9 @@ export async function aiTranslate(
   text: string,
   target: string,
   token: string | null,
+  pageCount?: number,
 ): Promise<{ translation: string; quota?: AiQuota }> {
-  const d = await postAi<{ translation?: string; quota?: AiQuota }>("translate", { text, target }, token);
+  const d = await postAi<{ translation?: string; quota?: AiQuota }>("translate", { text, target, pageCount }, token);
   return { translation: d.translation ?? "", quota: d.quota };
 }
 
@@ -183,8 +187,9 @@ export async function aiTranslateSegments(
   segments: string[],
   target: string,
   token: string | null,
+  pageCount?: number,
 ): Promise<{ translations: string[]; quota?: AiQuota }> {
-  const d = await postAi<{ translations?: string[]; quota?: AiQuota }>("translate-segments", { segments, target }, token);
+  const d = await postAi<{ translations?: string[]; quota?: AiQuota }>("translate-segments", { segments, target, pageCount }, token);
   const translations = Array.isArray(d.translations) ? d.translations.map((s) => String(s ?? "")) : segments;
   return { translations, quota: d.quota };
 }
@@ -199,8 +204,9 @@ export async function aiDetectSensitive(
   token: string | null,
   /** Belgenin parmak izi: bu aramanın hakkı, aynı belgenin bir kez gizlenmesini de kapsar. */
   docSha256?: string,
+  pageCount?: number,
 ): Promise<{ items: SensitiveItem[]; quota?: AiQuota }> {
-  const d = await postAi<{ items?: SensitiveItem[]; quota?: AiQuota }>("detect-sensitive", { text, lang, docSha256 }, token);
+  const d = await postAi<{ items?: SensitiveItem[]; quota?: AiQuota }>("detect-sensitive", { text, lang, docSha256, pageCount }, token);
   return { items: Array.isArray(d.items) ? d.items : [], quota: d.quota };
 }
 
@@ -216,8 +222,9 @@ export async function aiCompare(
   textB: string,
   lang: "tr" | "en",
   token: string | null,
+  pages?: { a?: number; b?: number },
 ): Promise<{ result: CompareResult; quota?: AiQuota }> {
-  const d = await postAi<{ result?: CompareResult; quota?: AiQuota }>("compare", { textA, textB, lang }, token);
+  const d = await postAi<{ result?: CompareResult; quota?: AiQuota }>("compare", { textA, textB, lang, pageCountA: pages?.a, pageCountB: pages?.b }, token);
   return { result: d.result ?? { summary: "", changes: [] }, quota: d.quota };
 }
 
@@ -228,10 +235,11 @@ export async function aiChat(
   history: ChatTurn[],
   lang: "tr" | "en",
   token: string | null,
+  pageCount?: number,
 ): Promise<{ answer: string; quota?: AiQuota }> {
   const d = await postAi<{ answer?: string; quota?: AiQuota }>(
     "chat",
-    { text, question, history, lang },
+    { text, question, history, lang, pageCount },
     token,
   );
   return { answer: d.answer ?? "", quota: d.quota };
@@ -255,7 +263,8 @@ export async function aiQuiz(
   opts: { count: number; types: QuizType[]; level: QuizLevel },
   lang: "tr" | "en",
   token: string | null,
+  pageCount?: number,
 ): Promise<{ quiz: QuizData; quota?: AiQuota }> {
-  const d = await postAi<{ quiz?: QuizData; quota?: AiQuota }>("quiz", { text, lang, ...opts }, token);
+  const d = await postAi<{ quiz?: QuizData; quota?: AiQuota }>("quiz", { text, lang, ...opts, pageCount }, token);
   return { quiz: d.quiz ?? { questions: [], requested: opts.count, dropped: 0 }, quota: d.quota };
 }

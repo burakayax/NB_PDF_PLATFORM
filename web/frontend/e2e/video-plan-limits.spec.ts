@@ -24,7 +24,7 @@ async function as(page: Page, plan: Plan) {
 const mp4 = (name: string) => ({ name, mimeType: "video/mp4", buffer: Buffer.from(MEDIA.mp4!, "base64") });
 const input = (page: Page) => page.locator('[data-tool="video-sikistirma"] input[type=file]').first();
 
-for (const [plan, label] of [["GUEST", "100 MB"], ["FREE", "200 MB"], ["STARTER", "1 GB"], ["PRO", "2 GB"]] as const) {
+for (const [plan, label] of [["GUEST", "100 MB"], ["FREE", "200 MB"], ["STARTER", "500 MB"], ["PRO", "2 GB"]] as const) {
   test(`sinir dosya secmeden yazar: ${plan}`, async ({ page }) => {
     await as(page, plan);
     await page.goto("/tools/video-sikistirma");

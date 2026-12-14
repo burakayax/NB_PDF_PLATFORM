@@ -18,6 +18,8 @@ export type PdfTextResult = {
   likelyScanned: boolean;
   /** Sayfa/uzunluk sınırı yüzünden belgenin tamamı okunamadı. */
   truncated: boolean;
+  /** Metne giren sayfa sayısı (plan sayfa sınırı kesmişse pageCount'tan küçüktür). */
+  pagesRead: number;
 };
 
 /**
@@ -25,10 +27,10 @@ export type PdfTextResult = {
  * PDF dosyası cihazda kalır. Şifreli/taranmış (metinsiz) PDF'lerde boş/az metin döner.
  * `likelyScanned`: sayfa başına metin çok az → içerik büyük olasılıkla görüntü (OCR gerek).
  */
-export async function extractPdfText(file: File, opts?: { wholeDocument?: boolean }): Promise<PdfTextResult> {
+export async function extractPdfText(file: File, opts?: { wholeDocument?: boolean; /** Plan sayfa sınırı: yalnız ilk N sayfa okunur. */ maxPages?: number }): Promise<PdfTextResult> {
   // wholeDocument: metin cihazda kalacaksa (ör. kişisel veri taraması) sınır uygulanmaz.
   const maxChars = opts?.wholeDocument ? Number.POSITIVE_INFINITY : MAX_TEXT_CHARS;
-  const maxPages = opts?.wholeDocument ? Number.POSITIVE_INFINITY : MAX_PAGES;
+  const maxPages = opts?.wholeDocument ? Number.POSITIVE_INFINITY : Math.min(MAX_PAGES, Math.max(1, opts?.maxPages ?? MAX_PAGES));
   const data = new Uint8Array(await file.arrayBuffer());
   const task = pdfjsLib.getDocument({ data, isEvalSupported: false });
   const doc = await task.promise;
@@ -56,5 +58,5 @@ export async function extractPdfText(file: File, opts?: { wholeDocument?: boolea
   // gerekir. Eskiden "sayfa başına 250 karakter" kuralı kısa notları ve slayt PDF'lerini yanlışlıkla
   // "taranmış" sayıyordu.
   const likelyScanned = text.replace(/\s+/g, "").length < 30 || pagesWithText / Math.max(1, pagesRead) < 0.4;
-  return { text, pageCount, likelyScanned, truncated };
+  return { text, pageCount, likelyScanned, truncated, pagesRead };
 }
