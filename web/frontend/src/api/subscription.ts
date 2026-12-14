@@ -146,10 +146,10 @@ export type GuestLimitsPayload = { pdfFileSizeMB: number; mediaFileSizeMB: numbe
 export async function fetchPlansWithGuest() {
   const response = await fetch(`${getSaasApiBase()}/api/subscription/plans`);
   await ensureOk(response, "Plans could not be loaded.");
-  const payload = (await response.json()) as { plans: PlanDefinition[]; guest?: { closedDeviceTools?: string[]; limits?: GuestLimitsPayload }; tierBook?: TierBookPayload; planLimits?: Parameters<typeof applyPlanLimits>[0] };
+  const payload = (await response.json()) as { plans: PlanDefinition[]; guest?: { closedDeviceTools?: string[]; limits?: GuestLimitsPayload }; tierBook?: TierBookPayload; planLimits?: Parameters<typeof applyPlanLimits>[0]; team?: Parameters<typeof applyPlanLimits>[1] };
   // Plan merdiveni: sunucunun çözümlenmiş (kod + panel) değerleri tarayıcıdaki tabloları günceller.
   applyTierBook(payload.tierBook);
-  applyPlanLimits(payload.planLimits);
+  applyPlanLimits(payload.planLimits, payload.team);
   return {
     plans: payload.plans,
     guestClosed: Array.isArray(payload.guest?.closedDeviceTools) ? payload.guest!.closedDeviceTools! : [],

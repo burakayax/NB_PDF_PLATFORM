@@ -18,6 +18,7 @@ import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { useToolPageContext } from "../common/toolPageContext";
+import { fillPlanTokens } from "../../lib/planCopy";
 
 /**
  * MİSAFİR PDF SIKIŞTIR — üye olmayan ziyaretçiye günde 1 ücretsiz deneme.
@@ -98,7 +99,7 @@ const L = {
       `Üye olmadan günde ${n} PDF sıkıştırma hakkı var ve yarın yenilenir. Hemen devam etmek için ücretsiz üye ol: günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez.`,
     capTitle: "Bugünkü misafir kapasitesi doldu",
     capBody: `Çok sayıda ziyaretçi aynı anda kullandı. Ücretsiz üye olursan beklemeden devam edebilirsin (günde ${MEMBER_DAILY_OPS} işlem), ya da yarın tekrar dene.`,
-    inviteTitle: "Beğendin mi? Üye olunca günde 3 işlem seninle",
+    inviteTitle: "Beğendin mi? Üye olunca günde {daily.FREE} işlem seninle",
     inviteBody: `Ücretsiz üyelikle PDF sıkıştırma dahil günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez. Paket alırsan daha yüksek günlük hak ve daha büyük dosyalar.`,
     deviceTitle: "Üyeliksiz, sınırsız ve cihazında",
     deviceBody: "Birleştir, böl, döndür gibi araçlar tarayıcında çalışır: dosyan sunucuya gitmez.",
@@ -149,7 +150,7 @@ const L = {
       `Without an account you get ${n} PDF compression per day, renewed tomorrow. To continue right away, create a free account: ${MEMBER_DAILY_OPS} a day, no card needed.`,
     capTitle: "Today's guest capacity is full",
     capBody: `Many visitors used it at once. A free account lets you continue right away (${MEMBER_DAILY_OPS} a day), or try again tomorrow.`,
-    inviteTitle: "Liked it? A free account gives you 3 a day",
+    inviteTitle: "Liked it? A free account gives you {daily.FREE} a day",
     inviteBody: `A free account includes PDF compression — ${MEMBER_DAILY_OPS} operations a day, no card. A paid plan adds a higher daily allowance and larger files.`,
     deviceTitle: "No account, unlimited, on your device",
     deviceBody: "Merge, split and rotate run in your browser: your file never reaches our server.",
@@ -369,7 +370,7 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
         <div className="mt-5 rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/[0.12] to-fuchsia-500/[0.06] p-4 text-left">
           <p className="flex items-center gap-2 text-[14px] font-bold text-white">
             <Sparkles className="h-4 w-4 text-indigo-300" />
-            {t.inviteTitle}
+            {fillPlanTokens(t.inviteTitle, tr ? "tr" : "en")}
           </p>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-300">{t.inviteBody}</p>
           <p className="mt-1.5 text-[12px] text-slate-400">{t.usedUp}</p>

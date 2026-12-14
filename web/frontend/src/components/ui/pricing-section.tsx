@@ -7,6 +7,8 @@ import type { Language } from "../../i18n/landing";
 import { pricingSectionCopy } from "../../i18n/pricingSection";
 import { PLANS, STARTER_TOOL_IDS, TOTAL_TOOL_COUNT } from "../../lib/planConfig";
 import { fillEditorTokens, useEditorLimits } from "../../lib/editorLimits";
+import { fillPlanTokens, useTierVersion } from "../../lib/planCopy";
+import { usePlanDefinitions } from "../../lib/deviceToolAccess";
 import type { Currency, BillingCycle, PlanDefinition, PlanId } from "../../lib/planConfig";
 import { PlanPerksModal } from "../pricing/PlanPerksModal";
 import { sidebarToolLabel } from "../../i18n/workspace";
@@ -131,7 +133,10 @@ function StarterToolsModal({
   onClose: () => void;
 }) {
   const tr = lang === "tr";
-  const remaining = Math.max(0, TOTAL_TOOL_COUNT - tools.length);
+  // Toplam kilitli araç sayısı en üst paketin (Pro) canlı araç listesinden gelir; plan listesi gelmediyse koddaki sayı.
+  const livePlans = usePlanDefinitions();
+  const total = livePlans?.find((p) => String(p.name) === "PRO")?.allowedFeatures?.length ?? TOTAL_TOOL_COUNT;
+  const remaining = Math.max(0, total - tools.length);
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -522,7 +527,7 @@ function CycleAwareCard({
               className="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
               style={{ animation: "shimmer 2.5s ease-in-out infinite" }}
             />
-            <span className="relative">⚡ {tr ? (plan.badge?.textTr ?? "Ayda 1.000 işlem") : (plan.badge?.textEn ?? "1,000 ops / month")}</span>
+            <span className="relative">⚡ {tr ? (plan.badge?.textTr ?? fillPlanTokens("Ayda {monthly.PRO} işlem", "tr")) : (plan.badge?.textEn ?? fillPlanTokens("{monthly.PRO} ops / month", "en"))}</span>
           </span>
         ) : (
           <span className="bg-violet-600 text-white text-xs font-bold px-4 py-1.5 rounded-full">
@@ -764,6 +769,7 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
   const { cards, flags, pricing } = useSettings();
   const toolCount = useToolCount();
   const editorLimits = useEditorLimits();
+  const tierVersion = useTierVersion();
   // "Ödemeleri kapat" kill-switch'i (varsayılan açık) → ücretli planlar "Yakında".
   // Yalnızca admin anahtarı açıkça KAPATINCA (paymentsDisabled === false) satın alma açılır.
   // İhracat istisnası yalnız admin anahtarı AÇIKÇA kapatılınca (=false) açıktır; varsayılan: herkese KDV'li.
@@ -806,12 +812,15 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
     // {editorFree} gibi yer tutucular yönetim panelindeki PDF Düzenle haklarıyla doldurulur.
     const fill = (p: PlanDefinition): PlanDefinition => ({
       ...p,
-      featuresTr: p.featuresTr.map((f) => fillEditorTokens(f, editorLimits)),
-      featuresEn: p.featuresEn.map((f) => fillEditorTokens(f, editorLimits)),
+      featuresTr: p.featuresTr.map((f) => fillPlanTokens(fillEditorTokens(f, editorLimits), "tr")),
+      featuresEn: p.featuresEn.map((f) => fillPlanTokens(fillEditorTokens(f, editorLimits), "en")),
+      taglineTr: p.taglineTr ? fillPlanTokens(p.taglineTr, "tr") : p.taglineTr,
+      taglineEn: p.taglineEn ? fillPlanTokens(p.taglineEn, "en") : p.taglineEn,
+      badge: p.badge ? { ...p.badge, textTr: fillPlanTokens(p.badge.textTr, "tr"), textEn: fillPlanTokens(p.badge.textEn, "en") } : p.badge,
     });
     const filled = PLANS.map(withCard).map(fill);
     return pricing?.planPrices ? applyPriceBook(filled, pricing) : applyTryPriceOverrides(filled, pricing?.tryPrices);
-  }, [pricing, cards, editorLimits]);
+  }, [pricing, cards, editorLimits, tierVersion]);
   const [free, starter, plus, pro, business] = plansAdjusted;
 
   return (

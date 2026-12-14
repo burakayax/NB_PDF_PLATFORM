@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Language } from "../../i18n/landing";
 import { PLANS, type PlanId } from "../../lib/planConfig";
+import { fillPlanTokens, fmtSize, useTierVersion } from "../../lib/planCopy";
+import { PLAN_OPS } from "../../lib/planTiers";
 import { AI_MONTHLY_CREDITS_BY_PLAN } from "../../lib/aiCredits";
 import { langAsset } from "../../lib/langAsset";
 import { useEditorLimits, type EditorLimits } from "../../lib/editorLimits";
@@ -27,8 +29,8 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
         : "Unlimited operations"
       : isBiz
         ? tr
-          ? `Ekip havuzu: ayda ${plan.monthlyOpsLimit.toLocaleString("tr-TR")} sunucu işlemi (+500 / ek koltuk)`
-          : `Team pool: ${plan.monthlyOpsLimit.toLocaleString("en-US")} server operations / month (+500 per extra seat)`
+          ? `Ekip havuzu: ayda ${plan.monthlyOpsLimit.toLocaleString("tr-TR")} sunucu işlemi (+${fillPlanTokens("{team.extraOps}", "tr")} / ek koltuk)`
+          : `Team pool: ${plan.monthlyOpsLimit.toLocaleString("en-US")} server operations / month (+${fillPlanTokens("{team.extraOps}", "en")} per extra seat)`
       : tr
         ? `Ayda ${plan.monthlyOpsLimit.toLocaleString("tr-TR")} işlem`
         : `${plan.monthlyOpsLimit.toLocaleString("en-US")} operations / month`;
@@ -38,13 +40,13 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
         ? "Çok yüksek dosya boyutu sınırı"
         : "Very high file size limit"
       : tr
-        ? plan.fileSizeMB >= 1000 ? "1 GB'a kadar dosya" : `${plan.fileSizeMB} MB'a kadar dosya`
-        : plan.fileSizeMB >= 1000 ? "Files up to 1 GB" : `Files up to ${plan.fileSizeMB} MB`;
+        ? `${fmtSize(plan.fileSizeMB)}'a kadar dosya`
+        : `Files up to ${fmtSize(plan.fileSizeMB)}`;
   const batch =
     plan.batchLimit <= 1
       ? tr
-        ? "Tek dosya işleme (toplu işlem Plus'ta 5, Pro'da 25 dosya)"
-        : "Single-file processing (batch: 5 files on Plus, 25 on Pro)"
+        ? fillPlanTokens("Tek dosya işleme (toplu işlem Plus'ta {batch.PLUS}, Pro'da {batch.PRO} dosya)", "tr")
+        : fillPlanTokens("Single-file processing (batch: {batch.PLUS} files on Plus, {batch.PRO} on Pro)", "en")
       : plan.batchLimit >= 999
       ? tr
         ? "Sınırsız toplu işlem"
@@ -93,8 +95,8 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
           detail:
             plan.batchLimit <= 1
               ? tr
-                ? "Her dosyayı tek tek işlersin. Birden fazla dosyayı tek seferde işlemek Plus (5 dosya), Pro (25) ve İşletme (50) paketlerindedir."
-                : "You process files one at a time. Handling several files in one run is on Plus (5 files), Pro (25) and Business (50)."
+                ? fillPlanTokens("Her dosyayı tek tek işlersin. Birden fazla dosyayı tek seferde işlemek Plus ({batch.PLUS} dosya), Pro ({batch.PRO}) ve İşletme ({batch.BUSINESS}) paketlerindedir.", "tr")
+                : fillPlanTokens("You process files one at a time. Handling several files in one run is on Plus ({batch.PLUS} files), Pro ({batch.PRO}) and Business ({batch.BUSINESS}).", "en")
               : tr
                 ? "Birden fazla dosyayı tek seferde yükleyip topluca işle."
                 : "Upload and process multiple files in a single run.",
@@ -152,7 +154,7 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
   ];
 
   // PDF Düzenle ve belge araçları: planlar arası en belirgin farklar burada.
-  const signatureQuota = { STARTER: 3, PLUS: 10, PRO: 20, BUSINESS: 300 }[planId as "STARTER" | "PLUS" | "PRO" | "BUSINESS"] ?? 1;
+  const signatureQuota = PLAN_OPS[planId as "STARTER" | "PLUS" | "PRO" | "BUSINESS"]?.signatures ?? 1;
   categories.push({
     icon: "✏️",
     title: tr ? "PDF Düzenle & Belge Araçları" : "Edit PDF & Document Tools",
@@ -185,11 +187,11 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
           signatureQuota === null
             ? tr ? "Sınırsız imza isteği" : "Unlimited signature requests"
             : planId === "BUSINESS"
-              ? tr ? "Ekip havuzu: ayda 300 imza isteği (+20 / ek koltuk)" : "Team pool: 300 signature requests a month (+20 per extra seat)"
+              ? tr ? fillPlanTokens("Ekip havuzu: ayda {team.sigBase} imza isteği (+{team.extraSig} / ek koltuk)", "tr") : fillPlanTokens("Team pool: {team.sigBase} signature requests a month (+{team.extraSig} per extra seat)", "en")
               : tr ? `Ayda ${signatureQuota} imza isteği` : `${signatureQuota} signature requests a month`,
         detail: tr
-          ? "Başkalarından PDF üzerinde imza isteyin. Ücretsiz üyede ayda 1 istek."
-          : "Request signatures on a PDF from other people. Free members get 1 request a month.",
+          ? "Başkalarından PDF üzerinde imza isteyin. Ücretsiz üyede ayda {sig.FREE} istek."
+          : "Request signatures on a PDF from other people. Free members get {sig.FREE} request(s) a month.",
       },
       {
         label: tr ? "CV Oluştur: 30 şablonun tamamı" : "CV Maker: all 30 templates",
@@ -247,7 +249,7 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
       title: tr ? "Ekip & Yönetim Paneli" : "Team & Admin Panel",
       perks: [
         {
-          label: tr ? "Siz dahil 5-50 kişi, koltuk yönetimi" : "5-50 people including you, seat management",
+          label: tr ? fillPlanTokens("Siz dahil {team.seats}-{team.maxSeats} kişi, koltuk yönetimi", "tr") : fillPlanTokens("{team.seats}-{team.maxSeats} people including you, seat management", "en"),
           detail: tr
             ? "Ekip üyelerini davet et, koltuk ekle/çıkar, tek faturada yönet."
             : "Invite team members, add/remove seats, manage under one invoice.",
@@ -320,6 +322,7 @@ export function PlanPerksModal({
 }: PlanPerksModalProps) {
   const tr = language === "tr";
   const editorLimits = useEditorLimits();
+  useTierVersion(); // plan sayıları panelden değişince yeniden çizilir
 
   useEffect(() => {
     if (!open) return;
@@ -412,7 +415,7 @@ export function PlanPerksModal({
               </h3>
               <ul className="space-y-2.5">
                 {cat.perks.map((perk) => (
-                  <li key={perk.label} className="flex gap-3">
+                  <li key={fillPlanTokens(perk.label, language)} className="flex gap-3">
                     <span
                       className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-[12px] text-emerald-400"
                       aria-hidden
@@ -421,10 +424,10 @@ export function PlanPerksModal({
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-slate-100">
-                        {perk.label}
+                        {fillPlanTokens(perk.label, language)}
                       </p>
                       <p className="text-[12px] leading-relaxed text-slate-400">
-                        {perk.detail}
+                        {fillPlanTokens(perk.detail, language)}
                       </p>
                     </div>
                   </li>

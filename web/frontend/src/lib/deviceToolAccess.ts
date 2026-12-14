@@ -16,7 +16,7 @@ import { useCurrentPlan } from "./currentPlan";
 import { applyGuestFileLimit } from "./uploadLimits";
 import { applyGuestMediaLimits } from "./media/planLimits";
 import { useOptionalSettings } from "../contexts/SettingsContext";
-import { FREE_PLAN_TOOL_IDS } from "./planConfig";
+import { FREE_PLAN_TOOL_IDS, STARTER_TOOL_IDS } from "./planConfig";
 
 const PLAN_IDS = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"] as const;
 
@@ -78,6 +78,26 @@ export function __setDeviceToolPlans(plans: PlanDefinition[] | null, guest: stri
 export function freePlanToolSet(plans: PlanDefinition[] | null = cache.plans): ReadonlySet<string> {
   const free = plans?.find((p) => String(p.name) === "FREE");
   return new Set<string>(free?.allowedFeatures?.length ? free.allowedFeatures : FREE_PLAN_TOOL_IDS);
+}
+
+/** Başlangıç pakette açık sunucu araçları: ÇALIŞMA ANINDAKİ plan tanımından (panel "Araç erişimi" dahil); yoksa koddaki varsayılan. */
+export function starterPlanToolSet(plans: PlanDefinition[] | null = cache.plans): ReadonlySet<string> {
+  const s = plans?.find((p) => String(p.name) === "STARTER");
+  return new Set<string>(s?.allowedFeatures?.length ? s.allowedFeatures : STARTER_TOOL_IDS);
+}
+
+/** Çalışma anındaki plan tanımları (panel "Araç erişimi" dahil); henüz gelmediyse null. Gelince bileşen yenilenir. */
+export function usePlanDefinitions(): PlanDefinition[] | null {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const l = () => tick((n) => n + 1);
+    listeners.add(l);
+    load();
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return cache.plans;
 }
 
 export function useFreePlanToolSet(): ReadonlySet<string> {

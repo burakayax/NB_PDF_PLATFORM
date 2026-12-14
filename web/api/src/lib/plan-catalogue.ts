@@ -217,6 +217,12 @@ export function businessMonthlySignatureRequests(extraSeats: number): number {
   return BUSINESS_TEAM.signatureRequestsBase + extra * BUSINESS_TEAM.extraSeatSignatureRequests;
 }
 
+/** Cihazda (tarayıcıda) işleme TEKNİK üst sınırı (MB): mobil bellek koruması; üstü sunucu yoluna düşer. Plan sınırı DEĞİL. Ön yüz: planTiers.ts → DEVICE_PROCESSING_MAX_MB. */
+export const DEVICE_PROCESSING_MAX_MB = 80;
+
+/** Aylık imza isteği hakkı (İşletme ekip havuzudur: BUSINESS_TEAM). İmza servisi ve herkese açık plan verisi buradan okur. */
+export const SIGNATURE_MONTHLY_QUOTA: Record<string, number> = { FREE: 1, STARTER: 3, PLUS: 10, PRO: 20 };
+
 /** Ölçülen en kötü durum: bir yapay zekâ hakkının bize maliyeti (USD). */
 export const AI_COST_PER_CREDIT_USD = 0.035;
 

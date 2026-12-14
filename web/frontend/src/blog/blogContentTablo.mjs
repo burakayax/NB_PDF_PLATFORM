@@ -2,7 +2,7 @@
 // PDF TABLO BÜYÜT REHBERİ — «PDF Tablo Büyüt» aracını anlatan yazı. Yalnızca aracın GERÇEK
 // davranışına dayanır: çizgili (kenarlıklı), yazı tabanlı tablolarda çalışır; taranmış belgede ve
 // çizgisiz tabloda çalışmaz; yazı yeniden yazılmaz (OCR/yapay zekâ yok); belge başına en çok 40
-// sayfa; Plus, Pro ve İşletme planlarında. Ölçüler, tek bir gerçek kontenjan listesinde (5 sayfa,
+// sayfa; ücretli planlarda. Ölçüler, tek bir gerçek kontenjan listesinde (5 sayfa,
 // yazı yaklaşık 5,3 punto) yapılan denemedir ve bu yazıda «örnek» diye belirtilir.
 // TR ve EN metinler ayrı yazılmıştır (çeviri değil).
 // ────────────────────────────────────────────────────────────────────────
@@ -69,14 +69,14 @@ export const TABLO_POSTS = [
         ] },
         { t: "tip", x: "Sütun boşlukları daraltıldığında dosyada metin sütun sütun dizili durur. Arama çalışır, ama bir bölümü kopyalayıp yapıştırırsanız yazılar satır satır yerine sütun sütun gelebilir. Kopyalama önemliyse daraltma kutusunu kapatın." },
         { t: "h2", x: "Hangi planlarda?" },
-        { t: "p", x: "PDF Tablo Büyüt, Plus, Pro ve İşletme planlarına dahildir. Dosyanız işlem için bize gelir ve iş bitince bizden silinir; sizdeki özgün dosyaya dokunulmaz." },
+        { t: "p", x: "PDF Tablo Büyüt, ücretli planlara dahildir. Dosyanız işlem için bize gelir ve iş bitince bizden silinir; sizdeki özgün dosyaya dokunulmaz." },
       ],
       faq: [
         { q: "PDF'teki tablo yazısını nasıl büyütürüm?", a: "PDF Tablo Büyüt aracına dosyayı bırakın, dikey ya da yatay sayfa seçin ve Büyüt'e basın. Araç tablonun dışındaki boş kenarları atar ve tabloyu sayfaya doldurur." },
         { q: "Yazıda ya da rakamlarda değişiklik olur mu?", a: "Hayır. Yazı yeniden yazılmaz; sayfanın kendisi büyütülüp yeni sayfalara dizilir. Denemede bütün satırlar özgün dosyayla aynı çıktı." },
         { q: "Taranmış PDF'lerde çalışır mı?", a: "Hayır. Yazısı seçilebilen, çizgili tablolar içindir. Taranmış belgede araç bunu bildirir." },
         { q: "Dikey mi yatay mı seçmeliyim?", a: "Yatay sayfa yazıyı daha çok büyütür (örnekte yaklaşık 2 ila 2,4 kat) ama sayfa sayısı artar. Dikey sayfa A4 düzenini korur (örnekte yaklaşık 1,4 ila 1,6 kat)." },
-        { q: "Bu araç hangi planlarda var?", a: "Plus, Pro ve İşletme planlarına dahildir." },
+        { q: "Bu araç hangi planlarda var?", a: "ücretli planlara dahildir." },
       ],
     },
     {
@@ -125,14 +125,14 @@ export const TABLO_POSTS = [
         ] },
         { t: "tip", x: "When column gaps are tightened, the text is stored column by column in the file. Search works, but if you copy a section and paste it, the words may come out column by column instead of row by row. If copying matters, turn the tightening option off." },
         { t: "h2", x: "Which plans include it?" },
-        { t: "p", x: "Enlarge PDF Table is included in the Plus, Pro and Business plans. Your file comes to us for processing and is deleted from our side when the job is done; your original file is never touched." },
+        { t: "p", x: "Enlarge PDF Table is included in the paid plans. Your file comes to us for processing and is deleted from our side when the job is done; your original file is never touched." },
       ],
       faq: [
         { q: "How do I make the text in a PDF table bigger?", a: "Drop the file into Enlarge PDF Table, pick portrait or landscape and press Enlarge. The tool drops the empty margins around the table and fits it to the page." },
         { q: "Can text or digits change?", a: "No. The text is not retyped; the page itself is scaled and laid out over new pages. In our test every row matched the original." },
         { q: "Does it work on scanned PDFs?", a: "No. It is for tables with ruled lines and selectable text. On a scanned document the tool tells you so." },
         { q: "Portrait or landscape?", a: "Landscape enlarges the text more (about 2 to 2.4 times in our example) but adds pages. Portrait keeps the A4 layout (about 1.4 to 1.6 times)." },
-        { q: "Which plans include this tool?", a: "It is included in the Plus, Pro and Business plans." },
+        { q: "Which plans include this tool?", a: "It is included in the paid plans." },
       ],
     },
   ),

@@ -1,10 +1,11 @@
 import { Layers, Sparkles } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { localizedPath } from "../../seo/enSlugs.mjs";
-import { trackGAEvent } from "../../lib/analytics";
+import { trackGAEvent, trackUpgradeClick } from "../../lib/analytics";
 import { useCurrentTier } from "../../lib/currentPlan";
 import { DEVICE_BATCH_LIMITS } from "../../lib/planTiers";
 import { higherTiersText } from "../../lib/planLimitCopy";
+import { firstBatchPlan, inPlan } from "../../lib/planCopy";
 
 /**
  * TOPLU İŞLEM — PAKET KAZANIMI KARTI (2026-12-14 merdiveni: ücretsiz/Başlangıç 1, Plus 5, Pro 25, İşletme 50).
@@ -55,7 +56,7 @@ export function ProBatchNotice({
           <p className="text-[13px] font-bold text-white">
             {cap > 1
               ? tr ? `Bu pakette tek seferde ${cap} dosya` : `${cap} files at once on this plan`
-              : tr ? "Toplu işlem Plus'ta başlar" : "Batch processing starts on Plus"}
+              : tr ? `Toplu işlem ${inPlan(firstBatchPlan() ?? "PLUS", "tr")} başlar` : `Batch processing starts ${inPlan(firstBatchPlan() ?? "PLUS", "en")}`}
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-slate-300">
             {tr
@@ -71,7 +72,7 @@ export function ProBatchNotice({
             href={fiyatYolu}
             target="_blank"
             rel="noopener"
-            onClick={() => trackGAEvent("batch_gate_click", { source })}
+            onClick={() => { trackGAEvent("batch_gate_click", { source }); trackUpgradeClick(`batch_gate:${source}`); }}
             className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-[12px] font-bold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -88,8 +89,9 @@ export function ProBatchNotice({
  */
 export function ProBatchHint({ language, source }: { language: Language; source: string }) {
   const tr = language === "tr";
-  const cap = DEVICE_BATCH_LIMITS[useCurrentTier()];
-  if (cap >= 25) return null;
+  const tier = useCurrentTier();
+  const cap = DEVICE_BATCH_LIMITS[tier];
+  if (!higherTiersText(DEVICE_BATCH_LIMITS, tier, "tr")) return null;
   return (
     <p className="field--full flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[12px] text-slate-400">
       <span>{cap > 1 ? (tr ? `Tek seferde ${cap} fotoğraf.` : `${cap} photos at once.`) : tr ? "Tek fotoğraf ücretsiz." : "One photo is free."}</span>
@@ -97,11 +99,11 @@ export function ProBatchHint({ language, source }: { language: Language; source:
         href={localizedPath("/pricing", tr ? "tr" : "en")}
         target="_blank"
         rel="noopener"
-        onClick={() => trackGAEvent("batch_gate_click", { source: `hint_${source}` })}
+        onClick={() => { trackGAEvent("batch_gate_click", { source: `hint_${source}` }); trackUpgradeClick(`batch_hint:${source}`); }}
         className="inline-flex items-center gap-1 font-semibold text-violet-300 underline-offset-2 hover:underline"
       >
         <Sparkles className="h-3.5 w-3.5" />
-        {tr ? "Daha fazlası: Plus 5, Pro 25 dosya" : "More at once: Plus 5, Pro 25 files"}
+        {tr ? `Daha fazlası: ${higherTiersText(DEVICE_BATCH_LIMITS, tier, "tr", " dosya")}` : `More at once: ${higherTiersText(DEVICE_BATCH_LIMITS, tier, "en", " files")}`}
       </a>
     </p>
   );
@@ -113,6 +115,7 @@ export function ProBatchHint({ language, source }: { language: Language; source:
  */
 export function ProRemainingCard({ language, remaining, source }: { language: Language; remaining: number; source: string }) {
   const tr = language === "tr";
+  const tier = useCurrentTier();
   if (remaining < 1) return null;
   return (
     <div className="mt-4 rounded-2xl border border-violet-400/25 bg-gradient-to-r from-violet-500/[0.12] to-fuchsia-500/[0.07] p-4 text-left">
@@ -121,14 +124,14 @@ export function ProRemainingCard({ language, remaining, source }: { language: La
       </p>
       <p className="mt-1 text-[12px] leading-relaxed text-slate-300">
         {tr
-          ? "Plus ile aynı anda 5, Pro ile 25 dosya işler, tek dosyada indirirsiniz."
-          : "With Plus you process 5 at once, with Pro 25, and download them in one file."}
+          ? `Aynı anda daha fazla dosya işleyip tek dosyada indirebilirsiniz: ${higherTiersText(DEVICE_BATCH_LIMITS, tier, "tr", " dosya")}.`
+          : `Process more files at once and download them in one file: ${higherTiersText(DEVICE_BATCH_LIMITS, tier, "en", " files")}.`}
       </p>
       <a
         href={localizedPath("/pricing", tr ? "tr" : "en")}
         target="_blank"
         rel="noopener"
-        onClick={() => trackGAEvent("batch_gate_click", { source: `result_${source}` })}
+        onClick={() => { trackGAEvent("batch_gate_click", { source: `result_${source}` }); trackUpgradeClick(`batch_result:${source}`); }}
         className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-[12px] font-bold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
       >
         <Sparkles className="h-3.5 w-3.5" />

@@ -15,6 +15,10 @@ import { AlertTriangle, Infinity as InfinityIcon, Zap } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent } from "../../lib/analytics";
 import { effectiveAllowance, FREE_OPS } from "../../lib/allowance";
+import { firstNoDailyCapPlan, inPlan, planName, useTierVersion } from "../../lib/planCopy";
+import { dailyLimitSentence, nearMonthlyLimitSentence } from "../../lib/upgradeMoments";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { usePlanPriceText } from "../../lib/usePlanPrice";
 
 export type QuotaMeterProps = {
   language: Language;
@@ -58,6 +62,10 @@ export function QuotaMeter({
   className = "",
 }: QuotaMeterProps) {
   const tr = language === "tr";
+  useTierVersion(); // plan sayıları panelden değişince metin yenilenir
+  const noCapPlan = firstNoDailyCapPlan() ?? "PLUS";
+  const tier = useCurrentTier();
+  const nextPrice = usePlanPriceText(tier === "GUEST" || tier === "FREE" ? "STARTER" : "PLUS");
 
   // Günlük ve aylık sınırdan hangisi önce dolacaksa o geçerlidir (üst çubukla AYNI hesap).
   const eff = effectiveAllowance({ used: dailyUsed, limit: dailyLimit, resetAt: dailyResetAt }, monthly);
@@ -107,6 +115,10 @@ export function QuotaMeter({
   }
 
   const oran = limit > 0 ? Math.min(1, used / limit) : 0;
+  // Aynı ekranda en çok BİR yükseltme cümlesi: hak bittiyse bir sonraki en ucuz adım; Plus'ta aylık %80'e gelince Pro.
+  const nextLine = bitti
+    ? (!aylik ? dailyLimitSentence({ tier, language, priceText: nextPrice }) : null)
+    : aylik ? nearMonthlyLimitSentence({ tier, used, limit, language }) : null;
   const yenilenme = yenilenmeMetni(resetAt, tr);
 
   const renk = bitti
@@ -164,14 +176,14 @@ export function QuotaMeter({
           {bitti
             ? tr
               ? `Hakkın ${yenilenme ?? (aylik ? "ay başında yenilenir" : "gece yarısı yenilenir")}. Beklemek istemiyorsan ${
-                  isGuest ? `ücretsiz üyelik günde ${FREE_OPS.daily} işlem verir` : "Pro'da günlük sınır yoktur"
+                  isGuest ? `ücretsiz üyelik günde ${FREE_OPS.daily} işlem verir` : (nextLine ?? `${inPlan(noCapPlan, "tr")} günlük sınır yoktur`).replace(/\.$/, "")
                 }. Cihazında çalışan araçlar (Birleştir, Böl, Döndür, Sil, Sırala, Görsel→PDF…) bu sınıra sayılmaz, onları kullanmaya devam edebilirsin.`
               : `Your quota ${yenilenme ?? (aylik ? "renews at the start of the month" : "renews at midnight")}. If you'd rather not wait, ${
-                  isGuest ? `a free account gives you ${FREE_OPS.daily} a day` : "Pro removes the daily limit"
+                  isGuest ? `a free account gives you ${FREE_OPS.daily} a day` : (nextLine ?? `${planName(noCapPlan, "en")} removes the daily limit`).replace(/\.$/, "")
                 }. Tools that run on your device (merge, split, rotate, delete, reorder, image→PDF) are not counted, so you can keep using them.`
             : tr
-              ? `Son ${kalan} sunucu hakkın kaldı${yenilenme ? ` · ${yenilenme}` : ""}.`
-              : `${kalan} server operations left${yenilenme ? ` · ${yenilenme}` : ""}.`}
+              ? `Son ${kalan} sunucu hakkın kaldı${yenilenme ? ` · ${yenilenme}` : ""}.${nextLine ? ` ${nextLine}` : ""}`
+              : `${kalan} server operations left${yenilenme ? ` · ${yenilenme}` : ""}.${nextLine ? ` ${nextLine}` : ""}`}
         </p>
       )}
     </div>
@@ -203,6 +215,8 @@ export function QuotaWall({
   onRegister?: () => void;
 }) {
   const tr = language === "tr";
+  useTierVersion(); // plan sayıları panelden değişince metin yenilenir
+  const noCapPlan = firstNoDailyCapPlan() ?? "PLUS";
   const yenilenme = yenilenmeMetni(resetAt, tr);
 
   return (
@@ -227,8 +241,8 @@ export function QuotaWall({
                 ? `Ücretsiz üyelik günde ${FREE_OPS.daily} işlem (ayda ${FREE_OPS.monthly}) veriyor ve taramalarını hesabında saklıyor — kart bilgisi istenmez, 30 saniye sürer.`
                 : `A free account gives you ${FREE_OPS.daily} operations a day (${FREE_OPS.monthly} a month) and keeps your scans in your account — no card, 30 seconds.`
               : tr
-                ? "Pro'da günlük sınır yoktur: belgeleri arka arkaya işler, büyük dosyaları yükler ve toplu dönüştürme yaparsın."
-                : "Pro has no daily cap: process documents back to back, upload larger files and convert in batches."}
+                ? `${inPlan(noCapPlan, "tr")} günlük sınır yoktur: belgeleri arka arkaya işler, büyük dosyaları yükler ve toplu dönüştürme yaparsın.`
+                : `${planName(noCapPlan, "en")} has no daily cap: process documents back to back, upload larger files and convert in batches.`}
           </p>
           {yenilenme && (
             <p className="mt-1 text-[12px] text-slate-400">

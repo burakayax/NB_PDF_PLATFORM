@@ -10,7 +10,8 @@ import { sendMail } from "../../lib/mailer.js";
 import { emailT, type Locale } from "../../lib/email-i18n.js";
 import { unsubscribeUrlFor } from "./email-unsubscribe.service.js";
 import { emailUtm, withUtm } from "../../lib/utm.js";
-import { AI_MONTHLY_CREDITS, PLAN_LIMITS } from "../../lib/plan-catalogue.js";
+import { DEVICE_PROCESSING_MAX_MB } from "../../lib/plan-catalogue.js";
+import { fillPlanTokens, livePlanLimitsDefaults, refreshLivePlanLimits } from "../../lib/live-plan-limits.js";
 import { greetingHtml } from "../../lib/email-i18n.js";
 
 /** Satır içi biçim: **kalın** (önce kaçışlanır, sonra işaretlenir). */
@@ -73,12 +74,14 @@ export function renderCampaign(
 ): { subject: string; html: string; text: string } {
   const t = emailT[locale];
   const tr = locale === "tr";
-  const subject = tr ? c.subjectTr : c.subjectEn;
-  const eyebrow = (tr ? c.eyebrowTr : c.eyebrowEn) || (tr ? "Bülten" : "Newsletter");
-  const title = tr ? c.titleTr : c.titleEn;
-  const intro = tr ? c.introTr : c.introEn;
-  const body = tr ? c.bodyTr : c.bodyEn;
-  const ctaLabel = tr ? c.ctaLabelTr : c.ctaLabelEn;
+  // Plan sayıları metne YER TUTUCU olarak yazılır ({daily.STARTER}...); gönderilirken çalışma anındaki (panel dahil) değerle dolar.
+  const fill = (x: string): string => fillPlanTokens(x, locale);
+  const subject = fill(tr ? c.subjectTr : c.subjectEn);
+  const eyebrow = fill((tr ? c.eyebrowTr : c.eyebrowEn) || (tr ? "Bülten" : "Newsletter"));
+  const title = fill(tr ? c.titleTr : c.titleEn);
+  const intro = fill(tr ? c.introTr : c.introEn);
+  const body = fill(tr ? c.bodyTr : c.bodyEn);
+  const ctaLabel = fill(tr ? c.ctaLabelTr : c.ctaLabelEn);
   const origin = env.FRONTEND_ORIGIN.replace(/\/$/, "");
   // CTA hedefi: boşsa /workspace; göreli yol (/ ile başlar) siteye eklenir; tam URL
   // (http…) aynen kullanılır. Böylece kampanyada env-bağımsız göreli yol saklanabilir
@@ -131,6 +134,7 @@ export async function sendCampaignToUser(
   user: { id: string; email: string; name: string | null; firstName: string | null; preferredLanguage: string },
 ): Promise<void> {
   await assertCommercialConsent(user.id);
+  await refreshLivePlanLimits();
   // Yer tutucusu doldurulmamış kampanya hiçbir müşteriye gitmez.
   assertNoUnfilledPlaceholders(c.subjectTr, c.subjectEn, c.titleTr, c.titleEn, c.introTr, c.introEn, c.bodyTr, c.bodyEn, c.ctaLabelTr, c.ctaLabelEn);
 
@@ -149,6 +153,7 @@ export async function sendCampaignToUser(
 
 /** Admin'e test önizlemesi gönderir. */
 export async function sendCampaignTest(c: EmailCampaign, toEmail: string, locale: Locale): Promise<void> {
+  await refreshLivePlanLimits();
   const unsubscribeUrl = unsubscribeUrlFor("test");
   const { subject, html, text } = renderCampaign(c, locale, { name: "Burak", unsubscribeUrl });
   await sendMail({ to: toEmail, subject: `[TEST] ${subject}`, html, text, listUnsubscribeUrl: unsubscribeUrl });
@@ -156,12 +161,6 @@ export async function sendCampaignTest(c: EmailCampaign, toEmail: string, locale
 
 type CampaignSeed = Parameters<typeof prisma.emailCampaign.create>[0]["data"];
 
-const nTr = (n: number) => n.toLocaleString("tr-TR");
-const nEn = (n: number) => n.toLocaleString("en-US");
-const F = PLAN_LIMITS.FREE;
-const S = PLAN_LIMITS.STARTER;
-const P = PLAN_LIMITS.PLUS;
-const R = PLAN_LIMITS.PRO;
 
 /**
  * Varsayılan e-posta kampanyaları.
@@ -172,16 +171,16 @@ const R = PLAN_LIMITS.PRO;
  * Hangi aracın nerede işlendiği (cihaz/sunucu) ve neyin ücretli olduğu açıkça yazılır.
  */
 export function buildDefaultCampaigns(): CampaignSeed[] {
-  const serverTr = `Ücretsiz hesapta sunucu işlemleri günde ${F.dailyOperationLimit}, ayda ${F.monthlyOperationLimit} ile sınırlıdır`;
-  const serverEn = `On a free account, server operations are limited to ${F.dailyOperationLimit} a day and ${F.monthlyOperationLimit} a month`;
+  const serverTr = "Ücretsiz hesapta sunucu işlemleri günde {daily.FREE}, ayda {monthly.FREE} ile sınırlıdır";
+  const serverEn = "On a free account, server operations are limited to {daily.FREE} a day and {monthly.FREE} a month";
   const plansTr =
-    `[BAŞ] **Başlangıç** — Günde ${S.dailyOperationLimit}, ayda ${nTr(S.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.STARTER} yapay zekâ işlemi.\n` +
-    `[PLUS] **Plus** — Günlük sınır yok, ayda ${nTr(P.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PLUS} yapay zekâ işlemi.\n` +
-    `[PRO] **Pro** — Günlük sınır yok, ayda ${nTr(R.monthlyOperationLimit)} sunucu işlemi; ayda ${AI_MONTHLY_CREDITS.PRO} yapay zekâ işlemi, toplu işlem (en çok ${R.batchLimit} dosya) ve API erişimi.`;
+    "[BAŞ] **Başlangıç** — Günde {daily.STARTER}, ayda {monthly.STARTER} sunucu işlemi; ayda {ai.STARTER} yapay zekâ işlemi.\n" +
+    "[PLUS] **Plus** — Günlük sınır yok, ayda {monthly.PLUS} sunucu işlemi; ayda {ai.PLUS} yapay zekâ işlemi.\n" +
+    "[PRO] **Pro** — Günlük sınır yok, ayda {monthly.PRO} sunucu işlemi; ayda {ai.PRO} yapay zekâ işlemi, toplu işlem (en çok {batch.PRO} dosya) ve API erişimi.";
   const plansEn =
-    `[STR] **Starter** — ${S.dailyOperationLimit} a day, ${nEn(S.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.STARTER} AI operations a month.\n` +
-    `[PLUS] **Plus** — No daily limit, ${nEn(P.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PLUS} AI operations a month.\n` +
-    `[PRO] **Pro** — No daily limit, ${nEn(R.monthlyOperationLimit)} a month server operations; ${AI_MONTHLY_CREDITS.PRO} AI operations a month, batch processing (up to ${R.batchLimit} files) and API access.`;
+    "[STR] **Starter** — {daily.STARTER} a day, {monthly.STARTER} a month server operations; {ai.STARTER} AI operations a month.\n" +
+    "[PLUS] **Plus** — No daily limit, {monthly.PLUS} a month server operations; {ai.PLUS} AI operations a month.\n" +
+    "[PRO] **Pro** — No daily limit, {monthly.PRO} a month server operations; {ai.PRO} AI operations a month, batch processing (up to {batch.PRO} files) and API access.";
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
   const devTr = "Cihazınızda çalışır";
@@ -202,14 +201,14 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
         "[MB] **PDF Sıkıştır** — Dosyayı e-postaya sığacak boyuta indirin. | Sunucuda işlenir · günlük hakkınızdan düşer\n" +
         "[DOC] **PDF → Word** — PDF'i düzenlenebilir belgeye çevirin. | Sunucuda işlenir · günlük hakkınızdan düşer\n\n" +
         `${serverTr}. Cihazınızda çalışan araçlarda bu sınır yoktur.\n\n` +
-        "> Birleştirmede dosyanız yüklenmez (80 MB üstü ve parolalı dosyalarda sunucu kullanılır). Sunucuya yüklenen dosya işlem biter bitmez silinir; sonuç dosyası indirebilmeniz için en fazla 24 saat saklanır.",
+        `> Birleştirmede dosyanız yüklenmez (${DEVICE_PROCESSING_MAX_MB} MB üstü ve parolalı dosyalarda sunucu kullanılır). Sunucuya yüklenen dosya işlem biter bitmez silinir; sonuç dosyası indirebilmeniz için en fazla 24 saat saklanır.`,
       bodyEn:
         "Merging is the easiest place to start: pick your files, put them in order, download one PDF.\n\n" +
         `[PDF] **Merge PDF** — Combine several files into one PDF. | ${devEn} · uses no allowance\n` +
         "[MB] **Compress PDF** — Shrink a file so it fits in an email. | Processed on our server · uses your daily allowance\n" +
         "[DOC] **PDF → Word** — Turn a PDF into an editable document. | Processed on our server · uses your daily allowance\n\n" +
         `${serverEn}. Tools that run on your device have no such limit.\n\n` +
-        "> Merging does not upload your file (files over 80 MB or password-protected use the server). A file uploaded to the server is deleted as soon as processing ends; the result is kept for at most 24 hours so you can download it.",
+        `> Merging does not upload your file (files over ${DEVICE_PROCESSING_MAX_MB} MB or password-protected use the server). A file uploaded to the server is deleted as soon as processing ends; the result is kept for at most 24 hours so you can download it.`,
       ctaLabelTr: "PDF Birleştir'i açın", ctaLabelEn: "Open Merge PDF",
       ctaUrl: "/tools/merge-pdf",
     },
@@ -252,12 +251,12 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
         `[OCR] **Taranmış PDF → Metin** — Fotoğraf ya da taramadaki yazıyı gerçek metne çevirir. | ${devTr} · ücretsiz hesapla açık\n` +
         `[SİL] **Sayfa Sil / Sırala** — İstemediğiniz sayfaları atın, sırayı düzeltin. | ${devTr} · üyeliksiz de kullanılır\n` +
         "[Aa] **PDF Düzenle** — Metin, imza ve damga ekleyip çıkarırsınız. | Sunucuda işlenir\n\n" +
-        "PDF Düzenle'de kaydetme ve indirme günlük sınırlıdır: ücretsiz hesapta günde 2, Başlangıç'ta 5, Plus ve üzerinde sınırsız.",
+        "PDF Düzenle'de kaydetme ve indirme günlük sınırlıdır; Plus ve üzerinde sınırsızdır. Günlük sayı pakete göre değişir, çalışma alanında görünür.",
       bodyEn:
         `[OCR] **Scanned PDF → Text** — Turns the text in a photo or scan into real text. | ${devEn} · works with a free account\n` +
         `[DEL] **Delete / Reorder pages** — Drop unwanted pages, fix the order. | ${devEn} · works without an account too\n` +
         "[Aa] **Edit PDF** — Add or remove text, signatures and stamps. | Processed on our server\n\n" +
-        "In Edit PDF, saving and downloading is limited per day: 2 on a free account, 5 on Starter, unlimited on Plus and above.",
+        "In Edit PDF, saving and downloading is limited per day and unlimited on Plus and above. The daily number depends on your plan and is shown in the workspace.",
       ctaLabelTr: "Taranmış PDF'i metne çevirin", ctaLabelEn: "Convert a scan to text",
       ctaUrl: "/tools/taranmis-pdf-ocr",
     },
@@ -273,11 +272,11 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
       bodyTr:
         "PDF Özetle, PDF ile Sohbet, Çeviri, Karşılaştırma ve Veri Çıkar yapay zekâ araçlarıdır ve **ücretlidir**: Başlangıç ya da üzeri bir plan veya satın alınmış işlem kredisi gerekir. Ücretsiz hesaba kayıtta bir kez 3 hediye işlem tanımlanır; bittiğinde devam etmek için plan ya da kredi şarttır.\n\n" +
         `${plansTr}\n\n` +
-        `Dosya boyutu sınırı ücretsiz hesapta ${F.fileSizeLimitMB} MB, Başlangıç'ta ${S.fileSizeLimitMB}, Plus'ta ${P.fileSizeLimitMB}, Pro'da ${R.fileSizeLimitMB} MB. Cihazınızda çalışan araçlar plan gerektirmeden kullanılmaya devam eder. Abonelik kendiliğinden yenilenmez; fiyatlar planlar sayfasındadır.`,
+        `Dosya boyutu sınırı ücretsiz hesapta {file.FREE}, Başlangıç'ta {file.STARTER}, Plus'ta {file.PLUS}, Pro'da {file.PRO}. Cihazınızda çalışan araçlar plan gerektirmeden kullanılmaya devam eder. Abonelik kendiliğinden yenilenmez; fiyatlar planlar sayfasındadır.`,
       bodyEn:
         "Summarize PDF, Chat with PDF, Translate, Compare and Extract Data are AI tools and they are **paid**: they need a Starter-or-higher plan or purchased credits. A free account gets 3 free operations once, at sign-up; after that you need a plan or credits.\n\n" +
         `${plansEn}\n\n` +
-        `The file size limit is ${F.fileSizeLimitMB} MB on a free account, ${S.fileSizeLimitMB} on Starter, ${P.fileSizeLimitMB} on Plus, ${R.fileSizeLimitMB} MB on Pro. Tools that run on your device stay available without a plan. Subscriptions never renew automatically; prices are on the plans page.`,
+        `The file size limit is {file.FREE} on a free account, {file.STARTER} on Starter, {file.PLUS} on Plus, {file.PRO} on Pro. Tools that run on your device stay available without a plan. Subscriptions never renew automatically; prices are on the plans page.`,
       ctaLabelTr: "Planları görün", ctaLabelEn: "View plans",
       ctaUrl: "/workspace?upgrade=1",
     },
@@ -388,7 +387,9 @@ export async function seedDefaultCampaigns(): Promise<void> {
       continue;
     }
     // Yönetici elle düzenlemediyse (gövde eski varsayılanla birebir aynı) metni doğrulanmış yenisiyle değiştir.
-    if ((LEGACY_BODY_TR[legacyName] ?? []).includes(exists.bodyTr)) {
+    // Yer tutuculu yeni metin, eski "sayısı yazılı" varsayılanla birebir aynı olan (elle değiştirilmemiş) satırın yerini alır.
+    const literalDefault = fillPlanTokens(String((data as { bodyTr?: unknown }).bodyTr ?? ""), "tr", livePlanLimitsDefaults());
+    if (exists.bodyTr === literalDefault || (LEGACY_BODY_TR[legacyName] ?? []).includes(exists.bodyTr)) {
       // Kupon kodu yönetici tarafından panelden girilir; metin yenilenirken ASLA silinmez.
       const { name: _n, triggerDays: _t, couponCode: _c, ...text } = data as Record<string, unknown>;
       await prisma.emailCampaign.update({ where: { id: exists.id }, data: text as never });

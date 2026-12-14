@@ -1,4 +1,3 @@
-import { AI_MONTHLY_CREDITS } from "./plan-catalogue.js";
 
 /** Email şablonları için TR/EN çeviri haritası. */
 
@@ -53,7 +52,7 @@ export const emailT = {
         intro: "Yapay zekâ araçları ücretlidir; koşulları aşağıda.",
         body: "Yapay zekâ araçları için Başlangıç ya da üzeri bir plan veya satın alınmış kredi gerekir. Ücretsiz hesaba kayıtta bir kez tanımlanan hediye işlemler bittiyse devam etmek için plan seçebilirsin:",
         bullets: [
-          `<strong>Pro: ayda ${AI_MONTHLY_CREDITS.PRO} yapay zekâ işlemi</strong> (Başlangıç ${AI_MONTHLY_CREDITS.STARTER}, Plus ${AI_MONTHLY_CREDITS.PLUS})`,
+          "<strong>Pro: ayda {ai.PRO} yapay zekâ işlemi</strong> (Başlangıç {ai.STARTER}, Plus {ai.PLUS})",
           "<strong>Yapay zekâ araçları:</strong> PDF Özetle, Sohbet, Çeviri, Karşılaştırma, Veri Çıkar",
           "<strong>Plus ve üzeri:</strong> günlük işlem sınırı yok",
           "<strong>Toplu işlem ve API erişimi</strong> Pro ve üzeri planlardadır",
@@ -164,7 +163,7 @@ export const emailT = {
         intro: "AI tools are paid; the conditions are below.",
         body: "AI tools need a Starter-or-higher plan or purchased credits. If the free operations given once at sign-up are used up, you can pick a plan to continue:",
         bullets: [
-          `<strong>Pro: ${AI_MONTHLY_CREDITS.PRO} AI operations a month</strong> (Starter ${AI_MONTHLY_CREDITS.STARTER}, Plus ${AI_MONTHLY_CREDITS.PLUS})`,
+          "<strong>Pro: {ai.PRO} AI operations a month</strong> (Starter {ai.STARTER}, Plus {ai.PLUS})",
           "<strong>AI tools:</strong> Summarize, Chat, Translate, Compare, Extract Data",
           "<strong>Plus and above:</strong> no daily limit",
           "<strong>Batch processing and API access</strong> are on Pro and above",

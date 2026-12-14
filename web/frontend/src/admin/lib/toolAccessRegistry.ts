@@ -61,7 +61,7 @@ export function buildToolAccessRows(serverKeys: readonly string[]): ToolAccessRo
     let label: string;
     if (SPECIAL_LABEL[id]) label = SPECIAL_LABEL[id];
     else if (isServer) label = guestClient ? "sunucu · ortak hak · misafir cihazda kullanır" : "sunucu · ortak günlük hak · üyelik ister";
-    else if (isAi) label = "yapay zekâ · Başlangıç ve üstü; ücretsiz üyeye hediye hak · misafire kapalı";
+    else if (isAi) label = "yapay zekâ · ücretli planlar; ücretsiz üyeye hediye hak · misafire kapalı";
     else if (t?.account) label = "cihazda · ücretsiz üye girişi ister";
     else if (t?.cat === "video") label = "cihazda · herkese açık · dosya boyutu pakete göre";
     else label = "cihazda · herkese açık";

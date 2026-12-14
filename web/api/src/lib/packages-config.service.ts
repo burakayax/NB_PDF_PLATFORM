@@ -1,6 +1,8 @@
 import {
   AI_MONTHLY_CREDITS,
+  BUSINESS_TEAM,
   EXTRA_SEAT_PRICE,
+  SIGNATURE_MONTHLY_QUOTA,
   PLAN_LIMITS,
   PLAN_PRICES,
   type CataloguePlanId,
@@ -363,15 +365,38 @@ export async function upsertPackagesConfigPartial(patch: {
 }
 
 /** Herkese açık plan uç noktası için: plan başına dosya boyutu ve toplu işlem (kod varsayılanı + panel kaydı). */
-export async function getPlanLimitsPublic(): Promise<Record<CataloguePlanId, { fileSizeLimitMB: number; batchLimit: number }>> {
+/**
+ * Herkese açık plan sayıları (ön yüz metinleri bunlardan üretilir; elle yazılmaz): dosya boyutu, toplu işlem,
+ * günlük/aylık sunucu işlemi, aylık yapay zekâ hakkı, aylık imza isteği. Panel geçersiz kılması dahil.
+ */
+export type PublicPlanLimit = {
+  fileSizeLimitMB: number;
+  batchLimit: number;
+  dailyOperationLimit: number | null;
+  monthlyOperationLimit: number;
+  aiMonthlyCredits: number;
+  /** Aylık imza isteği (İşletme: ekip havuzu tabanı). */
+  signatureRequests: number;
+};
+
+export async function getPlanLimitsPublic(): Promise<Record<CataloguePlanId, PublicPlanLimit>> {
   let book: LimitBook;
   try {
     book = (await getResolvedPackagesConfig()).limitBook;
   } catch {
     book = defaultLimitBook();
   }
-  const out = {} as Record<CataloguePlanId, { fileSizeLimitMB: number; batchLimit: number }>;
-  for (const id of LIMIT_PLAN_IDS) out[id] = { fileSizeLimitMB: book[id].fileSizeLimitMB, batchLimit: book[id].batchLimit };
+  const out = {} as Record<CataloguePlanId, PublicPlanLimit>;
+  for (const id of LIMIT_PLAN_IDS) {
+    out[id] = {
+      fileSizeLimitMB: book[id].fileSizeLimitMB,
+      batchLimit: book[id].batchLimit,
+      dailyOperationLimit: book[id].dailyOperationLimit,
+      monthlyOperationLimit: book[id].monthlyOperationLimit,
+      aiMonthlyCredits: book[id].aiMonthlyCredits,
+      signatureRequests: id === "BUSINESS" ? BUSINESS_TEAM.signatureRequestsBase : (SIGNATURE_MONTHLY_QUOTA[id] ?? 0),
+    };
+  }
   return out;
 }
 

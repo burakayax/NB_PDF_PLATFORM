@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Language } from "../../i18n/landing";
+import { fillPlanTokens, useTierVersion } from "../../lib/planCopy";
+import { dailyLimitSentence } from "../../lib/upgradeMoments";
+import { usePlanPriceText } from "../../lib/usePlanPrice";
+import { trackUpgradeClick } from "../../lib/analytics";
 
 /**
  * Dashboard içi, davranış-tetiklemeli, kapatılabilir dönüşüm mesajı.
@@ -46,15 +50,16 @@ function snooze(variant: NudgeVariant) {
   }
 }
 
-function copyFor(variant: NudgeVariant, tr: boolean, pct: number) {
+function copyFor(variant: NudgeVariant, tr: boolean, pct: number, starterPrice: string | null) {
+  const L = tr ? "tr" : "en";
+  const f = (t: string) => fillPlanTokens(t, L);
   switch (variant) {
     case "daily_limit":
       return {
         icon: "🚀",
         title: tr ? "Bugünkü ücretsiz limitin doldu" : "You've hit today's free limit",
-        body: tr
-          ? "Plus ile günlük limit olmadan kaldığın yerden devam et — üstelik yapay zekâ araçları da açılır."
-          : "With Plus, keep going with no daily cap — plus AI tools unlock.",
+        // Hak bitince önce EN UCUZ sonraki adım (Başlangıç); cümle plan verisinden.
+        body: dailyLimitSentence({ tier: "FREE", language: L, priceText: starterPrice }) ?? (tr ? "Üst bir pakette kaldığın yerden devam edebilirsin." : "You can keep going on a higher plan."),
         cta: tr ? "Sınırsıza geç" : "Go unlimited",
         tone: "strong" as const,
       };
@@ -73,8 +78,8 @@ function copyFor(variant: NudgeVariant, tr: boolean, pct: number) {
         icon: "✨",
         title: tr ? "Yapay zekâyı denedin mi?" : "Have you tried AI yet?",
         body: tr
-          ? "Başlangıç planıyla PDF'lerini özetle, veri çıkar ve çevir — aylık 5 yapay zekâ hakkı dahil."
-          : "With Starter, summarize, extract and translate your PDFs — 5 AI credits/month included.",
+          ? f("Başlangıç planıyla PDF'lerini özetle, veri çıkar ve çevir — aylık {ai.STARTER} yapay zekâ hakkı dahil.")
+          : f("With Starter, summarize, extract and translate your PDFs — {ai.STARTER} AI credits/month included."),
         cta: tr ? "Yapay zekâyı aç" : "Unlock AI",
         tone: "value" as const,
       };
@@ -83,8 +88,8 @@ function copyFor(variant: NudgeVariant, tr: boolean, pct: number) {
         icon: "💎",
         title: tr ? `Aylık işlemlerinin %${pct}'i bitti` : `${pct}% of your monthly operations used`,
         body: tr
-          ? "Pro ile %25 daha fazla işlem, daha büyük dosyalar ve maksimum öncelik."
-          : "Pro gives +25% more operations, larger files, and max priority.",
+          ? f("Pro'da ayda {monthly.PRO} işlem (Plus'ta {monthly.PLUS}), {file.PRO}'a kadar dosya ve öncelikli destek.")
+          : f("Pro gives {monthly.PRO} operations a month (Plus: {monthly.PLUS}), files up to {file.PRO} and priority support."),
         cta: tr ? "Pro'ya geç" : "Go Pro",
         tone: "value" as const,
       };
@@ -111,6 +116,8 @@ export function DashboardLifecycleNudge({
   const [quota, setQuota] = useState<QuotaSummary | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const tr = language === "tr";
+  useTierVersion(); // plan sayıları panelden değişince metin yenilenir
+  const starterPrice = usePlanPriceText("STARTER");
 
   useEffect(() => {
     if (isTeamMember) return;
@@ -152,8 +159,8 @@ export function DashboardLifecycleNudge({
     }
     if (!variant) return null;
     if (isSnoozed(variant)) return null;
-    return { variant, copy: copyFor(variant, tr, monthlyPct) };
-  }, [quota, isTeamMember, tr]);
+    return { variant, copy: copyFor(variant, tr, monthlyPct, starterPrice) };
+  }, [quota, isTeamMember, tr, starterPrice]);
 
   if (!resolved || dismissed || !onUpgrade) return null;
   const { variant, copy } = resolved;
@@ -173,7 +180,7 @@ export function DashboardLifecycleNudge({
         <div className="mt-2.5 flex items-center gap-3">
           <button
             type="button"
-            onClick={onUpgrade}
+            onClick={() => { trackUpgradeClick(`dashboard_nudge:${variant}`); onUpgrade(); }}
             className="rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:from-violet-500 hover:to-blue-500"
           >
             {copy.cta} →

@@ -2,7 +2,8 @@
  * Plan sınırı aşıldığında gösterilen SADE bilgi cümlesi (engelleme yok: ilk N dosya/sayfa işlenir).
  * Tek cümle, sarı, yanında "Paketleri gör" bağlantısı (PlanLimitNotice). Kopya burada, test edilebilir.
  */
-import { TIER_ORDER, type TierId } from "./planTiers";
+import { DEVICE_FILE_SIZE_MB, TIER_ORDER, type TierId } from "./planTiers";
+import { fmtSize } from "./planCopy";
 
 const PLAN_NAME: Record<TierId, { tr: string; en: string }> = {
   GUEST: { tr: "Misafir", en: "Guest" },
@@ -26,6 +27,21 @@ export function higherTiersText(table: Record<TierId, number>, tier: TierId, lan
     if (table[t] > last) {
       out.push(`${PLAN_NAME[t][language]} ${table[t]}${language === "tr" ? unitTr : unitEn}`);
       last = table[t];
+    }
+    if (out.length === 3) break;
+  }
+  return out.join(", ");
+}
+
+/** Dosya boyutu sınırını aşan biri için bir sonraki paketler: "Başlangıç 150 MB, Plus 250 MB, Pro 500 MB" (en çok 3). */
+export function higherSizeText(limitMB: number, language: "tr" | "en"): string {
+  const out: string[] = [];
+  let last = limitMB;
+  for (const t of TIER_ORDER) {
+    if (t === "GUEST" || t === "FREE") continue;
+    if (DEVICE_FILE_SIZE_MB[t] > last) {
+      out.push(`${PLAN_NAME[t][language]} ${fmtSize(DEVICE_FILE_SIZE_MB[t])}`);
+      last = DEVICE_FILE_SIZE_MB[t];
     }
     if (out.length === 3) break;
   }

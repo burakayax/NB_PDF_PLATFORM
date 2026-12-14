@@ -9,6 +9,8 @@ import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
 import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 import { pdfToolLabelTr as pdfToolLabel } from "../admin/lib/pdfToolLabels";
 import { toolAccessBadge } from "../lib/toolAccess";
+import { FLOWS } from "../lib/chain/flows";
+import { buildToolAccessRows } from "../admin/lib/toolAccessRegistry";
 
 /**
  * YENİ ARAÇ KONTROL LİSTESİ — OTOMATİK.
@@ -76,5 +78,17 @@ describe("yeni araç her yerde görünür", () => {
   it("aynı araç kimliği iki kez kayıtlı değil", () => {
     const ids = TOOLS.map((t) => t.id);
     expect(ids.length).toBe(new Set(ids).size);
+  });
+});
+
+describe("öneri / zincir / ilgili araç listeleri aynı kayıttan türer", () => {
+  it("hazır akışlardaki her adım tam listede var", () => {
+    const missing = FLOWS.flatMap((f) => f.steps.filter((id) => !fullListIds.has(id)).map((id) => `${f.id}:${id}`));
+    expect(missing).toEqual([]);
+  });
+
+  it("yönetim paneli 'Araç erişimi' satırları tam listeyle birebir aynı araçlar", () => {
+    const rows = buildToolAccessRows(serverFeatureCatalog()).map((r) => r.id).sort();
+    expect(rows).toEqual([...fullListIds].sort());
   });
 });

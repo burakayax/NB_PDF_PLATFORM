@@ -1,8 +1,8 @@
 import { useSettings } from "../contexts/SettingsContext";
+import { DEFAULT_EDITOR_LIMITS, getLiveEditorLimits, type EditorLimits } from "./editorLimitsLive";
 
-/** PDF Düzenle günlük hakları — yönetim panelindeki değerler; ulaşılamazsa kod varsayılanları. */
-export type EditorLimits = { guest: number; free: number; starter: number };
-export const DEFAULT_EDITOR_LIMITS: EditorLimits = { guest: 1, free: 2, starter: 5 };
+export { DEFAULT_EDITOR_LIMITS, type EditorLimits };
+export { getLiveEditorLimits, setLiveEditorLimits } from "./editorLimitsLive";
 
 export function useEditorLimits(): EditorLimits {
   const { cards } = useSettings();
@@ -17,7 +17,7 @@ export function useEditorLimits(): EditorLimits {
 }
 
 /** Plan kartı metinlerindeki {editorFree}/{editorStarter}/{editorGuest} yer tutucularını canlı değerle doldurur. */
-export function fillEditorTokens(text: string, l: EditorLimits): string {
+export function fillEditorTokens(text: string, l: EditorLimits = getLiveEditorLimits()): string {
   return text
     .replace(/\{editorGuest\}/g, String(l.guest))
     .replace(/\{editorFree\}/g, String(l.free))

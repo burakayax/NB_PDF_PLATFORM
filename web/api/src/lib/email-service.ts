@@ -9,6 +9,7 @@ import { emailT, greetingHtml, type Locale } from "./email-i18n.js";
 import { PLAN_LIMITS } from "./plan-catalogue.js";
 import { unsubscribeUrlFor } from "../modules/email/email-unsubscribe.service.js";
 import { emailUtm, withUtm } from "./utm.js";
+import { fillPlanTokens } from "./live-plan-limits.js";
 
 const product = () => env.SMTP_FROM_NAME;
 
@@ -131,8 +132,8 @@ export async function sendLifecycleEmail(
 
   const bodyHtml = `
     ${para(t.greeting(name))}
-    ${para(lc.body)}
-    ${lc.bullets ? checkList(lc.bullets) : ""}
+    ${para(fillPlanTokens(lc.body, locale))}
+    ${lc.bullets ? checkList(lc.bullets.map((b) => fillPlanTokens(b, locale))) : ""}
     ${couponBlock}
     ${ctaButton(ctaUrl, lc.cta)}
   `;

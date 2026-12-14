@@ -17,6 +17,9 @@ import { batchAllowance } from "../../../lib/photoBatch";
 import { damagedMessage, splitDamaged } from "../../../lib/imageCheck";
 import { humanSize, isImageFile, MAX_INPUT_BYTES, normalizeInput } from "../../../lib/imageEdit";
 
+/** Giriş sınırı MB olarak (yazılar sabit sayı taşımasın diye bayttan türetilir). */
+const MAX_INPUT_MB = Math.round(MAX_INPUT_BYTES / (1024 * 1024));
+
 /**
  * FOTOĞRAF ARAÇLARI ORTAK KABUĞU
  *
@@ -133,7 +136,7 @@ export function PhotoToolShell({
       }
       let chosen = multiple ? ok : [ok[0]!];
       if (chosen.some((f) => f.size > MAX_INPUT_BYTES)) {
-        setError(tr ? "Dosya 80 MB'ı aşıyor." : "A file exceeds 80 MB.");
+        setError(tr ? `Dosya ${MAX_INPUT_MB} MB'ı aşıyor.` : `A file exceeds ${MAX_INPUT_MB} MB.`);
         return;
       }
       if (!skipProbe) {
@@ -360,7 +363,7 @@ export function PhotoToolShell({
                 ? tr ? "Görselleri buraya sürükle" : "Drag your images here"
                 : tr ? "Görseli buraya sürükle" : "Drag your image here"
             }
-            note={note ? (tr ? note.tr : note.en) : tr ? "JPG, PNG, WebP, HEIC · 80 MB'a kadar" : "JPG, PNG, WebP, HEIC · up to 80 MB"}
+            note={note ? (tr ? note.tr : note.en) : tr ? `JPG, PNG, WebP, HEIC · ${MAX_INPUT_MB} MB'a kadar` : `JPG, PNG, WebP, HEIC · up to ${MAX_INPUT_MB} MB`}
             hideHeader={describesTool}
             onFiles={(f) => void addFiles(f)}
           />
