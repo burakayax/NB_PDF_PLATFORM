@@ -136,6 +136,10 @@ export type PlanLimits = {
   /** Aylık sunucu işlem hakkı; UNLIMITED_MONTHLY_OPS = sınırsız. */
   monthlyOperationLimit: number;
   fileSizeLimitMB: number;
+  /**
+   * Tek seferde işlenecek dosya sayısı (toplu işlem). 0 ve 1 = tek dosya (toplu işlem yok).
+   * Plan merdiveni (2026-12-14): ücretsiz/Başlangıç 1, Plus 5, Pro 25, İşletme 50.
+   */
   batchLimit: number;
 };
 
@@ -146,9 +150,9 @@ export type PlanLimits = {
  * Yönetim panelindeki PlanConfig kaydı varsa çalışma anında o geçerli olur; bu değerler varsayılandır.
  */
 export const PLAN_LIMITS: Record<CataloguePlanId, PlanLimits> = {
-  FREE: { dailyOperationLimit: 3, monthlyOperationLimit: 30, fileSizeLimitMB: 80, batchLimit: 0 },
-  STARTER: { dailyOperationLimit: 25, monthlyOperationLimit: 250, fileSizeLimitMB: 100, batchLimit: 0 },
-  PLUS: { dailyOperationLimit: null, monthlyOperationLimit: 600, fileSizeLimitMB: 250, batchLimit: 0 },
+  FREE: { dailyOperationLimit: 3, monthlyOperationLimit: 30, fileSizeLimitMB: 80, batchLimit: 1 },
+  STARTER: { dailyOperationLimit: 25, monthlyOperationLimit: 250, fileSizeLimitMB: 150, batchLimit: 1 },
+  PLUS: { dailyOperationLimit: null, monthlyOperationLimit: 600, fileSizeLimitMB: 250, batchLimit: 5 },
   PRO: { dailyOperationLimit: null, monthlyOperationLimit: 1000, fileSizeLimitMB: 500, batchLimit: 25 },
   BUSINESS: { dailyOperationLimit: null, monthlyOperationLimit: 5000, fileSizeLimitMB: 1000, batchLimit: 50 },
 };
@@ -161,8 +165,8 @@ export const PLAN_LIMITS: Record<CataloguePlanId, PlanLimits> = {
 export const MEDIA_PLAN_LIMITS = {
   GUEST: { fileSizeLimitMB: 100, batchLimit: 1 },
   FREE: { fileSizeLimitMB: 200, batchLimit: 1 },
-  STARTER: { fileSizeLimitMB: 1024, batchLimit: 1 },
-  PLUS: { fileSizeLimitMB: 1024, batchLimit: 1 },
+  STARTER: { fileSizeLimitMB: 500, batchLimit: 1 },
+  PLUS: { fileSizeLimitMB: 1024, batchLimit: 5 },
   PRO: { fileSizeLimitMB: 2048, batchLimit: 25 },
   BUSINESS: { fileSizeLimitMB: 2048, batchLimit: 50 },
 } as const;
@@ -385,3 +389,114 @@ export function quickScanCredits(chars: number): number {
 export function quickScanCostUsd(chars: number): number {
   return QUICK_SCAN.costUsdSmall + (Math.max(0, chars) / 1000) * QUICK_SCAN.costUsdPerThousandChars;
 }
+
+
+/* ------------------------------------------------------------------------------------------------
+ * PLAN MERDİVENİ (2026-12-14, PLAN_ARAC_ONERISI.md bölüm 4 ve 6) — yeni sınır türleri.
+ * Ön yüz kopyası: web/frontend/src/lib/planTiers.ts (`plan-limits-sync.test.ts` denetler).
+ * İlke: engelleme yok. Sınır aşılınca ilk N dosya/sayfa işlenir, yanında sade bir "Paketleri gör" bilgisi çıkar.
+ * ---------------------------------------------------------------------------------------------- */
+
+/** Kademe: oturumsuz ziyaretçi + paketler. */
+export type TierId = "GUEST" | CataloguePlanId;
+
+export const TIER_ORDER: readonly TierId[] = ["GUEST", "FREE", "STARTER", "PLUS", "PRO", "BUSINESS"];
+
+/** PDF Birleştir: tek seferde birleştirilecek dosya sayısı. */
+export const MERGE_FILE_LIMITS: Record<TierId, number> = { GUEST: 10, FREE: 25, STARTER: 50, PLUS: 100, PRO: 250, BUSINESS: 500 };
+/** Görselden PDF: tek PDF'e konacak görsel sayısı. */
+export const IMAGE_TO_PDF_LIMITS: Record<TierId, number> = { GUEST: 20, FREE: 50, STARTER: 100, PLUS: 200, PRO: 500, BUSINESS: 500 };
+
+/** OCR / Aranabilir PDF / Resimden Yazıya: belge başına sayfa. Misafir OCR'da zaten üyelik ister (0). */
+export const OCR_PAGE_LIMITS: Record<TierId, number> = { GUEST: 0, FREE: 10, STARTER: 30, PLUS: 100, PRO: 300, BUSINESS: 300 };
+/** Yapay zekâ araçları: belge başına sayfa (ücretsiz üyede 3 hediye hak için). Misafir yapay zekâda üyelik ister (0). */
+export const AI_DOC_PAGE_LIMITS: Record<TierId, number> = { GUEST: 0, FREE: 20, STARTER: 50, PLUS: 150, PRO: 400, BUSINESS: 400 };
+
+/** Resim Büyütme en yüksek katsayı (misafir ve ücretsiz üye 2x). */
+export const UPSCALE_MAX_FACTOR: Record<TierId, number> = { GUEST: 2, FREE: 2, STARTER: 4, PLUS: 8, PRO: 8, BUSINESS: 8 };
+
+/** Sıkıştırmada 'hedef boyut' (örn. 200 KB) ve QR yüksek çözünürlük/vektör indirme için en düşük paket. */
+export const TARGET_SIZE_MIN_PLAN: CataloguePlanId = "STARTER";
+export const QR_HIGHRES_MIN_PLAN: CataloguePlanId = "STARTER";
+
+/** Kolaj: her fotoğraf sayısı için gösterilen yerleşim (şablon) sayısı. Ücretsiz 2, Başlangıç ve üstü hepsi. */
+export const COLLAGE_LAYOUT_LIMITS: Record<TierId, number> = { GUEST: 2, FREE: 2, STARTER: 99, PLUS: 99, PRO: 99, BUSINESS: 99 };
+
+/** Video araçları (sıkıştırma/biçim/kesme) ve ses araçları için süre (dk) ve çözünürlük (en çok yükseklik px) sınırı. null = sınırsız. */
+export type MediaDurationLimit = { maxMinutes: number | null; maxHeightPx: number | null };
+export const VIDEO_DURATION_LIMITS: Record<TierId, MediaDurationLimit> = {
+  GUEST: { maxMinutes: 5, maxHeightPx: 720 },
+  FREE: { maxMinutes: 15, maxHeightPx: 1080 },
+  STARTER: { maxMinutes: 60, maxHeightPx: 1080 },
+  PLUS: { maxMinutes: 120, maxHeightPx: 2160 },
+  PRO: { maxMinutes: null, maxHeightPx: 2160 },
+  BUSINESS: { maxMinutes: null, maxHeightPx: 2160 },
+};
+export const AUDIO_DURATION_LIMITS: Record<TierId, MediaDurationLimit> = {
+  GUEST: { maxMinutes: 10, maxHeightPx: null },
+  FREE: { maxMinutes: 30, maxHeightPx: null },
+  STARTER: { maxMinutes: 120, maxHeightPx: null },
+  PLUS: { maxMinutes: null, maxHeightPx: null },
+  PRO: { maxMinutes: null, maxHeightPx: null },
+  BUSINESS: { maxMinutes: null, maxHeightPx: null },
+};
+
+/**
+ * AYDA 1 DENEME: ücretsiz üyenin kilitli Başlangıç araçlarını ayda bir kez çalıştırıp indirmesi.
+ * Anahtarlar sunucu araç kimlikleridir; "ai-photo-studio" AI Fotoğraf Stüdyosu denemesidir (küçük çözünürlük, filigran YOK).
+ */
+export const MONTHLY_TRIAL_TOOLS = [
+  "grayscale-pdf",
+  "resize-pdf",
+  "flip-pdf",
+  "alternate-mix-pdf",
+  "deskew-pdf",
+  "pdf-yatay-yap",
+  "pdf-tablo-buyut",
+  "flatten-pdf",
+  "excel-to-pdf",
+  "pdf-to-excel",
+  "encrypt",
+  "page-numbers",
+  "watermark",
+  "extract-images",
+  "ai-photo-studio",
+] as const;
+export type MonthlyTrialTool = (typeof MONTHLY_TRIAL_TOOLS)[number];
+/** Ücretsiz üye ayda bu kadar deneme yapar (araç başına). */
+export const MONTHLY_TRIAL_PER_TOOL = 1;
+
+export function isMonthlyTrialTool(toolId: string): toolId is MonthlyTrialTool {
+  return (MONTHLY_TRIAL_TOOLS as readonly string[]).includes(toolId);
+}
+
+/** Paket kimliğini (veya boş = ziyaretçi) kademeye çevirir. Bilinmeyen değer ücretsiz üye sayılır. */
+export function tierOf(plan: string | null | undefined): TierId {
+  const p = (plan ?? "").toUpperCase();
+  if (!p) return "GUEST";
+  return (TIER_ORDER as readonly string[]).includes(p) ? (p as TierId) : "FREE";
+}
+
+export const mergeFileLimit = (plan: string | null | undefined): number => MERGE_FILE_LIMITS[tierOf(plan)];
+export const imageToPdfLimit = (plan: string | null | undefined): number => IMAGE_TO_PDF_LIMITS[tierOf(plan)];
+/** OCR belge sayfa sınırı; 0 = üyelik ister (misafir). */
+export const ocrPageLimit = (plan: string | null | undefined): number => OCR_PAGE_LIMITS[tierOf(plan)];
+/** Yapay zekâ belge sayfa sınırı; 0 = üyelik ister (misafir). */
+export const aiDocPageLimit = (plan: string | null | undefined): number => AI_DOC_PAGE_LIMITS[tierOf(plan)];
+export const upscaleMaxFactor = (plan: string | null | undefined): number => UPSCALE_MAX_FACTOR[tierOf(plan)];
+export const collageLayoutLimit = (plan: string | null | undefined): number => COLLAGE_LAYOUT_LIMITS[tierOf(plan)];
+export const videoDurationLimit = (plan: string | null | undefined): MediaDurationLimit => VIDEO_DURATION_LIMITS[tierOf(plan)];
+export const audioDurationLimit = (plan: string | null | undefined): MediaDurationLimit => AUDIO_DURATION_LIMITS[tierOf(plan)];
+
+/** Verilen paket, en düşük gereken pakete ulaşıyor mu? (ziyaretçi hiçbirine ulaşmaz) */
+export function planAtLeast(plan: string | null | undefined, min: CataloguePlanId): boolean {
+  return TIER_ORDER.indexOf(tierOf(plan)) >= TIER_ORDER.indexOf(min) && tierOf(plan) !== "GUEST";
+}
+/** Sıkıştırmada hedef boyut (örn. 200 KB) bu pakette açık mı? Hazır 3 seviye herkese açıktır. */
+export const canUseTargetSize = (plan: string | null | undefined): boolean => planAtLeast(plan, TARGET_SIZE_MIN_PLAN);
+export const canUseQrHighRes = (plan: string | null | undefined): boolean => planAtLeast(plan, QR_HIGHRES_MIN_PLAN);
+/** Toplu işlem: tek seferde kaç dosya (cihaz araçları dahil). Ziyaretçi ve ücretsiz üye 1. */
+export const deviceBatchLimit = (plan: string | null | undefined): number => {
+  const t = tierOf(plan);
+  return t === "GUEST" ? 1 : Math.max(1, PLAN_LIMITS[t].batchLimit);
+};

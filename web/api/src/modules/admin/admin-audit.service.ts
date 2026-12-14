@@ -136,6 +136,7 @@ export async function auditedPackagesPartial(
     prices?: Partial<Record<"PRO" | "BUSINESS", string>>;
     priceBook?: PriceBookPatch;
     limitBook?: Partial<Record<CataloguePlanId, Partial<LimitRow>>>;
+    tierBook?: unknown;
   },
   actor: AdminActor,
   action: string,

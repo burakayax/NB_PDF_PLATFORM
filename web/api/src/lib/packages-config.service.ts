@@ -8,6 +8,7 @@ import {
   type PlanLimits,
   type PlanPrice,
 } from "./plan-catalogue.js";
+import { resolveTierBook, sanitizeSavedTierBook, patchSavedTierBook, type SavedTierBook, type TierBook } from "./tier-book.js";
 import { getSetting, registerPackagesMergedInvalidator, setSetting } from "./site-config.service.js";
 import { SITE_SETTING_KEYS } from "./site-setting-keys.js";
 
@@ -150,6 +151,7 @@ type UnifiedPackagesShape = {
   prices?: Partial<Record<"PRO" | "BUSINESS" | "PRO_ANNUAL", string>>;
   priceBook?: unknown;
   limitBook?: unknown;
+  tierBook?: unknown;
 };
 
 let mergedCache: { at: number; v: ResolvedPackagesConfig } | null = null;
@@ -188,6 +190,10 @@ export type ResolvedPackagesConfig = {
   limitBook: LimitBook;
   /** YALNIZ panelde kaydedilmiş limit alanları — kota kontrolü bunları uygular. */
   savedLimits: SavedLimits;
+  /** Plan merdiveni defteri: varsayılan (kod) + panel geçersiz kılmaları. */
+  tierBook: TierBook;
+  /** YALNIZ panelde kaydedilmiş kademe alanları. */
+  savedTierBook: SavedTierBook;
 };
 
 async function computeResolvedPackagesConfig(): Promise<ResolvedPackagesConfig> {
@@ -238,7 +244,8 @@ async function computeResolvedPackagesConfig(): Promise<ResolvedPackagesConfig> 
   }
   const limitBook = mergeLimitBook(savedLimits);
 
-  return { plansOverride, marketing, prices, priceBook, limitBook, savedLimits };
+  const savedTierBook = sanitizeSavedTierBook(unified.tierBook);
+  return { plansOverride, marketing, prices, priceBook, limitBook, savedLimits, tierBook: resolveTierBook(savedTierBook), savedTierBook };
 }
 
 /** Kota kontrolü için: yalnız panelde kaydedilmiş limitler. Okunamazsa null (kayıtlı satırlar kullanılır). */
@@ -280,6 +287,7 @@ export async function upsertPackagesConfigPartial(patch: {
   prices?: Partial<Record<"PRO" | "BUSINESS" | "PRO_ANNUAL", string>>;
   priceBook?: PriceBookPatch;
   limitBook?: Partial<Record<CataloguePlanId, Partial<LimitRow>>>;
+  tierBook?: unknown;
 }): Promise<void> {
   const base = await readUnifiedRowForWrite();
   const next: Record<string, unknown> = { ...base };
@@ -347,7 +355,33 @@ export async function upsertPackagesConfigPartial(patch: {
     }
     next.limitBook = cur;
   }
+  if (patch.tierBook !== undefined) {
+    // Katı doğrulama: geçersiz alan hata verir (yanlış rakam kaydedilmesin).
+    next.tierBook = patchSavedTierBook(next.tierBook, patch.tierBook);
+  }
   await setSetting(SITE_SETTING_KEYS.PACKAGES_CONFIG, next);
+}
+
+/** Herkese açık plan uç noktası için: plan başına dosya boyutu ve toplu işlem (kod varsayılanı + panel kaydı). */
+export async function getPlanLimitsPublic(): Promise<Record<CataloguePlanId, { fileSizeLimitMB: number; batchLimit: number }>> {
+  let book: LimitBook;
+  try {
+    book = (await getResolvedPackagesConfig()).limitBook;
+  } catch {
+    book = defaultLimitBook();
+  }
+  const out = {} as Record<CataloguePlanId, { fileSizeLimitMB: number; batchLimit: number }>;
+  for (const id of LIMIT_PLAN_IDS) out[id] = { fileSizeLimitMB: book[id].fileSizeLimitMB, batchLimit: book[id].batchLimit };
+  return out;
+}
+
+/** Çalışma anında geçerli plan merdiveni defteri (okunamazsa kod varsayılanı). */
+export async function getTierBook(): Promise<TierBook> {
+  try {
+    return (await getResolvedPackagesConfig()).tierBook;
+  } catch {
+    return resolveTierBook(null);
+  }
 }
 
 export async function putPaymentPricesTry(prices: Record<"PRO" | "BUSINESS", string>) {

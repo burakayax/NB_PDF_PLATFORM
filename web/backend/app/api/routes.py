@@ -979,6 +979,17 @@ def _parse_compress_target(target_kb: int, allow_rasterize: str) -> tuple[int, b
     return int(target_kb) * 1024, (allow_rasterize or "").strip().lower() in ("1", "true", "on", "yes")
 
 
+def _require_target_size_allowed(target_bytes: int, decision: dict) -> None:
+    """Hedef boyut (örn. 200 KB) yalnız Başlangıç ve üstünde (panelden değişir). Hazır 3 seviye herkese açık.
+
+    Karar Node'dan gelir (``targetSizeAllowed``); alan yoksa (eski sürüm) kısıtlama uygulanmaz."""
+    if target_bytes and decision.get("targetSizeAllowed") is False:
+        raise HTTPException(
+            status_code=403,
+            detail="Tam istediğin boyuta sıkıştırma Başlangıç ve üstü paketlerde açık. Hazır kalite seviyeleri herkese açık.",
+        )
+
+
 @router.post("/compress/start")
 async def compress_pdf_start(
     token: Annotated[str, Depends(extract_pdf_access_token)],
@@ -997,6 +1008,7 @@ async def compress_pdf_start(
     """
     target_bytes, want_raster = _parse_compress_target(target_kb, allow_rasterize)
     decision = await entitlement_check(token, "compress")
+    _require_target_size_allowed(target_bytes, decision)
     workdir = create_workdir()
     try:
         saved_file = await save_upload(file, workdir, max_bytes=max_bytes_from_decision(decision))
@@ -1070,6 +1082,7 @@ async def compress_pdf(
     ``GET /api/pdf/result/{id}/download`` (not on this POST)."""
     target_bytes, want_raster = _parse_compress_target(target_kb, allow_rasterize)
     decision = await entitlement_check(token, "compress")
+    _require_target_size_allowed(target_bytes, decision)
 
     workdir = create_workdir()
     try:

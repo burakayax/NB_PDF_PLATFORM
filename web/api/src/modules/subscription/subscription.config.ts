@@ -101,13 +101,31 @@ const FREE_TOOLS: FeatureKey[] = [
   "imza-iste",
 ];
 
-/** Starter'a ek olarak açılan araçlar */
+/**
+ * Starter'a ek olarak açılan araçlar.
+ *
+ * PLAN MERDİVENİ (2026-12-14, PLAN_ARAC_ONERISI.md): daha önce Plus'ta olan 8 basit sayfa işlemi
+ * (siyah-beyaz, boyut, ayna, sırayla birleştir, eğri tarama, yatay yap, tablo büyüt, düzleştir) ile Excel
+ * çevirmeleri Başlangıç'a indi. Gerekçe: 129 TL ödeyen üye, ücretsiz üyenin yapabildiği Excel'i yapamıyordu.
+ * Plus ve üstünde kalanlar: PDF/A, HTML→PDF, PDF onar, PDF↔PowerPoint. Ücretsiz üyeye bu araçlar açılmaz;
+ * onlar için "ayda 1 deneme" (MONTHLY_TRIAL_TOOLS) vardır.
+ */
 const STARTER_TOOLS: FeatureKey[] = [
   ...FREE_TOOLS,
   "encrypt",
   "page-numbers",
   "watermark",
   "extract-images",
+  "grayscale-pdf",
+  "resize-pdf",
+  "flip-pdf",
+  "alternate-mix-pdf",
+  "deskew-pdf",
+  "pdf-yatay-yap",
+  "pdf-tablo-buyut",
+  "flatten-pdf",
+  "excel-to-pdf",
+  "pdf-to-excel",
 ];
 
 export const planDefinitions: Record<Plan, PlanDefinition> = {

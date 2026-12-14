@@ -105,6 +105,9 @@ export const adminPlanLimitsBodySchema = z.object({
     .partial(),
 });
 
+/** Plan merdiveni defteri yaması: şekil burada gevşek, ASIL doğrulama `tier-book.ts` (katı) içinde. */
+export const adminTierBookBodySchema = z.object({ tierBook: z.record(z.string(), z.unknown()) });
+
 export const adminBlockedEmailBodySchema = z.object({
   email: z.string().email(),
   reason: z.string().max(500).optional(),

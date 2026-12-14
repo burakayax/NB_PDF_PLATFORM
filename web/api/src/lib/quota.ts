@@ -6,7 +6,9 @@ import { isFeatureKey } from "../modules/subscription/subscription.config.js";
 import { PLAN_LIMITS, MAX_SERVER_BATCH, businessMonthlyOps } from "./plan-catalogue.js";
 import { ownerGrantsBusiness } from "./team-entitlement.js";
 import { recordTeamActivity } from "./team-activity.js";
-import { getSavedLimits, type SavedLimits } from "./packages-config.service.js";
+import { getSavedLimits, getTierBook, type SavedLimits } from "./packages-config.service.js";
+import { decideMonthlyTrial } from "./monthly-trial.js";
+import { getPriceBook } from "../modules/payment/payment-pricing.js";
 import { totalExtraSeats } from "./team-entitlement.js";
 import { loadDemoContext, type DemoContext } from "../modules/demo/demo.state.js";
 import {
@@ -328,6 +330,16 @@ async function checkAndIncrementDemo(
   };
 }
 
+/** Başlangıç aylık fiyatı ("₺129"): elle yazılmaz, çalışma anındaki fiyat defterinden okunur. */
+async function starterPriceLabel(): Promise<string> {
+  try {
+    const n = Number.parseFloat((await getPriceBook()).plans.STARTER.tryGrossMonthly);
+    return `₺${Number.isInteger(n) ? n : n.toFixed(2)}/ay`;
+  } catch {
+    return "Başlangıç";
+  }
+}
+
 export async function checkQuota(
   userId: string,
   toolType: string,
@@ -392,11 +404,29 @@ export async function checkQuota(
     // "ücretli plana geç" penceresi çıkarıyordu.
     const planDefs = await getPlanDefinitionsResolved();
     const planDef = planDefs[poolOrg ? "BUSINESS" : currentOrg.plan];
+    // Kilitli araç: ücretsiz üyeye AYDA 1 DENEME (panelden araç listesi; şemasız, OperationLog'dan). Deneme normal işlem gibi
+    // günlük/aylık haktan düşer (aşağıdaki denetimler aynen sürer). Hakkı bitince açıklayıcı ret.
     if (planDef && isFeatureKey(toolType) && !planDef.allowedFeatures.includes(toolType)) {
-      return {
-        allowed: false,
-        reason: "tool_not_allowed_on_plan",
-      };
+      let trialOk = false;
+      if (!poolOrg && currentOrg.plan === "FREE") {
+        const book = await getTierBook();
+        const trial = await decideMonthlyTrial({
+          db: prisma,
+          userId,
+          toolType,
+          trialTools: book.monthlyTrialTools,
+          timeZone: timezone,
+          starterPriceLabel: await starterPriceLabel(),
+        });
+        if (trial && !trial.allowed) return { allowed: false, reason: trial.reason, message: trial.message };
+        trialOk = trial?.allowed === true;
+      }
+      if (!trialOk) {
+        return {
+          allowed: false,
+          reason: "tool_not_allowed_on_plan",
+        };
+      }
     }
   }
 
@@ -410,7 +440,7 @@ export async function checkQuota(
 
   // Check batch
   if (fileCount > 1) {
-    if (lim.batchLimit === 0) {
+    if (lim.batchLimit <= 1) {
       return {
         allowed: false,
         reason: "batch_not_allowed_on_plan",
@@ -598,7 +628,7 @@ export async function checkAndIncrementQuota(
     if (totalSizeMB > lim.fileSizeLimitMB) return { allowed: false, reason: "file_size_exceeded" };
 
     if (fileCount > 1) {
-      if (lim.batchLimit === 0) return { allowed: false, reason: "batch_not_allowed_on_plan" };
+      if (lim.batchLimit <= 1) return { allowed: false, reason: "batch_not_allowed_on_plan" };
       if (fileCount > lim.batchLimit) return { allowed: false, reason: "batch_limit_exceeded" };
     }
 

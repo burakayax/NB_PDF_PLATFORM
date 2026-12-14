@@ -13,6 +13,7 @@ import { prisma } from "../../lib/prisma.js";
 import { effectiveOrgPlan, syncTeamSafely, totalExtraSeats } from "../../lib/team-entitlement.js";
 import { createTeamForOwner } from "../team/team.service.js";
 import { getResolvedPackagesConfig, type LimitRow } from "../../lib/packages-config.service.js";
+import { defaultTierBook } from "../../lib/tier-book.js";
 import { applyTemporaryPlan } from "../organization/organization.service.js";
 import { getSetting, setSetting } from "../../lib/site-config.service.js";
 import { SITE_SETTING_KEYS } from "../../lib/site-setting-keys.js";
@@ -912,6 +913,14 @@ export async function adminPutPaymentPrices(
   }
 }
 
+export async function adminPutTierBook(body: { tierBook: Record<string, unknown> }, actor: AdminActor) {
+  try {
+    await auditedPackagesPartial({ tierBook: body.tierBook }, actor, "plans.tiers", "Plan merdiveni (dosya sayısı, sayfa, süre, deneme) güncellendi");
+  } catch {
+    throw new HttpError(400, "Invalid tier values.");
+  }
+}
+
 export async function adminPutPlanLimits(
   body: { limits: Partial<Record<"FREE" | "STARTER" | "PLUS" | "PRO" | "BUSINESS", Partial<LimitRow>>> },
   actor: AdminActor,
@@ -1096,6 +1105,9 @@ export async function getPlansAdminPayload() {
     priceBook,
     limitBook: pkg.limitBook,
     savedLimits: pkg.savedLimits,
+    tierBook: pkg.tierBook,
+    savedTierBook: pkg.savedTierBook,
+    defaultTierBook: defaultTierBook(),
     catalogue,
     featureCatalog: [...featureCatalog],
     guestClosedTools: await getGuestClosedTools(),

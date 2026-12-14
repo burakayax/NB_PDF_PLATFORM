@@ -20,6 +20,9 @@ import { recordToolCall } from "../../lib/tool-call-log.js";
 import { consumeEditorDownload, peekEditorDownload } from "./editor-download.service.js";
 import { downloadLogCreateSchema, entitlementBodySchema } from "./entitlement.schema.js";
 import { getSpendableBonus } from "../ai/ai.quota.js";
+import { getTierBook } from "../../lib/packages-config.service.js";
+import { tierReaches } from "../../lib/tier-book.js";
+import { tierOf } from "../../lib/plan-catalogue.js";
 
 function clientIpFromRequest(request: Request): string | null {
   const xff = request.headers["x-forwarded-for"];
@@ -66,7 +69,16 @@ export async function entitlementCheckController(
     watermarkEnabled: result.watermarkEnabled ?? false,
     fileSizeLimitMB: result.fileSizeLimitMB ?? 999999,
     plan: result.plan ?? null,
+    // Sıkıştırmada "hedef boyut" yalnız panelde belirlenen en düşük pakette ve üstünde (sunucu zorlaması; PDF sunucusu okur).
+    targetSizeAllowed: await targetSizeAllowedFor(userId, result.plan ?? null),
   });
+}
+
+async function targetSizeAllowedFor(userId: string, plan: string | null): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (user?.role === "ADMIN") return true;
+  const book = await getTierBook();
+  return tierReaches(tierOf(plan), book.targetSizeMinPlan);
 }
 
 /** POST /api/entitlement/charge-extra — toplu işlemin ek dosyaları için hak düşer. */

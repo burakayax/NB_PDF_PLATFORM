@@ -1,3 +1,4 @@
+import { getPlanLimitsPublic, getTierBook } from "../../lib/packages-config.service.js";
 import { getGuestClosedTools, getGuestLimits } from "./plan-runtime.js";
 import { PLAN_CHECKOUT_WHERE } from "../payment/subscription-period.js";
 import { refundSeatsBoughtAfterPackage } from "../payment/package-refund-seats.service.js";
@@ -70,6 +71,9 @@ export async function listPlansController(_request: Request, response: Response)
   response.json({
     plans: await listPlans(),
     guest: { closedDeviceTools: await getGuestClosedTools(), limits: await getGuestLimits() },
+    // Plan merdiveni (dosya sayısı, sayfa, süre, deneme araçları): kod varsayılanı + panel geçersiz kılması.
+    tierBook: await getTierBook(),
+    planLimits: await getPlanLimitsPublic(),
   });
 }
 
