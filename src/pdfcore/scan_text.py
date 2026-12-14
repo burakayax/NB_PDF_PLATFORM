@@ -210,6 +210,28 @@ def _stroke_width(ink: np.ndarray) -> float:
     return 2.0 * float(mask.sum()) / max(1, edge)
 
 
+def _vote_digit(crop: Image.Image, first: str) -> str:
+    """Tek rakamlı hücre: kırpığı birkaç boyutta okuyup en çok çıkan rakamı döndürür (ilk okuma da bir oy)."""
+    import pytesseract
+    from collections import Counter
+
+    votes = Counter({first: 1})
+    for scale in (1.0, 1.5, 3.0):
+        im = crop.resize((max(1, int(crop.width * scale)), max(1, int(crop.height * scale))), Image.LANCZOS)
+        padded = Image.new("L", (im.width + 80, im.height + 80), 255)
+        padded.paste(im, (40, 40))
+        for psm in (10, 8):
+            try:
+                r = pytesseract.image_to_string(
+                    padded, lang="eng", config=f"--oem 3 --psm {psm} -c tessedit_char_whitelist=0123456789").strip()
+            except Exception:
+                continue
+            if len(r) == 1 and r.isdigit():
+                votes[r] += 1
+    best, n = votes.most_common(1)[0]
+    return best if n > votes[first] else first
+
+
 def read_cells(arr: np.ndarray, table: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Her hücre için {"pos", "lines", "bg", "color", "align", "bold", "h"} (h: harf yüksekliği, px)."""
     xs, ys = table["xs"], table["ys"]
@@ -251,6 +273,10 @@ def read_cells(arr: np.ndarray, table: Dict[str, Any]) -> List[Dict[str, Any]]:
     for k, words in enumerate(results):
         c = crops[k]
         if c.width >= c.height * 1.5 or len(words) != 1 or len(words[0]["text"]) > 2:
+            continue
+        if words[0]["text"].isdigit() and len(words[0]["text"]) == 1:
+            # Tek rakamı Tesseract görüntü boyutuna göre farklı okuyabiliyor (3 ↔ 5): birkaç boyutta okunup çoğunluk alınır.
+            words[0]["text"] = _vote_digit(c, words[0]["text"])
             continue
         if words[0]["text"].isdigit() and words[0]["conf"] >= 80:
             continue
