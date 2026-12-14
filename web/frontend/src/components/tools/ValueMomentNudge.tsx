@@ -36,6 +36,11 @@ const SNOOZE_KEY = "nb_value_nudge_snooze_until";
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
 /** İndirme olduktan sonra kartın belirmesi için kısa bir nefes payı. */
 const AFTER_DOWNLOAD_DELAY_MS = 900;
+/**
+ * Deney etiketi: davet indirmeden SONRA ve somut devam cümlesiyle gösterilir. Ölçüm olaylarına
+ * `variant` olarak eklenir (kişisel veri yok); gösterim sıklığı/snooze değişmedi.
+ */
+export const NUDGE_VARIANT = "after_download_concrete";
 
 function isSnoozed(): boolean {
   try {
@@ -110,7 +115,7 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
   }, [gosterilir, fileTaken]);
 
   const dismiss = () => {
-    trackFunnelEvent("sign_up_cta_dismissed", { source });
+    trackFunnelEvent("sign_up_cta_dismissed", { source, variant: NUDGE_VARIANT });
     try {
       localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
     } catch {
@@ -136,7 +141,7 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
     // "gösterildi" diye sayılmamalı (yönetim ekranında üye kişiye "üye olma ekranı gösterildi" yazıyordu).
     if (!visible || !gosterilir || bildirildiRef.current) return;
     bildirildiRef.current = true;
-    trackFunnelEvent("sign_up_cta_shown", { source });
+    trackFunnelEvent("sign_up_cta_shown", { source, variant: NUDGE_VARIANT });
   }, [visible, gosterilir, source]);
 
   if (!gosterilir || !visible) return null;
@@ -166,8 +171,8 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
             </p>
             <p className="text-[12.5px] leading-snug text-slate-400">
               {tr
-                ? "PDF Platform bunları da yapar — ücretsiz hesapla başla:"
-                : "PDF Platform can do more too — start with a free account:"}
+                ? "Aynı dosyayla devam et: Word'e çevir, sıkıştır, aranabilir yap. Ücretsiz hesapla:"
+                : "Keep going with the same file: convert to Word, compress, make it searchable. With a free account:"}
             </p>
           </div>
         </div>
@@ -207,7 +212,7 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
 
         <a
           href="/register"
-          onClick={() => trackFunnelEvent("sign_up_cta_click", { source })}
+          onClick={() => trackFunnelEvent("sign_up_cta_click", { source, variant: NUDGE_VARIANT })}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-5 py-3 text-[14px] font-bold text-white shadow-[0_14px_36px_-12px_rgba(124,58,237,0.7)] ring-1 ring-white/10 transition hover:from-indigo-500 hover:to-fuchsia-500"
         >
           <Zap className="h-4 w-4" />
