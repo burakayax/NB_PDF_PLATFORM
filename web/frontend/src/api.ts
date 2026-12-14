@@ -526,6 +526,8 @@ export type MergeJobStatus = {
   filename?: string | null;
   mime?: string | null;
   size_bytes?: number | null;
+  /** Motorun işlem sırasında bildirdiği ek bilgi (ör. plan sınırı yüzünden okunmayan taranmış sayfalar). */
+  extra?: { ocr_sayfa_islenen?: number; ocr_sayfa_toplam?: number } | null;
 };
 
 function extractFilename(response: Response, fallback: string) {

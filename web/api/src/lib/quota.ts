@@ -3,7 +3,7 @@ import { prisma } from "./prisma.js";
 import { createOrganizationForUser, revertExpiredOverride } from "../modules/organization/organization.service.js";
 import { getPlanDefinitionsResolved } from "../modules/subscription/plan-runtime.js";
 import { isFeatureKey } from "../modules/subscription/subscription.config.js";
-import { PLAN_LIMITS, MAX_SERVER_BATCH, businessMonthlyOps } from "./plan-catalogue.js";
+import { PLAN_LIMITS, MAX_SERVER_BATCH, PHOTO_STUDIO_TOOL_ID, businessMonthlyOps } from "./plan-catalogue.js";
 import { ownerGrantsBusiness } from "./team-entitlement.js";
 import { recordTeamActivity } from "./team-activity.js";
 import { getSavedLimits, getTierBook, type SavedLimits } from "./packages-config.service.js";
@@ -331,7 +331,7 @@ async function checkAndIncrementDemo(
 }
 
 /** Başlangıç aylık fiyatı ("₺129"): elle yazılmaz, çalışma anındaki fiyat defterinden okunur. */
-async function starterPriceLabel(): Promise<string> {
+export async function starterPriceLabel(): Promise<string> {
   try {
     const n = Number.parseFloat((await getPriceBook()).plans.STARTER.tryGrossMonthly);
     return `₺${Number.isInteger(n) ? n : n.toFixed(2)}/ay`;
@@ -406,7 +406,9 @@ export async function checkQuota(
     const planDef = planDefs[poolOrg ? "BUSINESS" : currentOrg.plan];
     // Kilitli araç: ücretsiz üyeye AYDA 1 DENEME (panelden araç listesi; şemasız, OperationLog'dan). Deneme normal işlem gibi
     // günlük/aylık haktan düşer (aşağıdaki denetimler aynen sürer). Hakkı bitince açıklayıcı ret.
-    if (planDef && isFeatureKey(toolType) && !planDef.allowedFeatures.includes(toolType)) {
+    // AI Fotoğraf Stüdyosu sunucu araç kataloğunda değildir (cihazda çalışır) ama ücretsiz üyede kilitlidir: aynı deneme kuralı geçerli.
+    const lockedStudio = toolType === PHOTO_STUDIO_TOOL_ID && !poolOrg && currentOrg.plan === "FREE";
+    if (planDef && ((isFeatureKey(toolType) && !planDef.allowedFeatures.includes(toolType)) || lockedStudio)) {
       let trialOk = false;
       if (!poolOrg && currentOrg.plan === "FREE") {
         const book = await getTierBook();

@@ -1,6 +1,7 @@
 /** Paket kopyalayan (kayıpsız) ve kare kare yeniden kuran işlemler. */
 import { AudioBufferSource, CanvasSink, CanvasSource, EncodedPacketSink, EncodedVideoPacketSource } from "mediabunny";
 import { pcmLength, resample } from "./audioDsp";
+import { capScale } from "./limits";
 import { audioBufferOf, convert, decodePcm } from "./convert";
 import {
   audioCodecFor, check, even, newOutput, noVideoDecode, openInput, pickVideoCodec, rateFor, toBlob, unsupported,
@@ -160,13 +161,19 @@ export async function compose(spec: ComposeSpec, opts: RunOpts = {}): Promise<Bl
   const format = spec.format ?? "mp4";
   const width = even(spec.width);
   const height = even(spec.height);
-  const bitrate = spec.videoBitrate ?? videoBitrateFor(width, height, spec.fps, 0.09);
-  const codec = await pickVideoCodec(format, width, height, bitrate);
+  // Paketin çıktı çözünürlüğü sınırı: araç tam ölçüde çizer, kodlayıcıya oranı korunarak küçültülmüş kare gider.
+  const k = capScale(width, height);
+  const outWidth = k < 1 ? even(width * k) : width;
+  const outHeight = k < 1 ? even(height * k) : height;
+  const bitrate = spec.videoBitrate ?? videoBitrateFor(outWidth, outHeight, spec.fps, 0.09);
+  const codec = await pickVideoCodec(format, outWidth, outHeight, bitrate);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d")!;
+  const outCanvas = k < 1 ? new OffscreenCanvas(outWidth, outHeight) : canvas;
+  const outCtx = k < 1 ? outCanvas.getContext("2d")! : null;
   const output = await newOutput((disk) => videoOutputFormat(format, disk), (bitrate / 8) * spec.duration);
   const pick = spec.keys ? keyPicker(spec.keys) : null;
-  const video = new CanvasSource(canvas, { codec, bitrate, keyFrameInterval: pick ? NO_AUTO_KEYS : 2 });
+  const video = new CanvasSource(outCanvas, { codec, bitrate, keyFrameInterval: pick ? NO_AUTO_KEYS : 2 });
   output.addVideoTrack(video);
   let audio: AudioBufferSource | null = null;
   let p: Pcm | null = null;
@@ -194,6 +201,7 @@ export async function compose(spec: ComposeSpec, opts: RunOpts = {}): Promise<Bl
       ctx,
       push: async (t, dur) => {
         check(opts.signal);
+        outCtx?.drawImage(canvas, 0, 0, outWidth, outHeight);
         await video.add(t, dur, pick?.(t));
         await feedAudio(t + 0.5);
         opts.onProgress?.(Math.min(0.99, (t + dur) / Math.max(0.001, spec.duration)));

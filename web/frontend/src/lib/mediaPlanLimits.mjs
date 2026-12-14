@@ -13,6 +13,9 @@ export const MEDIA_PLAN_LIMITS = {
   BUSINESS: { fileSizeLimitMB: 2048, batchLimit: 50 },
 };
 
+/** Telefon/tablet ve az bellekli cihazlarda tek video/ses dosyası üst sınırı (MB). Cihaz sınırıdır, paket sınırı değil; tek kaynak burası. */
+export const MEDIA_MOBILE_INPUT_MB = 500;
+
 /** 100 → "100 MB", 1024 → "1 GB", 2048 → "2 GB" (GB yalnız tam katlarda). */
 export function formatMediaSize(mb) {
   return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;

@@ -55,6 +55,10 @@ import { AI_MONTHLY_CREDITS_BY_PLAN } from "../../lib/aiCredits";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
 import { AiScopeWarning } from "./AiScopeWarning";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { AI_DOC_PAGE_LIMITS } from "../../lib/planTiers";
+import { pageCapSentence } from "../../lib/planLimitCopy";
 import { AI_MAX_DOC_CHARS, AI_QUIZ_CHARS, AI_UNIT_CHARS, docCreditUnits, quizCreditUnits } from "../../lib/aiScope";
 import { DropMenu } from "./photo/fields";
 
@@ -160,6 +164,11 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
   const [docText, setDocText] = useState("");
   // Okuma sınırı yüzünden belgenin eksik okunduğu durum (null: tamamı okundu).
   const [partialRead, setPartialRead] = useState<"scannedPages" | "tooLong" | null>(null);
+  // Plan sayfa sınırı (panelden değişir): sunucuya giden sayfa sayısı ve belgenin gerçek sayfa sayısı.
+  const tier = useCurrentTier();
+  const pageCap = AI_DOC_PAGE_LIMITS[tier] > 0 ? AI_DOC_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
+  const [docPages, setDocPages] = useState<number | undefined>(undefined);
+  const [docTotalPages, setDocTotalPages] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gate, setGate] = useState<null | "login" | "upgrade">(null);
@@ -278,8 +287,12 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setPdfFile(f);
     try {
       setBusy(true);
-      const { text, likelyScanned, truncated, pageCount } = await extractPdfText(f);
-      setPartialRead(likelyScanned ? (pageCount > MAX_TEXT_OCR_PAGES ? "scannedPages" : null) : truncated ? "tooLong" : null);
+      const { text, likelyScanned, truncated, pageCount, pagesRead } = await extractPdfText(f, { maxPages: Number.isFinite(pageCap) ? pageCap : undefined });
+      setDocTotalPages(pageCount);
+      setDocPages(Math.min(pageCount, pageCap));
+      // Plan sayfa sınırı kesmişse "çok uzun" uyarısı çıkmaz (onun yerine sayfa sınırı cümlesi gösterilir).
+      const planCut = pagesRead < pageCount && pagesRead >= pageCap;
+      setPartialRead(likelyScanned ? (Math.min(pageCount, pageCap) > MAX_TEXT_OCR_PAGES ? "scannedPages" : null) : truncated && !planCut ? "tooLong" : null);
       if (likelyScanned) {
         // Metin çıkmadı (taranmış/görüntü) → cihazda SESSİZCE hazırla. Kullanıcıya
         // teknik detay (OCR) gösterme; sadece "hazırlanıyor" şeridi.
@@ -301,7 +314,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setError(null);
     try {
       setOcrProgress(0);
-      const text = await ocrPdfToText(f, (p) => setOcrProgress(p.ratio));
+      const text = await ocrPdfToText(f, (p) => setOcrProgress(p.ratio), false, Number.isFinite(pageCap) ? pageCap : undefined);
       if (text.trim().length < 20) {
         setError(
           tr
@@ -324,7 +337,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setGate(null);
     try {
       setBusy(true);
-      const { summary: s, quota: q } = await aiSummarize(docText, tr ? "tr" : "en", accessToken);
+      const { summary: s, quota: q } = await aiSummarize(docText, tr ? "tr" : "en", accessToken, docPages);
       setSummary(s);
       if (q) setQuota(q);
     } catch (e) {
@@ -339,7 +352,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setGate(null);
     try {
       setBusy(true);
-      const { data, quota: q } = await aiExtract(docText, tr ? "tr" : "en", accessToken);
+      const { data, quota: q } = await aiExtract(docText, tr ? "tr" : "en", accessToken, docPages);
       setExtracted(data);
       if (q) setQuota(q);
     } catch (e) {
@@ -354,7 +367,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setGate(null);
     try {
       setBusy(true);
-      const { quiz: qz, quota: q } = await aiQuiz(docText, { count: quizCount, types: quizTypes, level: quizLevel }, tr ? "tr" : "en", accessToken);
+      const { quiz: qz, quota: q } = await aiQuiz(docText, { count: quizCount, types: quizTypes, level: quizLevel }, tr ? "tr" : "en", accessToken, docPages);
       setQuiz(qz);
       setQuizPointList(distributePoints(qz.questions.length));
       if (q) setQuota(q);
@@ -430,6 +443,8 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
       const byBlock = new Map<string, number>();
       const st = new Map<number, { lastX1: number; lastLine?: string }>(); // boşluk kararı için
       analysis.pages.forEach((pg, pi) => {
+        // Plan sayfa sınırı: yalnız ilk N sayfa çevrilir, kalanı olduğu gibi kalır (sonuçta söylenir).
+        if (pi >= pageCap) return;
         pg.elements.forEach((el, ei) => {
           if (el.type !== "text") return;
           const raw = el.text ?? "";
@@ -510,7 +525,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
       const flat: Array<{ b: number; r: number }> = [];
       const texts: string[] = [];
       blocks.forEach((b, bi) => b.runs.forEach((r, ri) => { flat.push({ b: bi, r: ri }); texts.push(r.text); }));
-      const { translations, quota: q } = await aiTranslateSegments(texts, targetLang, accessToken ?? null);
+      const { translations, quota: q } = await aiTranslateSegments(texts, targetLang, accessToken ?? null, Math.min(analysis.pages.length, pageCap));
       if (q) setQuota(q);
       // Her bloğu stil taşıyan HTML'e çevir.
       const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -648,7 +663,7 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
     setQuestion("");
     try {
       setBusy(true);
-      const { answer, quota: newQuota } = await aiChat(docText, q, history, tr ? "tr" : "en", accessToken);
+      const { answer, quota: newQuota } = await aiChat(docText, q, history, tr ? "tr" : "en", accessToken, docPages);
       setMessages((m) => [...m, { role: "assistant", content: answer }]);
       if (newQuota) setQuota(newQuota);
     } catch (e) {
@@ -937,6 +952,9 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
             </button>
           </div>
           <div className="mb-4 -mt-2"><AiResultNotice language={language} /></div>
+          {docTotalPages > pageCap && (
+            <PlanLimitNotice language={language} source="ai_doc_pages" className="mb-4" text={pageCapSentence({ table: AI_DOC_PAGE_LIMITS, tier, language, total: docTotalPages, done: false })} />
+          )}
           {mode !== "translate" && partialRead === "scannedPages" && <AiScopeWarning language={language} kind="scannedPages" />}
           {mode === "quiz" && docText.length > AI_QUIZ_CHARS && <AiScopeWarning language={language} kind="quizFirstPart" />}
           {mode !== "translate" && mode !== "quiz" && (docText.length > AI_MAX_DOC_CHARS || partialRead === "tooLong" ? (

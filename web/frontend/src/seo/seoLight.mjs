@@ -22,7 +22,7 @@
  */
 
 import { PHOTO_TOOL_SLUGS } from "./photoTools.mjs";
-import { MEDIA_PLAN_LIMITS, formatMediaSize, mediaSizeSentence } from "../lib/mediaPlanLimits.mjs";
+import { MEDIA_PLAN_LIMITS, MEDIA_MOBILE_INPUT_MB, formatMediaSize, mediaSizeSentence } from "../lib/mediaPlanLimits.mjs";
 import { VIDEO_TOOL_SLUGS } from "./videoTools.mjs";
 
 export const BRAND = "PDF Platform";
@@ -213,7 +213,7 @@ export const VIDEO_HOME_SEO = {
     [
       { q: "Video araçları ücretsiz mi?", a: `Evet. Üyeliksiz dosya başına ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)}'a kadar ücretsizdir ve çıktıya filigran eklenmez.` },
       { q: "Videom sunucuya yüklenir mi?", a: "Hayır. İşlem tarayıcınızda, cihazınızda yapılır; dosyanız internete gönderilmez." },
-      { q: "Ne kadar büyük video işleyebilirim?", a: `${mediaSizeSentence(true)}; telefonda en fazla 500 MB. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer.` },
+      { q: "Ne kadar büyük video işleyebilirim?", a: `${mediaSizeSentence(true)}; telefonda en fazla ${formatMediaSize(MEDIA_MOBILE_INPUT_MB)}. Uzun ve yüksek çözünürlüklü videolar zayıf cihazlarda daha uzun sürer.` },
     ],
   ),
   en: T(
@@ -225,7 +225,7 @@ export const VIDEO_HOME_SEO = {
     [
       { q: "Are the video tools free?", a: `Yes. It is free without an account up to ${formatMediaSize(MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB)} per file, and no watermark is added.` },
       { q: "Is my video uploaded to a server?", a: "No. Processing happens in your browser on your device; the file is never sent over the internet." },
-      { q: "How large can my video be?", a: `${mediaSizeSentence(false)}; up to 500 MB on phones. Long, high-resolution videos take longer on weak devices.` },
+      { q: "How large can my video be?", a: `${mediaSizeSentence(false)}; up to ${formatMediaSize(MEDIA_MOBILE_INPUT_MB)} on phones. Long, high-resolution videos take longer on weak devices.` },
     ],
   ),
 };

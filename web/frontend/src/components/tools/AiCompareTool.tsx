@@ -22,9 +22,13 @@ import { AiCreditBadge } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
 import { AiScopeWarning } from "./AiScopeWarning";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { AI_DOC_PAGE_LIMITS } from "../../lib/planTiers";
+import { pageCapSentence } from "../../lib/planLimitCopy";
 import { AI_MAX_COMPARE_CHARS, AI_UNIT_CHARS, docCreditUnits } from "../../lib/aiScope";
 
-type Slot = { name: string; text: string; status: "empty" | "reading" | "ready" | "error"; partial?: boolean };
+type Slot = { name: string; text: string; status: "empty" | "reading" | "ready" | "error"; partial?: boolean; /** Sunucuya giden sayfa sayısı. */ pages?: number; /** Belgenin gerçek sayfa sayısı. */ total?: number };
 const EMPTY: Slot = { name: "", text: "", status: "empty" };
 
 type Props = {
@@ -43,6 +47,8 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
   const tr = language === "tr";
   const [a, setA] = useState<Slot>(EMPTY);
   const [b, setB] = useState<Slot>(EMPTY);
+  const tier = useCurrentTier();
+  const pageCap = AI_DOC_PAGE_LIMITS[tier] > 0 ? AI_DOC_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CompareResult | null>(null);
   const [quota, setQuota] = useState<AiQuota | null>(null);
@@ -66,10 +72,12 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
     if (file.type !== "application/pdf") { setError(tr ? "Lütfen PDF seçin." : "Please choose a PDF."); return; }
     set({ name: file.name, text: "", status: "reading" });
     try {
-      const r = await extractPdfText(file);
-      const text = r.likelyScanned ? await ocrPdfToText(file) : r.text;
+      const capArg = Number.isFinite(pageCap) ? pageCap : undefined;
+      const r = await extractPdfText(file, { maxPages: capArg });
+      const text = r.likelyScanned ? await ocrPdfToText(file, undefined, false, capArg) : r.text;
       if (text.trim().length < 20) { set({ name: file.name, text: "", status: "error" }); setError(tr ? "Bu belgeden metin okunamadı." : "Couldn't read text from this document."); return; }
-      set({ name: file.name, text, status: "ready", partial: r.likelyScanned ? r.pageCount > MAX_TEXT_OCR_PAGES : r.truncated });
+      const planCut = r.pagesRead < r.pageCount && r.pagesRead >= pageCap;
+      set({ name: file.name, text, status: "ready", partial: r.likelyScanned ? Math.min(r.pageCount, pageCap) > MAX_TEXT_OCR_PAGES : r.truncated && !planCut, pages: Math.min(r.pageCount, pageCap), total: r.pageCount });
     } catch {
       set({ name: file.name, text: "", status: "error" });
       setError(tr ? "PDF okunamadı." : "Could not read the PDF.");
@@ -81,7 +89,7 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
     setError(null); setGate(null);
     try {
       setBusy(true);
-      const { result: r, quota: q } = await aiCompare(a.text, b.text, tr ? "tr" : "en", accessToken);
+      const { result: r, quota: q } = await aiCompare(a.text, b.text, tr ? "tr" : "en", accessToken, { a: a.pages, b: b.pages });
       setResult(r);
       if (q) setQuota(q);
     } catch (e) {
@@ -170,6 +178,10 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
           </div>
 
           {error && <p className="mt-3 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300">{error}</p>}
+
+          {Math.max(a.total ?? 0, b.total ?? 0) > pageCap && (
+            <PlanLimitNotice language={language} source="ai_doc_pages" className="mt-3" text={pageCapSentence({ table: AI_DOC_PAGE_LIMITS, tier, language, total: Math.max(a.total ?? 0, b.total ?? 0), done: false })} />
+          )}
 
           <button type="button" onClick={() => void runCompare()} disabled={busy || a.status !== "ready" || b.status !== "ready"}
             className="nbs-stick mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">

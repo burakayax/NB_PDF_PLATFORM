@@ -24,6 +24,10 @@ import { AiCreditBadge } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
 import { AiScopeWarning } from "./AiScopeWarning";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { AI_DOC_PAGE_LIMITS } from "../../lib/planTiers";
+import { pageCapSentence } from "../../lib/planLimitCopy";
 import { AI_MAX_DOC_CHARS, AI_UNIT_CHARS, docCreditUnits } from "../../lib/aiScope";
 import { detectSensitiveByRegex } from "../../lib/redactDetectors";
 
@@ -62,6 +66,9 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
   const [busy, setBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiDone, setAiDone] = useState(false);
+  const tier = useCurrentTier();
+  const pageCap = AI_DOC_PAGE_LIMITS[tier] > 0 ? AI_DOC_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
+  const [totalPages, setTotalPages] = useState(0);
   const [result, setResult] = useState<Blob | null>(null);
   const [quota, setQuota] = useState<AiQuota | null>(null);
   const [topUpOpen, setTopUpOpen] = useState(false);
@@ -112,7 +119,9 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
       const extras = await inspectRedactExtras(f);
       setLimits(extras);
       setFile(f);
-      const pageText = (await extractPdfText(f, { wholeDocument: true })).text;
+      const whole = await extractPdfText(f, { wholeDocument: true });
+      setTotalPages(whole.pageCount);
+      const pageText = whole.text;
       const text = [pageText, extras.fieldText].filter((t) => t.trim()).join("\n");
       setDocText(text);
       setItems(regexDetect(text));
@@ -125,7 +134,10 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
     setError(null); setGate(null);
     try {
       setAiBusy(true);
-      const { items: found, quota: q } = await aiDetectSensitive(docText.slice(0, AI_MAX_DOC_CHARS), tr ? "tr" : "en", accessToken, file ? await fileSha256(file) : undefined);
+      // Plan sayfa sınırı: yapay zekâ taraması ilk N sayfada çalışır (hak düşmeden önce sunucu da denetler);
+      // kalan sayfalar otomatik taramada kalır, gizleme belgenin TAMAMINDA uygulanır.
+      const aiText = file && totalPages > pageCap ? (await extractPdfText(file, { maxPages: pageCap })).text : docText;
+      const { items: found, quota: q } = await aiDetectSensitive(aiText.slice(0, AI_MAX_DOC_CHARS), tr ? "tr" : "en", accessToken, file ? await fileSha256(file) : undefined, Math.min(totalPages || pageCap, pageCap));
       if (q) setQuota(q);
       const mapped: Item[] = found.map((i) => {
         const lbl = AI_TYPE_LABEL[i.type];
@@ -236,6 +248,9 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
           <TotalSizeWarning message={rejected} className="mb-3" />
           {/* Dosya kabul edilmeden çıkan hata (okunamadı, PDF değil) burada görünür; aksi halde ekran sessiz kalır. */}
           {!file && error ? <p role="alert" className="mb-3 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-[13px] text-red-300">{error}</p> : null}
+          {file && totalPages > pageCap ? (
+            <PlanLimitNotice language={language} source="ai_doc_pages" className="mb-3" text={pageCapSentence({ table: AI_DOC_PAGE_LIMITS, tier, language, total: totalPages, done: false })} />
+          ) : null}
           {file && docText.length > AI_MAX_DOC_CHARS ? (
             <AiScopeWarning language={language} kind="redactTooLong" />
           ) : file && !result && docText.length > AI_UNIT_CHARS ? (

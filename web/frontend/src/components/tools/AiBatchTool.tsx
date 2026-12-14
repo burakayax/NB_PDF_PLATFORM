@@ -22,6 +22,10 @@ import { AiCreditBadge } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
 import { AiScopeWarning, type AiScopeKind } from "./AiScopeWarning";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { useCurrentTier } from "../../lib/currentPlan";
+import { AI_DOC_PAGE_LIMITS } from "../../lib/planTiers";
+import { pageCapSentence } from "../../lib/planLimitCopy";
 import { AI_MAX_DOC_CHARS, AI_UNIT_CHARS, MAX_TRANSLATE_CHARS, docCreditUnits } from "../../lib/aiScope";
 import { ToolRating } from "../common/ToolRating";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
@@ -52,6 +56,8 @@ type BatchFile = {
   /** Belgenin yalnız bir bölümü işlendiyse gösterilecek uyarı. */
   scope?: AiScopeKind;
   units?: number;
+  /** Plan sayfa sınırı yüzünden yalnız ilk N sayfa işlendiyse gösterilecek cümle. */
+  pageNote?: string;
   error?: string;
 };
 
@@ -73,6 +79,8 @@ type Props = {
  */
 export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingSoon }: Props) {
   const tr = language === "tr";
+  const tier = useCurrentTier();
+  const pageCap = AI_DOC_PAGE_LIMITS[tier] > 0 ? AI_DOC_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
   const [op, setOp] = useState<BatchOp>("extract");
   const [targetLang, setTargetLang] = useState(language === "tr" ? "en" : "tr");
   const [files, setFiles] = useState<BatchFile[]>([]);
@@ -126,14 +134,19 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
     return "other";
   }
 
-  async function readText(file: File): Promise<{ text: string; scope?: AiScopeKind; units?: number }> {
-    const r = await extractPdfText(file);
-    const text = r.likelyScanned ? await ocrPdfToText(file) : r.text;
+  async function readText(file: File): Promise<{ text: string; scope?: AiScopeKind; units?: number; pages: number; pageNote?: string }> {
+    const capArg = Number.isFinite(pageCap) ? pageCap : undefined;
+    const r = await extractPdfText(file, { maxPages: capArg });
+    const text = r.likelyScanned ? await ocrPdfToText(file, undefined, false, capArg) : r.text;
     const limit = op === "translate" ? MAX_TRANSLATE_CHARS : AI_MAX_DOC_CHARS;
-    if (text.length > limit || (!r.likelyScanned && r.truncated)) return { text, scope: "tooLong" };
-    if (r.likelyScanned && r.pageCount > MAX_TEXT_OCR_PAGES) return { text, scope: "scannedPages" };
-    if (op !== "translate" && text.length > AI_UNIT_CHARS) return { text, scope: "cost", units: docCreditUnits(text.length) };
-    return { text };
+    const pages = Math.min(r.pageCount, pageCap);
+    // Plan sayfa sınırı kesmişse "çok uzun" uyarısı çıkmaz; yerine sayfa sınırı cümlesi gösterilir.
+    const planCut = r.pageCount > pageCap;
+    const pageNote = planCut ? pageCapSentence({ table: AI_DOC_PAGE_LIMITS, tier, language, total: r.pageCount, done: false }) : undefined;
+    if (text.length > limit || (!r.likelyScanned && r.truncated && !planCut)) return { text, scope: "tooLong", pages, pageNote };
+    if (r.likelyScanned && pages > MAX_TEXT_OCR_PAGES) return { text, scope: "scannedPages", pages, pageNote };
+    if (op !== "translate" && text.length > AI_UNIT_CHARS) return { text, scope: "cost", units: docCreditUnits(text.length), pages, pageNote };
+    return { text, pages, pageNote };
   }
 
   async function runBatch() {
@@ -149,10 +162,12 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
       for (const bf of pending) {
         setStatus(bf.id, { status: "reading", error: undefined });
         let text = "";
+        let pages = 0;
         try {
           const read = await readText(bf.file);
           text = read.text;
-          setStatus(bf.id, { scope: read.scope, units: read.units });
+          pages = read.pages;
+          setStatus(bf.id, { scope: read.scope, units: read.units, pageNote: read.pageNote });
         } catch {
           setStatus(bf.id, { status: "error", error: tr ? "Okunamadı" : "Unreadable" });
           continue;
@@ -164,15 +179,15 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
         setStatus(bf.id, { status: "processing" });
         try {
           if (op === "extract") {
-            const { data, quota: q } = await aiExtract(text, tr ? "tr" : "en", accessToken);
+            const { data, quota: q } = await aiExtract(text, tr ? "tr" : "en", accessToken, pages);
             if (q) setQuota(q);
             setStatus(bf.id, { status: "done", extract: data });
           } else if (op === "summarize") {
-            const { summary, quota: q } = await aiSummarize(text, tr ? "tr" : "en", accessToken);
+            const { summary, quota: q } = await aiSummarize(text, tr ? "tr" : "en", accessToken, pages);
             if (q) setQuota(q);
             setStatus(bf.id, { status: "done", text: summary });
           } else {
-            const { translation, quota: q } = await aiTranslate(text, targetLang, accessToken);
+            const { translation, quota: q } = await aiTranslate(text, targetLang, accessToken, pages);
             if (q) setQuota(q);
             setStatus(bf.id, { status: "done", text: translation });
           }
@@ -367,6 +382,7 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
                       )}
                     </div>
                     {f.scope && <div className="mt-2 [&>p]:mb-0"><AiScopeWarning language={language} kind={f.scope} units={f.units} /></div>}
+                    {f.pageNote && <PlanLimitNotice language={language} source="ai_doc_pages" className="mt-2" text={f.pageNote} />}
                     {/* Extract sonucu — kompakt önizleme */}
                     {f.status === "done" && f.extract && (f.extract.fields.length > 0) && (
                       <div className="mt-2 flex flex-wrap gap-1.5">

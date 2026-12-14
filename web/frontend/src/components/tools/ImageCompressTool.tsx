@@ -24,6 +24,9 @@ import { totalSizeLimitMessage, useFileLimitMB } from "../../lib/uploadLimits";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
 import { batchAllowance } from "../../lib/photoBatch";
 import { deviceBatchCap, useCurrentPlan } from "../../lib/currentPlan";
+import { canUseTargetSize, targetSizeMinPlan } from "../../lib/planTiers";
+import { planDisplayName } from "../../lib/planLimitCopy";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
 import { ProBatchHint, ProBatchNotice, ProRemainingCard } from "./ProBatchNotice";
 
 /**
@@ -180,7 +183,15 @@ export function ImageCompressTool({ language }: { language: Language }) {
   const limitMB = useFileLimitMB();
   const totalSizeError = totalSizeLimitMessage(files.map((f) => f.file), limitMB, language);
   const totalIn = files.reduce((s, f) => s + f.file.size, 0);
-  const batchCap = deviceBatchCap(useCurrentPlan());
+  const planNow = useCurrentPlan();
+  const batchCap = deviceBatchCap(planNow);
+  // "Tam istediğin boyuta getirmek" Başlangıç ve üstü (paket panelden değişir). Altında: hazır kalite seviyesi çalışır, engel yok, önceden söylenir.
+  const targetAllowed = planNow.isAdmin === true || planNow.gateExempt === true || canUseTargetSize(planNow.plan, planNow.teamMember);
+  const targetNote = mode === "target" && !targetAllowed
+    ? (tr
+        ? `Tam istediğin boyuta getirmek ${planDisplayName(targetSizeMinPlan() as never, "tr")} ve üstünde. Şimdilik görsel hazır kalite ayarıyla küçültülür.`
+        : `Fitting to an exact size is on ${planDisplayName(targetSizeMinPlan() as never, "en")} and up. For now the image is shrunk with the standard quality setting.`)
+    : null;
   const paid = batchCap > 1;
   const allow = batchAllowance({ toolId: "gorsel-sikistir", files: files.map((f) => f.file), cap: batchCap, multiple: true });
 
@@ -192,7 +203,7 @@ export function ImageCompressTool({ language }: { language: Language }) {
     }
     if (totalSizeError) return;
     const q = Math.min(0.95, Math.max(0.2, quality / 100));
-    const targetBytes = mode === "target" ? Math.max(1, Math.round(targetKb * 1024)) : undefined;
+    const targetBytes = mode === "target" && targetAllowed ? Math.max(1, Math.round(targetKb * 1024)) : undefined;
     // Ücretsizde yalnız ilk görsel işlenir (önceden söylenir, engellenmez).
     const active = allow.limited ? files.slice(0, allow.process) : files;
     const activeIn = active.reduce((s, f) => s + f.file.size, 0);
@@ -429,6 +440,7 @@ export function ImageCompressTool({ language }: { language: Language }) {
                 ]}
               />
 
+            {targetNote ? <PlanLimitNotice language={language} text={targetNote} source="image_target_size" className="field--full" /> : null}
             {mode === "target" && (
               <div className="field--full grid items-start gap-3 sm:grid-cols-2">
                 <Chips

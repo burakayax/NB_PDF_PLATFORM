@@ -24,6 +24,8 @@ export const COLLAGE_LAYOUT_LIMITS: Record<TierId, number> = { GUEST: 2, FREE: 2
 
 export const TARGET_SIZE_MIN_PLAN: CataloguePlanId = "STARTER";
 export const QR_HIGHRES_MIN_PLAN: CataloguePlanId = "STARTER";
+/** AI Fotoğraf Stüdyosu denemesinde çıktının en uzun kenarı (px): küçük çözünürlük, filigran YOK. Sunucu kopyası: plan-catalogue.ts. */
+export const STUDIO_TRIAL_MAX_SIDE_PX = 800;
 /** Çalışma anında panelden değişebilen en düşük paketler (varsayılan = yukarıdaki sabitler). */
 const minPlans: { target: CataloguePlanId; qr: CataloguePlanId } = { target: TARGET_SIZE_MIN_PLAN, qr: QR_HIGHRES_MIN_PLAN };
 
@@ -163,6 +165,8 @@ export function planAtLeast(plan: string | null | undefined, min: CataloguePlanI
   return t !== "GUEST" && TIER_ORDER.indexOf(t) >= TIER_ORDER.indexOf(min);
 }
 /** Sıkıştırmada hedef boyut (örn. 200 KB): Başlangıç ve üstü. Hazır 3 seviye herkese açıktır. */
+/** Hedef boyutun açıldığı en düşük paket (panelden değişebilir). */
+export const targetSizeMinPlan = (): CataloguePlanId => minPlans.target;
 export const canUseTargetSize = (plan: string | null | undefined, teamMember = false): boolean => planAtLeast(plan, minPlans.target, teamMember);
 /** QR yüksek çözünürlük / vektör indirme: Başlangıç ve üstü. */
 export const canUseQrHighRes = (plan: string | null | undefined, teamMember = false): boolean => planAtLeast(plan, minPlans.qr, teamMember);

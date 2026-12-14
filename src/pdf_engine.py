@@ -2448,7 +2448,14 @@ def _ocr_sinir_hatasi(sayfa: Optional[int]) -> "_OcrSayfaSiniriAsildi":
     )
 
 
-def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, password: Optional[str] = None) -> bool:
+def _pdf_tables_to_excel(
+    pdf_path: str,
+    xlsx_path: str,
+    progress_callback=None,
+    password: Optional[str] = None,
+    ocr_max_pages: Optional[int] = None,
+    bilgi: Optional[dict] = None,
+) -> bool:
     """PDF'teki tabloları Excel'e aktarır.
 
     ÇIKTI BİÇİMİ — sayfa başına ayrı sekme DEĞİL, KESİNTİSİZ tek tablo.
@@ -2575,7 +2582,13 @@ def _pdf_tables_to_excel(pdf_path: str, xlsx_path: str, progress_callback=None, 
 
         # ── 1b) Taranmış sayfalar sessizce atlanmasın: Tesseract OCR ile oku ──
         if scanned_pages:
-            if len(scanned_pages) > _excel_ocr_sayfa_siniri():
+            if ocr_max_pages is not None and ocr_max_pages > 0:
+                # Plan sınırı: ilk N taranmış sayfa okunur, kalanı atlanır (engelleme yok; sonuçta söylenir).
+                if bilgi is not None:
+                    bilgi["ocr_sayfa_toplam"] = len(scanned_pages)
+                    bilgi["ocr_sayfa_islenen"] = min(len(scanned_pages), ocr_max_pages)
+                scanned_pages = scanned_pages[:ocr_max_pages]
+            elif len(scanned_pages) > _excel_ocr_sayfa_siniri():
                 raise _ocr_sinir_hatasi(len(scanned_pages))
             from src.pdfcore import PdfiumReader as _PdfiumReader
             _odoc = None
@@ -2715,9 +2728,15 @@ def pdf_text_to_excel(
     progress_callback=None,
     preserve_tables: bool = False,
     password: Optional[str] = None,
+    ocr_max_pages: Optional[int] = None,
+    bilgi: Optional[dict] = None,
 ) -> bool:
     """
     PDF'i Excel'e aktarır.
+
+    `ocr_max_pages`: planın belge başına taranmış-sayfa (OCR) sınırı. Verilirse ilk N taranmış sayfa
+    okunur, kalanı atlanır (hata verilmez); `bilgi` sözlüğüne `ocr_sayfa_toplam` / `ocr_sayfa_islenen`
+    yazılır. Verilmezse eski davranış: sunucu sınırı (NB_EXCEL_OCR_MAX_PAGES) aşılırsa açıklamalı hata.
     preserve_tables=True ise önce tablo yapısını korumaya çalışır.
     Aksi halde sayfa/satır bazlı metin aktarımı yapar.
     """
@@ -2727,12 +2746,15 @@ def pdf_text_to_excel(
     with tempfile.TemporaryDirectory() as yon_dir:
         duz = upright_copy(pdf_path, yon_dir, password)
         if duz != pdf_path:
-            return pdf_text_to_excel(duz, xlsx_path, progress_callback, preserve_tables, None)
+            return pdf_text_to_excel(duz, xlsx_path, progress_callback, preserve_tables, None, ocr_max_pages, bilgi)
 
     ocr_denendi = False
     if preserve_tables:
         try:
-            return _pdf_tables_to_excel(pdf_path, xlsx_path, progress_callback=progress_callback, password=password)
+            return _pdf_tables_to_excel(
+                pdf_path, xlsx_path, progress_callback=progress_callback, password=password,
+                ocr_max_pages=ocr_max_pages, bilgi=bilgi,
+            )
         except _OkunacakMetinYok as e:
             # Metin katmanı yok (taranmış belge): hata vermek yerine aşağıdaki
             # satır satır aktarıma düş. Tablo yolu OCR'ı zaten denediyse tekrarlanmaz.
@@ -2771,7 +2793,14 @@ def pdf_text_to_excel(
                 if not lines and not ocr_denendi:
                     # Metin katmanı yok (taranmış sayfa) → Tesseract OCR ile metni tanı.
                     _ocr_sayisi += 1
-                    if _ocr_sayisi > _excel_ocr_sayfa_siniri():
+                    if ocr_max_pages is not None and ocr_max_pages > 0:
+                        if _ocr_sayisi > ocr_max_pages:
+                            # Plan sınırı aşıldı: bu taranmış sayfa okunmaz (satır yazılmaz), sonuçta söylenir.
+                            if bilgi is not None:
+                                bilgi["ocr_sayfa_islenen"] = ocr_max_pages
+                                bilgi["ocr_sayfa_toplam"] = _ocr_sayisi
+                            continue
+                    elif _ocr_sayisi > _excel_ocr_sayfa_siniri():
                         # Sayfa sayısı baştan bilinmediği için sınır aşıldığı anda durur.
                         raise _ocr_sinir_hatasi(None)
                     try:

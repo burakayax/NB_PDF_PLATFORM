@@ -5,6 +5,10 @@ import { baseName } from "../../../lib/imageEdit";
 import { fileToCanvas } from "../../../lib/imageOps";
 import type { OcrLine } from "../../../lib/ocr";
 import { PhotoToolShell, type ShellOut } from "./PhotoToolShell";
+import { PlanLimitNotice } from "../../common/PlanLimitNotice";
+import { useCurrentTier } from "../../../lib/currentPlan";
+import { OCR_PAGE_LIMITS } from "../../../lib/planTiers";
+import { pageCapSentence } from "../../../lib/planLimitCopy";
 
 /** OCR satırlarını düz metne çevirir: satır sonları korunur, belirgin boşluklu yerde boş satır konur. */
 export function textFromLines(lines: OcrLine[]): string {
@@ -50,6 +54,9 @@ function ResultText({ out, tr }: { out: ShellOut; tr: boolean }) {
 /** RESİMDEN YAZIYA ÇEVİR — fotoğraf, ekran görüntüsü ya da belge fotoğrafındaki yazıyı cihazda okur (OCR). */
 export function ImageTextExtractTool({ language }: { language: Language }) {
   const tr = language === "tr";
+  const tier = useCurrentTier();
+  // Her görsel bir sayfa sayılır; sınırı aşan görseller işlenmez, sonuçta söylenir (panelden değişir).
+  const cap = OCR_PAGE_LIMITS[tier] > 0 ? OCR_PAGE_LIMITS[tier] : Number.POSITIVE_INFINITY;
   return (
     <PhotoToolShell
       toolId="resimden-yaziya-cevir"
@@ -65,7 +72,8 @@ export function ImageTextExtractTool({ language }: { language: Language }) {
         const { ocrImagesToLines } = await import("../../../lib/ocr");
         // Sırayla: her görsel okunup bırakılır, hepsi aynı anda bellekte tutulmaz.
         const pages: OcrLine[][] = [];
-        for (const f of ctx.files) {
+        const used = ctx.files.slice(0, cap);
+        for (const f of used) {
           const c = await fileToCanvas(f);
           pages.push(...(await ocrImagesToLines([c])));
           c.width = 0;
@@ -80,7 +88,14 @@ export function ImageTextExtractTool({ language }: { language: Language }) {
           note: `${words} ${tr ? "kelime" : "words"}`,
         };
       }}
-      resultExtra={(out) => <ResultText out={out} tr={tr} />}
-    />
+      resultExtra={(out, ctx) => (
+        <>
+          <ResultText out={out} tr={tr} />
+          {ctx.files.length > cap && <PlanLimitNotice language={language} source="ocr_pages" className="mt-3" text={pageCapSentence({ table: OCR_PAGE_LIMITS, tier, language, total: 0, done: true })} />}
+        </>
+      )}
+    >
+      {(ctx) => (ctx.files.length > cap ? <PlanLimitNotice className="field--full" language={language} source="ocr_pages" text={pageCapSentence({ table: OCR_PAGE_LIMITS, tier, language, total: ctx.files.length, done: false })} /> : null)}
+    </PhotoToolShell>
   );
 }

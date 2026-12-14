@@ -5,6 +5,9 @@ import type { Language } from "../../i18n/landing";
 import { ToolRating } from "../common/ToolRating";
 import { ChainResult } from "../chain/ChainResult";
 import { isPaidPlan, useCurrentPlan } from "../../lib/currentPlan";
+import { PlanLimitNotice } from "../common/PlanLimitNotice";
+import { STUDIO_TRIAL_MAX_SIDE_PX, isMonthlyTrialTool } from "../../lib/planTiers";
+import { fetchTrialStatus, consumeTrial, type TrialStatus } from "../../api/entitlement";
 import { warmUp } from "../../lib/photoStudio/ai";
 import {
   analyzeBase,
@@ -56,6 +59,26 @@ function download(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/** Deneme çıktısı: en uzun kenar `maxSide` pikseli aşmasın (oran korunur, şeffaflık korunur). */
+function capCanvasSide(src: HTMLCanvasElement, maxSide: number): HTMLCanvasElement {
+  const longest = Math.max(src.width, src.height);
+  if (longest <= maxSide) return src;
+  const k = maxSide / longest;
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(src.width * k));
+  out.height = Math.max(1, Math.round(src.height * k));
+  const ctx = out.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, out.width, out.height);
+  return out;
+}
+
+/** "Bu ayki deneme hakkını kullandın. Başlangıç ₺129/ay" — fiyat sunucudaki fiyat defterinden gelir. */
+function trialUsedText(tr: boolean, label?: string): string {
+  const price = label && label !== "Başlangıç" ? ` ${label}` : "";
+  return tr ? `Bu ayki deneme hakkını kullandın. Başlangıç${price}.` : `You have used this month's trial. Starter${price}.`;
 }
 
 const Section = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
@@ -133,7 +156,38 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
   const [guides, setGuides] = useState<ReturnType<typeof compose>["guides"] | null>(null);
 
   const planState = useCurrentPlan();
-  const gate: null | "login" | "upgrade" = !accessToken ? "login" : !(isAdmin || isPaidPlan(planState)) ? "upgrade" : null;
+  // Ücretsiz üye: "ayda 1 deneme" (panelden araç listesi; küçük çıktı, filigran yok). Kalan hak işlemden ÖNCE ekranda görünür.
+  const freeMember = !!accessToken && !(isAdmin || isPaidPlan(planState));
+  const trialListed = isMonthlyTrialTool("ai-photo-studio");
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
+  const [trialMsg, setTrialMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freeMember || !trialListed || !accessToken) {
+      setTrial(null);
+      return;
+    }
+    let live = true;
+    void fetchTrialStatus(accessToken, "ai-photo-studio").then((s) => live && setTrial(s));
+    return () => {
+      live = false;
+    };
+  }, [freeMember, trialListed, accessToken]);
+  const trialMode = freeMember && trial?.applies === true;
+  const trialLeft = trialMode ? (trial?.remaining ?? 0) : 0;
+  const trialMaxSide = trial?.maxSidePx ?? STUDIO_TRIAL_MAX_SIDE_PX;
+  const gate: null | "login" | "upgrade" | "trialUsed" | "trialLoading" = !accessToken
+    ? "login"
+    : !freeMember
+      ? null
+      : !trialListed
+        ? "upgrade"
+        : trial === null
+          ? "trialLoading"
+          : !trial.applies
+            ? "upgrade"
+            : trialLeft > 0 || done
+              ? null
+              : "trialUsed";
 
   const preset: PhotoPreset = useMemo(() => {
     if (presetId === CUSTOM_PRESET_ID) {
@@ -258,8 +312,21 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
     if (!composedRef.current) return;
     setBusy(true);
     try {
+      let source = composedRef.current;
+      if (trialMode) {
+        // Deneme: hakkı SUNUCUDA kullan (ayda 1); hak yoksa indirme olmaz, nedeni söylenir. Çıktı küçültülür, filigran yok.
+        const used = await consumeTrial(accessToken!, "ai-photo-studio");
+        if (!used.ok) {
+          setTrial((t) => (t ? { ...t, remaining: 0 } : t));
+          setTrialMsg(used.message ?? trialUsedText(tr, trial?.starterPrice));
+          return;
+        }
+        setTrial((t) => (t ? { ...t, remaining: 0, used: (t.used ?? 0) + 1, starterPrice: used.starterPrice ?? t.starterPrice } : t));
+        setTrialMsg(trialUsedText(tr, used.starterPrice ?? trial?.starterPrice));
+        source = capCanvasSide(source, trialMaxSide);
+      }
       const kb = Number(maxKb);
-      const r = await exportCanvas(composedRef.current, {
+      const r = await exportCanvas(source, {
         format, dpi, maxKb: Number.isFinite(kb) && kb > 0 ? kb : null, flattenColor: flatten,
       });
       download(r.blob, `${fileName || "fotograf"}-${preset.id}.${format}`);
@@ -358,9 +425,11 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
               : "AI that prepares your ID, biometric, CV and LinkedIn photos in seconds and swaps the background is coming very soon. Your photo is processed on your device, never uploaded."}
           </p>
         </div>
+      ) : gate === "trialLoading" ? (
+        <div className="flex items-center justify-center gap-2 rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-sm text-slate-300"><Loader2 className="h-4 w-4 animate-spin" />{tr ? "Deneme hakkın kontrol ediliyor…" : "Checking your trial…"}</div>
       ) : gate ? (
         <div className="rounded-3xl border border-fuchsia-400/25 bg-fuchsia-500/[0.06] p-8 text-center">
-          <p className="text-lg font-bold text-white">{gate === "login" ? (tr ? "Ücretsiz hesabınla devam et" : "Continue with a free account") : (tr ? "Başlangıç ve üzeri plan gerekir" : "Needs a Starter-or-higher plan")}</p>
+          <p className="text-lg font-bold text-white">{gate === "login" ? (tr ? "Ücretsiz hesabınla devam et" : "Continue with a free account") : gate === "trialUsed" ? trialUsedText(tr, trial?.starterPrice) : (tr ? "Başlangıç ve üzeri plan gerekir" : "Needs a Starter-or-higher plan")}</p>
           <button type="button" onClick={gate === "login" ? onLogin : onUpgrade} className="mt-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white">{gate === "login" ? (tr ? "Giriş yap / ücretsiz üye ol" : "Log in / sign up free") : (tr ? "Planları gör" : "See plans")}</button>
         </div>
       ) : (
@@ -443,6 +512,15 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
 
           {/* SAĞ: seçenekler */}
           <div className="space-y-4">
+            {trialMode ? (
+              <PlanLimitNotice
+                language={language}
+                source="photo_studio_trial"
+                text={trialLeft > 0
+                  ? (tr ? `Ücretsiz deneme: bu ay ${trial?.limit ?? 1} indirme hakkın var. Çıktı en uzun kenarı ${trialMaxSide} piksel olan küçük boyutta iner, filigran yok.` : `Free trial: you have ${trial?.limit ?? 1} download this month. The output is small (longest side ${trialMaxSide} px), no watermark.`)
+                  : (trialMsg ?? trialUsedText(tr, trial?.starterPrice))}
+              />
+            ) : null}
             <Section title={tr ? "1 · Ne için kullanacaksınız?" : "1 · What is it for?"}>
               <OptionCard
                 visual={<ImageIcon className="h-7 w-7" />}
@@ -567,7 +645,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
               ) : null}
               <p className="mt-1.5 text-[12px] text-slate-500">{tr ? "e-Devlet, kurum ve başvuru formları genellikle dosya boyutu sınırı koyar." : "Portals and application forms often cap the file size."}</p>
 
-              {preset.mmW ? (
+              {preset.mmW && !trialMode ? (
                 <div className="mt-4 border-t border-white/10 pt-3">
                   <Chips
                     icon={Grid3x3}
@@ -579,7 +657,7 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                 </div>
               ) : null}
 
-              <div className="mt-4 border-t border-white/10 pt-3">
+              {!trialMode ? (<div className="mt-4 border-t border-white/10 pt-3">
                 <Check_ checked={multi} onChange={(v) => { setMulti(v); if (v && !multiIds.length) setMultiIds([preset.id]); }} label={tr ? "Birden fazla ölçüyü birlikte indir (ZIP)" : "Download several sizes together (ZIP)"} hint={tr ? "Aynı fotoğraftan, seçtiğiniz tüm ölçüler" : "Every size you pick from the same photo"} />
                 {multi ? (
                   <div className="mt-2 grid max-h-52 gap-1 overflow-auto pr-1">
@@ -591,11 +669,11 @@ export function PhotoStudioTool({ language, accessToken, onLogin, onUpgrade, com
                     ))}
                   </div>
                 ) : null}
-              </div>
+              </div>) : null}
             </Section>
 
             <div className="space-y-2">
-              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy} className="nbs-stick flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
+              <button type="button" onClick={() => void downloadMain()} disabled={phase !== "ready" || busy || (trialMode && trialLeft <= 0)} className="nbs-stick flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 px-6 py-4 text-[15px] font-bold text-white shadow-[0_12px_32px_-10px_rgba(168,85,247,0.7)] transition hover:brightness-110 disabled:opacity-40">
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}{tr ? "Fotoğrafı indir" : "Download photo"}
               </button>
               {sheet !== "none" && preset.mmW ? (

@@ -78,13 +78,15 @@ export async function renderPdfToCanvases(
   file: File,
   scale = 2,
   maxPages = MAX_OCR_PAGES,
+  /** İlk işlenecek sayfa (1'den başlar) — büyük belgeler parça parça işlensin (bellek). */
+  firstPage = 1,
 ): Promise<HTMLCanvasElement[]> {
   const data = new Uint8Array(await file.arrayBuffer());
   const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
-  const n = Math.min(doc.numPages, maxPages);
+  const n = Math.min(doc.numPages, firstPage + maxPages - 1);
   const canvases: HTMLCanvasElement[] = [];
   try {
-    for (let i = 1; i <= n; i++) {
+    for (let i = firstPage; i <= n; i++) {
       const page = await doc.getPage(i);
       const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
@@ -371,10 +373,12 @@ export async function ocrPdfToText(
   onProgress?: (p: OcrProgress) => void,
   /** true → her sayfa `<<<SAYFA n>>>` satırıyla başlar (sözleşme denetçisi sayfa no hesaplar). */
   pageMarkers = false,
+  /** Plan sayfa sınırı (yoksa yalnız genel üst sınır). */
+  maxPages: number = MAX_TEXT_OCR_PAGES,
 ): Promise<string> {
   const data = new Uint8Array(await file.arrayBuffer());
   const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
-  const totalPages = Math.min(doc.numPages, MAX_TEXT_OCR_PAGES);
+  const totalPages = Math.max(1, Math.min(doc.numPages, MAX_TEXT_OCR_PAGES, maxPages));
 
   let completedPages = 0;
   const worker = await createWorker("tur+eng", 1, {

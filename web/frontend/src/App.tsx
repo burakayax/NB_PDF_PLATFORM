@@ -236,8 +236,8 @@ import { resetChain } from "./lib/chain/store";
 import { cancelDelivery } from "./lib/chain/deliver";
 import { setCurrentPlan, useCurrentTier } from "./lib/currentPlan";
 import { preloadPlanRuntime } from "./lib/deviceToolAccess";
-import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS } from "./lib/planTiers";
-import { overLimitSentence } from "./lib/planLimitCopy";
+import { IMAGE_TO_PDF_LIMITS, MERGE_FILE_LIMITS, OCR_PAGE_LIMITS } from "./lib/planTiers";
+import { overLimitSentence, pageCapSentence } from "./lib/planLimitCopy";
 import { PlanLimitNotice } from "./components/common/PlanLimitNotice";
 import { QuotaMeter } from "./components/workspace/QuotaMeter";
 import { ToolHowTo } from "./components/common/ToolHowTo";
@@ -878,6 +878,8 @@ function App() {
   const [compressAllowRaster, setCompressAllowRaster] = useState(false);
   const lastRunCompressTargetKbRef = useRef(0);
   const lastRunCompressRasterRef = useRef(false);
+  /** Son işte plan sayfa sınırı yüzünden taranmış sayfaların bir kısmı okunmadı mı (PDF'ten Excel). */
+  const lastRunOcrCapRef = useRef(false);
   const [pdfToImgFmt, setPdfToImgFmt] = useState("jpg");
   const [pdfToImgPages, setPdfToImgPages] = useState("");
   /** PDF/A uyumluluk düzeyi — 2b çoğu kurumun istediği düzey. */
@@ -1377,6 +1379,8 @@ function App() {
     compressTargetKb?: number;
     /** Hedef boyutta görüntüye çevirmeye izin verilmiş miydi. */
     compressRasterAllowed?: boolean;
+    /** Plan sayfa sınırı yüzünden taranmış sayfaların yalnız ilk N tanesi okundu. */
+    ocrCapped?: boolean;
   } | null>(null);
   const prevSelectedFeatureIdRef = useRef<FeatureId | null>(null);
   const chainPendingRef = useRef<{ files: File[]; toolId: FeatureId } | null>(null);
@@ -2528,6 +2532,7 @@ function App() {
             sourceBytes: lastRunInputBytesRef.current || undefined,
             compressTargetKb: lastRunCompressTargetKbRef.current || undefined,
             compressRasterAllowed: lastRunCompressRasterRef.current,
+            ocrCapped: lastRunOcrCapRef.current,
           });
         } else {
           showToast(
@@ -5472,6 +5477,7 @@ function App() {
       lastRunCompressTargetKbRef.current =
         selectedFeature.id === "compress" && uploads.length <= 1 ? compressTargetKb : 0;
       lastRunCompressRasterRef.current = compressAllowRaster;
+      lastRunOcrCapRef.current = false;
       setToolRunClock(0);
 
       genericToolStalemateTriggeredRef.current = false;
@@ -5587,6 +5593,8 @@ function App() {
                 getAccessToken: () => accessTokenLiveRef.current,
                 onProgress: (st) => setToolJobProgress(st),
               });
+              const ocrX = done.extra;
+              lastRunOcrCapRef.current = !!ocrX && typeof ocrX.ocr_sayfa_toplam === "number" && typeof ocrX.ocr_sayfa_islenen === "number" && ocrX.ocr_sayfa_islenen < ocrX.ocr_sayfa_toplam;
               // toolJobProgress burada SIFIRLANMAZ: sonuç indirilirken çubuk geri
               // sarıp sahte yüzde göstermesin; işlem bitince aşağıda temizlenir.
               return {
@@ -8114,7 +8122,16 @@ function App() {
                       processedOnDevice={!!resultReady.onDevice}
                       subtitle={compressResultSubtitle}
                       onClose={() => setMergeShareReady(null)}
-                    />
+                    >
+                      {resultReady.ocrCapped ? (
+                        <PlanLimitNotice
+                          language={language}
+                          source="ocr_pages_excel"
+                          className="mx-auto mt-4 max-w-xl"
+                          text={pageCapSentence({ table: OCR_PAGE_LIMITS, tier: planTier, language, total: 0, done: true })}
+                        />
+                      ) : null}
+                    </ToolResultPanel>
                   </section>
                 ) : null}
                 <section

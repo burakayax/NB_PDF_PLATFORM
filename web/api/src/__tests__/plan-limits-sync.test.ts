@@ -67,6 +67,7 @@ describe("plan merdiveni (2026-12-14): sunucu kataloğu ve ön yüz kopyası ayn
       "MONTHLY_TRIAL_TOOLS",
       "TARGET_SIZE_MIN_PLAN",
       "QR_HIGHRES_MIN_PLAN",
+      "STUDIO_TRIAL_MAX_SIDE_PX",
       "TIER_ORDER",
     ] as const) {
       expect(fe[k], k).toEqual((cat as Record<string, unknown>)[k]);
