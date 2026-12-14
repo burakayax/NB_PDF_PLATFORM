@@ -12,8 +12,8 @@ export const TIER_ORDER: readonly TierId[] = ["GUEST", "FREE", "STARTER", "PLUS"
 
 /** Cihaz araçlarında (PDF + fotoğraf) tek seferde işlenecek dosya sayısı. Ücretsiz/Başlangıç 1, Plus 5, Pro 25, İşletme 50. */
 export const DEVICE_BATCH_LIMITS: Record<TierId, number> = { GUEST: 1, FREE: 1, STARTER: 1, PLUS: 5, PRO: 25, BUSINESS: 50 };
-/** Cihaz araçlarında dosya başına boyut (MB). Misafir 80 (değişmedi). */
-export const DEVICE_FILE_SIZE_MB: Record<TierId, number> = { GUEST: 80, FREE: 80, STARTER: 150, PLUS: 250, PRO: 500, BUSINESS: 1000 };
+/** Cihaz araçlarında dosya başına boyut (MB). Misafir 50 (2026-12-14: 80→50). */
+export const DEVICE_FILE_SIZE_MB: Record<TierId, number> = { GUEST: 50, FREE: 80, STARTER: 150, PLUS: 250, PRO: 500, BUSINESS: 1000 };
 
 export const MERGE_FILE_LIMITS: Record<TierId, number> = { GUEST: 10, FREE: 25, STARTER: 50, PLUS: 100, PRO: 250, BUSINESS: 500 };
 export const IMAGE_TO_PDF_LIMITS: Record<TierId, number> = { GUEST: 20, FREE: 50, STARTER: 100, PLUS: 200, PRO: 500, BUSINESS: 500 };

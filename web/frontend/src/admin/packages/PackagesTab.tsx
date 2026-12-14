@@ -357,7 +357,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
             closed: [...(p?.closedDeviceTools ?? [])],
           };
         }
-        const gl = d.guestLimits ?? { pdfFileSizeMB: 80, mediaFileSizeMB: 100, mediaBatchLimit: 1 };
+        const gl = d.guestLimits ?? { pdfFileSizeMB: 50, mediaFileSizeMB: 100, mediaBatchLimit: 1 };
         next.GUEST = { features: [], closed: [...(d.guestClosedTools ?? [])], limits: { pdf: String(gl.pdfFileSizeMB), media: String(gl.mediaFileSizeMB), batch: String(gl.mediaBatchLimit) } };
         setPlanForms(next);
         savedForms.current = JSON.stringify(next);
@@ -1036,14 +1036,14 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
 
           <Panel
             title="Misafir (üyeliksiz) sınırları"
-            help="Üye olmadan gelen ziyaretçinin dosya boyutu sınırları. Değiştirirseniz hemen sitedeki yükleme alanlarındaki 'en çok X MB' yazısı ve kontrol değişir. Boş bırakmayın; varsayılanlar bugünkü değerlerdir (PDF 80 MB, video/ses 100 MB, tek seferde 1 dosya)."
+            help="Üye olmadan gelen ziyaretçinin dosya boyutu sınırları. Değiştirirseniz hemen sitedeki yükleme alanlarındaki 'en çok X MB' yazısı ve kontrol değişir. Boş bırakmayın; varsayılanlar bugünkü değerlerdir (PDF 50 MB, video/ses 100 MB, tek seferde 1 dosya)."
           >
             <div className="mb-3 rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-3 py-2 text-[12px] leading-relaxed text-[var(--pv-sari)]">
               Bu sınırlar tarayıcıda uygulanır (dosya sunucuya gitmez). Sunucuda çalışan misafir aracı PDF Sıkıştır'ın kendi boyut sınırı ve günlük hakkı ayrıdır ve "Sistem kontrolü" bölümünden yönetilir. Toplu PDF işlemi (çok dosyayı tek seferde sunucuda işleme) Pro paketine bağlıdır ve burada değişmez.
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {([
-                ["pdf", "PDF araçlarında dosya başına en çok (MB)", "Cihazda çalışan PDF ve fotoğraf araçları. 10–200 arası; şimdiki: 80."],
+                ["pdf", "PDF araçlarında dosya başına en çok (MB)", "Cihazda çalışan PDF ve fotoğraf araçları. 10–200 arası; şimdiki: 50."],
                 ["media", "Video ve ses araçlarında dosya başına en çok (MB)", `10–500 arası; şimdiki: 100. Telefonda cihazın kendi ${MEDIA_MOBILE_INPUT_MB} MB sınırı ayrıca geçerlidir.`],
                 ["batch", "Video ve ses araçlarında tek seferde dosya sayısı", "1–10 arası; şimdiki: 1."],
               ] as const).map(([key, label, hint]) => (

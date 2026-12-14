@@ -145,7 +145,7 @@ export const TOOL_SEO = {
       "PDF Birleştirme — online ve ücretsiz",
       "PDF dosyalarını tarayıcınızda anında birleştirin. Birden fazla PDF'i tek belgede toplayın — kurulum veya üyelik gerekmez.",
       "PDF Birleştirme",
-      "Birden fazla PDF'i sürükle-bırak ile tek belgede birleştirin — üyelik veya kayıt gerekmez. Dosyalarınız sunucuya gitmeden tarayıcınızda işlenir (tamamen gizli), sonuç saniyeler içinde otomatik indirilir; 80 MB'a kadar ücretsiz ve sınırsız.",
+      "Birden fazla PDF'i sürükle-bırak ile tek belgede birleştirin — üyelik veya kayıt gerekmez. Dosyalarınız sunucuya gitmeden tarayıcınızda işlenir (tamamen gizli), sonuç saniyeler içinde otomatik indirilir; üyeliksiz 50 MB'a, ücretsiz üyelikle 80 MB'a kadar.",
       ["pdf birleştirme", "pdf birleştir", "pdf merge", "kayıt olmadan pdf birleştirme", "üyeliksiz pdf birleştirme", "iki pdf birleştirme"],
       [
         { q: "PDF dosyalarını üye olmadan, online ve ücretsiz nasıl birleştiririm?", a: "Dosyalarınızı sürükleyip bırakın, sırayı ayarlayın ve birleştir deyin. PDF'iniz sunucuya gönderilmeden cihazınızda birleştirilir ve saniyeler içinde otomatik indirilir — üyelik yok, kurulum yok." },

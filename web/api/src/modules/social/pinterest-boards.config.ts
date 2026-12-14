@@ -190,6 +190,7 @@ export const TOOL_BOARD: Record<string, PinBoardKey> = {
   "ses-kaydi": "pdf-duzenleme",
   "ses-kesme": "pdf-duzenleme",
   "ses-sikistirma": "pdf-duzenleme",
+  "ses-yaziya-cevirme": "pdf-duzenleme",
   "ses-ters-cevirme": "pdf-duzenleme",
   "ses-yukseltme": "pdf-duzenleme",
   "sessizlik-silme": "pdf-duzenleme",

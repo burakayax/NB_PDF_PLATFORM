@@ -149,7 +149,7 @@ describe("Paket ve fiyat ekranı", () => {
     await screen.findByText("Paket ve fiyat");
     await user.click(screen.getByText("Araç erişimi"));
     const pdf = screen.getByTestId("guest-limit-pdf") as HTMLInputElement;
-    expect(pdf.value).toBe("80");
+    expect(pdf.value).toBe("50");
     expect((screen.getByTestId("guest-limit-media") as HTMLInputElement).value).toBe("100");
     expect((screen.getByTestId("guest-limit-batch") as HTMLInputElement).value).toBe("1");
     await user.clear(pdf);

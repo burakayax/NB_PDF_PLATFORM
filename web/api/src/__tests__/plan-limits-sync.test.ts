@@ -79,8 +79,8 @@ describe("plan merdiveni (2026-12-14): sunucu kataloğu ve ön yüz kopyası ayn
       expect((fe.DEVICE_BATCH_LIMITS as Record<string, number>)[id]).toBe(cat.deviceBatchLimit(id));
       expect((fe.DEVICE_FILE_SIZE_MB as Record<string, number>)[id]).toBe(PLAN_LIMITS[id].fileSizeLimitMB);
     }
-    // Misafir: PDF 80 MB (misafir 50 MB'a İNMEDİ; ölçüm sonrası karar), toplu yok.
-    expect((fe.DEVICE_FILE_SIZE_MB as Record<string, number>).GUEST).toBe(80);
+    // Misafir: PDF 50 MB (2026-12-14: Patron kararıyla 80→50), toplu yok.
+    expect((fe.DEVICE_FILE_SIZE_MB as Record<string, number>).GUEST).toBe(50);
     expect((fe.DEVICE_BATCH_LIMITS as Record<string, number>).GUEST).toBe(1);
   });
 

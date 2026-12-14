@@ -95,7 +95,7 @@ export async function getGuestClosedTools(): Promise<string[]> {
 
 /** Misafir (üyeliksiz) sınırları: panelden değiştirilebilir; kayıt yoksa bugünkü sabit değerler. Tarayıcıda uygulanır. */
 export type GuestLimits = { pdfFileSizeMB: number; mediaFileSizeMB: number; mediaBatchLimit: number };
-export const GUEST_LIMIT_DEFAULTS: GuestLimits = { pdfFileSizeMB: 80, mediaFileSizeMB: MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB, mediaBatchLimit: MEDIA_PLAN_LIMITS.GUEST.batchLimit };
+export const GUEST_LIMIT_DEFAULTS: GuestLimits = { pdfFileSizeMB: 50, mediaFileSizeMB: MEDIA_PLAN_LIMITS.GUEST.fileSizeLimitMB, mediaBatchLimit: MEDIA_PLAN_LIMITS.GUEST.batchLimit };
 /** Aşırı/geçersiz değerler kaydedilmez: dışına çıkan sayı en yakın sınıra çekilir, sayı olmayan varsayılana döner. */
 export const GUEST_LIMIT_BOUNDS = { pdfFileSizeMB: [10, 200], mediaFileSizeMB: [10, 500], mediaBatchLimit: [1, 10] } as const;
 

@@ -75,8 +75,8 @@ describe("cihaz aracı kapatma", () => {
 });
 
 describe("misafir sınırları", () => {
-  it("kayıt yokken bugünkü sabit değerler (PDF 80 MB, video/ses 100 MB, toplu 1)", async () => {
-    expect(await getGuestLimits()).toEqual({ pdfFileSizeMB: 80, mediaFileSizeMB: 100, mediaBatchLimit: 1 });
+  it("kayıt yokken bugünkü sabit değerler (PDF 50 MB, video/ses 100 MB, toplu 1)", async () => {
+    expect(await getGuestLimits()).toEqual({ pdfFileSizeMB: 50, mediaFileSizeMB: 100, mediaBatchLimit: 1 });
   });
 
   it("panelden kaydedilen değer okunur; aşırı değer sınıra çekilir, sayı olmayan varsayılana döner", async () => {
