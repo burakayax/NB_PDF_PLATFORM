@@ -52,6 +52,11 @@ export const TIER_TABLE_BOUNDS: Record<keyof Pick<TierBook, "mergeFileLimits" | 
   upscaleMaxFactor: [1, 16],
   collageLayoutLimits: [1, 99],
 };
+/**
+ * OCR ve yapay zekâ sayfa sınırında 0 yalnız MİSAFİRDE geçerlidir ve "üyelik ister" demektir.
+ * Ücretsiz üye ve üstünde 0 kabul edilmez (aracı sessizce kapatır; kapatmak için araç kilidi kullanılır).
+ */
+const ZERO_MEANS_LOGIN_ONLY: ReadonlyArray<keyof typeof TIER_TABLE_BOUNDS> = ["ocrPageLimits", "aiDocPageLimits"];
 export const TIER_TABLE_KEYS = Object.keys(TIER_TABLE_BOUNDS) as Array<keyof typeof TIER_TABLE_BOUNDS>;
 const PAID: CataloguePlanId[] = ["FREE", "STARTER", "PLUS", "PRO", "BUSINESS"];
 const TRIAL_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
@@ -108,10 +113,11 @@ export function sanitizeSavedTierBook(raw: unknown, strict = false): SavedTierBo
     const row = raw[key];
     if (row === undefined) continue;
     if (!isRecord(row)) { bad(key); continue; }
-    const [lo, hi] = TIER_TABLE_BOUNDS[key];
+    const [lo0, hi] = TIER_TABLE_BOUNDS[key];
     const clean: Record<string, number> = {};
     for (const t of TIER_ORDER) {
       if (!(t in row)) continue;
+      const lo = t !== "GUEST" && ZERO_MEANS_LOGIN_ONLY.includes(key) ? Math.max(1, lo0) : lo0;
       if (isInt(row[t], lo, hi)) clean[t] = row[t] as number;
       else bad(`${key}.${t}`);
     }
@@ -143,6 +149,66 @@ export function sanitizeSavedTierBook(raw: unknown, strict = false): SavedTierBo
     else bad(key);
   }
   return out as SavedTierBook;
+}
+
+/** Panel kaydı kuralı ihlal ediyor (mesaj yöneticiye aynen gösterilir; sade Türkçe). */
+export class TierBookValidationError extends Error {}
+
+const TIER_LABEL_TR: Record<TierId, string> = { GUEST: "Misafir", FREE: "Ücretsiz üye", STARTER: "Başlangıç", PLUS: "Plus", PRO: "Pro", BUSINESS: "İşletme" };
+const TABLE_LABEL_TR: Record<string, string> = {
+  mergeFileLimits: "PDF Birleştir dosya sayısı",
+  imageToPdfLimits: "Görselden PDF görsel sayısı",
+  ocrPageLimits: "Taranmış belge (OCR) sayfa sınırı",
+  aiDocPageLimits: "Yapay zekâ sayfa sınırı",
+  upscaleMaxFactor: "Resim Büyütme katsayısı",
+  collageLayoutLimits: "Kolaj yerleşim sayısı",
+  videoDuration: "Video süresi",
+  audioDuration: "Ses süresi",
+};
+
+/**
+ * Paket sırası: Misafir ≤ Ücretsiz ≤ Başlangıç ≤ Plus ≤ Pro ≤ İşletme. Alttaki paketin sınırı üsttekinden büyük olamaz
+ * (eşitlik serbest). Süre/çözünürlükte boş (sınırsız) en üsttür. Boş liste = kural sağlanıyor.
+ */
+export function validateTierHierarchy(book: TierBook): string[] {
+  const errors: string[] = [];
+  for (const key of TIER_TABLE_KEYS) {
+    const vals = book[key];
+    for (let i = 1; i < TIER_ORDER.length; i++) {
+      const lo = TIER_ORDER[i - 1];
+      const hi = TIER_ORDER[i];
+      if (vals[lo] > vals[hi]) {
+        errors.push(`${TABLE_LABEL_TR[key]}: ${TIER_LABEL_TR[lo]} (${vals[lo]}) değeri ${TIER_LABEL_TR[hi]} (${vals[hi]}) değerinden büyük olamaz.`);
+      }
+    }
+  }
+  for (const key of ["videoDuration", "audioDuration"] as const) {
+    for (const field of ["maxMinutes", "maxHeightPx"] as const) {
+      const num = (t: TierId) => book[key][t][field] ?? Number.POSITIVE_INFINITY;
+      for (let i = 1; i < TIER_ORDER.length; i++) {
+        const lo = TIER_ORDER[i - 1];
+        const hi = TIER_ORDER[i];
+        if (num(lo) > num(hi)) {
+          errors.push(`${TABLE_LABEL_TR[key]}${field === "maxHeightPx" ? " (çözünürlük)" : ""}: ${TIER_LABEL_TR[lo]} değeri ${TIER_LABEL_TR[hi]} değerinden büyük olamaz.`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * "Ayda 1 deneme" listesi: yalnız ücretsiz üyede KAPALI ve Başlangıç'ta AÇIK araçlar girebilir (Plus/Pro'ya özel bir araç
+ * ücretsiz üyeye deneme olarak açılamaz). Sunucu aracı olmayan tek istisna AI Fotoğraf Stüdyosu'dur (extraAllowed).
+ */
+export function validateTrialTools(tools: readonly string[], ctx: { freeFeatures: readonly string[]; starterFeatures: readonly string[]; extraAllowed?: readonly string[] }): string[] {
+  const errors: string[] = [];
+  for (const id of tools) {
+    if (ctx.extraAllowed?.includes(id)) continue;
+    if (ctx.freeFeatures.includes(id)) errors.push(`"${id}" ücretsiz üyede zaten açık; deneme listesine konamaz.`);
+    else if (!ctx.starterFeatures.includes(id)) errors.push(`"${id}" Başlangıç paketinde açık değil (ya da tanınmıyor); deneme listesine konamaz.`);
+  }
+  return errors;
 }
 
 /** Varsayılan + kayıtlı geçersiz kılmalar = çalışma anında geçerli defter. */

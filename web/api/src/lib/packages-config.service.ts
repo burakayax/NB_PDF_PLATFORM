@@ -10,7 +10,7 @@ import {
   type PlanLimits,
   type PlanPrice,
 } from "./plan-catalogue.js";
-import { resolveTierBook, sanitizeSavedTierBook, patchSavedTierBook, type SavedTierBook, type TierBook } from "./tier-book.js";
+import { resolveTierBook, sanitizeSavedTierBook, patchSavedTierBook, validateTierHierarchy, TierBookValidationError, type SavedTierBook, type TierBook } from "./tier-book.js";
 import { getSetting, registerPackagesMergedInvalidator, setSetting } from "./site-config.service.js";
 import { SITE_SETTING_KEYS } from "./site-setting-keys.js";
 
@@ -360,6 +360,9 @@ export async function upsertPackagesConfigPartial(patch: {
   if (patch.tierBook !== undefined) {
     // Katı doğrulama: geçersiz alan hata verir (yanlış rakam kaydedilmesin).
     next.tierBook = patchSavedTierBook(next.tierBook, patch.tierBook);
+    // Paket sırası bozulamaz (alttaki üsttekinden büyük olamaz): kayıt reddedilir.
+    const order = validateTierHierarchy(resolveTierBook(next.tierBook as SavedTierBook));
+    if (order.length) throw new TierBookValidationError(order.join(" "));
   }
   await setSetting(SITE_SETTING_KEYS.PACKAGES_CONFIG, next);
 }

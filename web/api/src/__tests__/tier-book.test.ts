@@ -84,3 +84,49 @@ describe("ayda 1 deneme (şemasız: işlem kaydından)", () => {
     expect(monthStartMs(now, "Bad/Zone")).toBe(Date.UTC(2026, 10, 30, 21, 0, 0));
   });
 });
+
+import { PHOTO_STUDIO_TOOL_ID } from "../lib/plan-catalogue.js";
+import { planDefinitions } from "../modules/subscription/subscription.config.js";
+import { validateTierHierarchy, validateTrialTools } from "../lib/tier-book.js";
+
+describe("kademe defteri: sıra ve deneme listesi denetimi", () => {
+  const ctx = {
+    freeFeatures: planDefinitions.FREE.allowedFeatures as readonly string[],
+    starterFeatures: planDefinitions.STARTER.allowedFeatures as readonly string[],
+    extraAllowed: [PHOTO_STUDIO_TOOL_ID],
+  };
+
+  it("varsayılan defter sırayı bozmaz ve varsayılan deneme listesi kurala uyar", () => {
+    expect(validateTierHierarchy(defaultTierBook())).toEqual([]);
+    expect(validateTrialTools(defaultTierBook().monthlyTrialTools, ctx)).toEqual([]);
+  });
+
+  it("alttaki paket üsttekinden büyükse kayıt reddedilir (panel yaması)", () => {
+    const saved = patchSavedTierBook({}, { mergeFileLimits: { FREE: 999 } });
+    expect(validateTierHierarchy(resolveTierBook(saved)).join(" ")).toMatch(/Ücretsiz üye \(999\).*Başlangıç/);
+    // eşitlik serbest
+    expect(validateTierHierarchy(resolveTierBook(patchSavedTierBook({}, { mergeFileLimits: { FREE: 50 } })))).toEqual([]);
+  });
+
+  it("süre: sınırsız (boş) en üsttür; altta sınırsız, üstte sınırlıysa reddedilir", () => {
+    const bad = resolveTierBook(patchSavedTierBook({}, { videoDuration: { FREE: { maxMinutes: null, maxHeightPx: 720 } } }));
+    expect(validateTierHierarchy(bad).join(" ")).toMatch(/Video süresi/);
+  });
+
+  it("deneme listesi: Plus'a özel, ücretsizde zaten açık ya da bilinmeyen araç girerse reddedilir", () => {
+    const onlyPlus = (planDefinitions.PLUS.allowedFeatures as readonly string[]).find((f) => !ctx.starterFeatures.includes(f));
+    expect(onlyPlus).toBeTruthy();
+    expect(validateTrialTools([onlyPlus as string], ctx)).toHaveLength(1);
+    expect(validateTrialTools([ctx.freeFeatures[0]], ctx)).toHaveLength(1);
+    expect(validateTrialTools(["yok-boyle-arac"], ctx)).toHaveLength(1);
+    expect(validateTrialTools([PHOTO_STUDIO_TOOL_ID], ctx)).toEqual([]);
+  });
+
+  it("OCR/yapay zekâ sayfa sınırı: 0 yalnız misafirde (üyelik ister); ücretsiz ve üstünde 0 reddedilir", () => {
+    expect(() => patchSavedTierBook({}, { ocrPageLimits: { FREE: 0 } })).toThrow();
+    expect(() => patchSavedTierBook({}, { aiDocPageLimits: { PRO: 0 } })).toThrow();
+    expect(() => patchSavedTierBook({}, { ocrPageLimits: { GUEST: 0 } })).not.toThrow();
+    expect(defaultTierBook().ocrPageLimits.GUEST).toBe(0);
+    expect(sanitizeSavedTierBook({ ocrPageLimits: { FREE: 0 } })).toEqual({});
+  });
+});

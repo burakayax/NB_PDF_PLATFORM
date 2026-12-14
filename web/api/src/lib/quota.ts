@@ -3,11 +3,11 @@ import { prisma } from "./prisma.js";
 import { createOrganizationForUser, revertExpiredOverride } from "../modules/organization/organization.service.js";
 import { getPlanDefinitionsResolved } from "../modules/subscription/plan-runtime.js";
 import { isFeatureKey } from "../modules/subscription/subscription.config.js";
-import { PLAN_LIMITS, MAX_SERVER_BATCH, PHOTO_STUDIO_TOOL_ID, businessMonthlyOps } from "./plan-catalogue.js";
+import { PLAN_LIMITS, MAX_SERVER_BATCH, PHOTO_STUDIO_TOOL_ID, MONTHLY_TRIAL_PER_TOOL, businessMonthlyOps } from "./plan-catalogue.js";
 import { ownerGrantsBusiness } from "./team-entitlement.js";
 import { recordTeamActivity } from "./team-activity.js";
 import { getSavedLimits, getTierBook, type SavedLimits } from "./packages-config.service.js";
-import { decideMonthlyTrial } from "./monthly-trial.js";
+import { decideMonthlyTrial, trialUsesThisMonth, isTrialToolFor } from "./monthly-trial.js";
 import { getPriceBook } from "../modules/payment/payment-pricing.js";
 import { totalExtraSeats } from "./team-entitlement.js";
 import { loadDemoContext, type DemoContext } from "../modules/demo/demo.state.js";
@@ -560,6 +560,20 @@ export async function incrementQuota(
 }
 
 /**
+ * "Ayda 1 deneme" bekçisi için (işlemden ÖNCE, işlem dışında okunur): bu araç ücretsiz üyede kilitli ve deneme listesinde mi?
+ * Yarış kapatma: kontrol (`checkQuota`) ile yazma (`checkAndIncrementQuota`) ayrı adımlardır; aynı anda gelen istekler
+ * ikisinde de "hak var" görüp deneme hakkını aşabiliyordu. Bu yüzden sayma+yazma işlemin İÇİNDE, kilit altında yapılır.
+ */
+async function trialGuardFor(toolType: string): Promise<{ trialTools: string[] } | null> {
+  const book = await getTierBook();
+  if (!isTrialToolFor(book.monthlyTrialTools, toolType)) return null;
+  if (toolType === PHOTO_STUDIO_TOOL_ID) return { trialTools: book.monthlyTrialTools };
+  const defs = await getPlanDefinitionsResolved();
+  const lockedForFree = isFeatureKey(toolType) && !defs.FREE.allowedFeatures.includes(toolType);
+  return lockedForFree ? { trialTools: book.monthlyTrialTools } : null;
+}
+
+/**
  * Kota kontrolü ve artırımını tek bir atomik transaction içinde yapar.
  * Eş zamanlı isteklerin kota sınırını aşmasını engeller (race condition fix).
  */
@@ -571,6 +585,7 @@ export async function checkAndIncrementQuota(
   processingTimeMs?: number,
 ): Promise<QuotaCheckResult> {
   let teamMember = false;
+  const trialGuard = await trialGuardFor(toolType);
   const run = () => prisma.$transaction(async (tx): Promise<QuotaCheckResult> => {
     const user = await tx.user.findUnique({
       where: { id: userId },
@@ -612,6 +627,14 @@ export async function checkAndIncrementQuota(
     if (!org) return { allowed: false, reason: "no_organization" };
 
     const timezone = user.timezone || "Europe/Istanbul";
+    // AYDA 1 DENEME — sayma + yazma tek atomik adım: kullanıcı satırı kilitlenir (PostgreSQL: satır kilidi, işlem bitene
+    // kadar tutulur; SQLite: yazma kilidi her işlemi sıraya koyar), kilit alındıktan SONRA sayılır. Aynı anda gelen
+    // istekler sırayla geçer; ilki hakkı yazar, sonrakiler "hak bitti" görür.
+    if (trialGuard && !poolOrg && org.plan === "FREE") {
+      await tx.user.update({ where: { id: userId }, data: { totalOperationsCount: { increment: 0 } } });
+      const used = await trialUsesThisMonth(tx as never, userId, toolType, timezone);
+      if (used >= MONTHLY_TRIAL_PER_TOOL) return { allowed: false, reason: "tool_not_allowed_on_plan" };
+    }
     if (isNewDayInTimezone(org.lastDailyReset, timezone)) {
       org = await tx.organization.update({ where: { id: org.id }, data: { currentDayOperations: 0, bonusDailyOperations: 0, lastDailyReset: new Date() } });
     }

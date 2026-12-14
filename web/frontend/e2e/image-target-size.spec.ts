@@ -45,6 +45,12 @@ test("hedef boyut modu dosyayı istenen sınırın altına indiriyor (Başlangı
   await page.goto("/tools/gorsel-sikistir");
   await expect(page).toHaveURL(/gorsel-sikistir|compress-image/);
 
+  // OTURUM GERİ YÜKLENMEDEN DOSYA SEÇME: sayfa önce ziyaretçi düzeniyle açılır, oturum (yenileme çağrısı) dönünce
+  // üye çalışma alanına geçilir ve araç ekranı YENİDEN kurulur; o ara seçilen dosya kaybolur ("Nasıl küçültelim"
+  // düğmesi hiç çıkmaz). Gerçek kullanıcı da üye ekranı oturunca dosya seçer; test de aynı sırayı bekler.
+  await expect(page.getByRole("button", { name: /Hesap menüsü|Account menu/i })).toBeVisible();
+  await expect(page.locator(".nb-dropzone input[type=file]").first()).toBeAttached();
+
   const kaynak = await buyukJpeg();
   await page.locator(".nb-dropzone input[type=file]").first().setInputFiles({ name: "vesikalik.jpg", mimeType: "image/jpeg", buffer: kaynak });
 

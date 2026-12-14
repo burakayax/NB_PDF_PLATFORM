@@ -30,6 +30,7 @@ import { buildDefaultCampaigns, renderCampaign } from "../modules/email/emailCam
 import { readEmailAutomationConfig } from "../modules/marketing/email-automation.js";
 import { htmlToPlainText } from "../lib/email-html.js";
 import { PLAN_LIMITS } from "../lib/plan-catalogue.js";
+import { findUnfilledPlaceholders, assertNoUnfilledPlaceholders } from "../lib/email-placeholders.js";
 
 const UNSUB = "https://api.example.test/api/email/unsubscribe?token=abc";
 const locales = ["tr", "en"] as const;
@@ -214,5 +215,40 @@ describe("htmlToPlainText", () => {
     expect(t).not.toContain("GIZLI");
     expect(t).not.toContain("a{}");
     expect(t.split("\n").length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("yer tutucu bekçisi: varsayılan e-postaların hepsi geçer", () => {
+  const camps = buildDefaultCampaigns() as Array<Record<string, any>>;
+
+  it("6 varsayılan kampanya ve ay günleri 1,4,9,13,21,30", () => {
+    expect(camps).toHaveLength(6);
+    expect(camps.map((c) => c.triggerDays).sort((a, b) => a - b)).toEqual([1, 4, 9, 13, 21, 30]);
+  });
+
+  for (const [i, c] of camps.entries()) {
+    it(`kampanya ${i + 1}: gönderimdeki ham alanlar bekçiden geçer (simgeler yer tutucu sayılmaz)`, () => {
+      const fields = [c.subjectTr, c.subjectEn, c.titleTr, c.titleEn, c.introTr, c.introEn, c.bodyTr, c.bodyEn, c.ctaLabelTr, c.ctaLabelEn].map((x) => x ?? "");
+      expect(findUnfilledPlaceholders(...fields)).toEqual([]);
+      expect(() => assertNoUnfilledPlaceholders(...fields)).not.toThrow();
+    });
+    for (const locale of locales) {
+      it(`kampanya ${i + 1} ${locale}: üretilen konu/HTML/metin de temiz`, () => {
+        const r = renderCampaign({ ...c, id: "x", enabled: true, couponCode: null } as never, locale, { name: "Ayşe", unsubscribeUrl: UNSUB });
+        expect(findUnfilledPlaceholders(r.subject, r.html, r.text)).toEqual([]);
+      });
+    }
+  }
+
+  for (const { name, mail } of allMails()) {
+    it(`yolculuk e-postası ${name}: yer tutucu kalmaz`, () => {
+      expect(findUnfilledPlaceholders(mail.subject, mail.html, mail.text)).toEqual([]);
+    });
+  }
+
+  it("yeni bir simge eklenirse bekçi bozulmaz; yöneticinin yer tutucusu yine yakalanır", () => {
+    expect(findUnfilledPlaceholders("[YENİ] **Başlık** — açıklama | etiket")).toEqual([]);
+    expect(findUnfilledPlaceholders("[VID] **Video** — x\n[KUPON KODU] yaz")).toEqual(["[KUPON KODU]"]);
+    expect(findUnfilledPlaceholders("Kod: [SON TARİH] **kalın**")).toEqual(["[SON TARİH]"]);
   });
 });

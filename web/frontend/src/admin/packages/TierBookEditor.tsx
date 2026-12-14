@@ -31,11 +31,49 @@ export type TierBookData = {
 const NUM_ROWS: Array<{ key: keyof TierBookData; label: string; help: string }> = [
   { key: "mergeFileLimits", label: "PDF Birleştir: dosya sayısı", help: "Tek seferde birleştirilecek en çok dosya." },
   { key: "imageToPdfLimits", label: "Görselden PDF: görsel sayısı", help: "Tek PDF'e konacak en çok görsel." },
-  { key: "ocrPageLimits", label: "Taranmış belge (OCR): sayfa", help: "Belge başına sayfa. 0 = üyelik ister." },
-  { key: "aiDocPageLimits", label: "Yapay zekâ araçları: sayfa", help: "Belge başına sayfa. 0 = üyelik ister." },
+  { key: "ocrPageLimits", label: "Taranmış belge (OCR): sayfa", help: "Belge başına sayfa. 0 yalnız Misafir'de geçerli: “üyelik ister”. Diğer paketlerde en az 1." },
+  { key: "aiDocPageLimits", label: "Yapay zekâ araçları: sayfa", help: "Belge başına sayfa. 0 yalnız Misafir'de geçerli: “üyelik ister”. Diğer paketlerde en az 1." },
   { key: "upscaleMaxFactor", label: "Resim Büyütme: en çok kat", help: "Örn. 2, 4, 8." },
   { key: "collageLayoutLimits", label: "Kolaj: yerleşim sayısı", help: "Her fotoğraf sayısı için gösterilen yerleşim." },
 ];
+
+/** Paket sırası: alttaki sınır üsttekinden büyük olamaz (sunucu da aynısını denetler). Boş süre = sınırsız = en üst. */
+export function tierOrderProblems(form: TierBookData): string[] {
+  const out: string[] = [];
+  for (const { key, label } of NUM_ROWS) {
+    const row = form[key] as Record<Tier, number>;
+    for (let i = 1; i < TIERS.length; i++) {
+      if (row[TIERS[i - 1]] > row[TIERS[i]]) out.push(`${label}: ${TIER_LABEL[TIERS[i - 1]]} değeri ${TIER_LABEL[TIERS[i]]} değerinden büyük olamaz.`);
+    }
+    if (key === "ocrPageLimits" || key === "aiDocPageLimits") {
+      for (const t of TIERS) {
+        if (t !== "GUEST" && row[t] < 1) out.push(`${label}: ${TIER_LABEL[t]} için 0 olamaz (0 yalnız Misafir'de “üyelik ister” anlamındadır).`);
+      }
+    }
+  }
+  for (const key of ["videoDuration", "audioDuration"] as const) {
+    for (const field of ["maxMinutes", "maxHeightPx"] as const) {
+      const v = (t: Tier) => form[key][t][field] ?? Number.POSITIVE_INFINITY;
+      for (let i = 1; i < TIERS.length; i++) {
+        if (v(TIERS[i - 1]) > v(TIERS[i])) out.push(`${key === "videoDuration" ? "Video" : "Ses"}${field === "maxHeightPx" ? " çözünürlüğü" : " süresi"}: ${TIER_LABEL[TIERS[i - 1]]} değeri ${TIER_LABEL[TIERS[i]]} değerinden büyük olamaz.`);
+      }
+    }
+  }
+  return out;
+}
+
+/** Sunucunun döndürdüğü sade Türkçe uyarıyı çıkarır; yoksa null. */
+function serverMessage(err: unknown): string | null {
+  const raw = err instanceof Error ? err.message : "";
+  try {
+    const j = JSON.parse(raw) as { message?: string; error?: string };
+    const m = j.message ?? j.error;
+    if (m && /[ğüşıöçĞÜŞİÖÇ]/.test(m)) return m;
+  } catch {
+    /* düz metin */
+  }
+  return null;
+}
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -73,14 +111,19 @@ export function TierBookEditor({ accessToken, data, onSaved }: { accessToken: st
     if (JSON.stringify(trialList) !== JSON.stringify(data.monthlyTrialTools)) patch.monthlyTrialTools = trialList;
     if (form.targetSizeMinPlan !== data.targetSizeMinPlan) patch.targetSizeMinPlan = form.targetSizeMinPlan;
     if (form.qrHighResMinPlan !== data.qrHighResMinPlan) patch.qrHighResMinPlan = form.qrHighResMinPlan;
+    const problems = tierOrderProblems(form);
+    if (problems.length) {
+      emitAdminToast({ type: "error", message: `Kaydedilmedi. ${problems.join(" ")}` });
+      return;
+    }
     setBusy(true);
     try {
       await putAdminTierBook(accessToken, patch);
       emitAdminToast({ type: "success", message: "Plan merdiveni kaydedildi. Birkaç saniye içinde sitede geçerli olur." });
       notifyRuntimeRefresh();
       onSaved();
-    } catch {
-      emitAdminToast({ type: "error", message: "Kaydedilemedi: sayılar geçerli aralıkta olmalı." });
+    } catch (err) {
+      emitAdminToast({ type: "error", message: serverMessage(err) ?? "Kaydedilemedi: sayılar geçerli aralıkta olmalı." });
     } finally {
       setBusy(false);
     }
@@ -147,7 +190,7 @@ export function TierBookEditor({ accessToken, data, onSaved }: { accessToken: st
 
       <label className="block text-[13px]">
         <span className="font-semibold">Ayda 1 deneme verilen araçlar (ücretsiz üye)</span>
-        <span className="mt-0.5 block text-[12px] text-[var(--pv-yazi-soluk)]">Araç kimlikleri, virgülle ayrılmış. Yalnız ücretsiz üyede kilitli olan sunucu araçları için geçerlidir.</span>
+        <span className="mt-0.5 block text-[12px] text-[var(--pv-yazi-soluk)]">Araç kimlikleri, virgülle ayrılmış. Yalnız ücretsiz üyede kilitli, Başlangıç'ta açık araçlar girebilir (Plus ve üstüne özel araç kaydedilmez).</span>
         <textarea className={adminInputClass + " mt-1 min-h-[72px]"} value={trialText} onChange={(e) => setTrialText(e.target.value)} aria-label="Ayda 1 deneme araçları" />
       </label>
 
