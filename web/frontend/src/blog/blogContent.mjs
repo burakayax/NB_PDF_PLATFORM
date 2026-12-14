@@ -6541,6 +6541,8 @@ export const BLOG_POSTS = [
         { q: "Dosya boyutu büyükse ne yapmalıyım?", a: "Genelde araya karışan taranmış bir belge sebeptir. Yalnızca onu sıkıştırıp öyle birleştirin; e-Devlet çıktılarının netliğine dokunmayın." },
         { q: "e-Devlet'ten PDF indirme: dosyayı nasıl kaydederim?", a: "Belgeyi e-Devlet'te oluşturduktan sonra ekrandaki PDF olarak indirme seçeneğini kullanın; ekran görüntüsü almayın. İndirdiğiniz dosya zaten dijital ve barkodludur, birleştirme ya da sıkıştırma için doğrudan kullanabilirsiniz." },
         { q: "e-Devlet'ten indirdiğim PDF açılmıyor, ne yapmalıyım?", a: "Önce dosyayı yeniden indirin ve adını ya da uzantısını değiştirmeden açın. Hâlâ açılmıyorsa başka bir PDF okuyucuyla ya da tarayıcınızla deneyin; bazı okuyucular Türkçe karakterleri yanlış gösterebilir. Yeniden indirilen dosya da hiçbir okuyucuda açılmıyorsa e-Devlet'ten belgeyi yeniden oluşturun." },
+        { q: "e-Devlet belgesinin barkod numarası nerede yazar, belge nasıl doğrulanır?", a: "Barkodlu e-Devlet belgelerinin üzerinde bir barkod numarası ve karekod bulunur; konumu belge türüne göre değişir, barkodun ve karekodun çevresine bakın. Doğrulamak için turkiye.gov.tr üzerindeki Belge Doğrulama sayfasına bu barkod numarasını yazarsınız; sayfa yalnızca barkod numarasını ister. e-Devlet mobil uygulamasında karekodu okutarak da doğrulama yapılabilir. Belgeyi birleştirirken ya da sıkıştırırken barkodun okunur kalmasına dikkat edin." },
+        { q: "e-Devlet belgesi yükleme sistemine büyük geliyorsa ne yapmalıyım?", a: "Sınırı yükleme ekranındaki açıklamadan öğrenin. Birden çok belgeyi tek dosyada gönderiyorsanız yalnızca taranmış sayfaları sıkıştırın; barkodlu e-Devlet sayfalarına dokunmayın. UYAP için ayrıntılar UYAP yükleme rehberimizde." },
       ],
     },
     {
@@ -6584,6 +6586,7 @@ export const BLOG_POSTS = [
         { q: "How do I change the order of documents?", a: "After adding the files, drag them into the order you want in the list. The new document is built in that order." },
         { q: "Can I merge screenshots instead?", a: "It is not advisable. Verification barcodes usually do not survive a screenshot and the document may be rejected. Use the portal's download as PDF option." },
         { q: "What if the file size is large?", a: "Usually a scanned document that slipped in is the cause. Compress only that one and then merge, leaving the portal's own output untouched." },
+        { q: "Where is the barcode number on an e-Government document and how do I verify it?", a: "Barcoded e-Government documents carry a barcode number and a QR code; their position varies by document type, so look around the barcode and the QR code. To verify, enter the barcode number on the Document Verification page at turkiye.gov.tr, which asks only for that number. The e-Devlet mobile app can also verify by scanning the QR code. When merging or compressing, keep the barcode readable." },
       ],
     },
   ),

@@ -33,3 +33,4 @@
 2026-12-11 | /blog/edevlet-belgelerini-tek-pdf-yapma | En basa e-Devlet belgesi PDF indirme adimlari eklendi; baslik ve aciklama aranan soruya gore degisti.
 2026-12-11 | fotograf araclari sonuc ekrani | Dosyasiz araclarda (karekod) anlamsiz "0 B -> X, daha buyuk" kutusu kaldirildi.
 2026-12-11 | 50 video/ses arac sayfasi (TR+EN) ve /video | Boyut siniri cevabi paket sinirlariyla uyumlu hale getirildi; her araca ozgu ikinci soru ve eksik ic baglantilar eklendi.
+2026-12-14 | /blog/edevlet-belgelerini-tek-pdf-yapma ve EN karsiligi | e-Devlet belge/barkod numarasi nerede yazar ve nasil dogrulanir sorusu (kaynakli: turkiye.gov.tr Belge Dogrulama) SSS'ye eklendi.
