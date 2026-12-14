@@ -29,6 +29,7 @@ import { QR_TOC_CAROUSELS } from "./blogContentQrToc.mjs";
 import { TIFF_CAROUSELS } from "./blogContentTiff.mjs";
 import { YATAY_CAROUSELS } from "./blogContentYatay.mjs";
 import { TABLO_CAROUSELS } from "./blogContentTablo.mjs";
+import { HAMLE_CAROUSELS } from "./blogContentHamle.mjs";
 import { FOTO_CAROUSELS } from "./blogContentFoto.mjs";
 import { PDF_HEDEF_CAROUSELS } from "./blogContentPdfHedef.mjs";
 
@@ -48,6 +49,7 @@ export const CURATED_CAROUSELS = {
   ...TABLO_CAROUSELS,
   ...FOTO_CAROUSELS,
   ...PDF_HEDEF_CAROUSELS,
+  ...HAMLE_CAROUSELS,
 };
 
 /** @returns {{ hook: string, slides: Array<{title:string,text:string}> } | null} */
