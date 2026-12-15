@@ -42,6 +42,8 @@ export type CampaignTemplate = {
   useCase: string;
   subject: string;
   bodyHtml: string;
+  /** Düğmenin varsayılan hedefi (TargetPicker biçimi) — panelde değiştirilebilir. */
+  ctaTarget?: string;
 };
 
 const ctaButton = (label: string, href: string) =>
@@ -126,7 +128,7 @@ function whatsNewBody(): string {
   const button =
     `<table role="presentation" class="em-btn-table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px;">` +
     `<tr><td align="center" bgcolor="#ea580c" style="border-radius:14px;background-color:#ea580c;">` +
-    `<a class="em-btn-link" href="${MAIL_SITE}/" target="_blank" style="display:block;padding:18px 28px;border-radius:14px;${MAIL_FONT}font-size:19px;font-weight:800;line-height:1.2;color:#ffffff;text-decoration:none;text-align:center;">Hemen deneyin</a>` +
+    `<a class="em-btn-link" href="${MAIL_SITE}/video" target="_blank" style="display:block;padding:18px 28px;border-radius:14px;${MAIL_FONT}font-size:19px;font-weight:800;line-height:1.2;color:#ffffff;text-decoration:none;text-align:center;">Hemen deneyin</a>` +
     `</td></tr></table>`;
 
   const foot =
@@ -143,6 +145,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     useCase:
       "Video, ses ve fotoğraf araçlarını tanıtan hazır e-posta: gerçek ekran görüntüleri, kısa bloklar, tek büyük düğme. Otomatik GÖNDERİLMEZ; yalnız siz seçip gönderirseniz gider.",
     subject: "PDF'den fazlasını yapıyoruz artık",
+    ctaTarget: "page:video",
     bodyHtml: whatsNewBody(),
   },
   {
@@ -150,6 +153,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     title: "Yeni özellik / araç duyurusu",
     useCase: "Yeni bir PDF aracı veya özellik çıktığında kullanın.",
     subject: "Yeni: PDF'den Word'e artık tek tıkla ✨",
+    ctaTarget: "page:home",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>Dosyanızı doğru formatta paylaşmak için uğraşmak zorunda kalmanız canınızı sıkıyordu, biliyoruz.</p>` +
@@ -162,6 +166,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     useCase:
       "Sınırlı süreli bir indirim için. Köşeli parantezli [KUPON KODU] ve [SON TARİH] yerlerini panelde tanımlı GERÇEK kupon ve bitiş tarihiyle doldurmadan gönderilemez.",
     subject: "PRO planda indirim: [SON TARİH] tarihine kadar geçerli",
+    ctaTarget: "page:pricing",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p><strong>PRO plana geçenlere indirim.</strong> Günlük sınır yok ve yapay zekâ araçları açık. Ödeme ekranında şu kupon kodunu kullanabilirsiniz:</p>` +
@@ -174,6 +179,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     title: "Geri kazanım — \"sizi özledik\"",
     useCase: "Bir süredir siteye girmemiş kullanıcılara sıcak bir hatırlatma için kullanın (otomatik 13-gün e-postasından ayrı, manuel/elle gönderim).",
     subject: "Sizi özledik 👋",
+    ctaTarget: "page:home",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>Bir süredir PDF Platform'da görünmüyorsunuz — umarız her şey yolundadır.</p>` +
@@ -185,6 +191,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     title: "İpucu / haber bülteni",
     useCase: "Kullanıcılara ürünle ilgili kısa, değerli bir ipucu paylaşmak için kullanın.",
     subject: "PDF'lerinizi e-postaya sığacak boyuta küçültmenin yolu",
+    ctaTarget: "tool:compress",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>Kısa bir ipucu: Büyük PDF'leri e-postayla göndermeden önce <strong>Sıkıştır</strong> aracımızdan geçirirseniz, dosya boyutunu belirgin ölçüde küçültebilirsiniz.</p>` +
@@ -196,6 +203,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     title: "Teşekkür / birlikte büyüyoruz",
     useCase: "Kullanıcılara teşekkür etmek ve araçları hatırlatmak için kullanın. Sabit sayı veya rakam içermez.",
     subject: "Sizinle birlikte büyüyoruz",
+    ctaTarget: "page:home",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>PDF Platform'u kullandığınız için teşekkür ederiz. Araçlarımızı sizin geri bildirimlerinizle geliştiriyor, sizinle birlikte büyüyoruz.</p>` +
@@ -207,6 +215,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     title: "Anket / geri bildirim daveti",
     useCase: "Kullanıcı görüşü toplamak için kısa bir anket daveti göndermek üzere kullanın.",
     subject: "30 saniyenizi ayırır mısınız?",
+    ctaTarget: "page:contact",
     bodyHtml:
       `<p>Merhaba {{name}},</p>` +
       `<p>PDF Platform'u nasıl daha iyi yapabileceğimizi sizden dinlemek istiyoruz — 30 saniyenizi alacak tek bir soru.</p>` +

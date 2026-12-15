@@ -5,6 +5,8 @@ import { adminInputClass } from "../mosaic/adminPrimitives";
 import { CAMPAIGN_TEMPLATES, findUnfilledPlaceholders } from "./campaignTemplates";
 import { buildEmailPreviewDoc } from "./emailPreviewDoc";
 import { RichTextEditor } from "./RichTextEditor";
+import { TargetPicker } from "../mosaic/TargetPicker";
+import { applyCtaTarget, emailCtaHref, hasCtaButton, readCtaLabel } from "./emailCta";
 
 /**
  * TOPLU E-POSTA — Patron'un elle yazıp gönderdiği tek seferlik duyuru.
@@ -65,6 +67,8 @@ export function BroadcastStudio({ accessToken }: { accessToken: string }) {
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
   const [syncKey, setSyncKey] = useState(0);
+  const [ctaTarget, setCtaTarget] = useState("");
+  const [ctaLabel, setCtaLabel] = useState("");
   const [editorOpen, setEditorOpen] = useState(true);
   const [device, setDevice] = useState<"phone" | "desktop">("desktop");
   const [dark, setDark] = useState(false);
@@ -92,20 +96,27 @@ export function BroadcastStudio({ accessToken }: { accessToken: string }) {
     setTemplateId(id);
     setSubject(tpl.subject);
     setHtml(tpl.bodyHtml);
+    setCtaTarget(tpl.ctaTarget ?? "");
+    setCtaLabel(readCtaLabel(tpl.bodyHtml));
     setSyncKey((k) => k + 1);
     setEditorOpen(tpl.bodyHtml.length < 2500);
     setResult(null);
   };
 
-  const unfilled = useMemo(() => findUnfilledPlaceholders(subject, html), [subject, html]);
+  // Düğme hedefi/yazısı seçildiyse e-postadaki TÜM düğme bağlantılarına uygulanır (önizleme ve gönderim aynı metni kullanır).
+  const showCta = useMemo(() => hasCtaButton(html), [html]);
+  const finalHtml = useMemo(() => (showCta && ctaTarget ? applyCtaTarget(html, ctaTarget, ctaLabel) : html), [html, showCta, ctaTarget, ctaLabel]);
+  const ctaUrl = ctaTarget ? emailCtaHref(ctaTarget) : null;
+
+  const unfilled = useMemo(() => findUnfilledPlaceholders(subject, finalHtml), [subject, finalHtml]);
   const hasText = subject.trim() !== "" && !emptyBody(html);
   const identityOk = audience ? audience.missingIdentity.length === 0 : false;
   const hasRecipients = (audience?.recipients ?? 0) > 0;
   const canSend = hasText && unfilled.length === 0 && identityOk && hasRecipients && !busy;
 
   const previewDoc = useMemo(
-    () => buildEmailPreviewDoc({ subject, html, dark, origin: typeof window === "undefined" ? "" : window.location.origin }),
-    [subject, html, dark],
+    () => buildEmailPreviewDoc({ subject, html: finalHtml, dark, origin: typeof window === "undefined" ? "" : window.location.origin }),
+    [subject, finalHtml, dark],
   );
 
   const openInTab = () => {
@@ -118,7 +129,7 @@ export function BroadcastStudio({ accessToken }: { accessToken: string }) {
     setBusy(true);
     setSendErr(null);
     setResult(null);
-    void postAdminMarketingBroadcast(accessToken, { subject, html, batchSize: batch })
+    void postAdminMarketingBroadcast(accessToken, { subject, html: finalHtml, batchSize: batch })
       .then((r) => {
         const skipped = r.skippedNoConsent ? ` · ${r.skippedNoConsent} kişi son anda listeden çıktığı için atlandı` : "";
         setResult(`Gönderildi: ${r.sent} kişi · hata: ${r.failedCount}${skipped}`);
@@ -195,9 +206,29 @@ export function BroadcastStudio({ accessToken }: { accessToken: string }) {
           </div>
         </section>
 
+        {/* 2b — düğme hedefi */}
+        {showCta ? (
+          <section className="rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] p-4 sm:p-5" data-testid="cta-section">
+            <StepTitle n={3} title="Düğme nereye gitsin?" hint="E-postadaki büyük düğmeye basan kişi bu sayfaya gider. Seçtiğiniz yer önizlemeye hemen yansır." />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <p className="mb-1 text-[12px] font-semibold text-[var(--pv-soluk)]">Gideceği yer</p>
+                <TargetPicker value={ctaTarget} onChange={setCtaTarget} />
+              </div>
+              <label className="block text-[12px] font-semibold text-[var(--pv-soluk)]">
+                Düğme yazısı
+                <input className={`${adminInputClass} mt-1`} value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} placeholder="Örn. Hemen deneyin" maxLength={40} />
+              </label>
+            </div>
+            <p className="mt-2 break-all text-[12px] text-[var(--pv-soluk)]" data-testid="cta-url">
+              Gerçek adres: {ctaUrl ? <span className="font-semibold text-[var(--pv-yazi)]">{ctaUrl}</span> : <span className="text-[var(--pv-sari)]">henüz seçilmedi, şablondaki adres kalır</span>}
+            </p>
+          </section>
+        ) : null}
+
         {/* 3 — kontrol ve alıcılar */}
         <section className="rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] p-4 sm:p-5">
-          <StepTitle n={3} title="Kontrol edin ve gönderin" hint="Aşağıdakilerin hepsi yeşil olmadan Gönder düğmesi açılmaz." />
+          <StepTitle n={4} title="Kontrol edin ve gönderin" hint="Aşağıdakilerin hepsi yeşil olmadan Gönder düğmesi açılmaz." />
 
           <div className="rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] p-3.5">
             <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-[var(--pv-soluk)]">
