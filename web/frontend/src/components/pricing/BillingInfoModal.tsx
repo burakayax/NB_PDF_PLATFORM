@@ -4,7 +4,7 @@ import type { Language } from "../../i18n/landing";
 import { getSaasApiBase } from "../../api/saasBase";
 import { AUTH_ACCESS_TOKEN_STORAGE_KEY } from "../../api/auth";
 import { NbPhoneInput } from "../common/NbPhoneInput";
-import { DISTANCE_SALES_DOCS_VERSION } from "../../content/legalVersion";
+import { DISTANCE_SALES_DOCS_VERSION, SHORT_PASS_DOCS_VERSION, NO_REFUND_PLAN_DOCS_VERSION } from "../../content/legalVersion";
 import { readAccessToken } from "../../lib/accessTokenStore";
 import { getCountryCode } from "../../lib/geoCountry";
 import { isValidPhoneNumber } from "libphonenumber-js";
@@ -43,6 +43,10 @@ export interface BillingInfoModalProps {
   consentOnly?: boolean;
   /** Yalnız ek koltuk alımı: paket iade garantisi kutusu yerine koltuk iade kuralı gösterilir. */
   seatsOnly?: boolean;
+  /** 7 Günlük Geçiş: iade garantisi kutusu yerine "yenilenmez, iade edilmez" kutusu; cayma metinleri bilete göre. */
+  shortPass?: boolean;
+  /** Başlangıç paketi: iade garantisi yok; "Bu paket iade edilmez" kutusu çıkar (7 Gün İade Garantisi yalnız Plus/Pro/İşletme). */
+  noRefundPlan?: boolean;
 }
 
 // FIX 2: Tam ISO 3166-1 ülke listesi — Türkiye en başta
@@ -311,7 +315,7 @@ function parseApiError(raw: string, tr: boolean): string {
 }
 
 /** Yalnız satın alma onayları (yönetici alımı). */
-async function savePurchaseConsentApi(accessToken: string, tr: boolean): Promise<void> {
+async function savePurchaseConsentApi(accessToken: string, tr: boolean, shortPass = false, noRefundPlan = false): Promise<void> {
   const res = await fetch(`${getSaasApiBase()}/api/billing/consent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -320,7 +324,7 @@ async function savePurchaseConsentApi(accessToken: string, tr: boolean): Promise
       distanceSalesConsented: true,
       withdrawalWaived: true,
       guardianDeclared: true,
-      documentVersion: DISTANCE_SALES_DOCS_VERSION,
+      documentVersion: shortPass ? SHORT_PASS_DOCS_VERSION : noRefundPlan ? NO_REFUND_PLAN_DOCS_VERSION : DISTANCE_SALES_DOCS_VERSION,
     }),
   });
   if (!res.ok) throw new Error(tr ? "Onay kaydedilemedi. Lütfen tekrar deneyin." : "Couldn't save your consent. Please try again.");
@@ -363,6 +367,8 @@ export function BillingInfoModal({
   onComplete,
   consentOnly = false,
   seatsOnly = false,
+  shortPass = false,
+  noRefundPlan = false,
 }: BillingInfoModalProps) {
   const tr = language === "tr";
   const [loading, setLoading] = useState(false);
@@ -533,7 +539,7 @@ export function BillingInfoModal({
     setFieldErrors({});
     try {
       if (consentOnly) {
-        await savePurchaseConsentApi(accessToken, tr);
+        await savePurchaseConsentApi(accessToken, tr, shortPass, noRefundPlan);
         onComplete();
         return;
       }
@@ -557,7 +563,7 @@ export function BillingInfoModal({
           distanceSalesConsented: form.onBilgilendirmeAccepted && form.contractAccepted,
           withdrawalWaived: form.withdrawalWaived,
           guardianDeclared: form.guardianDeclared,
-          documentVersion: DISTANCE_SALES_DOCS_VERSION,
+          documentVersion: shortPass ? SHORT_PASS_DOCS_VERSION : noRefundPlan ? NO_REFUND_PLAN_DOCS_VERSION : DISTANCE_SALES_DOCS_VERSION,
         },
         tr,
       );
@@ -1100,13 +1106,34 @@ export function BillingInfoModal({
                       ? "⚠ Yasal Cayma Hakkı Bildirimi"
                       : "⚠ Legal Withdrawal Notice"}
                   </p>
-                  {tr
+                  {shortPass
+                    ? tr
+                      ? "7 Günlük Geçiş, 7 gün süreli ve ödemeyle birlikte hemen başlayan bir dijital hizmettir. Mesafeli Sözleşmeler Yönetmeliği uyarınca elektronik ortamda anında ifa edilen hizmetlerde ve onayınızla ifasına başlanan hizmetlerde cayma hakkı kullanılamaz (madde 15/1-ğ ve 15/1-h). Ödeme yapıldığı ve geçiş başladığı anda cayma hakkınız sona erer. Aşağıdaki onayı vererek bu durumu kabul etmiş olursunuz."
+                      : "The 7-Day Pass is a digital service valid for 7 days that starts immediately on payment. Under the Distance Contracts Regulation the right of withdrawal cannot be exercised for services performed instantly in electronic form or started with your consent (Art. 15/1-ğ and 15/1-h). Your right of withdrawal ends the moment you pay and the pass starts. By giving the approval below you accept this."
+                    : tr
                     ? "Mesafeli Sözleşmeler Yönetmeliği uyarınca 14 gün içinde cayma hakkınız vardır. Ancak abonelik hizmeti ödemeyle birlikte hemen başladığı için, elektronik ortamda anında ifa edilen hizmetler ile onayınızla ifasına başlanan hizmetlerde cayma hakkı kullanılamaz (Yönetmelik madde 15/1-ğ ve 15/1-h). Aşağıdaki onayı vererek bu durumu kabul etmiş olursunuz."
                     : "Under the Distance Contracts Regulation you have a 14-day right of withdrawal. However, because the subscription starts immediately upon payment, the right cannot be exercised for services performed instantly in electronic form or services started with your consent (Regulation Art. 15/1-ğ and 15/1-h). By giving the approval below you accept this."}
                 </div>
 
                 {/* Blok B: Gönüllü iade garantisi — öne çıkan kutu */}
-                {seatsOnly ? (
+                {shortPass || noRefundPlan ? (
+                  <div data-testid="short-pass-no-refund-box" className="rounded-2xl border border-amber-400/40 bg-amber-500/[0.10] p-4">
+                    <p className="text-[15px] font-bold leading-tight text-amber-200">
+                      {shortPass
+                        ? (tr ? "Bu bilet yenilenmez ve iade edilmez" : "This pass does not renew and is not refundable")
+                        : (tr ? "Bu paket iade edilmez" : "This plan is not refundable")}
+                    </p>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-slate-300">
+                      {!shortPass
+                        ? (tr
+                          ? "Başlangıç paketi iade garantisi kapsamında değildir (7 gün iade garantisi yalnızca Plus, Pro ve İşletme içindir). Paket ödemeyle hemen başlar, cayma hakkınız bu andan itibaren sona erer; kendiliğinden yenilenmez, süre dolunca hesabınız Ücretsiz plana döner. Hizmetin hatalı olması ya da sunulamaması ve yasal zorunlu haller saklıdır."
+                          : "The Starter plan is outside the refund guarantee (the 7-day guarantee applies to Plus, Pro and Business only). The plan starts at payment, your right of withdrawal ends from that moment; it does not renew and your account returns to Free when it ends. Cases where the service is faulty or cannot be provided, and mandatory legal cases, are reserved.")
+                        : tr
+                        ? "7 Günlük Geçiş tek seferliktir: kendiliğinden yenilenmez, 7 günlük iade garantisi bu bilete uygulanmaz. Süre dolunca hesabınız otomatik olarak Ücretsiz plana döner. Hizmetin hatalı olması ya da sunulamaması ve yasal zorunlu haller saklıdır."
+                        : "The 7-Day Pass is one-time: it does not renew automatically and the 7-day refund guarantee does not apply to it. When it ends your account returns to the Free plan automatically. Cases where the service is faulty or cannot be provided, and mandatory legal cases, are reserved."}
+                    </p>
+                  </div>
+                ) : seatsOnly ? (
                   <p role="note" className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2.5 text-[12px] leading-relaxed text-amber-200">
                     {tr
                       ? "Ek koltuk ücreti tek başına iade edilmez. Yalnız paketiniz 7 günlük iade süresinde iade edilirse koltuk ücreti de birlikte iade edilir."
@@ -1241,7 +1268,21 @@ export function BillingInfoModal({
                     }
                   />
                   <span>
-                    {tr ? (
+                    {shortPass ? (
+                      tr ? (
+                        <>
+                          7 Günlük Geçiş'in 7 gün süreli bir hizmet olduğunu, ifasına ödeme anında hemen başlanmasını talep ettiğimi,
+                          başladığında yasal cayma hakkımın sona ereceğini ve bileti yenilenmeyen, iade edilmeyen bir ürün olarak aldığımı
+                          anladım ve kabul ediyorum. <span className="text-red-400">*</span>
+                        </>
+                      ) : (
+                        <>
+                          I understand the 7-Day Pass is a 7-day service, I request that performance begins immediately on payment, my
+                          statutory right of withdrawal ends once it starts, and I am buying a non-renewing, non-refundable product.{" "}
+                          <span className="text-red-400">*</span>
+                        </>
+                      )
+                    ) : tr ? (
                       <>
                         Yukarıdaki bilgileri okudum; dijital hizmetin ifasına
                         hemen başlanmasını talep ettiğimi ve yasal cayma

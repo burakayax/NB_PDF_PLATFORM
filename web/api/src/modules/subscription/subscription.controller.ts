@@ -1,4 +1,4 @@
-import { BUSINESS_TEAM } from "../../lib/plan-catalogue.js";
+import { BUSINESS_TEAM, SHORT_PASS } from "../../lib/plan-catalogue.js";
 import { getPlanLimitsPublic, getTierBook } from "../../lib/packages-config.service.js";
 import { getGuestClosedTools, getGuestLimits } from "./plan-runtime.js";
 import { PLAN_CHECKOUT_WHERE } from "../payment/subscription-period.js";
@@ -115,6 +115,21 @@ export async function cancelSubscriptionController(request: Request, response: R
   });
 
   if (!lastCheckout) {
+    // Yalnız 7 Günlük Geçiş varsa: iade edilmez ve yenilenmez; ne olacağı açıkça söylenir.
+    const noRefundCheckout = await prisma.paymentCheckout.findFirst({
+      where: { userId, status: "completed", noRefund: true, seatsOnly: false, bonusAiCredits: null, cvPassHours: null },
+      orderBy: { completedAt: "desc" },
+      select: { plan: true, subscriptionDays: true },
+    });
+    if (noRefundCheckout) {
+      const isPass = noRefundCheckout.plan === SHORT_PASS.plan && noRefundCheckout.subscriptionDays === SHORT_PASS.days;
+      throw new HttpError(
+        400,
+        isPass
+          ? "7 Günlük Geçiş iade edilmez ve kendiliğinden yenilenmez. Süre dolunca hesabınız otomatik olarak Ücretsiz plana döner; yapmanız gereken bir şey yok."
+          : "Başlangıç paketi iade edilmez (ödemede onayladığınız gibi) ve kendiliğinden yenilenmez. Süre dolunca hesabınız otomatik olarak Ücretsiz plana döner; yapmanız gereken bir şey yok.",
+      );
+    }
     throw new HttpError(404, "Paket ödemesi kaydı bulunamadı. Destek ekibiyle iletişime geçin.");
   }
 

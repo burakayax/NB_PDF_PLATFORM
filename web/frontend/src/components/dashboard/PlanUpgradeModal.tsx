@@ -108,6 +108,8 @@ export function PlanUpgradeModal({
   const [selectedBillingCycle, setSelectedBillingCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
   const [selectedExtraSeats, setSelectedExtraSeats] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  // 7 Günlük Geçiş akışı (yalnız Plus; aynı fatura adımı + ayrı onaylı ödeme özeti).
+  const [shortPassFlow, setShortPassFlow] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -143,6 +145,7 @@ export function PlanUpgradeModal({
       }
       // Huni 2. adım: kullanıcı bir plan seçti (fatura adımına geçiyor).
       trackFunnelEvent("select_plan", { plan: planId, billing_cycle: billingCycle });
+      setShortPassFlow(false);
       setBillingInfoPlanId(planId);
       setSelectedBillingCycle(billingCycle);
       setSelectedExtraSeats(extraSeats);
@@ -150,6 +153,26 @@ export function PlanUpgradeModal({
     },
     [accessToken, user, showToast, language],
   );
+
+  const handleSelectShortPass = useCallback(() => {
+    if (!accessToken || !user) return;
+    if (user.isTeamMember) {
+      showToast?.(
+        "info",
+        language === "tr" ? "Satın alma yetkisi" : "Purchases",
+        language === "tr"
+          ? "Paketiniz ekip üzerinden geliyor. Satın alma işlemlerini paket sahibi ya da yönetici olarak belirlediği kişi yapar."
+          : "Your plan comes from a team. Purchases are handled by the package owner or an appointed manager.",
+      );
+      return;
+    }
+    trackFunnelEvent("select_plan", { plan: "PLUS", billing_cycle: "SHORT_PASS" });
+    setShortPassFlow(true);
+    setBillingInfoPlanId("PLUS");
+    setSelectedBillingCycle("MONTHLY");
+    setSelectedExtraSeats(0);
+    setBillingInfoOpen(true);
+  }, [accessToken, user, showToast, language]);
 
   // Üyelikten önce seçilen paket: modal açılır açılmaz o paketin fatura adımına geç (bir kez).
   useEffect(() => {
@@ -247,6 +270,7 @@ export function PlanUpgradeModal({
             language={language}
             onUseWebApp={onClose}
             onSelectPlan={accessToken && user ? handleSelectPlan : undefined}
+            onSelectShortPass={accessToken && user ? handleSelectShortPass : undefined}
             currentPlan={user?.plan ?? null}
             adminTestCheckout={user?.role === "ADMIN"}
           />
@@ -258,6 +282,8 @@ export function PlanUpgradeModal({
           open={billingInfoOpen}
           accessToken={accessToken}
           language={language}
+          shortPass={shortPassFlow}
+          noRefundPlan={!shortPassFlow && billingInfoPlanId === "STARTER"}
           onClose={() => {
             // Fatura adımında vazgeçti (onComplete'i tetiklemeden kapattı).
             trackFunnelEvent("checkout_abandoned", { step: "billing_info", plan: billingInfoPlanId });
@@ -274,6 +300,7 @@ export function PlanUpgradeModal({
           planId={selectedPlanId}
           billingCycle={selectedBillingCycle}
           extraSeats={selectedExtraSeats}
+          shortPass={shortPassFlow}
           accessToken={accessToken}
           language={language}
           initialCoupon={initialCoupon}

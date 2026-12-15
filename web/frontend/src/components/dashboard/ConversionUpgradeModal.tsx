@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../../content/refundScope.mjs";
 import { useEffect, useId, useRef } from "react";
 import type { Language } from "../../i18n/landing";
 
@@ -35,8 +36,8 @@ function copy(language: Language) {
           "More tools unlocked",
         ],
     guarantee: tr
-      ? "🛡️ 7 gün para iade garantisi — risksiz deneyin."
-      : "🛡️ 7-day money-back guarantee — no questions asked.",
+      ? "🛡️ 7 gün para iade garantisi " + REFUND_SCOPE.tr.badgeSuffix + " — risksiz deneyin."
+      : "🛡️ 7-day money-back guarantee " + REFUND_SCOPE.en.badgeSuffix + " — no questions asked.",
     usageLine: (ops: number) =>
       tr
         ? `Bugün ${ops} işlem yaptınız — hız kesmeden devam edin.`

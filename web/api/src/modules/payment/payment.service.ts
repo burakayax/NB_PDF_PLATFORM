@@ -17,7 +17,7 @@ import { logSuspiciousActivity } from "../../lib/app-logger.js";
 import { prisma } from "../../lib/prisma.js";
 import { COUPON_HELD_MESSAGE, isCouponStillAvailable } from "../coupon/coupon.service.js";
 import { syncTeamSafely } from "../../lib/team-entitlement.js";
-import { applyRefundToAccount, nextSubscriptionExpiry } from "./subscription-period.js";
+import { applyRefundToAccount, isShortPassCheckout, nextSubscriptionExpiry } from "./subscription-period.js";
 import { hashToken } from "../../lib/token.js";
 import {
   eqIyzicoMoney,
@@ -499,7 +499,9 @@ export async function createPaymentCheckoutSession(params: {
   /** CV Geçişi satın alması (saat). Doluysa callback planı aktive etmez, User.cvPassUntil uzatılır. */
   cvPassHours?: number;
   /** Bu ödeme için o anda alınan onay (kredi paketi); verilirse kullanıcı kaydındaki eski onayın yerine yazılır. */
-  purchaseConsent?: { documentVersion: string; at: Date };
+  /** Bu ödeme için 7 günlük iade garantisi yok (Başlangıç, 7 Günlük Geçiş). Verilmezse plan Başlangıç ise true. */
+  noRefund?: boolean;
+  purchaseConsent?: { documentVersion: string; at: Date; /** Verilirse reşit olma beyanı olarak bu zaman yazılır (verilmezse onay anı). */ guardianDeclaredAt?: Date | null };
 }): Promise<{
   token: string;
   checkoutFormContent: string;
@@ -595,7 +597,7 @@ export async function createPaymentCheckoutSession(params: {
         distanceSalesVersion: params.purchaseConsent.documentVersion,
         distanceSalesConsentedAt: params.purchaseConsent.at,
         withdrawalWaivedAt: params.purchaseConsent.at,
-        guardianDeclaredAt: params.purchaseConsent.at,
+        guardianDeclaredAt: params.purchaseConsent.guardianDeclaredAt ?? params.purchaseConsent.at,
       }
     : params.purchasedByUserId
     ? await prisma.user.findUnique({
@@ -629,6 +631,7 @@ export async function createPaymentCheckoutSession(params: {
       billingCycle: isAnnualPlan ? "YEARLY" : "MONTHLY",
       bonusAiCredits: params.topupCredits ?? null,
       cvPassHours: params.cvPassHours ?? null,
+      noRefund: params.noRefund ?? (params.plan === "STARTER" && !params.seatsOnly && params.topupCredits == null && params.cvPassHours == null),
       // Ödeme anındaki onay kopyası: sonradan kullanıcı kaydı değişse de bu işlemin kanıtı kalır.
       contractVersion: consentSource?.distanceSalesVersion ?? null,
       distanceSalesConsentedAt: consentSource?.distanceSalesConsentedAt ?? null,
@@ -1446,6 +1449,7 @@ export async function fulfillPaidCheckout(
           // Paket alımında "expiry" erken yenilemede kalan günleri de içerir; yalnız koltukta koltuğun bitişidir.
           periodEnd: expiry.toLocaleDateString(lang === "tr" ? "tr-TR" : "en-US", { dateStyle: "long", timeZone: "Europe/Istanbul" }),
           lang,
+          shortPass: isShortPassCheckout(pending),
           ...(pending.seatsOnly
             ? { seatPurchase: { seats: pending.extraSeats, term: pending.seatTerm === "MONTH" ? "MONTH" as const : "PERIOD" as const } }
             : {}),
@@ -1833,7 +1837,7 @@ export const REFUND_WINDOW_DAYS = 7;
 
 export type RefundResult =
   | { ok: true; conversationId: string; userId: string; planBefore: string; downgraded: boolean }
-  | { ok: false; reason: "not_found" | "already_refunded" | "window_expired" | "not_completed" | "ai_unlocked" | "credit_pack_final" }
+  | { ok: false; reason: "not_found" | "already_refunded" | "window_expired" | "not_completed" | "ai_unlocked" | "credit_pack_final" | "no_refund_final" }
   | { ok: false; reason: "provider_failed"; detail: string };
 
 /**
@@ -1893,6 +1897,12 @@ export async function processRefund(
   if (checkout.aiFullAccessAt && !opts?.ignoreWindow && !opts?.allowUsedCredits) {
     logger.warn("payment", `${REFUND_LOG} yapay zekâ hakkı tamamen açılmış, garanti sona erdi`, { conversationId });
     return { ok: false, reason: "ai_unlocked" };
+  }
+
+  // 7 Günlük Geçiş iade edilmez (ödemede açıkça onaylanır); yalnız yönetici zorlaması / sağlayıcı bildirimi iade kaydedebilir.
+  if (checkout.noRefund && opts?.allowUsedCredits !== true && !opts?.ignoreWindow) {
+    logger.warn("payment", `${REFUND_LOG} bu ödeme iade garantisi dışı (Başlangıç / 7 günlük geçiş)`, { conversationId });
+    return { ok: false, reason: "no_refund_final" };
   }
 
   if (checkout.bonusAiCredits != null && opts?.allowUsedCredits !== true) {

@@ -14,6 +14,7 @@
  *   EN: https://site/en/tools/merge-pdf  (canonical=kendisi)
  * İkisi de karşılıklı hreflang (tr <-> en) + x-default=TR taşır.
  */
+import { REFUND_SCOPE } from "../src/content/refundScope.mjs";
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,10 +140,10 @@ const UI = {
       "Ücretsiz plan mevcut. Ücretsiz paket ve aylık abonelik seçenekleri sunulmaktadır.",
     pricingOfferName: "PDF Platform — Abonelik Planları",
     pricingOfferDesc:
-      "Ücretsiz plan dahil aylık abonelik seçenekleri. 7 gün koşulsuz para iade garantisi.",
+      "Ücretsiz plan dahil aylık abonelik seçenekleri. 7 gün koşulsuz para iade garantisi " + REFUND_SCOPE.tr.badgeSuffix + ".",
     returnPolicyName: "7 Gün Para İade Garantisi",
     returnPolicyDesc:
-      "Satın alma tarihinden itibaren 7 gün içinde tam iade. Gerekçe belirtmenize gerek yoktur.",
+      "Plus, Pro ve İşletme aboneliklerinde satın alma tarihinden itibaren 7 gün içinde tam iade. Gerekçe belirtmenize gerek yoktur. " + REFUND_SCOPE.tr.excluded,
     inLanguageTag: "tr-TR",
     ogLocale: "tr_TR",
     ogLocaleAlt: "en_US",
@@ -194,10 +195,10 @@ const UI = {
       "Free plan available. Free packs and monthly subscription plans offered.",
     pricingOfferName: "PDF Platform — Subscription Plans",
     pricingOfferDesc:
-      "Monthly subscription plans including a free tier. 7-day no-questions-asked money-back guarantee.",
+      "Monthly subscription plans including a free tier. 7-day no-questions-asked money-back guarantee " + REFUND_SCOPE.en.badgeSuffix + ".",
     returnPolicyName: "7-Day Money-Back Guarantee",
     returnPolicyDesc:
-      "Full refund within 7 days of purchase. No questions asked.",
+      "Full refund within 7 days of purchase on Plus, Pro and Business. No questions asked. " + REFUND_SCOPE.en.excluded,
     inLanguageTag: "en-US",
     ogLocale: "en_US",
     ogLocaleAlt: "tr_TR",

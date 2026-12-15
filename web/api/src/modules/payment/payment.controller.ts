@@ -131,6 +131,15 @@ export async function createCvPassCheckoutController(request: Request, response:
   if (!pass) {
     throw new HttpError(400, "Geçersiz geçiş türü.");
   }
+  // CV Geçişi hemen açılır ve iade edilmez; onay kredi paketiyle AYNI kuralla sunucuda aranır ve ödeme kaydına yazılır.
+  const cvConsent = (request.body?.consent ?? {}) as { termsAccepted?: unknown; noRefundAccepted?: unknown; documentVersion?: unknown };
+  const cvDocumentVersion = typeof cvConsent.documentVersion === "string" ? cvConsent.documentVersion : "";
+  if (cvConsent.termsAccepted !== true || cvConsent.noRefundAccepted !== true || !/^\d{4}-\d{2}-\d{2}$/.test(cvDocumentVersion)) {
+    throw new HttpError(
+      403,
+      "CV Geçişi satın almadan önce sözleşme onayı ile “geçiş hemen açılır; açıldıktan sonra cayma hakkım biter ve iade yapılmaz” onayını işaretlemeniz gerekir.",
+    );
+  }
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { plan: true, billingCountryCode: true },
@@ -149,6 +158,7 @@ export async function createCvPassCheckoutController(request: Request, response:
     priceTryOverride: price,
     checkoutCurrency,
     cvPassHours: pass.hours,
+    purchaseConsent: { documentVersion: cvDocumentVersion, at: new Date() },
     basketItemName: cvPassInvoiceLabel(pass),
   });
 

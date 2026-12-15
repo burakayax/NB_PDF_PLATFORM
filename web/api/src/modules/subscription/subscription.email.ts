@@ -17,6 +17,8 @@ type PaymentSuccessInput = {
   lang?: Locale;
   /** Yalnız ek koltuk alımı: paket değişmez; periodEnd koltuğun bitiş tarihidir. */
   seatPurchase?: { seats: number; term: "MONTH" | "PERIOD" };
+  /** 7 Günlük Geçiş: tek seferlik, yenilenmez, iade edilmez; e-posta bunu açıkça yazar. */
+  shortPass?: boolean;
 };
 
 /** Planın müşteriye görünen adı (veritabanındaki STARTER/PLUS/... kodu e-postada gösterilmez). */
@@ -38,10 +40,11 @@ export function createPaymentSuccessEmailTemplate({
   periodEnd,
   lang = "tr",
   seatPurchase,
+  shortPass,
 }: PaymentSuccessInput) {
   if (seatPurchase) return createSeatPurchaseEmailTemplate({ amount, currency, periodEnd, lang, seatPurchase });
   const tr = lang === "tr";
-  const planLabel = planDisplayName(planName, tr);
+  const planLabel = shortPass ? (tr ? "Plus 7 Günlük Geçiş" : "Plus 7-Day Pass") : planDisplayName(planName, tr);
   const safePlan = escapeHtml(planLabel);
   const safeAmount = escapeHtml(`${amount} ${currency}`);
   const safePeriod = periodEnd ? escapeHtml(periodEnd) : "";
@@ -84,7 +87,21 @@ export function createPaymentSuccessEmailTemplate({
       ${ctaButton(workspaceUrl, tr ? "Çalışma alanına git" : "Go to workspace")}
       ${sectionTitle(tr ? "Bilmeniz gerekenler" : "Good to know")}
       ${checkList(
-        tr
+        shortPass
+          ? tr
+            ? [
+                "7 Günlük Geçiş tek seferliktir: kendiliğinden yenilenmez, kartınızdan başka ücret çekilmez.",
+                "Süre dolunca hesabınız otomatik olarak Ücretsiz plana döner; yapmanız gereken bir şey yok.",
+                "Ödemede onayladığınız gibi bu geçiş iade edilmez. Bizden kaynaklanan bir hata (ör. çift çekim) için info@pdfplatform.app adresine yazabilirsiniz.",
+                "Faturanız, ödeme tarihinizden itibaren en geç 7 gün içinde ayrı bir e-posta ile gönderilir.",
+              ]
+            : [
+                "The 7-Day Pass is one-time: it does not renew automatically and your card is not charged again.",
+                "When the period ends your account returns to the Free plan automatically; there is nothing for you to do.",
+                "As you confirmed at checkout, this pass is not refundable. If the error is ours (for example a double charge), write to info@pdfplatform.app.",
+                "Your invoice is sent in a separate email within 7 days of your payment at the latest.",
+              ]
+          : tr
           ? [
               "Faturanız, ödeme tarihinizden itibaren en geç 7 gün içinde ayrı bir e-posta ile gönderilir.",
               "Aboneliğiniz kendiliğinden yenilenmez, kartınızdan onayınız olmadan ücret çekilmez.",

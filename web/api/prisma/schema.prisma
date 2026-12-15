@@ -348,6 +348,8 @@ model PaymentCheckout {
   bonusAiCredits              Int?      @map("bonus_ai_credits")
   // CV Geçişi satın alması (saat). Doluysa plan aktive edilmez, User.cvPassUntil uzatılır.
   cvPassHours                 Int?      @map("cv_pass_hours")
+  /// Ödeme ANINDA geçerli kural: true ise bu ödeme için 7 günlük iade garantisi YOKTUR (Başlangıç ve 7 Günlük Geçiş, 2026-12-15 sonrası). Eski kayıtlar false = o gün gördükleri iade sözüne bağlıdır.
+  noRefund                    Boolean   @default(false) @map("no_refund")
   // Ödeme başlatıldığı andaki sözleşme onayı kopyası (Mesafeli Sözleşmeler Yönetmeliği m.5/6: ispat yükü satıcıda).
   contractVersion             String?   @map("contract_version")
   distanceSalesConsentedAt    DateTime? @map("distance_sales_consented_at")

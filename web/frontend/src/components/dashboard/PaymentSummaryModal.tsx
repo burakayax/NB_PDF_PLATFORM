@@ -18,6 +18,8 @@ import { AUTH_ACCESS_TOKEN_STORAGE_KEY } from "../../api/auth";
 import { LegalDocumentBody } from "../legal/LegalPage";
 import { readAccessToken } from "../../lib/accessTokenStore";
 import { PaytrBadge } from "../common/PaytrBadge";
+import { NO_REFUND_PLAN_DOCS_VERSION, SHORT_PASS_DOCS_VERSION } from "../../content/legalVersion";
+import { shortPassDays, withShortPassPrice } from "../../lib/shortPass";
 
 type IyzicoCheckoutResponse = {
   mode: "iyzico";
@@ -52,6 +54,8 @@ async function initializePlanPayment(
   _seatsOnly = false,
   applyExitIntentDiscount = false,
   seatTerm: "MONTH" | "PERIOD" = "PERIOD",
+  shortPass = false,
+  noRefundPlan = false,
 ): Promise<PlanCheckoutResponse> {
   const token = readToken(accessToken);
   const response = await saasAuthorizedFetch(token, (t) =>
@@ -62,7 +66,7 @@ async function initializePlanPayment(
         "Content-Type": "application/json",
       },
       credentials: "include",
-      body: JSON.stringify({ planId, currency, billingCycle, couponCode: couponCode || undefined, extraSeats: _extraSeats, seatsOnly: _seatsOnly, seatTerm, applyExitIntentDiscount }),
+      body: JSON.stringify({ planId, currency, billingCycle, couponCode: couponCode || undefined, extraSeats: _extraSeats, seatsOnly: _seatsOnly, seatTerm, applyExitIntentDiscount, ...(shortPass ? { shortPass: true } : {}), ...(shortPass || noRefundPlan ? { consent: { termsAccepted: true, noRefundAccepted: true, documentVersion: shortPass ? SHORT_PASS_DOCS_VERSION : NO_REFUND_PLAN_DOCS_VERSION } } : {}) }),
     }),
   );
   if (!response.ok) {
@@ -132,6 +136,8 @@ type Props = {
   seatPeriod?: SeatPeriod | null;
   /** Ek koltuk süresi: 1 ay ya da paket bitimine kadar. */
   seatTerm?: "MONTH" | "PERIOD";
+  /** 7 Günlük Geçiş: tek seferlik, yenilenmez, iade edilmez Plus (planId = PLUS). Fiyat sunucudan gelir. */
+  shortPass?: boolean;
   accessToken: string;
   language: Language;
   onClose: () => void;
@@ -155,6 +161,7 @@ export function PaymentSummaryModal({
   seatsOnly = false,
   seatPeriod = null,
   seatTerm = "PERIOD",
+  shortPass = false,
   accessToken,
   language,
   onClose,
@@ -164,12 +171,17 @@ export function PaymentSummaryModal({
   initialCoupon,
 }: Props) {
   const aiNotOpen = useAiNotOpen();
+  // Başlangıç paketi (iade garantisi dışı) da 7 Günlük Geçiş gibi ayrı, açık onay ister.
+  const starterNoRefund = planId === "STARTER" && !seatsOnly && !shortPass;
+  const needsNoRefundConsent = shortPass || starterNoRefund;
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoApplied, setPromoApplied] = useState<{ discountPercent: number } | null>(null);
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [paying, setPaying] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(false);
+  // 7 Günlük Geçiş: ayrı, açık onay (cayma feragati + yenilenmez + iade edilmez).
+  const [shortPassAccepted, setShortPassAccepted] = useState(false);
   const [legalOverlay, setLegalOverlay] = useState<null | "terms" | "kvkk">(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const successCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -219,16 +231,20 @@ export function PaymentSummaryModal({
   const plan = useMemo(() => {
     const base = PLANS.find((p) => p.id === planId);
     if (!base) return undefined;
+    // 7 Günlük Geçiş: tutar tek kaynaktan (sunucu) gelir; elle yazılmaz.
+    if (shortPass) return withShortPassPrice(base, pricing?.shortPass);
     // Tam fiyat defteri varsa (TL + USD, tüm planlar) onu, yoksa eski Pro/Business TL bilgisini uygula.
     return pricing?.planPrices ? applyPriceBook([base], pricing)[0] : applyTryPriceOverrides([base], pricing?.tryPrices)[0];
-  }, [planId, pricing]);
+  }, [planId, pricing, shortPass]);
   const isTry = checkoutCurrency === "TRY";
 
   const seatUnits = seatUnitFrom(pricing);
   const seatUnit = isTry ? seatUnits.TRY : seatUnits.USD;
   const seatSym = isTry ? "₺" : "$";
 
-  const planName = seatsOnly
+  const planName = shortPass
+    ? (tr ? "Plus — 7 Günlük Geçiş" : "Plus — 7-Day Pass")
+    : seatsOnly
     ? (tr ? `${extraSeats} Ekstra Koltuk` : `${extraSeats} Extra Seat${extraSeats !== 1 ? "s" : ""}`)
     : (plan ? (tr ? plan.nameTr : plan.nameEn) : planId);
 
@@ -238,11 +254,11 @@ export function PaymentSummaryModal({
   const quote = buildCheckoutQuote({
     plan,
     planId,
-    cycle: billingCycle,
+    cycle: shortPass ? "MONTHLY" : billingCycle,
     currency: isTry ? "TRY" : "USD",
     extraSeats,
     seatsOnly,
-    discountPercent: promoApplied?.discountPercent ?? null,
+    discountPercent: shortPass ? null : (promoApplied?.discountPercent ?? null),
     exportExemption,
     seatUnit: seatUnits,
     seatFactor: seatPeriod?.factor ?? null,
@@ -271,6 +287,7 @@ export function PaymentSummaryModal({
       setApplyingPromo(false);
       setPaying(false);
       setLegalAccepted(false);
+      setShortPassAccepted(false);
       setLegalOverlay(null);
       setSuccessMessage(null);
       setExitOfferShown(false);
@@ -310,7 +327,7 @@ export function PaymentSummaryModal({
    * gerçek indirim sunucuda /payments/initialize sırasında uygulanır.
    */
   const attemptClose = useCallback(() => {
-    if (!promoApplied && !exitOfferShown && !successMessage && !seatsOnly) {
+    if (!promoApplied && !exitOfferShown && !successMessage && !seatsOnly && !shortPass) {
       setExitOfferShown(true);
       void (async () => {
         try {
@@ -330,7 +347,7 @@ export function PaymentSummaryModal({
       return;
     }
     onClose();
-  }, [promoApplied, exitOfferShown, successMessage, seatsOnly, accessToken, onClose]);
+  }, [promoApplied, exitOfferShown, successMessage, seatsOnly, shortPass, accessToken, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -381,15 +398,19 @@ export function PaymentSummaryModal({
       setPromoError(tr ? "Devam etmek için onay kutusunu işaretleyin." : "Please accept the terms to continue.");
       return;
     }
+    if (needsNoRefundConsent && !shortPassAccepted) {
+      setPromoError(tr ? "Devam etmek için iade edilmez onayını işaretleyin." : "Please tick the no-refund confirmation to continue.");
+      return;
+    }
     setPaying(true);
     setPromoError(null);
     // Huni 4. adım: kullanıcı "Güvenli ödemeye geç"e bastı (iyzico/ödeme başlatılıyor).
     trackFunnelEvent("payment_started", { plan: planId, billing_cycle: billingCycle });
     try {
       // Exit-intent indirimi yalnızca manuel kupon girilmediyse uygulanır (stacking yok).
-      const useExitIntent = exitIntentActive && !promoInput.trim();
-      const couponToSend = useExitIntent ? null : (promoApplied ? promoInput.trim() : null);
-      const session = await initializePlanPayment(accessToken, planId, checkoutCurrency, billingCycle, couponToSend, extraSeats, seatsOnly, useExitIntent, seatTerm);
+      const useExitIntent = !shortPass && exitIntentActive && !promoInput.trim();
+      const couponToSend = shortPass || useExitIntent ? null : (promoApplied ? promoInput.trim() : null);
+      const session = await initializePlanPayment(accessToken, planId, checkoutCurrency, shortPass ? "MONTHLY" : billingCycle, couponToSend, extraSeats, seatsOnly, useExitIntent, seatTerm, shortPass, starterNoRefund);
       if (session.mode === "fake") {
         onBeforeExternalCheckout?.();
         const result = await confirmFakeCheckout(accessToken, session.sessionId);
@@ -418,7 +439,7 @@ export function PaymentSummaryModal({
         msg || (tr ? "Ödeme başlatılamadı. Daha sonra tekrar deneyin." : "Payment could not start. Please try again later."),
       );
     }
-  }, [legalAccepted, tr, accessToken, planId, checkoutCurrency, billingCycle, promoApplied, promoInput, exitIntentActive, extraSeats, seatsOnly, seatTerm, onBeforeExternalCheckout, onPurchaseSuccess]);
+  }, [legalAccepted, tr, accessToken, planId, checkoutCurrency, billingCycle, promoApplied, promoInput, exitIntentActive, extraSeats, seatsOnly, seatTerm, shortPass, starterNoRefund, needsNoRefundConsent, shortPassAccepted, onBeforeExternalCheckout, onPurchaseSuccess]);
 
   const handleBackdropMouseDown = useCallback(
     (event: MouseEvent) => {
@@ -559,7 +580,11 @@ export function PaymentSummaryModal({
                         ) : null}
                         <h4 className="mt-2 text-2xl font-black tracking-tight text-white">{planName}</h4>
                         <p className="mt-1 text-[13px] text-slate-400">
-                          {seatsOnly && seatPeriod
+                          {shortPass
+                            ? (tr
+                              ? `${shortPassDays(pricing?.shortPass)} günlük tek seferlik geçiş — yenilenmez, iade edilmez`
+                              : `${shortPassDays(pricing?.shortPass)}-day one-time pass — does not renew, non-refundable`)
+                            : seatsOnly && seatPeriod
                             ? (tr
                               ? `Ek koltuk — ${new Date(seatPeriod.periodEndsAt).toLocaleDateString("tr-TR")} tarihine kadar (${seatPeriod.billedDays} gün)`
                               : `Extra seats — until ${new Date(seatPeriod.periodEndsAt).toLocaleDateString("en-GB")} (${seatPeriod.billedDays} days)`)
@@ -584,6 +609,11 @@ export function PaymentSummaryModal({
                   <div className="space-y-4">
                     {sec(<ShieldCheck className="h-3.5 w-3.5" aria-hidden />, tr ? "Sipariş özeti" : "Order summary")}
                     <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-b from-white/[0.06] to-white/[0.02] shadow-[0_24px_60px_-30px_rgba(79,70,229,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]">
+                      {shortPass ? (
+                        <p className="border-b border-white/[0.07] px-5 py-3 text-[12.5px] leading-relaxed text-amber-200" data-testid="short-pass-no-coupon">
+                          {tr ? "7 Günlük Geçiş'te kupon ve indirim uygulanmaz." : "Coupons and discounts do not apply to the 7-Day Pass."}
+                        </p>
+                      ) : (
                       <div className="space-y-2.5 border-b border-white/[0.07] px-5 py-4">
                       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400"><Tag className="h-3 w-3" aria-hidden />{tr ? "Promosyon kodu" : "Promo code"}</p>
                       <div className="flex gap-2">
@@ -620,6 +650,7 @@ export function PaymentSummaryModal({
                         <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/[0.08] px-3.5 py-2.5 text-[12.5px] font-medium text-red-300">{promoError}</p>
                       ) : null}
                     </div>
+                      )}
                       {vatBreakdown ? (
                         <div className="space-y-3.5 px-5 py-5">
                           <div className={row}>
@@ -670,7 +701,9 @@ export function PaymentSummaryModal({
                         </div>
                       )}
                       <p className="border-t border-white/[0.07] bg-black/20 px-5 py-3 text-center text-[12px] text-slate-400">
-                        {billingCycle === "YEARLY"
+                        {shortPass
+                          ? (tr ? `${shortPassDays(pricing?.shortPass)} günlük erişim için tek seferlik ödeme. Süre sonunda otomatik yenilenmez; ücret iade edilmez.` : `One payment for ${shortPassDays(pricing?.shortPass)} days of access. It does not renew automatically and is non-refundable.`)
+                          : billingCycle === "YEARLY"
                           ? (tr ? "1 yıllık üyelik için tek seferlik ödeme. Süre sonunda otomatik yenilenmez." : "One payment for a 1-year membership. It does not renew automatically.")
                           : (tr ? "1 aylık üyelik için tek seferlik ödeme. Süre sonunda otomatik yenilenmez." : "One payment for a 1-month membership. It does not renew automatically.")}
                       </p>
@@ -734,6 +767,38 @@ export function PaymentSummaryModal({
                 </span>
               </label>
 
+              {needsNoRefundConsent ? (
+                <>
+                  <label className="mb-3 flex cursor-pointer gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/[0.06] p-4 text-left text-[12px] leading-relaxed text-amber-100 transition duration-150 has-[:checked]:border-amber-300/60 has-[:checked]:bg-amber-500/[0.12]">
+                    <input
+                      type="checkbox"
+                      data-testid="short-pass-consent"
+                      className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded-md border-white/20 bg-nb-bg-soft accent-amber-500"
+                      checked={shortPassAccepted}
+                      onChange={(e) => setShortPassAccepted(e.target.checked)}
+                      disabled={paying}
+                    />
+                    <span>
+                      {starterNoRefund
+                        ? (tr
+                          ? "Başlangıç paketinin ödeme anında hemen başlamasını istiyorum ve bu nedenle kanuni cayma hakkımdan feragat ettiğimi kabul ediyorum. Başlangıç paketinin iade edilmediğini (7 günlük iade garantisi yalnızca Plus, Pro ve İşletme içindir) ve kendiliğinden yenilenmediğini anladım."
+                          : "I want the Starter plan to start immediately on payment and therefore waive my statutory right of withdrawal. I understand the Starter plan is not refundable (the 7-day guarantee applies to Plus, Pro and Business only) and does not renew automatically.")
+                        : tr
+                        ? "Geçişin ödeme anında hemen başlamasını istiyorum ve bu nedenle kanuni cayma hakkımdan feragat ettiğimi kabul ediyorum. Geçişin yalnızca 7 gün sürdüğünü, kendiliğinden yenilenmeyeceğini ve ücretinin iade edilmeyeceğini (7 günlük iade garantisi bu geçişe uygulanmaz) anladım."
+                        : "I want the pass to start immediately on payment and therefore waive my statutory right of withdrawal. I understand the pass lasts only 7 days, will not renew automatically and is non-refundable (the 7-day refund guarantee does not apply to this pass)."}
+                    </span>
+                  </label>
+                  {shortPass && !isTry ? (
+                    <p role="status" className="mb-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-[13px] text-amber-200">
+                      {tr ? "7 Günlük Geçiş yalnızca Türk Lirası ile ve Türkiye fatura adresiyle satın alınabilir." : "The 7-Day Pass can only be bought in Turkish Lira with a Turkish billing address."}
+                    </p>
+                  ) : null}
+                  {promoError ? (
+                    <p role="alert" className="mb-3 rounded-xl border border-red-500/30 bg-red-500/[0.08] px-3.5 py-2.5 text-[12.5px] font-medium text-red-300">{promoError}</p>
+                  ) : null}
+                </>
+              ) : null}
+
               {!isTry && !foreignOpen ? (
                 <p className="rounded-xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-[13px] leading-relaxed text-amber-200" role="status">
                   {tr
@@ -745,7 +810,7 @@ export function PaymentSummaryModal({
               <button
                 type="button"
                 className="group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-[1.05rem] text-[16px] font-bold tracking-tight text-white shadow-[0_18px_44px_-12px_rgba(79,70,229,0.75),inset_0_1px_0_rgba(255,255,255,0.18)] ring-1 ring-white/10 transition duration-200 hover:-translate-y-px hover:shadow-[0_22px_52px_-12px_rgba(99,102,241,0.9),inset_0_1px_0_rgba(255,255,255,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
-                disabled={paying || !legalAccepted || (!isTry && !foreignOpen)}
+                disabled={paying || !legalAccepted || (needsNoRefundConsent && (!shortPassAccepted || (shortPass && !isTry))) || (!isTry && !foreignOpen)}
                 onClick={() => void handlePay()}
               >
                 <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition duration-700 group-hover:left-full group-hover:opacity-100" aria-hidden />
