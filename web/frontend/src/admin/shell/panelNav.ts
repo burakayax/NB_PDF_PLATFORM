@@ -141,6 +141,11 @@ const LEAF_TO_PAGE: Record<AdminTabId, PanelPageId> = {
   audit: "sistem",
 };
 
+/** Adresten gelen metnin geçerli bir ekran kimliği olup olmadığı. */
+export function isAdminTabId(v: string): v is AdminTabId {
+  return Object.prototype.hasOwnProperty.call(LEAF_TO_PAGE, v);
+}
+
 export function pageOfTab(tab: AdminTabId): PanelPageId {
   return LEAF_TO_PAGE[tab];
 }

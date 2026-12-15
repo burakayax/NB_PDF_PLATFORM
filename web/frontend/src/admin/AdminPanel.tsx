@@ -101,15 +101,13 @@ import { PanelShell } from "./shell/PanelShell";
 import { PanelSearch } from "./search/PanelSearch";
 import { requestPanelFocus } from "./search/panelFocus";
 import type { SearchTarget } from "./search/searchIndex";
-import { SubTabs } from "./shell/SubTabs";
 import { MarketingKpis } from "./shell/MarketingKpis";
 import { TodayHome } from "./dashboard/TodayHome";
 import {
-  firstTabOfPage,
+  isAdminTabId,
   pageById,
   pageOfTab,
   type AdminTabId,
-  type PanelPageId,
 } from "./shell/panelNav";
 import { AssistantMissesTab } from "./assistant/AssistantMissesTab";
 import { ToolRatingsTab } from "./ratings/ToolRatingsTab";
@@ -260,14 +258,24 @@ export function AdminPanel({
   userEmail,
   viewerRole = "ADMIN",
 }: AdminPanelProps) {
-  const [tab, setTabRaw] = useState<AdminTabId>("dashboard");
+  /** Adres çubuğundaki ?sekme=... (derin bağlantı) her zaman önceliklidir. */
+  const [tab, setTabRaw] = useState<AdminTabId>(() => {
+    const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("sekme") : null;
+    return q && isAdminTabId(q) ? (q === "settings-hub" ? "settings" : q) : "dashboard";
+  });
   /** Eski "Ayarlar menüsü" kimliği artık yok: oraya giden her bağlantı Site ayarlarına açılır. */
   const setTab = useCallback((t: AdminTabId) => setTabRaw(t === "settings-hub" ? "settings" : t), []);
   const uiMode: AdminUiMode = "advanced";
   const activePage = pageOfTab(tab);
   const page = pageById(activePage);
-  const subTabs = page.tabs;
-  const goPage = useCallback((id: PanelPageId) => setTab(firstTabOfPage(id)), []);
+  const currentTabLabel = page.tabs.find((t) => t.id === tab)?.label ?? page.label;
+  const multi = page.tabs.length > 1;
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("sekme") === tab) return;
+    u.searchParams.set("sekme", tab);
+    window.history.replaceState(window.history.state, "", u);
+  }, [tab]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [pendingCmsMediaBind, setPendingCmsMediaBind] = useState<{
@@ -352,16 +360,16 @@ export function AdminPanel({
 
   return (
     <PanelShell
-      activePage={activePage}
-      onNavigate={goPage}
-      title={page.label}
-      subtitle={page.subtitle}
+      activeTab={tab}
+      onSelectTab={setTab}
+      eyebrow={multi ? page.label : undefined}
+      title={multi ? currentTabLabel : page.label}
+      subtitle={multi ? undefined : page.subtitle}
       userEmail={userEmail}
       onExit={onExit}
       onLogout={onLogout}
       searchSlot={<PanelSearch accessToken={accessToken} onGo={goSearch} />}
     >
-      <SubTabs tabs={subTabs} active={tab} onChange={setTab} />
       <div className="px-4 py-6 md:px-8">
         {tab !== "dashboard" ? <SectionIntro tab={tab} /> : null}
         {cmdErr && ["cmd-mkt", "cmd-coupons"].includes(tab) ? (
