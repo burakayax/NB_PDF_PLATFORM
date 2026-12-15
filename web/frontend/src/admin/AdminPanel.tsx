@@ -1849,8 +1849,8 @@ function SettingsTab({
           <span>
             <span className="font-semibold text-[var(--pv-yazi)]">Bakım modu</span>
             <span className="mt-0.5 block text-xs text-[var(--pv-soluk)]">
-              Değiştirdiğiniz an ziyaretçilere yansır — kaydetmeye gerek yok, anında etkili. Her iki düğme de
-              onay ister.
+              Açık olunca ziyaretçiler siteyi göremez, yalnızca bakım sayfasını görür. Değiştirdiğiniz an
+              ziyaretçilere yansır — kaydetmeye gerek yok, anında etkili. Her iki düğme de onay ister.
             </span>
           </span>
           <div className="flex overflow-hidden rounded-xl border border-[var(--pv-cizgi)]">
@@ -1909,17 +1909,6 @@ function SettingsTab({
         </div>
       </AdminSection>
 
-      <AdminSection
-        title="Bakım modu"
-        description="Site genel bakımı artık yalnızca API ana bilgisayarındaki ortam değişkeni ile açılır: MAINTENANCE_MODE=true ve yeniden dağıtım. Yerelde yalnızca makineniz için VITE_MAINTENANCE_MODE=true kullanın (frontend .env)."
-        variant="amber"
-      >
-        <p className="text-sm leading-relaxed text-amber-50/95">
-          Veritabanındaki eski &quot;Bakım modu&quot; bayrağı kaldırıldı. Üretimde Vercel / barındırıcı panelinde API için{" "}
-          <code className="rounded bg-[var(--pv-yuzey2)] px-1.5 py-0.5 text-xs">MAINTENANCE_MODE=true</code> ayarlayıp yeniden dağıtın.
-        </p>
-      </AdminSection>
-
       </>
       ) : null}
 
@@ -1958,31 +1947,6 @@ function SettingsTab({
             />
           </AdminField>
         </div>
-      </AdminSection>
-      ) : null}
-
-      {advanced && part === "site" ? (
-      <AdminSection
-        title="Genel site metinleri"
-        description="Üst ve alt bilgide veya ortak bileşenlerde kullanılabilecek kısa metinler (tema destekliyorsa görünür)."
-        variant="violet"
-      >
-        <AdminField label="Üst slogan" description="Ürününüzü tek satırda tanıtan kısa ifade." hint="Örn. Güvenli PDF iş akışı">
-          <input
-            className={cmsInputClass}
-            placeholder="Örn. Belgelerinizi güvenle işleyin"
-            value={headerTagline}
-            onChange={(e) => setHeaderTagline(e.target.value)}
-          />
-        </AdminField>
-        <AdminField label="Alt bilgi notu" description="Yasal uyarı veya ek bilgi için kısa paragraf.">
-          <textarea
-            className={`${cmsInputClass} min-h-[72px]`}
-            placeholder="Örn. © 2026 Şirket Adı — Tüm hakları saklıdır."
-            value={footerNote}
-            onChange={(e) => setFooterNote(e.target.value)}
-          />
-        </AdminField>
       </AdminSection>
       ) : null}
 
