@@ -6,6 +6,7 @@ import {
   type EditorLimitsSettings as Settings,
 } from "../api/admin";
 import { AdminField, AdminMutedBox, AdminSection, adminInputClass } from "./mosaic/adminPrimitives";
+import { useUnsavedGuard } from "./settings/unsavedGuard";
 
 /**
  * PDF DÜZENLE — günlük düzenleme hakları (yönetim paneli).
@@ -38,6 +39,9 @@ export function EditorLimitsSettings({ accessToken }: Props) {
     void load();
   }, [load]);
 
+  const dirty = Boolean(state && form && (form.guest !== state.config.guest || form.free !== state.config.free || form.starter !== state.config.starter));
+  useUnsavedGuard("editor-limits", dirty);
+
   if (!state || !form) {
     return (
       <AdminSection title="PDF Düzenle günlük hakları" description="Üyeliksiz, ücretsiz ve Başlangıç kullanıcılarının günlük düzenleme hakkı." variant="emerald">
@@ -46,7 +50,6 @@ export function EditorLimitsSettings({ accessToken }: Props) {
     );
   }
 
-  const dirty = form.guest !== state.config.guest || form.free !== state.config.free || form.starter !== state.config.starter;
   const b = state.bounds;
   const num = (field: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => (f ? { ...f, [field]: Number(e.target.value) } : f));
@@ -68,17 +71,17 @@ export function EditorLimitsSettings({ accessToken }: Props) {
   return (
     <AdminSection
       title="PDF Düzenle günlük hakları"
-      description="Hak, kullanıcı «PDF'i Hazırla» dediğinde düşer. Plus ve üzeri planlar sınırsızdır. Fiyat kartları ve editördeki uyarılar bu değerleri otomatik gösterir."
+      description="Sitede: PDF Düzenle aracı. Kullanıcı «PDF'i Hazırla» dediğinde bir hak düşer; hakkı biten kullanıcı yükseltme ekranını görür. Plus ve üzeri planlar sınırsızdır. Fiyat kartları ve editördeki uyarılar bu sayıları kendiliğinden gösterir."
       variant="emerald"
     >
       <div className="grid gap-5 sm:grid-cols-3">
-        <AdminField label="Üyeliksiz ziyaretçi" description={`${b.min}–${b.max}. 0 = kapalı.`} hint="Aynı cihaz/ağdan gelen ziyaretçi günde bu kadar düzenleme yapabilir.">
+        <AdminField label="Üyeliksiz ziyaretçi (günde kaç düzenleme)" description={`${b.min}–${b.max}. 0 = kapalı.`} hint="Aynı cihaz/ağdan gelen ziyaretçi günde bu kadar düzenleme yapabilir.">
           <input type="number" min={b.min} max={b.max} className={adminInputClass} value={form.guest} onChange={num("guest")} />
         </AdminField>
-        <AdminField label="Ücretsiz üye" description={`${b.min}–${b.max}. 0 = kapalı.`}>
+        <AdminField label="Ücretsiz üye (günde kaç düzenleme)" description={`${b.min}–${b.max}. 0 = kapalı.`}>
           <input type="number" min={b.min} max={b.max} className={adminInputClass} value={form.free} onChange={num("free")} />
         </AdminField>
-        <AdminField label="Başlangıç planı" description={`${b.min}–${b.max}. 0 = kapalı.`} hint="Ücretli planın avantajı: ücretsiz üyeden yüksek olmalı.">
+        <AdminField label="Başlangıç paketi (günde kaç düzenleme)" description={`${b.min}–${b.max}. 0 = kapalı.`} hint="Ücretli planın avantajı: ücretsiz üyeden yüksek olmalı.">
           <input type="number" min={b.min} max={b.max} className={adminInputClass} value={form.starter} onChange={num("starter")} />
         </AdminField>
       </div>
@@ -102,6 +105,9 @@ export function EditorLimitsSettings({ accessToken }: Props) {
           <button type="button" className="text-xs text-[var(--pv-soluk)] underline" onClick={() => setForm(state.config)}>
             Vazgeç
           </button>
+        ) : null}
+        {dirty ? (
+          <span className="rounded-full bg-[var(--pv-sari-z)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pv-sari)]">Kaydedilmedi</span>
         ) : null}
         {msg ? (
           <span role="status" className={`text-xs ${msg.tone === "ok" ? "text-[var(--pv-yesil)]" : "text-[var(--pv-kirmizi)]"}`}>
