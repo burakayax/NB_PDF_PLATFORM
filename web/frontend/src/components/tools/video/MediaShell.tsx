@@ -597,7 +597,7 @@ export function MediaResult({ toolId, language, out, originals, onClose }: { too
   // Eski ve yeni boyut yalnız aynı dosyanın yeni hâli üretilen araçlarda anlamlı.
   const compare = before > 0 && COMPARE_TOOLS.has(toolId);
   return (
-    <ToolResultPanel ratingToolSlug={toolId} blob={out.blob} filename={out.filename} language={language} processedOnDevice onClose={onClose}>
+    <ToolResultPanel hidePrint ratingToolSlug={toolId} blob={out.blob} filename={out.filename} language={language} processedOnDevice onClose={onClose}>
       <div className="ph-result" data-result data-result-name={out.filename} data-result-size={out.blob.size}>
         {preview && url && type.startsWith("video/") ? <video className="vt-player" src={url} controls playsInline /> : null}
         {preview && url && type.startsWith("audio/") ? <audio className="w-full" src={url} controls /> : null}

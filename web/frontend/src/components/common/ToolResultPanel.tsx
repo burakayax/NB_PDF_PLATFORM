@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Share2, ShieldCheck, X } from "lucide-react";
+import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Printer, Share2, ShieldCheck, X } from "lucide-react";
 import { ToolRating } from "./ToolRating";
 import { markToolUsed } from "../../lib/toolRatingMemory";
 import { notifyFileTaken } from "../../lib/fileTaken";
@@ -10,6 +10,8 @@ import { NATIVE_SAVE_DIALOG } from "../../api";
 import { ChainNext } from "../chain/ChainNext";
 import { addOutput, trackPanel } from "../../lib/chain/store";
 import { normalizeToolSlug, slugFromPath } from "../../lib/chain/navigate";
+import { decidePrint, deviceClass, detectPrintEnv, type PrintDecision } from "../../lib/printPolicy";
+import { cancelPrint, printBlob } from "../../lib/printBlob";
 
 /**
  * TÜM araçların ortak "işlem bitti" ekranı.
@@ -51,6 +53,8 @@ export type ToolResultPanelProps = {
   ratingToolSlug?: string;
   /** Standart düğmelerin yanına eklenen araca özel düğmeler (ör. «Düzenlemeye Dön»). */
   extraActions?: ReactNode;
+  /** true: «Yazdır» düğmesi hiçbir koşulda çıkmaz (video/ses kabuğu gibi). */
+  hidePrint?: boolean;
 };
 
 const L = {
@@ -64,6 +68,13 @@ const L = {
     downloadAgain: "Tekrar indir",
     closeConfirm: "İndirmeden kapat?",
     share: "Paylaş",
+    print: "Yazdır",
+    printing: "Hazırlanıyor…",
+    printTooBig: "Bu dosya cihazda yazdırmak için çok büyük. İndirip yazdırabilirsiniz.",
+    printTooMany: "Çok sayfalı; telefonda doğrudan yazdırılamıyor. İndirip yazdırabilirsiniz.",
+    printError: "Yazdırma başlatılamadı. İndirip yazdırabilirsiniz.",
+    printIos: "Yazdırma ekranı açılmazsa: Paylaş düğmesi, ardından «Yazdır».",
+    printTrueSize: "Gerçek boyut için yazdırma ekranında ölçeği %100 seçin (Sayfaya sığdır kapalı).",
     open: "Aç",
     close: "Kapat",
   },
@@ -77,6 +88,13 @@ const L = {
     downloadAgain: "Download again",
     closeConfirm: "Close without saving?",
     share: "Share",
+    print: "Print",
+    printing: "Preparing…",
+    printTooBig: "This file is too large to print on your device. You can download it and print it.",
+    printTooMany: "Too many pages to print directly on a phone. You can download it and print it.",
+    printError: "Could not start printing. You can download it and print it.",
+    printIos: "If the print screen does not open: tap Share, then “Print”.",
+    printTrueSize: "For true size, choose 100% scale in the print dialog (turn off Fit to page).",
     open: "Open",
     close: "Close",
   },
@@ -164,6 +182,7 @@ export function ToolResultPanel({
   confirmClose = true,
   hideFileActions = false,
   extraActions,
+  hidePrint = false,
 }: ToolResultPanelProps) {
   const t = L[language] ?? L.tr;
   const reduceMotion = useReducedMotion();
@@ -306,6 +325,44 @@ export function ToolResultPanel({
     onClose();
   }
 
+  /**
+   * YAZDIR — yalnız bu ekrandaki dosya (İndir'in kaydedeceği aynı dosya) cihazda yazdırılır.
+   * Sunucuya hiçbir şey gitmez; önizleme/filigranlı kopya ile ham dosya ayrımına dokunmaz.
+   * Yazdırma bir "indirme" sayılmaz (sayaç/hak etkilenmez, kapatma uyarısı sürer); dosya elden gittiği için
+   * yalnızca üyelik davetine "dosya alındı" bilgisi verilir.
+   */
+  const [printEnv] = useState(detectPrintEnv);
+  const printDecision: PrintDecision = hideFileActions
+    ? { show: false, reason: "disabled" }
+    : decidePrint({ filename, mime: blob.type, size: blob.size, toolSlug: ratingToolSlug, env: printEnv, disabled: hidePrint });
+  const [printState, setPrintState] = useState<"idle" | "busy" | "tooBig" | "tooMany" | "error" | "done">("idle");
+  useEffect(() => () => cancelPrint(), []);
+  useEffect(() => {
+    setPrintState("idle");
+  }, [blob]);
+  async function doPrint() {
+    if (!printDecision.show || printState === "busy") return;
+    if (printDecision.tooBig) {
+      setPrintState("tooBig");
+      return;
+    }
+    setPrintState("busy");
+    const mobile = printEnv.ios || printEnv.android;
+    const r = await printBlob({ blob, method: printDecision.method, trueSize: printDecision.trueSize, mobile });
+    trackGAEvent("tool_print", {
+      method: printDecision.method,
+      device: deviceClass(printEnv),
+      file_type: printDecision.fileKind,
+      result: r.status,
+    });
+    if (r.status === "printed") {
+      setPrintState("done");
+      notifyFileTaken();
+    } else if (r.status === "too-many-pages") setPrintState("tooMany");
+    else if (r.status === "error") setPrintState("error");
+    else setPrintState("idle");
+  }
+
   function open() {
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank", "noopener");
@@ -398,6 +455,19 @@ export function ToolResultPanel({
             <Share2 className="h-4 w-4" /> {t.share}
           </button>
         )}
+        {printDecision.show && (
+          <button
+            type="button"
+            onClick={() => void doPrint()}
+            disabled={printState === "busy"}
+            aria-busy={printState === "busy"}
+            aria-label={printState === "busy" ? t.printing : t.print}
+            data-testid="result-print"
+            className={`${btnGhost} border-amber-400/40 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20 disabled:opacity-70`}
+          >
+            <Printer className="h-4 w-4" aria-hidden /> {printState === "busy" ? t.printing : t.print}
+          </button>
+        )}
         {!hideOpen && canOpenInBrowser(filename) && (
           <button type="button" onClick={open} className={btnOpen}>
             <ExternalLink className="h-4 w-4" /> {t.open}
@@ -419,6 +489,21 @@ export function ToolResultPanel({
           <X className="h-4 w-4" /> {closeArmed ? t.closeConfirm : t.close}
         </button>
       </div>
+      {printDecision.show && (printState !== "idle" || printDecision.trueSize) && (
+        <p role="status" aria-live="polite" data-testid="result-print-note" className="mt-3 text-[13px] font-medium text-amber-200">
+          {printState === "tooBig"
+            ? t.printTooBig
+            : printState === "tooMany"
+              ? t.printTooMany
+              : printState === "error"
+                ? t.printError
+                : printEnv.ios && printState === "done"
+                  ? t.printIos
+                  : printDecision.trueSize && printState === "idle"
+                    ? t.printTrueSize
+                    : null}
+        </p>
+      )}
       {ratingToolSlug ? <ToolRating toolSlug={ratingToolSlug} language={language} /> : null}
       {children}
       {chainList.length > 0 && <ChainNext files={chainList} source={chainSource} language={language} />}
