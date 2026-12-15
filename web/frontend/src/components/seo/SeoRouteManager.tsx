@@ -4,7 +4,7 @@ import { resolveRouteSeo, toAbsoluteUrl } from "../../seo/routeSeoConfig";
 import { toolSlugForFeature } from "../../lib/toolRoutes";
 import { localizedPath } from "../../seo/enSlugs.mjs";
 import { getPublicSiteOrigin } from "../../lib/siteOrigin";
-import { landingTranslations } from "../../i18n/landing";
+import { useLandingCopy } from "../../lib/useLandingCopy";
 import { useSettings } from "../../contexts/SettingsContext";
 import { SEO } from "./SEO";
 import { useToolSeoReady } from "../../seo/toolSeoRuntime";
@@ -34,6 +34,7 @@ export function SeoRouteManager({
   const siteOrigin = siteOriginProp || getPublicSiteOrigin();
   // Admin panelinden yönetilen sosyal medya profilleri → Organization sameAs.
   const { site } = useSettings();
+  const landingCopy = useLandingCopy(language);
   const sameAs = site.socialLinks ?? [];
   // ── Resolve route-specific SEO config ─────────────────────────────────────
   const seo = resolveRouteSeo({
@@ -46,7 +47,7 @@ export function SeoRouteManager({
   // ── FAQ for landing page (feeds into FAQPage schema) ────────────────────────
   const faqSchema =
     view === "landing" || pathname === "/"
-      ? landingTranslations[language].faq
+      ? landingCopy.faq
       : undefined;
 
   // ── Breadcrumb for tool pages ────────────────────────────────────────────────

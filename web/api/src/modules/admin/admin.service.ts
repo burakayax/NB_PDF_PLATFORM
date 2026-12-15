@@ -1,3 +1,4 @@
+import { assertValidCmsContent } from "./content-admin.js";
 import { REAL_USERS } from "../demo/demo.stats.js";
 import { createOrganizationForUser } from "../organization/organization.service.js";
 import { loadDemoContext } from "../demo/demo.state.js";
@@ -1053,6 +1054,7 @@ export async function getCmsContent(): Promise<Record<string, unknown>> {
 }
 
 export async function putCmsContent(content: unknown, actor: AdminActor) {
+  assertValidCmsContent(content);
   await auditedPatchSetting(SITE_SETTING_KEYS.CMS_CONTENT, content, actor, "cms.put", "CMS içeriği kaydedildi");
 }
 

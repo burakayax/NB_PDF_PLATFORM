@@ -38,7 +38,12 @@ function mergeDeepLanding(base: unknown, patch: unknown): unknown {
       continue;
     }
     if (Array.isArray(pv)) {
-      out[key] = pv.length > 0 ? pv : bv;
+      if (key === "items" && Array.isArray(bv) && pv.length > 0 && pv.every(isPlainObject)) {
+        // Kart listeleri sırayla birleşir: panelde yalnız ilk kartı değiştirmek diğerlerini silmesin.
+        out[key] = [...bv.map((b, i) => (i < pv.length && isPlainObject(b) ? mergeDeepLanding(b, pv[i]) : b)), ...pv.slice(bv.length)];
+      } else {
+        out[key] = pv.length > 0 ? pv : bv;
+      }
     } else if (isPlainObject(pv) && isPlainObject(bv)) {
       out[key] = mergeDeepLanding(bv, pv);
     } else if (typeof pv === "string" && typeof bv === "string" && pv.trim() === "") {
@@ -134,4 +139,21 @@ export function getWindowsDownloadUrlFromCms(cms: Record<string, unknown> | null
     return raw.trim();
   }
   return "#";
+}
+
+/**
+ * Ana sayfanın büyük başlığı kodda iki satırlı süslü yazıdır. Yönetim panelinden bir başlık yazılmışsa
+ * (dile özel alan, yoksa eski tek alan) o düz metin olarak gösterilir; yoksa null döner ve kodlu başlık kalır.
+ */
+export function getHeroHeadlineOverride(cms: Record<string, unknown> | null | undefined, language: Language): string | null {
+  if (!cms) {
+    return null;
+  }
+  const land = cms.landing as Record<string, { hero?: { headline?: unknown } } | undefined> | undefined;
+  const own = land?.[language]?.hero?.headline;
+  if (typeof own === "string" && own.trim()) {
+    return own.trim();
+  }
+  const legacy = (cms.homepage as Record<string, unknown> | undefined)?.heroTitle;
+  return typeof legacy === "string" && legacy.trim() ? legacy.trim() : null;
 }

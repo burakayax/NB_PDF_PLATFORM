@@ -214,6 +214,11 @@ export function DashboardTopNav({
     const assets = cms?.assets as { logoUrl?: string } | undefined;
     return resolveCmsAssetUrl(assets?.logoUrl, getSaasApiBase()) ?? null;
   }, [cms]);
+  // Yönetim panelinde logoya yazılan alt metin (görme engelli ziyaretçi için); boşsa marka adı.
+  const dashboardLogoAlt = useMemo(() => {
+    const alt = (cms?.assets as { logoAlt?: string } | undefined)?.logoAlt;
+    return typeof alt === "string" && alt.trim() ? alt.trim() : "PDF PLATFORM";
+  }, [cms]);
   const showCreditsCenter =
     !isTeamMember &&
     user.role !== "ADMIN" &&
@@ -336,7 +341,7 @@ export function DashboardTopNav({
         {dashboardLogoSrc ? (
           <img
             src={dashboardLogoSrc}
-            alt="PDF Platform"
+            alt={dashboardLogoAlt}
             className="hidden h-12 w-auto object-contain lg:block"
           />
         ) : (

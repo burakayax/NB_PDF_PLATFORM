@@ -181,7 +181,7 @@ export const landingTranslations: Record<Language, LandingTranslation> = {
       // On-screen subheading. (The meta description does NOT come from here —
       // it lives in seo/seoContent.mjs → LANDING_SEO.)
       description:
-        `PDF to Word, merge, compress, PDF to JPG, edit and {toolCount} tools in total, all in one place. No install, no watermark. 14 tools work without an account.`,
+        `PDF to Word, merge, compress, PDF to JPG, edit and {toolCount} tools in total, all in one place. No install, no watermark. {freeCount} tools work without an account.`,
 
       primaryCta: "Start Free",
       secondaryCta: "Desktop App — Coming Soon",
