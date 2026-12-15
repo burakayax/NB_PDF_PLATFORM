@@ -4,7 +4,7 @@
   sonuna "-en" alır ve dile göre otomatik seçilir (bkz. lib/langAsset.ts).
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
-import { PromoStrip } from "./PromoStrip";
+import { PromoStrip, PromoSpacer } from "./PromoStrip";
 import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { fillPlanTokens } from "../../lib/planCopy";
@@ -428,7 +428,8 @@ function Navbar({
 
   return (
     <header data-cms-section="navbar"
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+      style={{ top: "var(--promo-h, 0px)" }}
+      className={`fixed inset-x-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-black/55 backdrop-blur-xl border-b border-white/[0.07]"
           : "bg-black/20 backdrop-blur-md"
@@ -1114,8 +1115,6 @@ function Hero({
         <div className="flex justify-center">
           <MediaSwitch language={language} active={heroMedia} onMediaChange={onMediaChange} />
         </div>
-        <PromoStrip language={language} />
-
         <div key={heroMedia}>
         {/* H1 */}
         {heroMedia !== "pdf" ? (
@@ -2628,6 +2627,8 @@ export function LandingPage({
       {/* Aurora katmani sayfanin ust kismina tutturulur; isolate sayesinde -z-10
           icerigin altinda kalir, govdenin arka planiyla oynamak gerekmez. */}
       <HeroBackground />
+      <PromoStrip language={language} />
+      <PromoSpacer />
       <Navbar
         language={language}
         onLanguageChange={onLanguageChange}

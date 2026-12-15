@@ -76,6 +76,7 @@ const GatedResultPreviewModal = lazyWithRetry(() =>
     default: module.GatedResultPreviewModal,
   })),
 );
+import { PromoStrip } from "./components/landing/PromoStrip";
 import { SystemNotificationBanner } from "./components/common/SystemNotificationBanner";
 import type { SaaSGating } from "./lib/saasGating";
 import {
@@ -7632,6 +7633,10 @@ function App() {
         <div
           className={`flex w-full flex-auto shrink-0 flex-col bg-nb-bg pt-14 ${narrowShell ? "" : toolsCollapsed ? "lg:pl-0" : "lg:pl-72"} transition-[padding] duration-200 ease-out pb-2`}
         >
+          {/* Duyuru çubuğu: panelden yazılır, kapalıyken hiçbir şey çizilmez */}
+          <div className="empty:hidden px-3 pt-3 sm:px-5">
+            <PromoStrip language={language} variant="inline" />
+          </div>
           {/* Dar pencerede (768–1279px) araç gezgini overlay sidebar'a devredilir —
               iki menü birden görünmesin. */}
           {narrowShell ? null : (
