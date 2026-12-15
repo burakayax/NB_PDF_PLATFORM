@@ -7,6 +7,7 @@ import { adminPaytrStatusController } from "./payment-paytr-status.admin.js";
 import { adminCardListStatusController } from "./payment-card-list-status.admin.js";
 import { adminInvoiceActionController } from "./payment-invoice-action.admin.js";
 import { getAdminMarketingStats, getAdminToday } from "./admin-today.service.js";
+import { cmsVersionsController, mediaMetaListController, mediaMetaPutController } from "./content-admin.js";
 import { adminServiceStatusController } from "./service-status.admin.js";
 import { adminToolCallsController } from "./tool-calls.admin.js";
 import { adminAuditSearchController } from "./audit-log-search.admin.js";
@@ -152,6 +153,9 @@ adminRouter.post("/system/reset", asyncHandler(adminSystemResetController));
 
 adminRouter.get("/cms", asyncHandler(adminGetCmsController));
 adminRouter.put("/cms", asyncHandler(adminPutCmsController));
+adminRouter.get("/cms/versions", asyncHandler(cmsVersionsController));
+adminRouter.get("/media/meta", asyncHandler(mediaMetaListController));
+adminRouter.put("/media/:id/meta", asyncHandler(mediaMetaPutController));
 
 adminRouter.get("/plans", asyncHandler(adminPlansController));
 adminRouter.put("/plans/pricing", asyncHandler(adminPutPaymentPricesController));

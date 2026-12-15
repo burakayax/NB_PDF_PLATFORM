@@ -57,15 +57,15 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
   },
   content: {
     icon: PenSquare,
-    title: "İçerik (CMS)",
-    what: "Ana (landing) sayfadaki metinleri düzenler: başlıklar, açıklamalar, buton yazıları.",
-    how: "Değişiklikler yayınlanınca ana sayfada görünür.",
+    title: "Ana sayfa yazıları",
+    what: "Ana sayfanın başlıklarını, açıklamalarını, düğme yazılarını ve sık sorulan soruları bölüm bölüm düzenlersiniz.",
+    how: "Sağdaki önizleme sitenin kendisidir; Kaydet'e basana kadar sitede hiçbir şey değişmez. Araç sayısı gibi sayılar otomatiktir.",
   },
   media: {
     icon: ImageIcon,
-    title: "Medya",
-    what: "Sitede kullanılan görselleri (logo, blog görselleri, ekran görüntüleri) yükler ve yönetir.",
-    how: "Yüklediğin görselin bağlantısını içerik/blog alanlarında kullanabilirsin.",
+    title: "Görseller",
+    what: "Logoyu ve yüklediğiniz görselleri yönetirsiniz; her görselin sitede nerede kullanıldığı yazar.",
+    how: "Yüklerken tür ve boyut denetlenir, büyük görseller otomatik küçülür. Logo uygulanmadan önce nasıl görüneceği gösterilir.",
   },
   settings: {
     icon: Settings,
