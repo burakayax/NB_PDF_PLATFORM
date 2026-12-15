@@ -11,7 +11,7 @@ import { archiveDemoRecordsBeforeDelete } from "../modules/demo/demo.records.js"
  *
  * KASITLI OLARAK SİLİNMEYENLER (yasal saklama):
  *  - Ödeme/fatura kayıtları → FinancialRecordArchive (10 yıl, sonra otomatik silinir).
- *  - Pazarlama izni kanıtı (MarketingConsentLog) → 3 yıl sonra otomatik silinir (dataRetentionJobs).
+ *  - Pazarlama izni kanıtı (MarketingConsentLog) → 10 yıl sonra otomatik silinir (dataRetentionJobs).
  *
  * Silme çağrılarından ÖNCE çalıştırılmalıdır; hata atarsa hesap silinmemelidir.
  */

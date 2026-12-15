@@ -21,7 +21,7 @@ import { saasFetch, buildSaasApiUrl } from "../../api/saasHttp";
  * Bu ekran o kanıtı okunur hâlde tutar ve belge olarak indirilmesini sağlar.
  *
  * NEDEN SİLME YOK: Kanıt defteri elle düzenlenebilir olursa kanıt olmaktan
- * çıkar. Kayıtlar yalnız yasal saklama süresi (3 yıl) dolduğunda otomatik
+ * çıkar. Kayıtlar yalnız saklama süresi (10 yıl) dolduğunda otomatik
  * silinir.
  */
 
@@ -346,7 +346,7 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--pv-soluk)]">
             Tanıtım e-postası izninin kanıt defteri. Kim, ne zaman, hangi kanaldan onay verdi ya
             da listeden çıktı — hepsi burada. Bir denetimde ya da şikâyette bu kaydı belge olarak
-            sunabilirsiniz. Kayıtlar 3 yıl saklanır, elle silinemez.
+            sunabilirsiniz. Kayıtlar 10 yıl saklanır, elle silinemez.
           </p>
         </div>
 
