@@ -18,6 +18,10 @@ export type AdminTabId =
   | "settings"
   | "settings-hub"
   | "settings-advanced"
+  | "settings-announce"
+  | "settings-limits"
+  | "settings-switches"
+  | "settings-history"
   | "analytics"
   | "ratings"
   | "assistant"
@@ -103,14 +107,17 @@ export const PANEL_PAGES: PanelPage[] = [
   {
     id: "sistem",
     label: "Sistem ve güvenlik",
-    subtitle: "Site ayarları, yasal kayıtlar, sistem durumu, işlem günlüğü",
+    subtitle: "Site ayarları, duyuru, haklar ve sınırlar, açıp kapatmalar, yasal kayıtlar, sistem durumu, günlükler",
     icon: SlidersHorizontal,
     tabs: [
       { id: "settings", label: "Site ayarları" },
-      { id: "settings-advanced", label: "Gelişmiş" },
+      { id: "settings-announce", label: "Duyuru" },
+      { id: "settings-limits", label: "Haklar ve sınırlar" },
+      { id: "settings-switches", label: "Açıp kapatmalar" },
       { id: "consents", label: "Yasal kayıtlar" },
       { id: "autoheal", label: "Sistem durumu ve hatalar" },
       { id: "audit", label: "İşlem günlüğü" },
+      { id: "settings-history", label: "Ayar geçmişi" },
     ],
   },
 ];
@@ -136,6 +143,10 @@ const LEAF_TO_PAGE: Record<AdminTabId, PanelPageId> = {
   "settings-hub": "sistem",
   settings: "sistem",
   "settings-advanced": "sistem",
+  "settings-announce": "sistem",
+  "settings-limits": "sistem",
+  "settings-switches": "sistem",
+  "settings-history": "sistem",
   consents: "sistem",
   autoheal: "sistem",
   audit: "sistem",
@@ -152,4 +163,14 @@ export function pageById(id: PanelPageId): PanelPage {
 export function firstTabOfPage(id: PanelPageId): AdminTabId {
   const p = pageById(id);
   return p.tabs[0]?.id ?? "dashboard";
+}
+
+/**
+ * Eski sekme kimlikleri yeni yerine açılır (kırık bağlantı kalmasın).
+ * "Gelişmiş" sekmesi bölündü: hız sınırı ve hak ayarları artık "Haklar ve sınırlar"dadır.
+ */
+export function resolveLegacyTab(t: AdminTabId): AdminTabId {
+  if (t === "settings-hub") return "settings";
+  if (t === "settings-advanced") return "settings-limits";
+  return t;
 }

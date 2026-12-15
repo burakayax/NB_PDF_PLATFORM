@@ -125,12 +125,6 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
     what: "Sitenin sağlık durumu, yakalanan hatalar ve araç çağrıları.",
     how: "Bir şey bozulduğunda ilk buraya bakın. Burada yalnız izlersiniz; düzeltme için geliştirici gerekir.",
   },
-  "settings-advanced": {
-    icon: Settings,
-    title: "Gelişmiş ayarlar",
-    what: "Özellik anahtarları (aç/kapat) ve sistem kontrolü. Nadiren değişir.",
-    how: "Yanlış bir anahtar siteyi etkileyebilir; emin değilseniz dokunmayın.",
-  },
   audit: {
     icon: ScrollText,
     title: "İşlem günlüğü",

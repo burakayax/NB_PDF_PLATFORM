@@ -12,6 +12,36 @@ type Props = {
   language: Language;
 };
 
+/** Şeridin kutusu: sitede ve yönetim panelindeki önizlemede AYNI görünür. */
+export function AnnouncementCard({
+  message,
+  linkUrl,
+  linkLabel,
+  variant,
+}: {
+  message: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  variant?: string;
+}) {
+  const box = variantClass[(variant ?? "info").toLowerCase()] ?? variantClass.info;
+  return (
+    <div
+      className={`pointer-events-auto max-w-3xl rounded-2xl border px-4 py-3 text-center text-sm font-medium shadow-lg backdrop-blur-md ${box}`}
+    >
+      <p className="leading-relaxed">{message}</p>
+      {linkUrl?.trim() && linkLabel?.trim() ? (
+        <a
+          href={linkUrl.trim()}
+          className="mt-2 inline-block text-xs font-semibold underline decoration-white/40 underline-offset-2 hover:decoration-white"
+        >
+          {linkLabel}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 export function SystemNotificationBanner({ language }: Props) {
   const { notifications } = useSettings();
   if (!notifications?.enabled) {
@@ -22,8 +52,6 @@ export function SystemNotificationBanner({ language }: Props) {
     return null;
   }
   const linkLabel = language === "tr" ? notifications.linkLabelTr : notifications.linkLabelEn;
-  const v = notifications.variant?.toLowerCase() ?? "info";
-  const box = variantClass[v] ?? variantClass.info;
 
   return (
     <div
@@ -31,19 +59,7 @@ export function SystemNotificationBanner({ language }: Props) {
       aria-label={language === "tr" ? "Sistem duyurusu" : "System announcement"}
       className={`pointer-events-none fixed left-0 right-0 top-0 z-[100] flex justify-center px-3 pt-3`}
     >
-      <div
-        className={`pointer-events-auto max-w-3xl rounded-2xl border px-4 py-3 text-center text-sm font-medium shadow-lg backdrop-blur-md ${box}`}
-      >
-        <p className="leading-relaxed">{msg}</p>
-        {notifications.linkUrl?.trim() && linkLabel?.trim() ? (
-          <a
-            href={notifications.linkUrl.trim()}
-            className="mt-2 inline-block text-xs font-semibold underline decoration-white/40 underline-offset-2 hover:decoration-white"
-          >
-            {linkLabel}
-          </a>
-        ) : null}
-      </div>
+      <AnnouncementCard message={msg} linkUrl={notifications.linkUrl} linkLabel={linkLabel} variant={notifications.variant} />
     </div>
   );
 }

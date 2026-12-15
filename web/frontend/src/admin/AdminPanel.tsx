@@ -108,6 +108,7 @@ import {
   firstTabOfPage,
   pageById,
   pageOfTab,
+  resolveLegacyTab,
   type AdminTabId,
   type PanelPageId,
 } from "./shell/panelNav";
@@ -115,7 +116,12 @@ import { AssistantMissesTab } from "./assistant/AssistantMissesTab";
 import { ToolRatingsTab } from "./ratings/ToolRatingsTab";
 import { UserJourneyTab } from "./journey/UserJourneyTab";
 import { ConsentLogTab } from "./compliance/ConsentLogTab";
-import { SystemControlTab } from "./SystemControlTab";
+import { AnnouncementTab } from "./settings/AnnouncementTab";
+import { LimitsTab } from "./settings/LimitsTab";
+import { SwitchesTab } from "./settings/SwitchesTab";
+import { HistoryTab } from "./settings/HistoryTab";
+import { SocialLinksSettings } from "./settings/SocialLinksSettings";
+import { confirmLeaveIfUnsaved } from "./settings/unsavedGuard";
 import { AutoHealTab } from "./AutoHealTab";
 import { PaymentsTab } from "./payments/PaymentsTab";
 import { PackagesTab } from "./packages/PackagesTab";
@@ -261,8 +267,17 @@ export function AdminPanel({
   viewerRole = "ADMIN",
 }: AdminPanelProps) {
   const [tab, setTabRaw] = useState<AdminTabId>("dashboard");
-  /** Eski "Ayarlar menüsü" kimliği artık yok: oraya giden her bağlantı Site ayarlarına açılır. */
-  const setTab = useCallback((t: AdminTabId) => setTabRaw(t === "settings-hub" ? "settings" : t), []);
+  /**
+   * Eski kimlikler yeni yerine açılır (Ayarlar menüsü -> Site ayarları, Gelişmiş -> Haklar ve sınırlar).
+   * Kaydedilmemiş değişiklik varsa sekme değişmeden önce sorulur.
+   */
+  const tabRef = useRef<AdminTabId>("dashboard");
+  tabRef.current = tab;
+  const setTab = useCallback((t: AdminTabId) => {
+    const next = resolveLegacyTab(t);
+    if (next !== tabRef.current && !confirmLeaveIfUnsaved()) return;
+    setTabRaw(next);
+  }, []);
   const uiMode: AdminUiMode = "advanced";
   const activePage = pageOfTab(tab);
   const page = pageById(activePage);
@@ -555,9 +570,16 @@ export function AdminPanel({
           />
         ) : null}
         {tab === "media" ? <MediaTab accessToken={accessToken} onBindToCms={queueCmsMediaBind} /> : null}
-        {tab === "settings" || tab === "settings-advanced" ? (
-          <SettingsTab accessToken={accessToken} uiMode={uiMode} part={tab === "settings" ? "site" : "advanced"} showSystemTOOLS={viewerRole === "ADMIN"} />
+        {tab === "settings" ? (
+          <div className="space-y-6">
+            <SettingsTab accessToken={accessToken} uiMode={uiMode} />
+            {viewerRole === "ADMIN" ? <SocialLinksSettings accessToken={accessToken} /> : null}
+          </div>
         ) : null}
+        {tab === "settings-announce" ? <AnnouncementTab accessToken={accessToken} isAdmin={viewerRole === "ADMIN"} /> : null}
+        {tab === "settings-limits" ? <LimitsTab accessToken={accessToken} isAdmin={viewerRole === "ADMIN"} onGo={setTab} /> : null}
+        {tab === "settings-switches" ? <SwitchesTab accessToken={accessToken} isAdmin={viewerRole === "ADMIN"} onGo={setTab} /> : null}
+        {tab === "settings-history" ? <HistoryTab accessToken={accessToken} isAdmin={viewerRole === "ADMIN"} onGo={setTab} /> : null}
         {tab === "blocked" ? <BlockedEmailsTab accessToken={accessToken} /> : null}
         {tab === "analytics" ? <AnalyticsTab accessToken={accessToken} overview={overview} uiMode={uiMode} /> : null}
         {tab === "ratings" ? <ToolRatingsTab accessToken={accessToken} /> : null}
@@ -1695,14 +1717,9 @@ function ContentTab({
 
 function SettingsTab({
   accessToken,
-  showSystemTOOLS = false,
   uiMode,
-  part,
 }: {
   accessToken: string;
-  /** "site": bakım modu, görünüm, genel metinler. "advanced": hız sınırı ve sistem kontrolü. */
-  part: "site" | "advanced";
-  showSystemTOOLS?: boolean;
   uiMode: AdminUiMode;
 }) {
   const fullRef = useRef<Record<string, unknown>>({ ...DEFAULT_SITE_SETTINGS });
@@ -1831,7 +1848,6 @@ function SettingsTab({
 
       <AdminSaveStrip state={saveStrip} detail={saveDetail} />
 
-      {part === "site" ? (
       <>
       {/* Bakım modu — bilinçli olarak toplu kaydetme akışının DIŞINDA:
           bu düğmeye basınca site AYNI ANDA bakıma girer/çıkar, "Ayarları
@@ -1913,47 +1929,8 @@ function SettingsTab({
       </AdminSection>
 
       </>
-      ) : null}
 
-      {advanced && part === "advanced" ? (
-      <AdminSection
-        title="API güvenliği (hız sınırı)"
-        description="Aynı IP’den dakikada izin verilen istek sayısı ve tekrarlı ihlalde geçici engel. Çok düşük değerler normal kullanıcıları etkileyebilir."
-        variant="sky"
-      >
-        <div className="grid gap-5 sm:grid-cols-3">
-          <AdminField label="Varsayılan (dakika başına)" description="Çoğu API yolu için üst sınır.">
-            <input
-              type="number"
-              min={1}
-              className={adminInputClass}
-              value={apiDefaultPerMin}
-              onChange={(e) => setApiDefaultPerMin(Math.max(1, Number(e.target.value) || 1))}
-            />
-          </AdminField>
-          <AdminField label="İhlal eşiği" description="Kaç kez 429 sonrası IP geçici bloklansın.">
-            <input
-              type="number"
-              min={1}
-              className={adminInputClass}
-              value={apiAbuseThreshold}
-              onChange={(e) => setApiAbuseThreshold(Math.max(1, Number(e.target.value) || 1))}
-            />
-          </AdminField>
-          <AdminField label="Blok süresi (dakika)" description="Geçici IP engelinin süresi.">
-            <input
-              type="number"
-              min={1}
-              className={adminInputClass}
-              value={apiAbuseBlockMin}
-              onChange={(e) => setApiAbuseBlockMin(Math.max(1, Number(e.target.value) || 1))}
-            />
-          </AdminField>
-        </div>
-      </AdminSection>
-      ) : null}
-
-      {advanced && part === "site" ? (
+      {advanced ? (
       <AdminSection
         title="Genel site metinleri"
         description="Üst ve alt bilgide veya ortak bileşenlerde kullanılabilecek kısa metinler (tema destekliyorsa görünür)."
@@ -2037,22 +2014,6 @@ function SettingsTab({
       >
         {busy ? "Kaydediliyor…" : "Ayarları kaydet"}
       </button>
-
-      {part === "advanced" ? (
-      <>
-      {showSystemTOOLS && advanced ? (
-        <div className="space-y-3 border-t border-[var(--pv-cizgi)] pt-8">
-          <h3 className="text-sm font-semibold text-[var(--pv-yazi)]">Sistem kontrolü</h3>
-          <p className="text-[12px] text-[var(--pv-soluk)]">Yedek sürümler, denetim kaydı ve teknik bayraklar — yalnız tam yönetici.</p>
-          <SystemControlTab accessToken={accessToken} />
-        </div>
-      ) : showSystemTOOLS && !advanced ? (
-        <AdminMutedBox>Sistem kontrolü (geri alma, denetim) Gelişmiş modda ve yalnız tam yönetici hesabında açılır.</AdminMutedBox>
-      ) : (
-        <AdminMutedBox>Gelişmiş sistem araçları yalnız tam yönetici hesabında gösterilir.</AdminMutedBox>
-      )}
-      </>
-      ) : null}
     </div>
   );
 }
