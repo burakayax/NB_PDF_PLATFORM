@@ -1478,3 +1478,16 @@ model DemoRecordArchive {
   @@index([retainUntil])
   @@map("demo_record_archives")
 }
+
+/// Yönetici "arşivle" işareti: ödeme kaydı listeden GİZLENİR; kaydın kendisi, fatura, iade/itiraz kanıtı ve
+/// gelir toplamları değişmez. Ödeme tablosuna dokunmamak için ayrı tutulur (conversationId ile eşleşir).
+model PaymentArchive {
+  id              String   @id @default(cuid())
+  conversationId  String   @unique @map("conversation_id")
+  archivedAt      DateTime @default(now()) @map("archived_at")
+  archivedByEmail String   @map("archived_by_email")
+  archivedByUserId String? @map("archived_by_user_id")
+
+  @@index([archivedAt])
+  @@map("payment_archives")
+}

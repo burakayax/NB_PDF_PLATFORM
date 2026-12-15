@@ -1,6 +1,7 @@
 import { adminUserDisputeFileController, adminVerifyOutputFileController } from "./dispute.admin.js";
 import { adminFinancialExportController } from "./financial-export.admin.js";
 import { adminListPaymentsController } from "./payments-list.admin.js";
+import { adminArchivePaymentsController, adminUnarchivePaymentsController } from "./payment-archive.admin.js";
 import { adminPaymentsSummaryController } from "./payments-summary.admin.js";
 import { adminPaytrStatusController } from "./payment-paytr-status.admin.js";
 import { adminCardListStatusController } from "./payment-card-list-status.admin.js";
@@ -193,6 +194,8 @@ adminRouter.post("/usage/grant-today", asyncHandler(adminGrantBonusOpsController
 adminRouter.post("/usage/custom-daily-limit", asyncHandler(adminSetCustomDailyLimitController));
 
 adminRouter.get("/payments", asyncHandler(adminListPaymentsController));
+adminRouter.post("/payments/archive", asyncHandler(adminArchivePaymentsController));
+adminRouter.post("/payments/unarchive", asyncHandler(adminUnarchivePaymentsController));
 adminRouter.get("/payments/summary", asyncHandler(adminPaymentsSummaryController));
 adminRouter.get("/payments/card-list-status", asyncHandler(adminCardListStatusController));
 adminRouter.get("/payments/:conversationId/paytr-status", asyncHandler(adminPaytrStatusController));

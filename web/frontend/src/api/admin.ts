@@ -196,6 +196,8 @@ export type AdminUserDetail = {
   toolUsageCounts: Record<string, number>;
   /** Araç kullanımı — gerçek işlem kaydından, son kullanım tarihiyle. */
   toolUsageDetails?: { toolId: string; count: number; sonKullanim: string | null }[];
+  /** Tarih sıralı araç kullanımı: sunucuda işlenen (hak düşer), cihazda işlenen (hak düşmez), yapay zekâ. */
+  toolUsageEvents?: AdminToolUsageEvent[];
   creditTransactions: {
     id: string;
     type: string;
@@ -1784,6 +1786,16 @@ export async function saveEditorLimits(
 
 /* ───────────── Ödeme listesi + iade ───────────── */
 
+export type AdminToolUsageEvent = {
+  at: string;
+  toolId: string;
+  kind: "server" | "device" | "ai";
+  units: number;
+  fileCount?: number;
+  batch?: boolean;
+  aiStatus?: string;
+};
+
 export type AdminPaymentRow = {
   conversationId: string;
   createdAt: string;
@@ -1817,6 +1829,8 @@ export type AdminPaymentRow = {
   withinRefundWindow: boolean;
   /** Müşteri yapay zekâ hakkının tamamını açıp 7 günlük iade garantisinden vazgeçtiyse o an. */
   aiFullAccessAt?: string | null;
+  /** Yönetici bu kaydı listeden gizledi (kayıt silinmez). */
+  archived?: boolean;
 };
 
 export type AdminPaymentsPage = {
@@ -1825,6 +1839,10 @@ export type AdminPaymentsPage = {
   offset: number;
   limit: number;
   truncated: boolean;
+  /** Süzgece uyan arşivlenmiş kayıt sayısı (liste dışı). */
+  archivedCount?: number;
+  /** Arşivlenmemiş başarısız + süresi dolan kayıt sayısı (toplu arşiv kısayolu). */
+  archivableFailedCount?: number;
   refundWindowDays: number;
   totals: { completedCount: number; completedAmount: number; refundedCount: number; refundedAmount: number };
 };
@@ -1837,6 +1855,21 @@ export async function fetchAdminPayments(accessToken: string, params: Record<str
   const res = await adminFetch(accessToken, `/payments?${qs.toString()}`);
   if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Ödemeler yüklenemedi.");
   return (await res.json()) as AdminPaymentsPage;
+}
+
+export async function archiveAdminPayments(
+  accessToken: string,
+  body: { conversationIds: string[]; acknowledgePaid?: boolean } | { bulk: "failed" },
+): Promise<{ ok: true; archived: number; alreadyArchived: number }> {
+  const res = await adminFetch(accessToken, "/payments/archive", { method: "POST", body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Arşivlenemedi.");
+  return (await res.json()) as { ok: true; archived: number; alreadyArchived: number };
+}
+
+export async function unarchiveAdminPayments(accessToken: string, conversationIds: string[]): Promise<{ ok: true; restored: number }> {
+  const res = await adminFetch(accessToken, "/payments/unarchive", { method: "POST", body: JSON.stringify({ conversationIds }) });
+  if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Geri alınamadı.");
+  return (await res.json()) as { ok: true; restored: number };
 }
 
 /** PayTR Durum Sorgu cevabı (salt okunur). ok=false: PayTR siparişi bulamadı / hata verdi. */

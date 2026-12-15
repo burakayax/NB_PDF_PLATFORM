@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Ban, Loader2, Receipt, RefreshCw, RotateCcw, Undo2, X, Zap } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, Loader2, Receipt, RefreshCw, RotateCcw, Undo2, X, Zap } from "lucide-react";
 
 import {
+  archiveAdminPayments,
   fetchAdminPayments,
   fetchAdminPaytrStatus,
   postAdminInvoiceAction,
   refundAdminPayment,
+  unarchiveAdminPayments,
   type AdminInvoiceAction,
   type AdminPaymentRow,
   type AdminPaymentsPage,
@@ -13,6 +15,7 @@ import {
   type AdminRefundResult,
 } from "../../api/admin";
 import { ConfirmDialog, type ConfirmTone } from "./ConfirmDialog";
+import { activePreset, RANGE_PRESET_LABEL, RANGE_PRESET_ORDER, rangeForPreset, type RangePreset } from "./dateRanges";
 import { PaymentsSummary } from "./PaymentsSummary";
 import { PaymentSwitches } from "./PaymentSwitches";
 import { compactNumber } from "../shell/delta";
@@ -68,8 +71,10 @@ type Filters = {
   to: string;
   minAmount: string;
   maxAmount: string;
+  /** hide: arşivlenenler gizli (varsayılan) · include: arşivlenenler de görünsün */
+  archived: string;
 };
-const EMPTY: Filters = { q: "", status: "all", plan: "all", kind: "all", from: "", to: "", minAmount: "", maxAmount: "" };
+const EMPTY: Filters = { q: "", status: "all", plan: "all", kind: "all", from: "", to: "", minAmount: "", maxAmount: "", archived: "hide" };
 
 function money(n: number, currency: string): string {
   const sym = currency === "TRY" ? "₺" : currency === "USD" ? "$" : `${currency} `;
@@ -132,6 +137,73 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") apply();
   };
+  /** Açılır listeler ve hızlı tarih düğmeleri seçilir seçilmez uygulanır; yazı/tutar kutuları için "Ara" gerekir. */
+  const applyNow = (next: Filters) => {
+    setDraft(next);
+    setApplied(next);
+    setOffset(0);
+    setSelected(new Set());
+  };
+  const setNow = (k: keyof Filters) => (e: { target: { value: string } }) => applyNow({ ...draft, [k]: e.target.value });
+  const pickPreset = (p: RangePreset) => {
+    const r = rangeForPreset(p);
+    applyNow({ ...draft, from: r.from, to: r.to });
+  };
+  const clearDates = () => applyNow({ ...draft, from: "", to: "" });
+  const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
+  const currentPreset = activePreset(applied.from, applied.to);
+  const showArchived = applied.archived === "include";
+
+  // Arşiv: yalnız listeden gizler; kayıt, fatura, iade kanıtı ve toplamlar değişmez.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [archiveAsk, setArchiveAsk] = useState<{ ids: string[]; bulk: boolean; count: number; hasPaid: boolean } | null>(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const toggleSel = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const askArchive = (rows: AdminPaymentRow[]) =>
+    setArchiveAsk({
+      ids: rows.map((r) => r.conversationId),
+      bulk: false,
+      count: rows.length,
+      hasPaid: rows.some((r) => r.status === "completed" || r.status === "refunded"),
+    });
+  const doArchive = async () => {
+    if (!archiveAsk) return;
+    setArchiveBusy(true);
+    try {
+      const r = await archiveAdminPayments(
+        accessToken,
+        archiveAsk.bulk ? { bulk: "failed" } : { conversationIds: archiveAsk.ids, acknowledgePaid: archiveAsk.hasPaid },
+      );
+      setNotice({
+        ok: true,
+        text: `${r.archived} ödeme arşivlendi (listeden gizlendi). Kayıtlar silinmedi; "Arşivlenenleri göster" ile görüp geri alabilirsiniz.`,
+      });
+      setArchiveAsk(null);
+      setSelected(new Set());
+      void load();
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof Error ? e.message : "Arşivlenemedi." });
+      setArchiveAsk(null);
+    } finally {
+      setArchiveBusy(false);
+    }
+  };
+  const doUnarchive = async (ids: string[]) => {
+    try {
+      const r = await unarchiveAdminPayments(accessToken, ids);
+      setNotice({ ok: true, text: `${r.restored} ödeme arşivden geri alındı.` });
+      setSelected(new Set());
+      void load();
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof Error ? e.message : "Geri alınamadı." });
+    }
+  };
 
   const onRefunded = (r: AdminRefundResult, row: AdminPaymentRow) => {
     setTarget(null);
@@ -182,16 +254,16 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
 
       {data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <PvKpi label="Süzülen kayıt" value={compactNumber(data.total)} sub="bu süzgeçle eşleşen ödeme" />
-          <PvKpi label="Tamamlanan" value={money(data.totals.completedAmount, "TRY")} sub={`${data.totals.completedCount.toLocaleString("tr-TR")} ödeme`} />
-          <PvKpi label="İade edilen" value={money(data.totals.refundedAmount, "TRY")} sub={`${data.totals.refundedCount.toLocaleString("tr-TR")} ödeme`} />
+          <PvKpi label="Listedeki kayıt" value={compactNumber(data.total)} sub={showArchived ? "arşivlenenler dahil" : "arşivlenenler gizli"} />
+          <PvKpi label="Ödenen (seçili dönem)" value={money(data.totals.completedAmount, "TRY")} sub={`${data.totals.completedCount.toLocaleString("tr-TR")} ödeme · arşiv toplamı etkilemez`} />
+          <PvKpi label="İade edilen (seçili dönem)" value={money(data.totals.refundedAmount, "TRY")} sub={`${data.totals.refundedCount.toLocaleString("tr-TR")} ödeme`} />
         </div>
       )}
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <PvSearch value={draft.q} onChange={set("q")} onKeyDown={onEnter} placeholder="ornek@mail.com veya Ayşe Yılmaz" aria-label="Ödeme ara" className="min-w-[200px]" />
-          <PvSelect aria-label="Durum" className={selCls} value={draft.status} onChange={set("status")}>
+          <PvSelect aria-label="Durum" className={selCls} value={draft.status} onChange={setNow("status")}>
             <option value="all" className={opt}>Tüm durumlar</option>
             <option value="completed" className={opt}>Ödendi</option>
             <option value="refunded" className={opt}>İade edildi</option>
@@ -199,25 +271,91 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
             <option value="failed" className={opt}>Başarısız</option>
             <option value="expired" className={opt}>Süresi doldu</option>
           </PvSelect>
-          <PvSelect aria-label="Ürün türü" className={selCls} value={draft.kind} onChange={set("kind")}>
+          <PvSelect aria-label="Ürün türü" className={selCls} value={draft.kind} onChange={setNow("kind")}>
             <option value="all" className={opt}>Tüm ürünler</option>
             {Object.entries(KIND_LABEL).map(([k, v]) => (
               <option key={k} value={k} className={opt}>{v}</option>
             ))}
           </PvSelect>
-          <PvSelect aria-label="Paket" className={selCls} value={draft.plan} onChange={set("plan")}>
+          <PvSelect aria-label="Paket" className={selCls} value={draft.plan} onChange={setNow("plan")}>
             <option value="all" className={opt}>Tüm paketler</option>
             {Object.entries(PLAN_LABEL).filter(([k]) => k !== "FREE").map(([k, v]) => (
               <option key={k} value={k} className={opt}>{v}</option>
             ))}
           </PvSelect>
-          <PvBtn onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>Tarih ve tutar</PvBtn>
-          <PvBtn tone="primary" onClick={apply}>Filtrele</PvBtn>
+          <PvBtn onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>Özel tarih ve tutar</PvBtn>
+          <PvBtn
+            tone={dirty ? "primary" : "ghost"}
+            onClick={apply}
+            title="Yazdığınız arama ve tutar kutularını uygular. Açılır listeler ve dönem düğmeleri seçince zaten uygulanır."
+          >
+            Ara
+          </PvBtn>
           <PvBtn onClick={clear}>Temizle</PvBtn>
           <PvBtn onClick={() => void load()} disabled={loading} aria-label="Yenile">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden /> Yenile
           </PvBtn>
         </div>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Hızlı tarih seçimi">
+          <span className="text-xs font-semibold text-[var(--pv-soluk)]">Dönem:</span>
+          {RANGE_PRESET_ORDER.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => pickPreset(p)}
+              aria-pressed={currentPreset === p}
+              className={`h-8 rounded-full border px-3 text-xs font-semibold transition ${
+                currentPreset === p
+                  ? "border-[var(--pv-ana)] bg-[var(--pv-ana-z)] text-[var(--pv-ana)]"
+                  : "border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)]"
+              }`}
+            >
+              {RANGE_PRESET_LABEL[p]}
+            </button>
+          ))}
+          {(applied.from || applied.to) && (
+            <button type="button" onClick={clearDates} className="h-8 rounded-full px-2 text-xs font-semibold text-[var(--pv-soluk)] underline hover:text-[var(--pv-yazi)]">
+              Tüm zamanlar
+            </button>
+          )}
+          {(applied.from || applied.to) && !currentPreset && (
+            <span className="text-xs text-[var(--pv-soluk)]">Özel aralık: {applied.from || "…"} – {applied.to || "…"}</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <PvBtn className="!h-9" aria-pressed={showArchived} onClick={() => applyNow({ ...draft, archived: showArchived ? "hide" : "include" })}>
+            <Archive className="h-4 w-4" aria-hidden /> {showArchived ? "Arşivlenenleri gizle" : "Arşivlenenleri göster"}
+            {data?.archivedCount ? <span className="ml-1 rounded-full bg-[var(--pv-yuzey2)] px-1.5 text-xs tabular-nums">{data.archivedCount}</span> : null}
+          </PvBtn>
+          {(data?.archivableFailedCount ?? 0) > 0 && (
+            <PvBtn
+              className="!h-9"
+              onClick={() => setArchiveAsk({ ids: [], bulk: true, count: data?.archivableFailedCount ?? 0, hasPaid: false })}
+              title="Başarısız ve süresi dolmuş tüm kayıtları listeden gizler. Ödenmiş satışlara dokunmaz."
+            >
+              Başarısız ve süresi dolanların hepsini arşivle ({data?.archivableFailedCount})
+            </PvBtn>
+          )}
+        </div>
+        {selected.size > 0 && data && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pv-ana)]/40 bg-[var(--pv-ana-z)] px-3 py-2 text-sm text-[var(--pv-yazi)]">
+            <span className="font-semibold">{selected.size} ödeme seçili</span>
+            {data.rows.some((r) => selected.has(r.conversationId) && !r.archived) && (
+              <PvBtn className="!h-8" onClick={() => askArchive(data.rows.filter((r) => selected.has(r.conversationId) && !r.archived))}>
+                <Archive className="h-4 w-4" aria-hidden /> Seçilenleri arşivle
+              </PvBtn>
+            )}
+            {data.rows.some((r) => selected.has(r.conversationId) && r.archived) && (
+              <PvBtn
+                className="!h-8"
+                onClick={() => void doUnarchive(data.rows.filter((r) => selected.has(r.conversationId) && r.archived).map((r) => r.conversationId))}
+              >
+                <ArchiveRestore className="h-4 w-4" aria-hidden /> Seçilenleri geri al
+              </PvBtn>
+            )}
+            <button type="button" className="text-xs font-semibold underline" onClick={() => setSelected(new Set())}>Seçimi kaldır</button>
+          </div>
+        )}
         {moreFilters && (
           <div className="grid gap-3 rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] p-4 sm:grid-cols-2 lg:grid-cols-4">
             <label><span className="mb-1 block text-xs font-semibold text-[var(--pv-soluk)]">Tarih (başlangıç)</span><PvInput type="date" value={draft.from} onChange={set("from")} onKeyDown={onEnter} /></label>
@@ -237,24 +375,38 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
 
       <PvCard className="overflow-hidden">
         <div className="hidden items-center gap-3 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] px-4 py-3 text-xs font-semibold text-[var(--pv-soluk)] xl:flex">
+          <div className="w-5 shrink-0">
+            <input
+              type="checkbox"
+              aria-label="Bu sayfadaki tümünü seç"
+              checked={!!data && data.rows.length > 0 && data.rows.every((r) => selected.has(r.conversationId))}
+              onChange={(e) => setSelected(e.target.checked && data ? new Set(data.rows.map((r) => r.conversationId)) : new Set())}
+            />
+          </div>
           <div className="w-28 shrink-0">Tarih</div>
           <div className="min-w-0 flex-1">Müşteri</div>
           <div className="w-24 shrink-0">Ürün</div>
           <div className="w-24 shrink-0 text-right">Tutar</div>
           <div className="w-28 shrink-0">Ödeme</div>
           <div className="w-72 shrink-0">Fatura</div>
-          <div className="w-28 shrink-0 text-right">İşlem</div>
+          <div className="w-40 shrink-0 text-right">İşlem</div>
         </div>
         {loading && !data && <SkeletonRows n={6} />}
         {data && data.rows.length === 0 && (
           <EmptyBox
             title={filtersActive ? "Eşleşen kayıt yok" : "Henüz satış yok"}
-            text={filtersActive ? "Aramayı veya süzgeci değiştirin." : "İlk ödeme geldiğinde burada görünür."}
+            text={filtersActive ? "Aramayı, dönemi veya süzgeci değiştirin." : "İlk ödeme geldiğinde burada görünür."}
             action={filtersActive ? <PvBtn onClick={clear}>Süzgeci temizle</PvBtn> : undefined}
           />
         )}
         {data?.rows.map((r) => (
-          <div key={r.conversationId} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-[var(--pv-cizgi)] px-4 py-3 last:border-0 hover:bg-[var(--pv-yuzey2)]/40 xl:flex-nowrap">
+          <div
+            key={r.conversationId}
+            className={`flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-[var(--pv-cizgi)] px-4 py-3 last:border-0 hover:bg-[var(--pv-yuzey2)]/40 xl:flex-nowrap ${r.archived ? "opacity-60" : ""}`}
+          >
+            <div className="w-5 shrink-0 pt-1">
+              <input type="checkbox" aria-label={`${r.user.email} ödemesini seç`} checked={selected.has(r.conversationId)} onChange={() => toggleSel(r.conversationId)} />
+            </div>
             <div className="w-full shrink-0 text-xs tabular-nums text-[var(--pv-soluk)] xl:w-28 xl:text-sm xl:text-[var(--pv-yazi)]">
               {dateTime(r.completedAt ?? r.createdAt)}
               {r.refundedAt && <div className="text-xs text-[var(--pv-soluk)]">İade: {dateTime(r.refundedAt)}</div>}
@@ -281,12 +433,22 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
             </div>
             <div className="w-28 shrink-0">
               <Pill tone={STATUS_TONE[r.status] ?? "gray"}>{STATUS_LABEL[r.status] ?? r.status}</Pill>
+              {r.archived && <div className="mt-1 text-[11px] font-semibold text-[var(--pv-sari)]">Arşivde (listeden gizli)</div>}
               <div className="mt-1 text-[11px] text-[var(--pv-soluk)]">{r.provider === "paytr" ? "PayTR" : "Diğer sağlayıcı"}</div>
             </div>
             <div className="min-w-0 basis-full text-[var(--pv-soluk)] xl:w-72 xl:shrink-0 xl:basis-auto">
               <InvoiceCell accessToken={accessToken} row={r} onChanged={() => void load()} />
             </div>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 xl:w-28">
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 xl:w-40">
+              {r.archived ? (
+                <PvBtn className="!h-9" onClick={() => void doUnarchive([r.conversationId])}>
+                  <ArchiveRestore className="h-3.5 w-3.5" aria-hidden /> Geri al
+                </PvBtn>
+              ) : (
+                <PvBtn className="!h-9" onClick={() => askArchive([r])} title="Listeden gizler; kayıt silinmez">
+                  <Archive className="h-3.5 w-3.5" aria-hidden /> Arşivle
+                </PvBtn>
+              )}
               {r.provider === "paytr" && (
                 <PvBtn className="!h-9" onClick={() => setStatusRow(r)}>PayTR durumunu sorgula</PvBtn>
               )}
@@ -318,6 +480,27 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
         </PvBtn>
         {showSummary ? <div className="mt-3"><PaymentsSummary accessToken={accessToken} /></div> : null}
       </div>
+
+      {archiveAsk && (
+        <ConfirmDialog
+          tone={archiveAsk.hasPaid ? "warning" : "info"}
+          title={archiveAsk.bulk ? `${archiveAsk.count} başarısız ödeme arşivlensin mi?` : `${archiveAsk.count} ödeme arşivlensin mi?`}
+          subtitle="Arşivlenen ödemeler listeden gizlenir"
+          points={[
+            "Kayıt silinmez: ödeme, fatura, iade ve itiraz kanıtı olduğu gibi kalır.",
+            "Gelir ve iade toplamları değişmez.",
+            "İstediğiniz zaman \"Arşivlenenleri göster\" ile görüp geri alabilirsiniz.",
+            ...(archiveAsk.bulk ? ["Yalnız başarısız ve süresi dolmuş kayıtlar arşivlenir; ödenmiş satışlara dokunulmaz."] : []),
+            ...(archiveAsk.hasPaid
+              ? ["DİKKAT: Seçtikleriniz arasında ödenmiş veya iade edilmiş gerçek satış var. Bunları gizlemek muhasebe takibinizi zorlaştırabilir; yine de gizlemek istediğinizden emin olun."]
+              : []),
+          ]}
+          confirmLabel="Evet, arşivle"
+          busy={archiveBusy}
+          onCancel={() => setArchiveAsk(null)}
+          onConfirm={() => void doArchive()}
+        />
+      )}
 
       {statusRow && <StatusDialog accessToken={accessToken} row={statusRow} onClose={() => setStatusRow(null)} />}
 
