@@ -211,3 +211,13 @@ describe("panelden öğretilen kurallar", () => {
     expect(findTools("kedimi yıkamak istiyorum").kind).toBe("none");
   });
 });
+
+describe("Patron'un yazdığı cevap + sayfa hedefi", () => {
+  it("hesap nasıl açarım → cevap ve kayıt sayfası", async () => {
+    const { setLearnedRules, findTools } = await import("../lib/toolFinder/engine");
+    setLearnedRules([{ phrase: "hesap nasıl açarım", toolIds: [], answer: "Üye olmak ücretsiz.", target: "page:signup" }]);
+    expect(findTools("hesap nasıl açarım")).toEqual({ kind: "taught", ids: [], answer: "Üye olmak ücretsiz.", target: "page:signup" });
+    expect(findTools("merhaba hesap nasıl açarım acaba").kind).toBe("taught");
+    setLearnedRules([]);
+  });
+});

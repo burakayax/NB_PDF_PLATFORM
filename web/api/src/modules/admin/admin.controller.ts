@@ -80,6 +80,7 @@ import {
 } from "./admin.service.js";
 import {
   broadcastCampaignToAllUsers,
+  getBroadcastAudience,
   getMarketingAdminPayload,
   putMarketingAutomation,
 } from "./marketing-admin.service.js";
@@ -1140,6 +1141,10 @@ export async function adminPostMarketingBroadcastController(
     adminActor(request),
   );
   response.json({ ok: true, ...result });
+}
+
+export async function adminGetBroadcastAudienceController(_request: Request, response: Response) {
+  response.json(await getBroadcastAudience());
 }
 
 export async function adminListCouponsController(

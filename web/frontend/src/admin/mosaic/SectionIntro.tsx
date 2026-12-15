@@ -31,6 +31,18 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
     what: "Otomatik e-posta serisinin ve indirim otomasyonunun ayarları (açık/kapalı, kupon kodu).",
     how: "E-postaların İÇERİĞİNİ \"E-postalar\" sekmesinden düzenlersin; burası genel ayarlardır.",
   },
+  "cmd-broadcast": {
+    icon: Mail,
+    title: "Toplu e-posta",
+    what: "Üyelere tek seferlik duyuru e-postası: şablonu seçin, sağda e-postanın nasıl görüneceğini görün, kontrol listesi yeşil olunca gönderin.",
+    how: "Yalnız pazarlama izni veren üyelere gider; kaç kişi olduğunu göndermeden önce görürsünüz. Siz onaylamadan hiçbir şey gönderilmez.",
+  },
+  "cmd-promo": {
+    icon: Megaphone,
+    title: "Ana sayfa duyurusu",
+    what: "Ana sayfanın üstünde görünen “Yeni araç / duyuru” kartı ve düğmesi. Düğmenin nereye gideceğini listeden seçersiniz.",
+    how: "Yeni araç tanıtırken aracı seçin, alanlar dolsun, Kaydet deyin. Kapatınca ziyaretçi görmez.",
+  },
   "cmd-coupons": {
     icon: Ticket,
     title: "Kuponlar",

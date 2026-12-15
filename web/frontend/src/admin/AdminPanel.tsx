@@ -14,7 +14,6 @@ import {
   fetchAdminUsageSeries,
   type AdminAuditRow,
   type AdminDownloadLogRow,
-  postAdminMarketingBroadcast,
   putAdminAppSettings,
   putAdminCms,
   putAdminEmailAutomation,
@@ -50,12 +49,12 @@ import { ToolUsageSummary } from "./analytics/ToolUsageSummary";
 import { AdminDashboardHome } from "./dashboard/AdminDashboardHome";
 import { AdminCouponManager } from "./coupons/AdminCouponManager";
 import { EmailCampaignManager } from "./emails/EmailCampaignManager";
+import { BroadcastStudio } from "./marketing/BroadcastStudio";
+import { PromoManager } from "./marketing/PromoManager";
 import { SocialAutomationManager } from "./social/SocialAutomationManager";
 import { SectionIntro } from "./mosaic/SectionIntro";
 import { AdminUserManagement } from "./users/AdminUserManagement";
 import { pdfToolLabelTr } from "./lib/pdfToolLabels";
-import { CampaignEditor } from "./marketing/CampaignEditor";
-import { findUnfilledPlaceholders } from "./marketing/campaignTemplates";
 import { DisputeAdminSection } from "./DisputeAdminSection";
 import { ServiceStatusSection } from "./ServiceStatusSection";
 import { ToolCallsSection } from "./ToolCallsSection";
@@ -95,7 +94,6 @@ import {
   type AdminSaveStripState,
 } from "./mosaic/adminPrimitives";
 import { describeAction } from "./activityText";
-import { ConfirmDialog } from "./payments/ConfirmDialog";
 import { BlockedEmailsTab } from "./users/BlockedEmailsTab";
 import { PanelShell } from "./shell/PanelShell";
 import { PanelSearch } from "./search/PanelSearch";
@@ -276,12 +274,6 @@ export function AdminPanel({
   } | null>(null);
   const [cmdMkt, setCmdMkt] = useState<EmailAutomationConfig | null>(null);
   const [cmdCoupons, setCmdCoupons] = useState<AdminCouponRow[] | null>(null);
-  const [bSubj, setBSubj] = useState("");
-  const [bHtml, setBHtml] = useState("");
-  const [bBatch, setBBatch] = useState(40);
-  const [bBusy, setBBusy] = useState(false);
-  const [bConfirm, setBConfirm] = useState(false);
-  const [bResult, setBResult] = useState<string | null>(null);
   const [cBusy, setCBusy] = useState(false);
   const [cmdErr, setCmdErr] = useState<string | null>(null);
 
@@ -473,56 +465,6 @@ export function AdminPanel({
                   Otomasyonu kaydet
                 </button>
               </div>
-              <div className="rounded-2xl border border-[var(--pv-sari-c)] bg-gradient-to-b from-amber-950/40 to-slate-900/30 p-5 shadow-[inset_0_1px_0_rgba(252,211,77,0.12)]">
-                <h2 className="text-sm font-semibold text-[var(--pv-sari)]">Kampanya yayını</h2>
-                <p className="mt-1 text-xs text-[var(--pv-sari)]">Sizin elle yazıp gönderdiğiniz, tek seferlik toplu e-posta — dikkatli kullanın, tüm üyelere gider.</p>
-                <div className="mt-4">
-                  <CampaignEditor subject={bSubj} onSubjectChange={setBSubj} html={bHtml} onHtmlChange={setBHtml} />
-                </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="text-xs text-[var(--pv-sari)]">Parti boyutu</span>
-                  <input
-                    className={`${adminInputClass} w-24`}
-                    type="number"
-                    value={bBatch}
-                    onChange={(e) => setBBatch(Math.min(80, Math.max(5, Number(e.target.value) || 40)))}
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={bBusy || bSubj.trim() === "" || bHtml.trim() === "" || bHtml === "<br>" || findUnfilledPlaceholders(bSubj, bHtml).length > 0}
-                  className="mt-4 w-full rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-4 py-2.5 text-sm font-semibold text-amber-50 shadow-sm transition hover:bg-[var(--pv-sari-z)] disabled:opacity-40"
-                  onClick={() => setBConfirm(true)}
-                >
-                  {bBusy ? "Gönderiliyor…" : "Gönder"}
-                </button>
-                {bResult ? (
-                  <p role="status" className="mt-3 rounded-lg border border-[var(--pv-yesil)]/40 bg-[var(--pv-yesil-z)] px-3 py-2 text-sm text-[var(--pv-yesil)]">{bResult}</p>
-                ) : null}
-                {bConfirm ? (
-                  <ConfirmDialog
-                    tone="danger"
-                    title="Tüm kullanıcılara gönderilsin mi?"
-                    subtitle={bSubj}
-                    points={["E-posta izin veren tüm üyelere gider.", "Gönderim geri alınamaz."]}
-                    confirmLabel="Evet, gönder"
-                    busy={bBusy}
-                    onCancel={() => setBConfirm(false)}
-                    onConfirm={() => {
-                      setBBusy(true);
-                      setCmdErr(null);
-                      setBResult(null);
-                      void postAdminMarketingBroadcast(accessToken, { subject: bSubj, html: bHtml, batchSize: bBatch })
-                        .then((r) => setBResult(`Gönderildi: ${r.sent}, hata: ${r.failedCount}`))
-                        .catch((e: Error) => setCmdErr(e.message))
-                        .finally(() => {
-                          setBBusy(false);
-                          setBConfirm(false);
-                        });
-                    }}
-                  />
-                ) : null}
-              </div>
             </div>
           </div>
         ) : tab === "cmd-mkt" ? (
@@ -540,6 +482,8 @@ export function AdminPanel({
           />
         ) : null}
 
+        {tab === "cmd-broadcast" ? <BroadcastStudio accessToken={accessToken} /> : null}
+        {tab === "cmd-promo" ? <PromoManager accessToken={accessToken} /> : null}
         {tab === "cmd-emails" ? <EmailCampaignManager accessToken={accessToken} /> : null}
         {tab === "cmd-social" ? <SocialAutomationManager accessToken={accessToken} /> : null}
 

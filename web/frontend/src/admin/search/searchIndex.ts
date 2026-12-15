@@ -43,6 +43,8 @@ const SETTINGS: Array<Omit<SearchEntry, "id" | "group">> = [
   { title: "Araç kullanım istatistiği", hint: "Hangi araç ne kadar kullanılıyor", keywords: "arac kullanim istatistik ozet en cok", target: { tab: "analytics" } },
   { title: "İade", hint: "Ödemeler ve iade", keywords: "iade geri odeme", target: { tab: "payments" } },
   { title: "Fatura", hint: "Fatura kesme ve ödeme ayarları", keywords: "fatura odeme paytr", target: { tab: "payments" } },
+  { title: "Toplu e-posta gönder", hint: "Üyelere duyuru e-postası, şablonlar, önizleme", keywords: "toplu eposta duyuru kampanya bulten gonder sablon yenilikler", target: { tab: "cmd-broadcast" } },
+  { title: "Ana sayfaya yeni araç duyurusu / düğme koy", hint: "Duyuru kartı ve düğmenin gideceği yeri seç", keywords: "duyuru vitrin dugme buton yeni arac tanit ana sayfa hedef", target: { tab: "cmd-promo" } },
   { title: "İndirim kodları (kupon)", hint: "Kupon oluştur ve yönet", keywords: "kupon indirim kod promosyon", target: { tab: "cmd-coupons" } },
   { title: "Ücretsiz üyeye otomatik e-postalar", hint: "Karşılama, geri kazanım e-postaları", keywords: "otomatik eposta hosgeldin geri kazanim lifecycle", target: { tab: "cmd-mkt" } },
   { title: "Demo hesabı oluştur", hint: "Süreli deneme hesabı", keywords: "demo deneme hesap", target: { tab: "demo" } },
