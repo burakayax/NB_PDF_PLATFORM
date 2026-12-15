@@ -130,9 +130,10 @@ describe("7 Günlük Geçiş — panelden verilen Plus ve eski onay sürümü", 
   it("süresiz, geçici (panel) veya aktif olmayan Plus'a satılmaz; normal Plus'a satılır", () => {
     expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10) })).toBeNull();
     expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", null) })).toMatch(/panelden/);
-    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 900) })).toMatch(/panelden/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 900) })).toMatch(/süresi bitince/);
     expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { overrideExpiresAt: new Date(NOW + 2 * DAY), basePlan: "FREE" }) })).toMatch(/panelden/);
-    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { subscriptionStatus: "canceled" }) })).toMatch(/panelden/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { subscriptionStatus: "canceled" }) })).toMatch(/süresi bitince/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { subscriptionStatus: "canceled" }) })).not.toMatch(/panelden/);
   });
   it("onay sürümü güncel sürümle birebir eşleşmeli (eski/uydurma tarih reddedilir) ve ön yüzdeki sürümle aynıdır", async () => {
     const ok = { termsAccepted: true, noRefundAccepted: true };

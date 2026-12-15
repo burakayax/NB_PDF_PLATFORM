@@ -122,3 +122,11 @@ describe("SSS: iptal cümlesi kapsamlı", () => {
     expect(REFUND_SCOPE.en.cancelRefund).toMatch(/Starter plan and the 7-Day Pass are not refundable/);
   });
 });
+
+import { upgradeModalCopy } from "../i18n/upgradeModal";
+describe("yükseltme penceresi iade metni kapsamlı", () => {
+  it("TR ve EN iade alt metni tek kaynaktaki kapsamı içerir", () => {
+    expect(upgradeModalCopy("tr").refundSub).toContain(REFUND_SCOPE.tr.badgeSuffix);
+    expect(upgradeModalCopy("en").refundSub).toContain(REFUND_SCOPE.en.badgeSuffix);
+  });
+});

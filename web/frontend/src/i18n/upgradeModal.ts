@@ -36,7 +36,7 @@ export function upgradeModalCopy(lang: Language) {
       ? "💰 7 gün iade garantisi " + REFUND_SCOPE.tr.badgeSuffix + ""
       : "💰 7-day no-questions-asked refund " + REFUND_SCOPE.en.badgeSuffix + "",
     refundSub: tr
-      ? "Memnun kalmazsanız, 7 gün içinde tam iade."
-      : "Not happy? Full refund within 7 days.",
+      ? "Memnun kalmazsanız, 7 gün içinde tam iade " + REFUND_SCOPE.tr.badgeSuffix + "."
+      : "Not happy? Full refund within 7 days " + REFUND_SCOPE.en.badgeSuffix + ".",
   };
 }

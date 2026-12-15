@@ -52,8 +52,11 @@ export function shortPassBlockReason(input: {
     const org = input.organization as { overrideExpiresAt?: Date | null; subscriptionExpiry?: Date | null; subscriptionStatus?: string | null };
     const now = input.now ?? Date.now();
     const exp = org.subscriptionExpiry?.getTime() ?? null;
-    if (org.overrideExpiresAt || exp == null || exp - now > 400 * 24 * 60 * 60 * 1000 || org.subscriptionStatus !== "active") {
+    if (org.overrideExpiresAt || exp == null) {
       return "Plus paketiniz panelden tanımlanmış (süresiz/geçici) olduğu için 7 Günlük Geçiş satın alınamaz; mevcut süreniz kısalırdı.";
+    }
+    if (exp - now > 400 * 24 * 60 * 60 * 1000 || org.subscriptionStatus !== "active") {
+      return "Mevcut Plus paketinizin süresi bitince 7 Günlük Geçiş alabilirsiniz; şimdi alırsanız kalan süreniz kısalırdı.";
     }
   }
   if (effective === "FREE" || effective === "PLUS") return null;
