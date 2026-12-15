@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   Check,
   Download,
   Loader2,
@@ -11,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { saasFetch, buildSaasApiUrl } from "../../api/saasHttp";
+import { DateRangeChips, EMPTY_RANGE, type DateRangeValue } from "../lib/DateRangeChips";
+import { rangeFor } from "../lib/istanbulRange";
 
 /**
  * Ticari ileti onay kanıt defteri — yönetim görünümü.
@@ -21,7 +25,7 @@ import { saasFetch, buildSaasApiUrl } from "../../api/saasHttp";
  * Bu ekran o kanıtı okunur hâlde tutar ve belge olarak indirilmesini sağlar.
  *
  * NEDEN SİLME YOK: Kanıt defteri elle düzenlenebilir olursa kanıt olmaktan
- * çıkar. Kayıtlar yalnız yasal saklama süresi (3 yıl) dolduğunda otomatik
+ * çıkar. Kayıtlar yalnız saklama süresi (10 yıl) dolduğunda otomatik
  * silinir.
  */
 
@@ -39,6 +43,10 @@ type ConsentRow = {
   userAgent: string | null;
   createdAt: string;
   isDemo?: boolean;
+  /** İYS'ye aktarıldı mı? (aktarım zaman damgasına göre) */
+  iysStatus?: "uploaded" | "pending";
+  /** Yönetici arşivine alındıysa zamanı (kayıt silinmez; yalnız listeden gizlenir). */
+  archivedAt?: string | null;
 };
 
 type Payload = {
@@ -247,69 +255,94 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  /** Kutuya yazılan metin — arama ancak gönderildiğinde uygulanır. */
+  /** Kutuya yazılan metin; yazmayı bırakınca uygulanır. */
   const [queryDraft, setQueryDraft] = useState("");
   const [query, setQuery] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [demoOnly, setDemoOnly] = useState(false);
+  const [kind, setKind] = useState("");
+  const [iys, setIys] = useState("");
+  const [source, setSource] = useState("");
+  const [range, setRange] = useState<DateRangeValue>(EMPTY_RANGE);
+  const [showArchived, setShowArchived] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [archiving, setArchiving] = useState(false);
+
+  const bounds = useMemo(
+    () => rangeFor(range.preset, new Date(), { fromYmd: range.fromYmd, toYmd: range.toYmd }),
+    [range],
+  );
+
+  /** Liste ve belge aynı süzgeçle çalışır (ekranda ne görüyorsanız o iner). */
+  const filterParams = useCallback(() => {
+    const p = new URLSearchParams();
+    if (query) p.set("q", query);
+    if (demoOnly) p.set("demo", "1");
+    if (kind) p.set("kind", kind);
+    if (iys) p.set("iys", iys);
+    if (source) p.set("source", source);
+    if (bounds.from) p.set("from", bounds.from);
+    if (bounds.to) p.set("to", bounds.to);
+    p.set("archived", showArchived ? "only" : "hide");
+    return p;
+  }, [query, demoOnly, kind, iys, source, bounds, showArchived]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setOffset(0);
+      setQuery(queryDraft.trim());
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [queryDraft]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String(offset),
-      });
-      if (query) params.set("q", query);
-      if (demoOnly) params.set("demo", "1");
+      const params = filterParams();
+      params.set("limit", String(PAGE_SIZE));
+      params.set("offset", String(offset));
       const res = await saasFetch(`/api/admin/email-compliance/consents?${params.toString()}`, {
         headers: { authorization: `Bearer ${accessToken}` },
       });
       if (!res.ok) throw new Error(await res.text());
       setData((await res.json()) as Payload);
+      setSelected(new Set());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Onay kayıtları yüklenemedi.");
     } finally {
       setLoading(false);
     }
-  }, [accessToken, offset, query, demoOnly]);
+  }, [accessToken, offset, filterParams]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const resetPage = () => setOffset(0);
+
   /**
-   * Belgeyi indirir.
-   *
-   * Düz bir bağlantı kullanılamıyor: uç yönetici yetkisi istiyor ve yetki
-   * başlığı ancak istek içinde gönderilebilir. Bu yüzden dosya önce belleğe
-   * alınıp tarayıcıya öyle veriliyor.
+   * Belgeyi indirir. Düz bağlantı kullanılamıyor: uç yönetici yetkisi istiyor ve yetki başlığı
+   * ancak istek içinde gönderilebilir. Ekrandaki süzgeçler belgeye de uygulanır.
    */
   const download = async () => {
     setDownloading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
-      if (query) params.set("q", query);
-      if (demoOnly) params.set("demo", "1");
       const res = await fetch(
-        buildSaasApiUrl(`/api/admin/email-compliance/consents/export?${params.toString()}`),
+        buildSaasApiUrl(`/api/admin/email-compliance/consents/export?${filterParams().toString()}`),
         { headers: { authorization: `Bearer ${accessToken}` }, credentials: "include" },
       );
       if (!res.ok) throw new Error(await res.text());
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const stamp = new Date().toISOString().slice(0, 10);
+      const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ticari-ileti-onay-kayitlari-${stamp}.csv`;
+      a.download = `ticari-ileti-onay-kayitlari-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      // Bellek serbest bırakılmazsa dosya sekme kapanana kadar tutulur.
       URL.revokeObjectURL(url);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Belge indirilemedi.");
@@ -318,10 +351,47 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
     }
   };
 
-  const submitSearch = () => {
-    setOffset(0);
-    setQuery(queryDraft.trim());
+  const archive = async (ids: string[], doArchive: boolean) => {
+    if (ids.length === 0) return;
+    setArchiving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await saasFetch("/api/admin/email-compliance/consents/archive", {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+        body: JSON.stringify({ ids, archive: doArchive }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setNotice(
+        doArchive
+          ? `${ids.length} kayıt arşive alındı. Kayıtlar silinmedi; yalnızca bu listeden gizlendi.`
+          : `${ids.length} kayıt arşivden çıkarıldı.`,
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Arşiv işlemi yapılamadı.");
+    } finally {
+      setArchiving(false);
+    }
   };
+
+  const rows = data?.rows ?? [];
+  const total = data?.total ?? 0;
+  const pageEnd = Math.min(offset + PAGE_SIZE, total);
+  const filtered = Boolean(query || demoOnly || kind || iys || source || range.preset !== "all" || showArchived);
+  const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const toggleAll = () => setSelected(allOnPage ? new Set() : new Set(rows.map((r) => r.id)));
+  const toggleOne = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const selCls =
+    "rounded-lg border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] px-2 py-1.5 text-xs text-[var(--pv-yazi)] [color-scheme:dark] [&>option]:bg-slate-900";
 
   if (loading && !data) {
     return (
@@ -331,22 +401,18 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
     );
   }
 
-  const rows = data?.rows ?? [];
-  const total = data?.total ?? 0;
-  const pageEnd = Math.min(offset + PAGE_SIZE, total);
-
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--pv-yazi)]">
             <ShieldCheck className="h-5 w-5 text-[var(--pv-yesil)]" />
-            Onay kayıtları
+            Onay ve İYS kayıtları
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--pv-soluk)]">
-            Tanıtım e-postası izninin kanıt defteri. Kim, ne zaman, hangi kanaldan onay verdi ya
-            da listeden çıktı — hepsi burada. Bir denetimde ya da şikâyette bu kaydı belge olarak
-            sunabilirsiniz. Kayıtlar 3 yıl saklanır, elle silinemez.
+            Tanıtım e-postası izninin (İYS) kanıt defteri. Kim, ne zaman, hangi kanaldan onay verdi ya da listeden çıktı
+            ve İYS’ye aktarıldı mı — hepsi burada. Kalabalığı azaltmak için kayıtları <b>arşivleyebilirsiniz</b>: arşiv
+            kaydı <b>silmez</b>, yalnızca bu listeden gizler; kanıt olarak saklanmaya devam eder ve e-posta gönderim kuralları değişmez. Kayıtlar 10 yıl saklanır, elle silinemez.
           </p>
         </div>
 
@@ -363,13 +429,10 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
             type="button"
             onClick={() => void download()}
             disabled={downloading || total === 0}
+            title="Ekranda süzdüğünüz kayıtları indirir"
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
           >
-            {downloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
+            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             Belge olarak indir
           </button>
         </div>
@@ -383,74 +446,94 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
           <p className="text-sm text-[var(--pv-yazi)]">{error}</p>
         </div>
       ) : null}
+      {notice ? (
+        <p role="status" className="rounded-xl border border-[var(--pv-yesil)] bg-[var(--pv-yesil-z)] px-3 py-2 text-sm text-[var(--pv-yesil)]">
+          {notice}
+        </p>
+      ) : null}
 
       {/* Özet sayılar */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className={`${CARD} p-4`}>
-          <p className="text-xs uppercase tracking-wide text-[var(--pv-soluk)]">Toplam kayıt</p>
+          <p className="text-xs uppercase tracking-wide text-[var(--pv-soluk)]">{filtered ? "Süzgece uyan kayıt" : "Toplam kayıt"}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--pv-yazi)]">{total}</p>
         </div>
         <div className={`${CARD} p-4`}>
           <p className="text-xs uppercase tracking-wide text-[var(--pv-soluk)]">Onay verildi</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--pv-yesil)]">
-            {data?.totals.granted ?? 0}
-          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--pv-yesil)]">{data?.totals.granted ?? 0}</p>
         </div>
         <div className={`${CARD} p-4`}>
           <p className="text-xs uppercase tracking-wide text-[var(--pv-soluk)]">Listeden çıkıldı</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--pv-kirmizi)]">
-            {data?.totals.revoked ?? 0}
-          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--pv-kirmizi)]">{data?.totals.revoked ?? 0}</p>
         </div>
       </div>
 
-      {/* Arama */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pv-soluk)]" />
-          <input
-            type="text"
-            value={queryDraft}
-            onChange={(e) => setQueryDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submitSearch();
-            }}
-            placeholder="E-posta adresi ya da kullanıcı kimliği ile ara…"
-            className="w-full rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] py-2 pl-9 pr-3 text-sm text-[var(--pv-yazi)] outline-none placeholder:text-[var(--pv-soluk)] focus:border-[var(--pv-ana)]"
-          />
+      {/* Süzgeçler */}
+      <div className={`${CARD} space-y-3 p-3`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pv-soluk)]" />
+            <input
+              type="search"
+              value={queryDraft}
+              onChange={(e) => setQueryDraft(e.target.value)}
+              placeholder="E-posta adresi ya da kullanıcı kimliği ile ara…"
+              aria-label="Kayıtlarda ara"
+              className="w-full rounded-lg border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] py-1.5 pl-9 pr-3 text-sm text-[var(--pv-yazi)] outline-none placeholder:text-[var(--pv-soluk)] focus:border-[var(--pv-ana)]"
+            />
+          </div>
+          <select aria-label="Kayıt türü" className={selCls} value={kind} onChange={(e) => { resetPage(); setKind(e.target.value); }}>
+            <option value="">Tüm kayıt türleri</option>
+            <option value="granted">Onay verildi</option>
+            <option value="revoked">Geri alındı (listeden çıktı)</option>
+          </select>
+          <select aria-label="İYS durumu" className={selCls} value={iys} onChange={(e) => { resetPage(); setIys(e.target.value); }}>
+            <option value="">İYS: hepsi</option>
+            <option value="pending">İYS’ye aktarım bekliyor</option>
+            <option value="uploaded">İYS’ye aktarıldı</option>
+          </select>
+          <select aria-label="Kanal" className={selCls} value={source} onChange={(e) => { resetPage(); setSource(e.target.value); }}>
+            <option value="">Tüm kanallar</option>
+            {Object.entries(SOURCE_LABEL).map(([k, l]) => (
+              <option key={k} value={k}>{l}</option>
+            ))}
+          </select>
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--pv-cizgi)] px-2.5 py-1.5 text-xs text-[var(--pv-yazi)]">
+            <input type="checkbox" className="h-3.5 w-3.5 accent-cyan-500" checked={demoOnly} onChange={(e) => { resetPage(); setDemoOnly(e.target.checked); }} />
+            Yalnız demo
+          </label>
         </div>
-        <button
-          type="button"
-          onClick={submitSearch}
-          className="rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] px-4 py-2 text-sm text-[var(--pv-yazi)] transition hover:bg-[var(--pv-yuzey2)]"
-        >
-          Ara
-        </button>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] px-3 text-sm text-[var(--pv-yazi)]">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-cyan-500"
-            checked={demoOnly}
-            onChange={(e) => {
-              setOffset(0);
-              setDemoOnly(e.target.checked);
-            }}
-          />
-          Yalnız demo
-        </label>
-        {query ? (
-          <button
-            type="button"
-            onClick={() => {
-              setQueryDraft("");
-              setQuery("");
-              setOffset(0);
-            }}
-            className="rounded-xl px-3 py-2 text-sm text-[var(--pv-soluk)] transition hover:text-[var(--pv-yazi)]"
-          >
-            Temizle
-          </button>
-        ) : null}
+        <DateRangeChips value={range} onChange={(v) => { resetPage(); setRange(v); }} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pv-cizgi)] pt-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--pv-yazi)]">
+            <input type="checkbox" className="h-3.5 w-3.5 accent-cyan-500" checked={showArchived} onChange={(e) => { resetPage(); setShowArchived(e.target.checked); }} />
+            Arşivlenenleri göster (yalnız arşivdekiler listelenir)
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            {filtered ? (
+              <button
+                type="button"
+                className="text-xs font-semibold text-[var(--pv-ana)] hover:underline"
+                onClick={() => {
+                  setQueryDraft(""); setQuery(""); setKind(""); setIys(""); setSource(""); setDemoOnly(false); setRange(EMPTY_RANGE); setShowArchived(false); setOffset(0);
+                }}
+              >
+                Süzgeçleri temizle
+              </button>
+            ) : null}
+            {selected.size > 0 ? (
+              <button
+                type="button"
+                disabled={archiving}
+                onClick={() => void archive([...selected], !showArchived)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-3 py-1.5 text-xs font-semibold text-[var(--pv-sari)] disabled:opacity-50"
+              >
+                {showArchived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                {showArchived ? `Seçilen ${selected.size} kaydı geri al` : `Seçilen ${selected.size} kaydı arşivle`}
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {/* Defter */}
@@ -458,30 +541,38 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
         <div className={`${CARD} p-10 text-center`}>
           <ShieldCheck className="mx-auto h-8 w-8 text-[var(--pv-soluk)]" />
           <p className="mt-3 text-sm text-[var(--pv-yazi)]">
-            {query ? "Bu aramaya uyan kayıt yok." : "Henüz onay kaydı yok."}
+            {filtered ? "Bu süzgece uyan kayıt yok." : "Henüz onay kaydı yok."}
           </p>
           <p className="mt-1 text-xs text-[var(--pv-soluk)]">
-            Kayıt formundaki tanıtım e-postası kutusu işaretlendiğinde ve biri listeden
-            çıktığında buraya kayıt düşer.
+            {filtered
+              ? "Tarih aralığını genişletmeyi ya da süzgeçleri temizlemeyi deneyin."
+              : "Kayıt formundaki tanıtım e-postası kutusu işaretlendiğinde ve biri listeden çıktığında buraya kayıt düşer."}
           </p>
         </div>
       ) : (
         <div className={`${CARD} overflow-hidden`}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[980px] text-left text-sm">
               <thead className="border-b border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] text-xs uppercase tracking-wide text-[var(--pv-soluk)]">
                 <tr>
+                  <th className="w-10 px-3 py-3">
+                    <input type="checkbox" aria-label="Sayfadaki tüm kayıtları seç" className="h-4 w-4 accent-cyan-500" checked={allOnPage} onChange={toggleAll} />
+                  </th>
                   <th className="px-4 py-3 font-medium">İşlem</th>
                   <th className="px-4 py-3 font-medium">E-posta</th>
                   <th className="px-4 py-3 font-medium">Kanal</th>
+                  <th className="px-4 py-3 font-medium">İYS</th>
                   <th className="px-4 py-3 font-medium">Tarih</th>
-                  <th className="px-4 py-3 font-medium">IP</th>
-                  <th className="px-4 py-3 font-medium">Tarayıcı</th>
+                  <th className="px-4 py-3 font-medium">IP / Tarayıcı</th>
+                  <th className="px-4 py-3 font-medium" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--pv-cizgi)]">
                 {rows.map((r) => (
                   <tr key={r.id} className="align-top transition hover:bg-[var(--pv-yuzey)]">
+                    <td className="px-3 py-3">
+                      <input type="checkbox" aria-label={`${r.email} kaydını seç`} className="h-4 w-4 accent-cyan-500" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} />
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {r.granted ? (
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pv-yesil)] bg-[var(--pv-yesil-z)] px-2 py-1 text-xs font-medium text-[var(--pv-yesil)]">
@@ -496,26 +587,39 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
                     <td className="px-4 py-3">
                       <span className="text-[var(--pv-yazi)]">{r.email}</span>
                       {r.isDemo ? <DemoMark /> : null}
+                      {r.archivedAt ? (
+                        <span className="ml-2 inline-block rounded-full border border-[var(--pv-cizgi)] px-2 py-0.5 text-[10px] font-bold text-[var(--pv-soluk)]">Arşivde</span>
+                      ) : null}
                       {r.consentText ? (
-                        <p
-                          className="mt-1 max-w-md text-xs leading-relaxed text-[var(--pv-soluk)]"
-                          title={r.consentText}
-                        >
+                        <p className="mt-1 max-w-md text-xs leading-relaxed text-[var(--pv-soluk)]" title={r.consentText}>
                           Onayladığı metin: {r.consentText}
                         </p>
                       ) : null}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-[var(--pv-yazi)]">
-                      {SOURCE_LABEL[r.source] ?? r.source}
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--pv-yazi)]">{SOURCE_LABEL[r.source] ?? r.source}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs">
+                      {r.iysStatus === "uploaded" ? (
+                        <span className="text-[var(--pv-yesil)]">Aktarıldı</span>
+                      ) : (
+                        <span className="text-[var(--pv-sari)]">Aktarım bekliyor</span>
+                      )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--pv-yazi)]">
-                      {formatDateTime(r.createdAt)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--pv-soluk)]">
-                      {r.ip ?? "—"}
-                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--pv-yazi)]">{formatDateTime(r.createdAt)}</td>
                     <td className="px-4 py-3 text-xs text-[var(--pv-soluk)]" title={r.userAgent ?? ""}>
+                      <span className="tabular-nums">{r.ip ?? "—"}</span>
+                      <br />
                       {shortAgent(r.userAgent)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={archiving}
+                        onClick={() => void archive([r.id], !r.archivedAt)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--pv-cizgi)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)] disabled:opacity-50"
+                      >
+                        {r.archivedAt ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                        {r.archivedAt ? "Geri al" : "Arşivle"}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -523,29 +627,12 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
             </table>
           </div>
 
-          {/* Sayfalama */}
           {total > PAGE_SIZE ? (
             <div className="flex items-center justify-between border-t border-[var(--pv-cizgi)] px-4 py-3 text-sm">
-              <span className="text-[var(--pv-soluk)]">
-                {offset + 1}–{pageEnd} / {total} kayıt
-              </span>
+              <span className="text-[var(--pv-soluk)]">{offset + 1}–{pageEnd} / {total} kayıt</span>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={offset === 0 || loading}
-                  onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                  className="rounded-lg border border-[var(--pv-cizgi)] px-3 py-1.5 text-[var(--pv-yazi)] transition hover:bg-[var(--pv-yuzey2)] disabled:opacity-40"
-                >
-                  Önceki
-                </button>
-                <button
-                  type="button"
-                  disabled={pageEnd >= total || loading}
-                  onClick={() => setOffset(offset + PAGE_SIZE)}
-                  className="rounded-lg border border-[var(--pv-cizgi)] px-3 py-1.5 text-[var(--pv-yazi)] transition hover:bg-[var(--pv-yuzey2)] disabled:opacity-40"
-                >
-                  Sonraki
-                </button>
+                <button type="button" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} className="rounded-lg border border-[var(--pv-cizgi)] px-3 py-1.5 text-[var(--pv-yazi)] transition hover:bg-[var(--pv-yuzey2)] disabled:opacity-40">Önceki</button>
+                <button type="button" disabled={pageEnd >= total || loading} onClick={() => setOffset(offset + PAGE_SIZE)} className="rounded-lg border border-[var(--pv-cizgi)] px-3 py-1.5 text-[var(--pv-yazi)] transition hover:bg-[var(--pv-yuzey2)] disabled:opacity-40">Sonraki</button>
               </div>
             </div>
           ) : null}

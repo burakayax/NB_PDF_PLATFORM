@@ -5,7 +5,7 @@ import {
   type PublicRuntimePayload,
   type SystemNotificationsPayload,
 } from "../api/public";
-import { isCmsPreviewActive, readCmsPreviewDraft } from "../lib/cmsPreview";
+import { isCmsPreviewActive, listenForAdminPreview, readCmsPreviewDraft } from "../lib/cmsPreview";
 import { persistMaintenanceHint } from "../lib/maintenanceHint";
 import { RUNTIME_REFRESH_BROADCAST, RUNTIME_REFRESH_EVENT } from "../lib/runtimeRefreshEvents";
 import { STARTER_TOOL_IDS } from "../lib/planConfig";
@@ -77,6 +77,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0);
   const [runtimeHydrated, setRuntimeHydrated] = useState(false);
   const initialFetchCompletedRef = useRef(false);
+  /** Yönetim paneli önizlemesinde: panelden anında gelen taslak (sıradan ziyaretçide hep null). */
+  const [liveDraft, setLiveDraft] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => listenForAdminPreview(setLiveDraft), []);
 
   const load = useCallback(async () => {
     const showBlockingSpinner = !initialFetchCompletedRef.current;
@@ -157,7 +161,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SettingsContextValue>(() => {
     let cms = payload.cms;
     if (isCmsPreviewActive()) {
-      const draft = readCmsPreviewDraft();
+      const draft = liveDraft ?? readCmsPreviewDraft();
       if (draft) {
         cms = draft;
       }
@@ -171,7 +175,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       refresh,
       runtimeHydrated,
     };
-  }, [payload, loading, error, revision, refresh, runtimeHydrated]);
+  }, [payload, loading, error, revision, refresh, runtimeHydrated, liveDraft]);
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }

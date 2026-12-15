@@ -8,6 +8,7 @@ import { logAutomationEmailAudit } from "../modules/admin/admin-audit.service.js
 import { emailT, greetingHtml, type Locale } from "./email-i18n.js";
 import { PLAN_LIMITS } from "./plan-catalogue.js";
 import { unsubscribeUrlFor } from "../modules/email/email-unsubscribe.service.js";
+import { senderIdentity } from "../modules/email/sender-identity.service.js";
 import { emailUtm, withUtm } from "./utm.js";
 import { fillPlanTokens } from "./live-plan-limits.js";
 
@@ -396,5 +397,7 @@ export async function sendMassCampaignEmail(
     html: wrapped,
     text: htmlToPlainText(wrapped),
     listUnsubscribeUrl: unsubscribeUrl,
+    // "Bu e-postayı yanıtlayın" cümlesi doğru olsun: yanıt, gönderen kimliğindeki iletişim adresine gider.
+    ...(senderIdentity().contactEmail ? { replyTo: senderIdentity().contactEmail } : {}),
   });
 }

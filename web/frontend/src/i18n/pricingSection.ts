@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../content/refundScope.mjs";
 import type { Language } from "./landing";
 
 /** Landing + shared comparison copy for regional pricing UI. */
@@ -12,19 +13,19 @@ export function pricingSectionCopy(lang: Language) {
       tr ? `Günde yalnızca ${amount}` : `Only ${amount}/day`,
     trustCancel: tr ? "Otomatik yenileme yok" : "No auto-renewal",
     trustSecure: tr ? "Güvenli ödeme" : "Secure payment",
-    trustRefund: tr ? "7 gün para iade garantisi" : "7-day money-back guarantee",
-    refundBadge: tr ? "💰 7 Gün İade Garantisi" : "💰 7-Day Money-Back Guarantee",
-    refundHeading: tr ? "7 Gün İade Garantisi" : "7-Day Refund Guarantee",
+    trustRefund: tr ? `7 gün para iade garantisi ${REFUND_SCOPE.tr.badgeSuffix}` : `7-day money-back guarantee ${REFUND_SCOPE.en.badgeSuffix}`,
+    refundBadge: tr ? `💰 7 Gün İade Garantisi ${REFUND_SCOPE.tr.badgeSuffix}` : `💰 7-Day Money-Back Guarantee ${REFUND_SCOPE.en.badgeSuffix}`,
+    refundHeading: tr ? `7 Gün İade Garantisi ${REFUND_SCOPE.tr.badgeSuffix}` : `7-Day Refund Guarantee ${REFUND_SCOPE.en.badgeSuffix}`,
     refundBody: tr
-      ? "Satın alma tarihinden itibaren 7 gün içinde memnun kalmazsanız ücretin tamamını iade ediyoruz. Gerekçe belirtmenize gerek yok."
-      : "Not satisfied within 7 days of purchase? We'll refund every penny. No questions asked.",
+      ? `Plus, Pro ve İşletme aboneliklerinde satın alma tarihinden itibaren 7 gün içinde memnun kalmazsanız ücretin tamamını iade ediyoruz. Gerekçe belirtmenize gerek yok. ${REFUND_SCOPE.tr.excluded}`
+      : `On Plus, Pro and Business: not satisfied within 7 days of purchase? We'll refund every penny. No questions asked. ${REFUND_SCOPE.en.excluded}`,
     refundAfterBody: tr
       ? "7 günü geçtikten sonra iptal ederseniz mevcut abonelik döneminiz sonuna kadar tüm özelliklere erişiminiz kesintisiz devam eder. Paranız boşa gitmez."
       : "Cancel after 7 days and you keep full access until your current billing period ends. Your money never goes to waste.",
     faqRefundQ: tr ? "Para iade politikanız nedir?" : "What is your refund policy?",
     faqRefundA: tr
-      ? "Satın alımdan itibaren 7 gün içinde başvurursanız paket ücretinin tamamını, sonradan aldığınız ek koltukların ücretiyle birlikte iade ediyoruz. 7 günü geçtikten sonra aboneliğinizi iptal ederseniz dönem sonuna kadar platforma erişiminiz açık kalır. Pro ve İşletme paketlerinde, paket ödemesinden sonraki ilk 7 gün aylık yapay zekâ hakkının bir kısmı açıktır (Pro: 10, İşletme: 40); kalanı 8. gün açılır. Dilerseniz tamamını hemen açabilirsiniz; bu durumda o ödeme için 7 günlük iade garantisinden vazgeçmiş olursunuz."
-      : "We offer a full refund of the plan payment, including extra seats you bought later, within 7 days of purchase. After 7 days, you can cancel anytime and retain access until the end of your billing period. On Pro and Business, only part of the monthly AI allowance is open during the first 7 days after a plan payment (Pro: 10, Business: 40); the rest opens on day 8. You may open all of it immediately, in which case you give up the 7-day refund guarantee for that payment.",
+      ? `Satın alımdan itibaren 7 gün içinde başvurursanız paket ücretinin tamamını, sonradan aldığınız ek koltukların ücretiyle birlikte iade ediyoruz. 7 günü geçtikten sonra aboneliğinizi iptal ederseniz dönem sonuna kadar platforma erişiminiz açık kalır. Pro ve İşletme paketlerinde, paket ödemesinden sonraki ilk 7 gün aylık yapay zekâ hakkının bir kısmı açıktır (Pro: 10, İşletme: 40); kalanı 8. gün açılır. Dilerseniz tamamını hemen açabilirsiniz; bu durumda o ödeme için 7 günlük iade garantisinden vazgeçmiş olursunuz. ${REFUND_SCOPE.tr.excluded}`
+      : `We offer a full refund of the plan payment, including extra seats you bought later, within 7 days of purchase. After 7 days, you can cancel anytime and retain access until the end of your billing period. On Pro and Business, only part of the monthly AI allowance is open during the first 7 days after a plan payment (Pro: 10, Business: 40); the rest opens on day 8. You may open all of it immediately, in which case you give up the 7-day refund guarantee for that payment. ${REFUND_SCOPE.en.excluded}`,
     faqCancelAfterQ: tr ? "7 günden sonra iptal edersem ne olur?" : "What happens if I cancel after 7 days?",
     faqCancelAfterA: tr
       ? "Aboneliğiniz hemen iptal edilir ancak geçerli dönem sona erene kadar platformu kullanmaya devam edersiniz. Bir sonraki dönem için ücret alınmaz."

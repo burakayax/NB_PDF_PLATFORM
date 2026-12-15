@@ -50,23 +50,100 @@ const ctaButton = (label: string, href: string) =>
 const featureRow = (title: string, text: string) =>
   `<tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;"><div style="font-size:16px;font-weight:700;line-height:1.35;color:#0f172a;">${title}</div><div style="margin-top:3px;font-size:14px;line-height:1.65;color:#334155;">${text}</div></td></tr>`;
 
+/* ── "Yeni özellikler" e-postası: tablo tabanlı, satır içi stil, tek sütun ──────────────────────────
+ * Ekran görüntüleri sitede /email/ altında durur (e-posta istemcisi uzak resmi oradan çeker). Resim
+ * yüklenmese de her blokta başlık + cümle + madde var; yani metin tek başına anlaşılır.
+ * em-* sınıfları sarmalayıcı e-postanın koyu-tema kurallarına bağlanır (koyu istemcide okunur kalır). */
+export const MAIL_SITE = "https://www.pdfplatform.app";
+const MAIL_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+
+const mailChips = (items: string[]) =>
+  items
+    .map(
+      (t) =>
+        `<span style="display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:12.5px;font-weight:700;line-height:1.3;">${t}</span>`,
+    )
+    .join("");
+
+const mailBlock = (o: { label: string; color: string; title: string; text: string; chips: string[]; img?: { src: string; alt: string }; note?: string }) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="em-soft em-line" style="margin:0 0 18px;border:1px solid #e2e8f0;border-radius:16px;border-collapse:separate;background-color:#f8fafc;overflow:hidden;">` +
+  (o.img
+    ? `<tr><td style="padding:0;line-height:0;font-size:0;background-color:#0f172a;"><img src="${MAIL_SITE}/email/${o.img.src}" width="528" alt="${o.img.alt}" style="display:block;width:100%;max-width:528px;height:auto;border:0;color:#ffffff;font-size:13px;line-height:1.4;${MAIL_FONT}" /></td></tr>`
+    : "") +
+  `<tr><td style="padding:18px 20px 16px;${MAIL_FONT}">` +
+  `<div style="margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:0.14em;color:${o.color};">${o.label}</div>` +
+  `<div class="em-ink" style="margin:0 0 6px;font-size:21px;font-weight:800;line-height:1.25;color:#0f172a;">${o.title}</div>` +
+  `<div class="em-text" style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#334155;">${o.text}</div>` +
+  `<div>${mailChips(o.chips)}</div>` +
+  (o.note ? `<div class="em-muted" style="margin:6px 0 0;font-size:12.5px;line-height:1.5;color:#64748b;">${o.note}</div>` : "") +
+  `</td></tr></table>`;
+
+function whatsNewBody(): string {
+  const hero =
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-radius:18px;border-collapse:separate;background-color:#0f172a;background-image:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);">` +
+    `<tr><td style="padding:26px 22px 24px;${MAIL_FONT}">` +
+    `<div style="margin:0 0 10px;font-size:30px;font-weight:800;line-height:1.15;color:#ffffff;">PDF'den fazlasını yapıyoruz artık.</div>` +
+    `<div style="margin:0;font-size:16px;line-height:1.55;color:#cbd5e1;">Büyük videoyu küçültün, toplantı kaydını yazıya çevirin, fotoğrafı baskıya hazırlayın. Hepsi PDF PLATFORM'da, tek yerde.</div>` +
+    `</td></tr></table>`;
+
+  const privacy = "Video ve ses dosyalarınız tarayıcınızda işlenir, sunucuya yüklenmez.";
+  const blocks =
+    mailBlock({
+      label: "VİDEO",
+      color: "#0369a1",
+      title: "Video çok büyük, gönderemiyorum",
+      text: "Videoyu e-postaya ya da mesaj uygulamasına sığacak boyuta küçültün. İsterseniz kesin, başka biçime çevirin, altyazı ekleyin.",
+      chips: ["Video küçült", "Video çevir", "Video kes", "Altyazı ekle"],
+      img: { src: "yeni-video-kucult.jpg", alt: "Video Sıkıştırma aracı: videoyu sürükleyip bırakın, boyutu küçülsün" },
+      note: privacy,
+    }) +
+    mailBlock({
+      label: "SES",
+      color: "#7c3aed",
+      title: "Toplantı kaydını kim yazacak?",
+      text: "Konuşmayı yazıya çevirin; yazıyı kopyalayın ya da indirin. WhatsApp'tan gelen sesi MP3 yapın, sevdiğiniz bir sesten zil sesi hazırlayın.",
+      chips: ["Konuşmayı yazıya çevir", "WhatsApp sesi MP3", "Zil sesi yap"],
+      img: { src: "yeni-ses-yaziya.jpg", alt: "Ses Dosyasını Yazıya Çevir aracı: toplantı, ders ya da sesli mesajı metne dökün" },
+      note: privacy,
+    }) +
+    mailBlock({
+      label: "FOTOĞRAF",
+      color: "#047857",
+      title: "Fotoğrafı baskıya nasıl hazırlarım?",
+      text: "Vesikalık ve kimlik fotoğraflarını baskı sayfasına dizin. Görseli Instagram için parçalara bölün, kolaj yapın, belge fotoğrafını düzeltin.",
+      chips: ["Vesikalık / kimlik baskı sayfası", "Instagram bölme", "Kolaj", "Belge fotoğrafı düzeltme"],
+      img: { src: "yeni-fotograf-baski.jpg", alt: "Fotoğraf araçları: başvuru fotoğrafı, kimlik ön-arka tek sayfa, belge fotoğrafı düzeltme" },
+    }) +
+    mailBlock({
+      label: "HEPSİ BAĞLI",
+      color: "#b45309",
+      title: "Hepsi birbirine bağlı",
+      text: "Bir aracın sonucunu indirip yeniden yüklemeniz gerekmez. Tek tıkla başka araca gönderin ve işinize devam edin.",
+      chips: ["Sonucu tek tıkla başka araca gönder"],
+      img: { src: "yeni-zincir.jpg", alt: "Sıradaki işlem: sonucu yeniden yüklemeden Video Kes, Videodan Ses Çıkar gibi araçlara gönderin" },
+    });
+
+  const button =
+    `<table role="presentation" class="em-btn-table" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px;">` +
+    `<tr><td align="center" bgcolor="#ea580c" style="border-radius:14px;background-color:#ea580c;">` +
+    `<a class="em-btn-link" href="${MAIL_SITE}/" target="_blank" style="display:block;padding:18px 28px;border-radius:14px;${MAIL_FONT}font-size:19px;font-weight:800;line-height:1.2;color:#ffffff;text-decoration:none;text-align:center;">Hemen deneyin</a>` +
+    `</td></tr></table>`;
+
+  const foot =
+    `<div class="em-text" style="margin:0 0 6px;text-align:center;font-size:15px;font-weight:700;line-height:1.5;color:#334155;${MAIL_FONT}">Üyelik olmadan, dakikalar içinde.</div>` +
+    `<div class="em-muted" style="margin:0;text-align:center;font-size:13.5px;line-height:1.6;color:#64748b;${MAIL_FONT}">Eksik gördüğünüz ya da aklınıza takılan bir şey mi var? Bu e-postayı yanıtlayın, her mesajı okuyoruz.</div>`;
+
+  return `<p class="em-text" style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Merhaba {{name}},</p>` + hero + blocks + button + foot;
+}
+
 export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
   {
     id: "whats-new",
-    title: "Yeni özellikler duyurusu (hazır, gösterime uygun)",
+    title: "Yeni özellikler duyurusu",
     useCase:
-      "Toplu duyuru için hazır \"Yenilikler\" e-postası: dört madde ve tek düğme. Otomatik GÖNDERİLMEZ; yalnız siz seçip gönderirseniz gider. Göndermeden önce maddelerin hâlâ doğru olduğunu kontrol edin.",
-    subject: "PDF Platform'a yeni araçlar ve yenilikler geldi",
-    bodyHtml:
-      `<p>Merhaba {{name}},</p>` +
-      `<p>Son dönemde PDF Platform'a eklenenleri kısaca özetliyoruz:</p>` +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 14px;">` +
-      featureRow("50 video ve ses aracı", "Dönüştürme, sıkıştırma, birleştirme ve daha fazlası. Dosyanız cihazınızda işlenir, sunucuya yüklenmez.") +
-      featureRow("Sonucu tek tıkla başka araca gönderin", "Bir aracın çıktısını indirip yeniden yüklemeden bir sonraki araca aktarabilirsiniz.") +
-      featureRow("Taranmış PDF'ten Excel'e", "Taranmış PDF'i OCR ile satır satır okuyup Excel dosyasına çevirir.") +
-      featureRow("Daha sade araç ekranları", "Ayarlar ve sonuç ekranları sadeleşti; işinizi daha az adımda bitirirsiniz.") +
-      `</table>` +
-      `<p>${ctaButton("Yenilikleri deneyin", "https://pdfplatform.app/workspace")}</p>`,
+      "Video, ses ve fotoğraf araçlarını tanıtan hazır e-posta: gerçek ekran görüntüleri, kısa bloklar, tek büyük düğme. Otomatik GÖNDERİLMEZ; yalnız siz seçip gönderirseniz gider.",
+    subject: "PDF'den fazlasını yapıyoruz artık",
+    bodyHtml: whatsNewBody(),
   },
   {
     id: "feature-announce",

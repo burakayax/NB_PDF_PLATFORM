@@ -54,6 +54,14 @@ export async function foreignPaymentsOpen(): Promise<boolean> {
   return (await readFeatureFlag("foreignPaymentsDisabled")) === false;
 }
 
+/**
+ * 7 Günlük Geçiş satışta mı? `shortPassDisabled` "durdur" anlamlıdır (diğer anahtarlar gibi):
+ * kayıt yoksa ya da true ise KAPALI; yalnız AÇIKÇA `false` yazılırsa satış açılır. Varsayılan KAPALI.
+ */
+export async function shortPassOpen(): Promise<boolean> {
+  return (await readFeatureFlag("shortPassDisabled")) === false;
+}
+
 export const FOREIGN_PAYMENTS_CLOSED_MESSAGE =
   "Şimdilik yalnızca Türkiye'den ödeme alıyoruz. Yurt dışı ödemeleri yakında açılacak; o zamana kadar ücretsiz araçları kullanmaya devam edebilirsiniz. / " +
   "We currently accept payments from Turkey only. International payments will open soon; you can keep using the free tools meanwhile.";

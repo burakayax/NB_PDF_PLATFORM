@@ -6,6 +6,7 @@ import type { Language } from "../../../i18n/landing";
 import { useSettings } from "../../../hooks/useSettings";
 import { createCvPassCheckout, fetchCvPasses, type CvPass } from "../../../api/payment";
 import { launchIyzicoCheckout } from "../../../lib/iyzicoLaunch";
+import { DISTANCE_SALES_DOCS_VERSION } from "../../../content/legalVersion";
 
 type Props = {
   language: Language;
@@ -39,6 +40,10 @@ export function CvPassModal({ language, accessToken, onClose, onUpgrade }: Props
   const [passes, setPasses] = useState<CvPass[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // Geçiş hemen açılır ve iade edilmez: açık onay ekranda ve sunucuda zorunludur (kredi paketiyle aynı kural).
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [noRefundAccepted, setNoRefundAccepted] = useState(false);
+  const consented = termsAccepted && noRefundAccepted;
 
   useEffect(() => { void fetchCvPasses(accessToken).then(setPasses); }, [accessToken]);
   useEffect(() => {
@@ -48,11 +53,11 @@ export function CvPassModal({ language, accessToken, onClose, onUpgrade }: Props
   }, [onClose]);
 
   async function buy(p: CvPass) {
-    if (!accessToken) return;
+    if (!accessToken || !consented) return;
     setBusy(p.id);
     setMsg(null);
     try {
-      launchIyzicoCheckout(await createCvPassCheckout(accessToken, p.id));
+      launchIyzicoCheckout(await createCvPassCheckout(accessToken, p.id, { termsAccepted, noRefundAccepted, documentVersion: DISTANCE_SALES_DOCS_VERSION }));
     } catch (e) {
       setMsg(e instanceof Error ? e.message : tr ? "Ödeme başlatılamadı." : "Couldn't start payment.");
       setBusy(null);
@@ -89,13 +94,27 @@ export function CvPassModal({ language, accessToken, onClose, onUpgrade }: Props
               {paymentsDisabled ? (
                 <span className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[13px] font-bold text-slate-400">{tr ? "Yakında" : "Coming soon"}</span>
               ) : (
-                <button type="button" onClick={() => void buy(p)} disabled={busy === p.id} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-[13px] font-bold text-white transition hover:brightness-110 disabled:opacity-50">
+                <button type="button" onClick={() => void buy(p)} disabled={busy === p.id || !consented} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-[13px] font-bold text-white transition hover:brightness-110 disabled:opacity-50">
                   {busy === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{tr ? "Satın Al" : "Buy"}
                 </button>
               )}
             </div>
           ))}
           {!passes.length ? <p className="py-4 text-center text-[13px] text-slate-400">{tr ? "Seçenekler yükleniyor…" : "Loading options…"}</p> : null}
+          {!paymentsDisabled ? (
+            <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-500/[0.05] p-3 text-[12px] leading-relaxed text-slate-300" data-testid="cv-pass-consent">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-0.5" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} />
+                <span>
+                  {tr ? (<><a href="/legal/on-bilgilendirme" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Ön Bilgilendirme Formu</a> ile <a href="/legal/mesafeli-satis" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Mesafeli Satış Sözleşmesi</a>'ni okudum, onaylıyorum. 18 yaşından büyüğüm ya da yasal temsilcimin iznine sahibim.</>) : (<>I have read and accept the <a href="/en/legal/on-bilgilendirme" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Pre-Contract Information Form</a> and the <a href="/en/legal/mesafeli-satis" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Distance Sales Agreement</a>. I am over 18 or have my legal guardian's permission.</>)}
+                </span>
+              </label>
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-0.5" checked={noRefundAccepted} onChange={(e) => setNoRefundAccepted(e.target.checked)} />
+                <span>{tr ? "Geçiş hemen açılır; açıldıktan sonra cayma hakkım biter ve iade yapılmaz. Bunu kabul ediyorum." : "The pass opens immediately; once it opens my right of withdrawal ends and no refund is made. I accept this."}</span>
+              </label>
+            </div>
+          ) : null}
           {msg ? <p className="text-center text-[13px] font-semibold text-red-300">{msg}</p> : null}
           {paymentsDisabled ? <p className="pt-1 text-center text-[12px] text-slate-400">{tr ? "Ödeme sistemi çok yakında açılıyor." : "Payments are coming very soon."}</p> : null}
           <ul className="space-y-1 pt-2 text-[12px] text-slate-400">

@@ -4,6 +4,7 @@
   sonuna "-en" alır ve dile göre otomatik seçilir (bkz. lib/langAsset.ts).
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
+import { PromoStrip } from "./PromoStrip";
 import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { fillPlanTokens } from "../../lib/planCopy";
@@ -11,7 +12,8 @@ import { isDocToolSlug } from "../../lib/docToolSlugs";
 import { useCallback, useEffect, useRef, useState, Suspense, Fragment } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import NumberFlow from "@number-flow/react";
-import { landingTranslations, type Language } from "../../i18n/landing";
+import type { Language } from "../../i18n/landing";
+import { useHeroHeadlineOverride, useLandingCopy } from "../../lib/useLandingCopy";
 import type { FeatureKey } from "../../api/subscription";
 import { getWindowsDownloadUrlFromCms } from "../../lib/landingCmsMerge";
 import { useSettings } from "../../hooks/useSettings";
@@ -371,7 +373,7 @@ function Navbar({
 }) {
   const scrolled = useScrolled();
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -425,7 +427,7 @@ function Navbar({
   }, [langOpen]);
 
   return (
-    <header
+    <header data-cms-section="navbar"
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-black/55 backdrop-blur-xl border-b border-white/[0.07]"
@@ -978,7 +980,8 @@ function Hero({
   windowsDownloadUrl: string;
 }) {
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
+  const headlineOverride = useHeroHeadlineOverride(language);
   const toolCount = useToolCount();
   const freeCount = useGuestToolCount();
 
@@ -1077,7 +1080,7 @@ function Hero({
   );
 
   return (
-    <section className="relative min-h-dvh flex items-center justify-center pt-20 pb-16 px-5 sm:px-8 text-center overflow-hidden">
+    <section data-cms-section="hero" className="relative min-h-dvh flex items-center justify-center pt-20 pb-16 px-5 sm:px-8 text-center overflow-hidden">
       {/* w-full: bölüm flex+items-center olduğu için bu kutu içeriğine göre daralıyor, araç değiştikçe
           alanın genişliği sıçrıyordu (PDF Böl 1238px, Birleştir 881px). Tam genişlik + max-w-7xl: varsayılan
           PDF Böl boyutu, ekran daraldıkça kendiliğinden küçülür. */}
@@ -1111,6 +1114,7 @@ function Hero({
         <div className="flex justify-center">
           <MediaSwitch language={language} active={heroMedia} onMediaChange={onMediaChange} />
         </div>
+        <PromoStrip language={language} />
 
         <div key={heroMedia}>
         {/* H1 */}
@@ -1164,7 +1168,9 @@ function Hero({
           className="text-[2.6rem] sm:text-6xl md:text-7xl font-black leading-[1.08] tracking-tight text-white"
           style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
         >
-          {tr ? (
+          {headlineOverride ? (
+            headlineOverride
+          ) : tr ? (
             <>
               PDF İşlemlerini
               <br />
@@ -1919,10 +1925,10 @@ const FEAT_COLORS: Record<string, { r: string; iconBg: string; iconText: string 
 
 function Features({ language }: { language: Language }) {
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
 
   return (
-    <section className="relative py-12 sm:py-20 px-5 sm:px-8 overflow-hidden">
+    <section data-cms-section="features" className="relative py-12 sm:py-20 px-5 sm:px-8 overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_bottom,rgba(99,102,241,0.09)_0%,transparent_60%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_top,rgba(6,182,212,0.06)_0%,transparent_55%)]" />
       <div className="relative z-10 max-w-6xl mx-auto">
@@ -2299,7 +2305,7 @@ function Testimonials({ language }: { language: Language }) {
 
 function Faq({ language }: { language: Language }) {
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
   const [open, setOpen] = useState<number | null>(null);
 
   const items = copy.faq?.length
@@ -2371,7 +2377,7 @@ function Faq({ language }: { language: Language }) {
         ];
 
   return (
-    <section id="faq" className="relative py-12 sm:py-16 px-5 sm:px-8">
+    <section id="faq" data-cms-section="faq" className="relative py-12 sm:py-16 px-5 sm:px-8">
       <div className="max-w-3xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -2474,7 +2480,7 @@ function FinalCta({
   media?: HeroMedia;
 }) {
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
   const toolCount = useToolCount();
   const freeCount = useGuestToolCount();
   // Video sayfası henüz araç taşımıyor; PDF'e özgü çağrı metni orada yanlış olurdu.
@@ -2482,7 +2488,7 @@ function FinalCta({
   const isPhoto = media === "photo";
 
   return (
-    <section className="relative py-12 sm:py-16 overflow-hidden">
+    <section data-cms-section="finalCta" className="relative py-12 sm:py-16 overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-r from-blue-950/50 via-indigo-950/50 to-violet-950/50 border-y border-white/[0.06]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.12)_0%,transparent_65%)]" />
       <div className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 text-center">

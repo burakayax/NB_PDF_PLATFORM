@@ -1,13 +1,17 @@
 import { adminUserDisputeFileController, adminVerifyOutputFileController } from "./dispute.admin.js";
 import { adminFinancialExportController } from "./financial-export.admin.js";
 import { adminListPaymentsController } from "./payments-list.admin.js";
+import { adminArchivePaymentsController, adminUnarchivePaymentsController } from "./payment-archive.admin.js";
 import { adminPaymentsSummaryController } from "./payments-summary.admin.js";
 import { adminPaytrStatusController } from "./payment-paytr-status.admin.js";
 import { adminCardListStatusController } from "./payment-card-list-status.admin.js";
 import { adminInvoiceActionController } from "./payment-invoice-action.admin.js";
 import { getAdminMarketingStats, getAdminToday } from "./admin-today.service.js";
+import { cmsVersionsController, mediaMetaListController, mediaMetaPutController } from "./content-admin.js";
 import { adminServiceStatusController } from "./service-status.admin.js";
 import { adminToolCallsController } from "./tool-calls.admin.js";
+import { adminAuditSearchController } from "./audit-log-search.admin.js";
+import { adminSystemOverviewController } from "../autoheal/system-overview.admin.js";
 import express, { Router } from "express";
 import multer from "multer";
 import { asyncHandler } from "../../lib/async-handler.js";
@@ -45,6 +49,7 @@ import {
   adminListToolRegistryController,
   adminListUsersController,
   adminPostMarketingBroadcastController,
+  adminGetBroadcastAudienceController,
   adminOverviewController,
   adminPatchCouponController,
   adminPatchSettingsController,
@@ -141,12 +146,17 @@ adminRouter.put("/tool-registry/:id", asyncHandler(adminPutToolRegistryControlle
 
 adminRouter.get("/control/meta", asyncHandler(adminControlMetaController));
 adminRouter.get("/audit-log", asyncHandler(adminAuditLogController));
+adminRouter.get("/audit-log/search", asyncHandler(adminAuditSearchController));
+adminRouter.get("/system-overview", asyncHandler(adminSystemOverviewController));
 adminRouter.get("/revisions", asyncHandler(adminSettingRevisionsController));
 adminRouter.post("/revisions/rollback", asyncHandler(adminRollbackRevisionController));
 adminRouter.post("/system/reset", asyncHandler(adminSystemResetController));
 
 adminRouter.get("/cms", asyncHandler(adminGetCmsController));
 adminRouter.put("/cms", asyncHandler(adminPutCmsController));
+adminRouter.get("/cms/versions", asyncHandler(cmsVersionsController));
+adminRouter.get("/media/meta", asyncHandler(mediaMetaListController));
+adminRouter.put("/media/:id/meta", asyncHandler(mediaMetaPutController));
 
 adminRouter.get("/plans", asyncHandler(adminPlansController));
 adminRouter.put("/plans/pricing", asyncHandler(adminPutPaymentPricesController));
@@ -193,6 +203,8 @@ adminRouter.post("/usage/grant-today", asyncHandler(adminGrantBonusOpsController
 adminRouter.post("/usage/custom-daily-limit", asyncHandler(adminSetCustomDailyLimitController));
 
 adminRouter.get("/payments", asyncHandler(adminListPaymentsController));
+adminRouter.post("/payments/archive", asyncHandler(adminArchivePaymentsController));
+adminRouter.post("/payments/unarchive", asyncHandler(adminUnarchivePaymentsController));
 adminRouter.get("/payments/summary", asyncHandler(adminPaymentsSummaryController));
 adminRouter.get("/payments/card-list-status", asyncHandler(adminCardListStatusController));
 adminRouter.get("/payments/:conversationId/paytr-status", asyncHandler(adminPaytrStatusController));
@@ -208,4 +220,5 @@ adminRouter.get("/journeys/insights", asyncHandler(adminJourneyInsightsControlle
 
 adminRouter.get("/marketing", asyncHandler(adminGetMarketingController));
 adminRouter.put("/marketing/automation", asyncHandler(adminPutMarketingAutomationController));
+adminRouter.get("/marketing/audience", asyncHandler(adminGetBroadcastAudienceController));
 adminRouter.post("/marketing/broadcast", asyncHandler(adminPostMarketingBroadcastController));

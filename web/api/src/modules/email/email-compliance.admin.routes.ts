@@ -120,22 +120,87 @@ async function demoEmailSet(emails?: string[]): Promise<Set<string>> {
   return new Set(rows.map((r) => r.emailSnapshot.toLowerCase()));
 }
 
-/** Arama terimi: e-posta ya da kullanıcı kimliği içinde geçen metin. `demoOnly`: yalnız demo hesapları. */
-async function whereFor(q: string, demoOnly: boolean) {
-  const term = q.trim();
-  const search = term ? { OR: [{ email: { contains: term } }, { userId: { contains: term } }] } : {};
-  return demoOnly ? { AND: [search, { email: { in: [...(await demoEmailSet())] } }] } : search;
+/** Liste süzgeçleri. Hepsi isteğe bağlı; boş = o süzgeç yok. */
+export type ConsentFilters = {
+  q: string;
+  demoOnly: boolean;
+  /** "granted" = onay verildi, "revoked" = geri alındı. */
+  kind: "" | "granted" | "revoked";
+  /** "uploaded" = İYS'ye aktarıldı, "pending" = aktarım bekliyor. */
+  iys: "" | "uploaded" | "pending";
+  source: string;
+  from: Date | null;
+  to: Date | null;
+  /** hide = arşivlenenler gizli (varsayılan), only = yalnız arşivlenenler, all = hepsi. */
+  archived: "hide" | "only" | "all";
+};
+
+function parseDate(v: unknown): Date | null {
+  if (typeof v !== "string" || !v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function parseConsentFilters(query: Record<string, unknown>): ConsentFilters {
+  const kind = String(query.kind ?? "");
+  const iys = String(query.iys ?? "");
+  const archived = String(query.archived ?? "hide");
+  return {
+    q: String(query.q ?? ""),
+    demoOnly: query.demo === "1",
+    kind: kind === "granted" || kind === "revoked" ? kind : "",
+    iys: iys === "uploaded" || iys === "pending" ? iys : "",
+    source: String(query.source ?? "").slice(0, 60),
+    from: parseDate(query.from),
+    to: parseDate(query.to),
+    archived: archived === "only" || archived === "all" ? archived : "hide",
+  };
+}
+
+/**
+ * Süzgeçlerden veritabanı koşulu üretir.
+ * `uploadedUntil`: İYS'ye en son aktarılan zaman. Bu zamana kadarki (dahil) kayıtlar "aktarıldı" sayılır.
+ */
+export function buildConsentWhere(
+  f: ConsentFilters,
+  uploadedUntil: Date | null,
+  demoEmails: string[] = [],
+): Record<string, unknown> {
+  const and: Record<string, unknown>[] = [];
+  const term = f.q.trim();
+  if (term) and.push({ OR: [{ email: { contains: term } }, { userId: { contains: term } }] });
+  if (f.demoOnly) and.push({ email: { in: demoEmails } });
+  if (f.kind) and.push({ granted: f.kind === "granted" });
+  if (f.source) and.push({ source: f.source });
+  if (f.from || f.to) {
+    and.push({ createdAt: { ...(f.from ? { gte: f.from } : {}), ...(f.to ? { lt: f.to } : {}) } });
+  }
+  if (f.iys === "uploaded") {
+    and.push(uploadedUntil ? { createdAt: { lte: uploadedUntil } } : { id: { in: [] } });
+  } else if (f.iys === "pending") {
+    if (uploadedUntil) and.push({ createdAt: { gt: uploadedUntil } });
+  }
+  if (f.archived === "hide") and.push({ archive: { is: null } });
+  else if (f.archived === "only") and.push({ archive: { isNot: null } });
+  return and.length ? { AND: and } : {};
+}
+
+async function whereFor(f: ConsentFilters) {
+  const [uploadedUntil, demo] = await Promise.all([
+    readUploadedUntil(),
+    f.demoOnly ? demoEmailSet() : Promise.resolve(new Set<string>()),
+  ]);
+  return { where: buildConsentWhere(f, uploadedUntil, [...demo]), uploadedUntil };
 }
 
 emailComplianceAdminRouter.get(
   "/consents",
   asyncHandler(async (request, response) => {
-    const q = String(request.query.q ?? "");
     const rawLimit = Number(request.query.limit);
     const rawOffset = Number(request.query.offset);
     const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? rawLimit : 50, 1), MAX_PAGE);
     const offset = Math.max(Number.isFinite(rawOffset) ? rawOffset : 0, 0);
-    const where = await whereFor(q, request.query.demo === "1");
+    const { where, uploadedUntil } = await whereFor(parseConsentFilters(request.query));
 
     const [rows, total, grantedCount] = await Promise.all([
       prisma.marketingConsentLog.findMany({
@@ -143,19 +208,81 @@ emailComplianceAdminRouter.get(
         orderBy: { createdAt: "desc" },
         skip: offset,
         take: limit,
+        include: { archive: true },
       }),
       prisma.marketingConsentLog.count({ where }),
-      prisma.marketingConsentLog.count({ where: { ...where, granted: true } }),
+      prisma.marketingConsentLog.count({ where: { AND: [where, { granted: true }] } }),
     ]);
 
     const demo = await demoEmailSet(rows.map((r) => r.email));
     response.json({
-      rows: rows.map((r) => ({ ...r, isDemo: demo.has(r.email.toLowerCase()) })),
+      rows: rows.map(({ archive, ...r }) => ({
+        ...r,
+        isDemo: demo.has(r.email.toLowerCase()),
+        archivedAt: archive?.archivedAt ?? null,
+        iysStatus: uploadedUntil && r.createdAt.getTime() <= uploadedUntil.getTime() ? "uploaded" : "pending",
+      })),
       total,
       offset,
       limit,
       totals: { granted: grantedCount, revoked: total - grantedCount },
+      iysUploadedUntil: uploadedUntil?.toISOString() ?? null,
     });
+  }),
+);
+
+/**
+ * Satırları arşivle / arşivden çıkar.
+ *
+ * YASAL KURAL: arşiv yalnız GÖRÜNÜRLÜK işaretidir. Onay/ret kaydının kendisine (kişi, tarih, metin, IP)
+ * dokunulmaz, silinmez; gönderim kapısı ve İYS aktarımı arşivden etkilenmez. Her işlem denetim
+ * günlüğüne (kim, ne zaman, hangi kayıtlar) yazılır.
+ */
+const archiveSchema = z.object({
+  ids: z.array(z.string().min(1).max(60)).min(1).max(500),
+  archive: z.boolean(),
+});
+
+emailComplianceAdminRouter.post(
+  "/consents/archive",
+  asyncHandler(async (request, response) => {
+    const parsed = archiveSchema.safeParse(request.body);
+    if (!parsed.success) throw new HttpError(400, "Geçersiz istek.");
+    const actor = adminActor(request);
+    const ids = [...new Set(parsed.data.ids)];
+    const existing = await prisma.marketingConsentLog.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+    const valid = existing.map((r) => r.id);
+    let changed = 0;
+    if (parsed.data.archive) {
+      const already = await prisma.marketingConsentArchive.findMany({
+        where: { logId: { in: valid } },
+        select: { logId: true },
+      });
+      const done = new Set(already.map((r) => r.logId));
+      const todo = valid.filter((id) => !done.has(id));
+      if (todo.length) {
+        await prisma.marketingConsentArchive.createMany({
+          data: todo.map((logId) => ({ logId, archivedByEmail: actor.email })),
+        });
+      }
+      changed = todo.length;
+    } else {
+      const res = await prisma.marketingConsentArchive.deleteMany({ where: { logId: { in: valid } } });
+      changed = res.count;
+    }
+    if (changed > 0) {
+      await logAdminAudit(
+        actor,
+        parsed.data.archive ? "email.consent_log.archive" : "email.consent_log.unarchive",
+        "consent_logs",
+        `Onay kaydı ${parsed.data.archive ? "arşivlendi" : "arşivden çıkarıldı"} (${changed} kayıt; kayıt içeriği değişmedi)`,
+        { count: changed, ids: valid.slice(0, 100) },
+      );
+    }
+    response.json({ ok: true, changed });
   }),
 );
 
@@ -169,9 +296,11 @@ emailComplianceAdminRouter.get(
 emailComplianceAdminRouter.get(
   "/consents/export",
   asyncHandler(async (request, response) => {
-    const q = String(request.query.q ?? "");
+    const filters = parseConsentFilters(request.query);
+    const q = filters.q;
+    const { where } = await whereFor(filters);
     const rows: ConsentRow[] = await prisma.marketingConsentLog.findMany({
-      where: await whereFor(q, request.query.demo === "1"),
+      where,
       orderBy: { createdAt: "desc" },
     });
     const demo = await demoEmailSet(rows.map((r) => r.email));

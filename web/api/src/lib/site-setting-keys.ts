@@ -40,6 +40,8 @@ export const SITE_SETTING_KEYS = {
   EMAIL_SENDER_IDENTITY: "email.senderIdentity",
   /** Hata otomasyonu ayarları (yönetim paneli): JSON, bkz. modules/autoheal/autoheal.config.ts */
   AUTOHEAL_CONFIG: "autoheal.config",
+  /** Ana sayfa vitrin duyurusu (yeni araç kartı + düğme): JSON, bkz. modules/promo/promo.config.ts */
+  PROMO: "site.promo",
   /** Hata otomasyonu durumu (olay listesi, imleç, e-posta sayacı): JSON */
   AUTOHEAL_STATE: "autoheal.state",
 } as const;

@@ -84,7 +84,7 @@ yetmiyor, gösterilebilmesi gerekiyor.
 ve **"Belge olarak indir"** düğmesiyle CSV olarak indirilir; resmî bir talep geldiğinde
 doğrudan sunulabilir. Arama filtresi uygulanmışsa yalnız eşleşen kayıtlar iner.
 
-Defter elle düzenlenemez — düzenlenebilir olsa kanıt olmaktan çıkardı. Kayıtlar 3 yıl
+Defter elle düzenlenemez — düzenlenebilir olsa kanıt olmaktan çıkardı. Kayıtlar 10 yıl
 saklanır, sonra otomatik silinir.
 
 > **Dikkat:** Kayıt formundaki onay metnini değiştirirsen,

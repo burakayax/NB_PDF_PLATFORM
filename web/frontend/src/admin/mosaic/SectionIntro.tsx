@@ -31,6 +31,18 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
     what: "Otomatik e-posta serisinin ve indirim otomasyonunun ayarları (açık/kapalı, kupon kodu).",
     how: "E-postaların İÇERİĞİNİ \"E-postalar\" sekmesinden düzenlersin; burası genel ayarlardır.",
   },
+  "cmd-broadcast": {
+    icon: Mail,
+    title: "Toplu e-posta",
+    what: "Üyelere tek seferlik duyuru e-postası: şablonu seçin, sağda e-postanın nasıl görüneceğini görün, kontrol listesi yeşil olunca gönderin.",
+    how: "Yalnız pazarlama izni veren üyelere gider; kaç kişi olduğunu göndermeden önce görürsünüz. Siz onaylamadan hiçbir şey gönderilmez.",
+  },
+  "cmd-promo": {
+    icon: Megaphone,
+    title: "Ana sayfa duyurusu",
+    what: "Ana sayfanın üstünde görünen “Yeni araç / duyuru” kartı ve düğmesi. Düğmenin nereye gideceğini listeden seçersiniz.",
+    how: "Yeni araç tanıtırken aracı seçin, alanlar dolsun, Kaydet deyin. Kapatınca ziyaretçi görmez.",
+  },
   "cmd-coupons": {
     icon: Ticket,
     title: "Kuponlar",
@@ -57,15 +69,15 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
   },
   content: {
     icon: PenSquare,
-    title: "İçerik (CMS)",
-    what: "Ana (landing) sayfadaki metinleri düzenler: başlıklar, açıklamalar, buton yazıları.",
-    how: "Değişiklikler yayınlanınca ana sayfada görünür.",
+    title: "Ana sayfa yazıları",
+    what: "Ana sayfanın başlıklarını, açıklamalarını, düğme yazılarını ve sık sorulan soruları bölüm bölüm düzenlersiniz.",
+    how: "Sağdaki önizleme sitenin kendisidir; Kaydet'e basana kadar sitede hiçbir şey değişmez. Araç sayısı gibi sayılar otomatiktir.",
   },
   media: {
     icon: ImageIcon,
-    title: "Medya",
-    what: "Sitede kullanılan görselleri (logo, blog görselleri, ekran görüntüleri) yükler ve yönetir.",
-    how: "Yüklediğin görselin bağlantısını içerik/blog alanlarında kullanabilirsin.",
+    title: "Görseller",
+    what: "Logoyu ve yüklediğiniz görselleri yönetirsiniz; her görselin sitede nerede kullanıldığı yazar.",
+    how: "Yüklerken tür ve boyut denetlenir, büyük görseller otomatik küçülür. Logo uygulanmadan önce nasıl görüneceği gösterilir.",
   },
   settings: {
     icon: Settings,
@@ -116,26 +128,20 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
   consents: {
     icon: ScrollText,
     title: "Yasal kayıtlar",
-    what: "Çerez ve e-posta izni (İYS) onay kayıtları ile itiraz dosyaları.",
-    how: "Bir kullanıcının ne zaman hangi izni verdiğini kanıtlamak için kullanılır.",
+    what: "Tanıtım e-postası izinlerinin (İYS) kayıtları: kim, ne zaman, hangi kanaldan izin verdi ya da vazgeçti ve İYS’ye aktarıldı mı.",
+    how: "Üstteki süzgeçlerle arayın. Kalabalığı azaltmak için “Arşivle” deyin: kayıt silinmez, yalnız listeden gizlenir (yasal saklama sürer); “Arşivlenenleri göster” ile geri alırsınız.",
   },
   autoheal: {
     icon: Settings,
     title: "Sistem durumu ve hatalar",
-    what: "Sitenin sağlık durumu, yakalanan hatalar ve araç çağrıları.",
-    how: "Bir şey bozulduğunda ilk buraya bakın. Burada yalnız izlersiniz; düzeltme için geliştirici gerekir.",
-  },
-  "settings-advanced": {
-    icon: Settings,
-    title: "Gelişmiş ayarlar",
-    what: "Özellik anahtarları (aç/kapat) ve sistem kontrolü. Nadiren değişir.",
-    how: "Yanlış bir anahtar siteyi etkileyebilir; emin değilseniz dokunmayın.",
+    what: "Sitenin şu an sağlıklı olup olmadığını tek bakışta gösterir; sorun varsa ne olduğunu ve ne yapmanız gerektiğini yazar.",
+    how: "Üstteki büyük kart yeşilse bir şey yapmanız gerekmez. Sarı/kırmızıysa “Dikkat gerektirenler” listesine bakın; düzeltme için yazılım birimine bildirin.",
   },
   audit: {
     icon: ScrollText,
     title: "İşlem günlüğü",
-    what: "Yapılan admin eylemlerinin kaydı: kime kredi/plan verildi, kim silindi/engellendi.",
-    how: "İlk admin eylemini yapınca (ör. kredi ver) dolmaya başlar. Boşsa henüz eylem yok demektir.",
+    what: "Yöneticilerin yaptığı her değişikliğin kaydı: kim, ne zaman, ne yaptı (kredi verme, ayar değiştirme, iade vb.).",
+    how: "Günlere göre gruplanır; bir satıra tıklayınca ayrıntısı açılır. Üstteki süzgeçlerle yönetici, işlem türü ve tarihe göre daraltın. Kayıtlar silinmez, değiştirilemez.",
   },
 };
 

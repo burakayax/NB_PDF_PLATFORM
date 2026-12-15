@@ -3,7 +3,13 @@ import { createPortal } from "react-dom";
 import type { Language } from "../../i18n/landing";
 import { PLANS, type PlanId } from "../../lib/planConfig";
 import { fillPlanTokens, fmtSize, useTierVersion } from "../../lib/planCopy";
-import { PLAN_OPS } from "../../lib/planTiers";
+import {
+  AUDIO_DURATION_LIMITS, COLLAGE_LAYOUT_LIMITS, PLAN_OPS, STUDIO_TRIAL_MAX_SIDE_PX, UPSCALE_MAX_FACTOR, VIDEO_DURATION_LIMITS,
+  canUseQrHighRes, canUseTargetSize, isMonthlyTrialTool, type MediaDurationLimit,
+} from "../../lib/planTiers";
+import { usePlanDefinitions } from "../../lib/deviceToolAccess";
+import type { PlanDefinition } from "../../api/subscription";
+import { planOpensEverything, planToolIds, unlockedToolPerks } from "../../lib/planPerkTools";
 import { AI_MONTHLY_CREDITS_BY_PLAN } from "../../lib/aiCredits";
 import { langAsset } from "../../lib/langAsset";
 import { useEditorLimits, type EditorLimits } from "../../lib/editorLimits";
@@ -16,7 +22,21 @@ type PerkCategory = { icon: string; title: string; perks: Perk[] };
  * (tek gerçek kaynak) türetilir → asla uydurma/tutarsız olmaz. Yalnızca ücretli
  * üst planlar (PLUS/PRO/BUSINESS) için çağrılır.
  */
-function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCategory[] {
+/** 90 → "90 dk", 120 → "2 saat", null → "süre sınırı yok". */
+function durationText(l: MediaDurationLimit, tr: boolean): string {
+  if (l.maxMinutes == null) return tr ? "süre sınırı yok" : "no length limit";
+  const m = l.maxMinutes;
+  if (m >= 60 && m % 60 === 0) return tr ? `en çok ${m / 60} saat` : `up to ${m / 60} h`;
+  return tr ? `en çok ${m} dk` : `up to ${m} min`;
+}
+
+/** 2160 → "4K (2160p)", 1080 → "1080p". */
+function heightText(px: number | null, tr: boolean): string {
+  if (px == null) return tr ? "çözünürlük sınırı yok" : "no resolution limit";
+  return px >= 2160 ? "4K (2160p)" : `${px}p`;
+}
+
+export function getPerks(planId: PlanId, language: Language, el: EditorLimits, plans: PlanDefinition[] | null = null): PerkCategory[] {
   const tr = language === "tr";
   const plan = PLANS.find((p) => p.id === planId);
   if (!plan) return [];
@@ -54,6 +74,9 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
       : tr
         ? `Aynı anda ${plan.batchLimit} dosya (toplu işlem)`
         : `${plan.batchLimit} files at once (batch)`;
+
+  const allTools = planOpensEverything(plans, planId);
+  const toolCount = planToolIds(plans, planId).length;
 
   const categories: PerkCategory[] = [
     {
@@ -101,6 +124,22 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
                 ? "Birden fazla dosyayı tek seferde yükleyip topluca işle."
                 : "Upload and process multiple files in a single run.",
         },
+        {
+          label: tr
+            ? `PDF Birleştir: tek seferde ${`{merge.${planId}}`} dosya; Görselden PDF: ${`{img.${planId}}`} görsel`
+            : `Merge PDF: ${`{merge.${planId}}`} files at once; Image to PDF: ${`{img.${planId}}`} images`,
+          detail: tr
+            ? "Bu iki araç cihazında çalışır; sınır her paketin kendi değeridir."
+            : "Both tools run on your device; the limit is your plan's own.",
+        },
+        {
+          label: tr
+            ? `OCR (taranmış belgeyi okuma): belge başına ${`{ocr.${planId}}`} sayfa`
+            : `OCR (reading scanned documents): ${`{ocr.${planId}}`} pages per document`,
+          detail: tr
+            ? `Aranabilir PDF, Resimden Yazı ve PDF Düzenle'deki otomatik okuma için geçerlidir. Yapay zekâ araçlarında belge başına ${`{aidoc.${planId}}`} sayfaya kadar.`
+            : `Applies to Searchable PDF, Image to Text and automatic reading in Edit PDF. AI tools take up to ${`{aidoc.${planId}}`} pages per document.`,
+        },
       ],
     },
     {
@@ -108,41 +147,26 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
       title: tr ? "Araçlar & Çıktı" : "Tools & Output",
       perks: [
         {
-          label:
-            planId === "BUSINESS"
+          label: allTools
+            ? planId === "BUSINESS"
               ? tr
                 ? "Tüm araçlar, ekibinizle birlikte"
                 : "All tools, shared with your team"
               : tr
                 ? "Tüm PDF araçları"
-                : "All PDF tools",
-          detail: tr
-            ? "Birleştir, böl, dönüştür, sıkıştır, şifrele, filigran ve daha fazlası."
-            : "Merge, split, convert, compress, encrypt, watermark and more.",
+                : "All PDF tools"
+            : tr
+              ? `${toolCount} PDF aracı`
+              : `${toolCount} PDF tools`,
+          detail: allTools
+            ? tr
+              ? "Birleştir, böl, dönüştür, sıkıştır, şifrele, filigran ve daha fazlası."
+              : "Merge, split, convert, compress, encrypt, watermark and more."
+            : tr
+              ? "Üstteki araçlara ek olarak daha üst paketlerde açılan araçlar da vardır; ücretsiz üyede kapalı olanların bir kısmı ayda 1 deneme olarak açıktır."
+              : "Higher plans open more tools on top of these; some tools locked on Free can be tried once a month.",
         },
-        ...(planId === "STARTER"
-          ? [
-              {
-                label: tr ? "Şifreleme, filigran, sayfa numarası, görsel çıkarma" : "Encryption, watermark, page numbers, image extraction",
-                detail: tr
-                  ? "Ücretsiz planda kapalı olan bu araçlar Başlangıç ile açılır."
-                  : "These tools are locked on the Free plan and unlock with Starter.",
-              },
-            ]
-          : [
-              {
-                label: tr ? "Excel, PowerPoint ve HTML dönüşümleri" : "Excel, PowerPoint and HTML conversions",
-                detail: tr
-                  ? "PDF'ten Excel'e, Excel'den PDF'e, PDF'ten PowerPoint'e, PowerPoint'ten PDF'e ve HTML'den PDF'e."
-                  : "PDF to Excel, Excel to PDF, PDF to PowerPoint, PowerPoint to PDF and HTML to PDF.",
-              },
-              {
-                label: tr ? "Gelişmiş PDF araçları" : "Advanced PDF tools",
-                detail: tr
-                  ? "PDF Onar, PDF/A'ya dönüştür, PDF Düzleştir, Siyah-Beyaz Yap, Eğriliği Düzelt, Sayfa Boyutlandır, PDF Çevir (Ayna) ve PDF Sırayla Birleştir."
-                  : "Repair PDF, convert to PDF/A, flatten, grayscale, deskew, resize pages, Flip PDF (mirror) and Alternate & Mix PDF.",
-              },
-            ]),
+        ...unlockedToolPerks(plans, planId, tr),
         {
           label: tr ? "Temiz, filigransız çıktı" : "Clean, watermark-free output",
           detail: tr
@@ -200,12 +224,6 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
           : "Free members get 4 templates; any paid plan unlocks the other 26.",
       },
       {
-        label: tr ? "AI Fotoğraf Stüdyosu" : "AI Photo Studio",
-        detail: tr
-          ? "Vesikalık, biyometrik, CV ve LinkedIn fotoğrafınızı hazırlar, arka planı değiştirir; fotoğraf cihazınızdan çıkmaz. Ücretli planlara özeldir."
-          : "Prepares ID, biometric, CV and LinkedIn photos and swaps the background; the photo never leaves your device. Paid plans only.",
-      },
-      {
         label: tr ? "Hassas veriyi yapay zekâyla tespit" : "AI detection of sensitive data",
         detail: tr
           ? "Kimlik, IBAN ve isimleri yapay zekâ bulsun, siz onaylayıp geri alınamaz şekilde karartın."
@@ -213,6 +231,75 @@ function getPerks(planId: PlanId, language: Language, el: EditorLimits): PerkCat
       },
     ],
   });
+
+  // Video ve ses araçları: cihazda çalışır; paketler boyut, süre, çözünürlük ve toplu işlemde ayrışır.
+  const vid = VIDEO_DURATION_LIMITS[planId];
+  const aud = AUDIO_DURATION_LIMITS[planId];
+  categories.push({
+    icon: "🎬",
+    title: tr ? "Video & Ses Araçları" : "Video & Audio Tools",
+    perks: [
+      {
+        label: tr ? `Video ve ses: dosya başına ${`{media.${planId}}`}` : `Video and audio: ${`{media.${planId}}`} per file`,
+        detail: tr
+          ? `Dosyan cihazından ayrılmaz. Tek seferde ${`{mediaBatch.${planId}}`} dosya işlenir.`
+          : `Your file never leaves your device. ${`{mediaBatch.${planId}}`} file(s) can be processed in one run.`,
+      },
+      {
+        label: tr
+          ? `Video: ${durationText(vid, true)}, çıktı ${heightText(vid.maxHeightPx, true)}`
+          : `Video: ${durationText(vid, false)}, output ${heightText(vid.maxHeightPx, false)}`,
+        detail: tr
+          ? "Sıkıştırma, biçim dönüştürme ve kesme gibi video işlemleri için. Çözünürlük sınırını aşan çıktı oranı bozulmadan küçültülür."
+          : "For video compression, conversion and trimming. Output above the resolution limit is scaled down, keeping the aspect ratio.",
+      },
+      {
+        label: tr ? `Ses: ${durationText(aud, true)}` : `Audio: ${durationText(aud, false)}`,
+        detail: tr ? "Ses dönüştürme, kesme ve sıkıştırma işlemleri için." : "For audio conversion, trimming and compression.",
+      },
+    ],
+  });
+
+  // Fotoğraf araçları: sınırlar tablodan; cihazda çalışır.
+  const upscale = UPSCALE_MAX_FACTOR[planId];
+  const collage = COLLAGE_LAYOUT_LIMITS[planId];
+  const photoPerks: Perk[] = [
+    {
+      label: tr ? `Resim Büyütme: en çok ${upscale}x` : `Image Upscale: up to ${upscale}x`,
+      detail: tr ? "Fotoğrafı bu katsayıya kadar netliğini koruyarak büyütür." : "Enlarges a photo up to this factor while keeping it sharp.",
+    },
+    {
+      label: collage >= 99 ? (tr ? "Kolaj: tüm yerleşimler" : "Collage: every layout") : tr ? `Kolaj: ${collage} yerleşim` : `Collage: ${collage} layouts`,
+      detail: tr ? "Fotoğraf sayısına göre sunulan kolaj şablonları." : "Collage templates offered for each photo count.",
+    },
+  ];
+  if (canUseTargetSize(planId)) {
+    photoPerks.push({
+      label: tr ? "Hedef boyuta sıkıştırma (örn. 200 KB)" : "Compress to a target size (e.g. 200 KB)",
+      detail: tr ? "Dosyayı tam istediğin boyuta indirir; başvuru ve form yüklemeleri için." : "Brings the file down to the exact size you need, for applications and form uploads.",
+    });
+  }
+  if (canUseQrHighRes(planId)) {
+    photoPerks.push({
+      label: tr ? "QR kod: yüksek çözünürlük ve vektör indirme" : "QR code: high-resolution and vector download",
+      detail: tr ? "Baskıya uygun, bulanıklaşmayan QR kod." : "A print-ready QR code that stays sharp.",
+    });
+  }
+  photoPerks.push({
+    label: tr ? "AI Fotoğraf Stüdyosu" : "AI Photo Studio",
+    detail: tr
+      ? `Vesikalık, biyometrik, CV ve LinkedIn fotoğrafınızı hazırlar, arka planı değiştirir; fotoğraf cihazınızdan çıkmaz. ${
+          planId === "FREE" && isMonthlyTrialTool("ai-photo-studio")
+            ? `Ücretsiz üyede ayda 1 deneme (en uzun kenar ${STUDIO_TRIAL_MAX_SIDE_PX} px).`
+            : "Ücretli planlara özeldir."
+        }`
+      : `Prepares ID, biometric, CV and LinkedIn photos and swaps the background; the photo never leaves your device. ${
+          planId === "FREE" && isMonthlyTrialTool("ai-photo-studio")
+            ? `Free members get 1 trial a month (longest side ${STUDIO_TRIAL_MAX_SIDE_PX} px).`
+            : "Paid plans only."
+        }`,
+  });
+  categories.push({ icon: "🖼️", title: tr ? "Fotoğraf Araçları" : "Photo Tools", perks: photoPerks });
 
   // Yapay zekâ araçları: tüm ücretli planlar kullanır, fark aylık hak sayısındadır.
   // Geliştirici API erişimi yalnız Pro ve Business'ta.
@@ -322,6 +409,7 @@ export function PlanPerksModal({
 }: PlanPerksModalProps) {
   const tr = language === "tr";
   const editorLimits = useEditorLimits();
+  const livePlans = usePlanDefinitions();
   useTierVersion(); // plan sayıları panelden değişince yeniden çizilir
 
   useEffect(() => {
@@ -342,7 +430,7 @@ export function PlanPerksModal({
   const plan = PLANS.find((p) => p.id === planId);
   if (!plan) return null;
   const planName = tr ? plan.nameTr : plan.nameEn;
-  const categories = getPerks(planId, language, editorLimits);
+  const categories = getPerks(planId, language, editorLimits, livePlans);
 
   // Portal: üst öğede backdrop-blur (PlanUpgradeModal) varken `fixed` o öğeye göre konumlanıp
   // ekran dışında kalıyordu; body'ye taşıyınca her zaman görünür pencerede açılır.

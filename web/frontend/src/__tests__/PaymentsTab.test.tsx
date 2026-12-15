@@ -6,11 +6,15 @@ const fetchPayments = vi.fn();
 const refund = vi.fn();
 const paytrStatus = vi.fn();
 const invoiceAction = vi.fn();
+const archive = vi.fn();
+const unarchive = vi.fn();
 vi.mock("../api/admin", () => ({
   fetchAdminPayments: (...a: unknown[]) => fetchPayments(...a),
   refundAdminPayment: (...a: unknown[]) => refund(...a),
   fetchAdminPaytrStatus: (...a: unknown[]) => paytrStatus(...a),
   postAdminInvoiceAction: (...a: unknown[]) => invoiceAction(...a),
+  archiveAdminPayments: (...a: unknown[]) => archive(...a),
+  unarchiveAdminPayments: (...a: unknown[]) => unarchive(...a),
 }));
 
 vi.mock("../admin/payments/PaymentSwitches", () => ({ PaymentSwitches: () => null }));
@@ -62,6 +66,8 @@ describe("PaymentsTab — ödemeler ve iade", () => {
     refund.mockReset();
     paytrStatus.mockReset();
     invoiceAction.mockReset();
+    archive.mockReset();
+    unarchive.mockReset();
   });
 
   it("kullanıcı adı, e-posta, tutar ve durumu listeler", async () => {
@@ -78,7 +84,7 @@ describe("PaymentsTab — ödemeler ve iade", () => {
     render(<PaymentsTab accessToken="t" />);
     await screen.findByText("Ayşe Yılmaz");
     fireEvent.change(screen.getByPlaceholderText(/ornek@mail.com/), { target: { value: "ayse" } });
-    fireEvent.click(screen.getByText("Filtrele"));
+    fireEvent.click(screen.getByText("Ara"));
     await waitFor(() => expect(fetchPayments).toHaveBeenLastCalledWith("t", expect.objectContaining({ q: "ayse", offset: "0" })));
   });
 
@@ -104,7 +110,7 @@ describe("PaymentsTab — ödemeler ve iade", () => {
     fireEvent.change(screen.getByLabelText(/İade nedeni/), { target: { value: "istisna" } });
     const go = screen.getByText("İadeyi yap").closest("button") as HTMLButtonElement;
     expect(go.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Süreyi bilerek/ }));
     expect(go.disabled).toBe(false);
     fireEvent.click(go);
     await waitFor(() => expect(refund).toHaveBeenCalledWith("t", "oid-1", "istisna", true));
@@ -119,7 +125,7 @@ describe("PaymentsTab — ödemeler ve iade", () => {
     const go = screen.getByText("İadeyi yap").closest("button") as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     expect(screen.getByText(/7 günlük iade garantisinden vazgeçti/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /vazgeçti|iade edilmez|Süreyi bilerek/ }));
     fireEvent.click(go);
     await waitFor(() => expect(refund).toHaveBeenCalledWith("t", "oid-1", "istisna", true));
   });
@@ -242,4 +248,80 @@ describe("PaymentsTab — ödemeler ve iade", () => {
     fireEvent.click(screen.getByTestId("confirm-ok"));
     expect(await screen.findByText(/DURDURULMUŞ/)).toBeTruthy();
   });
+
+  describe("arşiv ve dönem seçimi", () => {
+    it("Arşivle: onay penceresi açılır, onaylayınca yalnız o sipariş arşivlenir (ödenmişse uyarı + onay bayrağı)", async () => {
+      fetchPayments.mockResolvedValue(page([row({ conversationId: "oid-9" })]));
+      archive.mockResolvedValue({ ok: true, archived: 1, alreadyArchived: 0 });
+      render(<PaymentsTab accessToken="t" />);
+      fireEvent.click(await screen.findByText("Arşivle"));
+      expect(screen.getByText(/gerçek satış var/)).toBeTruthy();
+      fireEvent.click(screen.getByTestId("confirm-ok"));
+      await waitFor(() => expect(archive).toHaveBeenCalledWith("t", { conversationIds: ["oid-9"], acknowledgePaid: true }));
+      expect(await screen.findByText(/arşivlendi \(listeden gizlendi\)/)).toBeTruthy();
+    });
+
+    it("başarısız ödemeyi arşivlerken ödenmiş uyarısı çıkmaz", async () => {
+      fetchPayments.mockResolvedValue(page([row({ conversationId: "oid-f", status: "failed", refundable: false })]));
+      archive.mockResolvedValue({ ok: true, archived: 1, alreadyArchived: 0 });
+      render(<PaymentsTab accessToken="t" />);
+      fireEvent.click(await screen.findByText("Arşivle"));
+      expect(screen.queryByText(/gerçek satış var/)).toBeNull();
+      fireEvent.click(screen.getByTestId("confirm-ok"));
+      await waitFor(() => expect(archive).toHaveBeenCalledWith("t", { conversationIds: ["oid-f"], acknowledgePaid: false }));
+    });
+
+    it("toplu kısayol: başarısız ve süresi dolanların hepsi için sayıyı gösterir ve bulk isteği gönderir", async () => {
+      fetchPayments.mockResolvedValue({ ...page([row()]), archivableFailedCount: 4 });
+      archive.mockResolvedValue({ ok: true, archived: 4, alreadyArchived: 0 });
+      render(<PaymentsTab accessToken="t" />);
+      fireEvent.click(await screen.findByText(/Başarısız ve süresi dolanların hepsini arşivle \(4\)/));
+      expect(screen.getByText("4 başarısız ödeme arşivlensin mi?")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("confirm-ok"));
+      await waitFor(() => expect(archive).toHaveBeenCalledWith("t", { bulk: "failed" }));
+    });
+
+    it("seçip toplu arşivle", async () => {
+      fetchPayments.mockResolvedValue(page([row({ conversationId: "a", status: "failed" }), row({ conversationId: "b", status: "failed" })]));
+      archive.mockResolvedValue({ ok: true, archived: 2, alreadyArchived: 0 });
+      render(<PaymentsTab accessToken="t" />);
+      await screen.findAllByText("Arşivle");
+      fireEvent.click(screen.getByLabelText("Bu sayfadaki tümünü seç"));
+      fireEvent.click(await screen.findByText("Seçilenleri arşivle"));
+      fireEvent.click(screen.getByTestId("confirm-ok"));
+      await waitFor(() => expect(archive).toHaveBeenCalledWith("t", { conversationIds: ["a", "b"], acknowledgePaid: false }));
+    });
+
+    it("arşivlenenleri göster: istek archived=include gönderir; arşivli satırda Geri al çalışır", async () => {
+      fetchPayments.mockResolvedValue({ ...page([row({ conversationId: "z", status: "failed", archived: true })]), archivedCount: 1 });
+      unarchive.mockResolvedValue({ ok: true, restored: 1 });
+      render(<PaymentsTab accessToken="t" />);
+      fireEvent.click(await screen.findByText(/Arşivlenenleri göster/));
+      await waitFor(() => expect(fetchPayments).toHaveBeenLastCalledWith("t", expect.objectContaining({ archived: "include" })));
+      fireEvent.click(await screen.findByText("Geri al"));
+      await waitFor(() => expect(unarchive).toHaveBeenCalledWith("t", ["z"]));
+    });
+
+    it("dönem düğmesi (Bu ay) tarihleri hemen uygular", async () => {
+      fetchPayments.mockResolvedValue(page([row()]));
+      render(<PaymentsTab accessToken="t" />);
+      await screen.findByText("Ayşe Yılmaz");
+      fireEvent.click(screen.getByText("Bu ay"));
+      await waitFor(() =>
+        expect(fetchPayments).toHaveBeenLastCalledWith(
+          "t",
+          expect.objectContaining({ from: expect.stringMatching(/^\d{4}-\d{2}-01$/), to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }),
+        ),
+      );
+    });
+
+    it("durum listesi seçilince Ara düğmesine basmadan uygulanır", async () => {
+      fetchPayments.mockResolvedValue(page([row()]));
+      render(<PaymentsTab accessToken="t" />);
+      await screen.findByText("Ayşe Yılmaz");
+      fireEvent.change(screen.getByLabelText("Durum"), { target: { value: "failed" } });
+      await waitFor(() => expect(fetchPayments).toHaveBeenLastCalledWith("t", expect.objectContaining({ status: "failed" })));
+    });
+  });
 });
+

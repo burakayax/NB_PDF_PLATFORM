@@ -350,6 +350,8 @@ model PaymentCheckout {
   bonusAiCredits              Int?      @map("bonus_ai_credits")
   // CV Geçişi satın alması (saat). Doluysa plan aktive edilmez, User.cvPassUntil uzatılır.
   cvPassHours                 Int?      @map("cv_pass_hours")
+  /// Ödeme ANINDA geçerli kural: true ise bu ödeme için 7 günlük iade garantisi YOKTUR (Başlangıç ve 7 Günlük Geçiş, 2026-12-15 sonrası). Eski kayıtlar false = o gün gördükleri iade sözüne bağlıdır.
+  noRefund                    Boolean   @default(false) @map("no_refund")
   // Ödeme başlatıldığı andaki sözleşme onayı kopyası (Mesafeli Sözleşmeler Yönetmeliği m.5/6: ispat yükü satıcıda).
   contractVersion             String?   @map("contract_version")
   distanceSalesConsentedAt    DateTime? @map("distance_sales_consented_at")
@@ -1050,6 +1052,10 @@ model AssistantMiss {
   status    String   @default("open")
   phrase    String   @default("")
   toolIds   String   @default("") @map("tool_ids")
+  /// Yönetici cevap metni (boşsa robot standart cümlesini söyler).
+  answer    String   @default("")
+  /// Site sayfası hedefi: "page:signup" gibi ya da "path:/blog" (araç hedefleri toolIds içinde).
+  target    String   @default("")
   createdAt DateTime @default(now()) @map("created_at")
   lastAt    DateTime @default(now()) @map("last_at")
 
@@ -1222,9 +1228,24 @@ model MarketingConsentLog {
   userAgent String?  @map("user_agent")
   createdAt DateTime @default(now()) @map("created_at")
 
+  /// Yönetici arşivi (yalnız görünürlük işareti; kayıt satırına dokunulmaz).
+  archive   MarketingConsentArchive?
+
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("marketing_consent_logs")
+}
+
+/// Onay defteri satırını yönetici listesinde GİZLEMEK için işaret. Kanıt satırı (MarketingConsentLog)
+/// silinmez/değişmez; arşiv yalnız "varsayılan listede gösterme" demektir. Geri alınınca satır silinir.
+model MarketingConsentArchive {
+  logId           String   @id @map("log_id")
+  archivedAt      DateTime @default(now()) @map("archived_at")
+  archivedByEmail String   @map("archived_by_email")
+  log             MarketingConsentLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@index([archivedAt])
+  @@map("marketing_consent_archives")
 }
 
 /// SÖZLEŞME DENETÇİSİ — her analizin HESAP DEFTERİ satırı: kullanıcının açık onayı, düşülen hak/kredi,
@@ -1477,4 +1498,17 @@ model DemoRecordArchive {
   @@index([emailSnapshot])
   @@index([retainUntil])
   @@map("demo_record_archives")
+}
+
+/// Yönetici "arşivle" işareti: ödeme kaydı listeden GİZLENİR; kaydın kendisi, fatura, iade/itiraz kanıtı ve
+/// gelir toplamları değişmez. Ödeme tablosuna dokunmamak için ayrı tutulur (conversationId ile eşleşir).
+model PaymentArchive {
+  id              String   @id @default(cuid())
+  conversationId  String   @unique @map("conversation_id")
+  archivedAt      DateTime @default(now()) @map("archived_at")
+  archivedByEmail String   @map("archived_by_email")
+  archivedByUserId String? @map("archived_by_user_id")
+
+  @@index([archivedAt])
+  @@map("payment_archives")
 }

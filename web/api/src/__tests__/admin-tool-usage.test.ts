@@ -25,6 +25,8 @@ vi.mock("../modules/auth/session-insight.service.js", () => ({
   })),
 }));
 
+vi.mock("../modules/admin/user-tool-usage.js", () => ({ loadUserToolUsage: vi.fn(async () => []) }));
+
 const { adminGetUserDetailController } = await import("../modules/admin/admin.controller.js");
 
 function sahteYanit() {

@@ -2,6 +2,7 @@
  * Faturadaki "Mal/Hizmet" adı. Marka (PDF PLATFORM) BirFatura'da ayrıca yazıldığı için ad içinde TEKRAR edilmez
  * ("PDF PLATFORM PDF PLATFORM PLUS Abonelik" hatası buradan çıkmıştı). Dönem (aylık/yıllık) her hesapta yazılır.
  */
+import { SHORT_PASS } from "../../lib/plan-catalogue.js";
 
 const PLAN_LABELS: Record<string, string> = {
   STARTER: "Starter",
@@ -31,6 +32,14 @@ export function subscriptionInvoiceName(input: {
   extraSeats?: number | null;
   seatsOnly?: boolean | null;
 }): string {
+  // 7 Günlük Geçiş: faturada açıkça adlandırılır (Plus Abonelik (1 Aylık) yazmaz).
+  if (
+    !input.seatsOnly &&
+    String(input.plan ?? "").toUpperCase() === SHORT_PASS.plan &&
+    input.subscriptionDays === SHORT_PASS.days
+  ) {
+    return "Plus 7 Günlük Geçiş (7 Gün)";
+  }
   const period = billingPeriodLabel(input);
   const seats = Math.max(0, Math.floor(input.extraSeats ?? 0));
   if (input.seatsOnly && seats > 0) {

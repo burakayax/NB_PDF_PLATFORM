@@ -57,6 +57,8 @@ export type PublicPricingPayload = {
   /** Tüm ücretli planların güncel fiyatları (yönetim panelinden; TL KDV dahil, USD). */
   planPrices?: Partial<Record<"STARTER" | "PLUS" | "PRO" | "BUSINESS", { tryGrossMonthly: string; tryGrossYearly: string; usdMonthly: string; usdYearly: string }>>;
   extraSeat?: { tryGrossMonthly: string; usdMonthly: string };
+  /** 7 Günlük Geçiş: plan, gün, TL fiyat (KDV dahil). Fiyatın tek kaynağı sunucudur; ekranlarda elle yazılmaz. */
+  shortPass?: { plan: string; days: number; tryGross: string };
   annualSavePercent: number;
   internationalCheckoutNote: { en: string; tr: string };
 };
@@ -114,4 +116,21 @@ export async function fetchPublicRuntime(): Promise<PublicRuntimePayload> {
     throw new Error(text || "Runtime config failed");
   }
   return data;
+}
+
+/** Ana sayfa vitrin duyurusu (panelden yazılır); kapalıysa null. */
+export type PublicPromo = {
+  badgeTr: string; badgeEn: string;
+  titleTr: string; titleEn: string;
+  textTr: string; textEn: string;
+  buttonTr: string; buttonEn: string;
+  /** "tool:x" | "page:x" | "path:/x" | "url:https://x" */
+  target: string;
+};
+
+export async function fetchPublicPromo(): Promise<PublicPromo | null> {
+  const base = getSaasApiBase().replace(/\/$/, "");
+  const r = await fetch(`${base}/api/public/promo`, { credentials: "omit" });
+  if (!r.ok) return null;
+  return ((await r.json()) as { promo: PublicPromo | null }).promo;
 }

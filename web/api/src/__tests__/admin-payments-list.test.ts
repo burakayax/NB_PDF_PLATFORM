@@ -3,9 +3,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ findMany: vi.fn() }));
+const h = vi.hoisted(() => ({ findMany: vi.fn(), archived: vi.fn() }));
 
-vi.mock("../lib/prisma.js", () => ({ prisma: { paymentCheckout: { findMany: h.findMany } } }));
+vi.mock("../lib/prisma.js", () => ({ prisma: { paymentCheckout: { findMany: h.findMany }, paymentArchive: { findMany: h.archived } } }));
 vi.mock("../modules/payment/payment.service.js", () => ({ REFUND_WINDOW_DAYS: 7 }));
 
 const { adminListPaymentsController } = await import("../modules/admin/payments-list.admin.js");
@@ -47,6 +47,8 @@ async function call(query: Record<string, string> = {}) {
 describe("adminListPaymentsController", () => {
   beforeEach(() => {
     h.findMany.mockReset();
+    h.archived.mockReset();
+    h.archived.mockResolvedValue([]);
     h.findMany.mockResolvedValue([
       row(),
       row({
@@ -97,11 +99,60 @@ describe("adminListPaymentsController", () => {
     await call({ status: "completed", from: "2026-11-01", to: "2026-11-09" });
     const where = h.findMany.mock.calls[0][0].where;
     expect(where.status).toBe("completed");
-    expect(where.createdAt.gte.toISOString()).toBe("2026-11-01T00:00:00.000Z");
-    expect(where.createdAt.lt.toISOString()).toBe("2026-11-10T00:00:00.000Z");
+    expect(where.createdAt.gte.toISOString()).toBe("2026-10-31T21:00:00.000Z");
+    expect(where.createdAt.lt.toISOString()).toBe("2026-11-09T21:00:00.000Z");
   });
 
   it("geçersiz sorguyu 400 ile reddeder", async () => {
     await expect(call({ from: "yarın" })).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("ödeme listesi — arşiv ve Türkiye günü", () => {
+  const mk = (id: string, status: string, price: string, at: string) =>
+    row({ conversationId: id, status, priceTry: price, createdAt: new Date(at), completedAt: new Date(at) });
+  beforeEach(() => {
+    h.findMany.mockReset();
+    h.archived.mockReset();
+    h.archived.mockResolvedValue([]);
+    h.findMany.mockResolvedValue([
+      mk("p1", "completed", "100.00", "2026-12-10T10:00:00Z"),
+      mk("f1", "failed", "50.00", "2026-12-11T10:00:00Z"),
+      mk("f2", "expired", "50.00", "2026-12-12T10:00:00Z"),
+    ]);
+  });
+
+  it("arşivlenenler varsayılan listede gizli; archived=include hepsini, only yalnız arşivlileri verir", async () => {
+    h.archived.mockResolvedValue([{ conversationId: "f1" }]);
+    expect((await call()).rows.map((r: any) => r.conversationId)).toEqual(["p1", "f2"]);
+    expect((await call({ archived: "include" })).rows.length).toBe(3);
+    const only = await call({ archived: "only" });
+    expect(only.rows.map((r: any) => r.conversationId)).toEqual(["f1"]);
+    expect(only.rows[0].archived).toBe(true);
+  });
+
+  it("gelir toplamları arşivden etkilenmez (ödenmiş kayıt arşivlense de toplam aynı)", async () => {
+    h.archived.mockResolvedValue([]);
+    const before = (await call()).totals;
+    h.archived.mockResolvedValue([{ conversationId: "p1" }]);
+    const after = await call();
+    expect(after.rows.map((r: any) => r.conversationId)).not.toContain("p1");
+    expect(after.totals).toEqual(before);
+    expect(after.totals.completedAmount).toBe(100);
+    expect(after.archivedCount).toBe(1);
+  });
+
+  it("toplu kısayol sayısı yalnız arşivlenmemiş başarısız/süresi dolanları sayar", async () => {
+    h.archived.mockResolvedValue([{ conversationId: "f1" }]);
+    // aynı mock iki sorguya da döner: 3 kayıt (conversationId'ler p1,f1,f2) — sayı arşivli olmayanlar
+    const r = await call();
+    expect(r.archivableFailedCount).toBe(2);
+  });
+
+  it("tarih sınırı Türkiye saatine göre: 1 Aralık 00:30 TR (30 Kas 21:30 UTC) Aralık'tadır", async () => {
+    await call({ from: "2026-12-01", to: "2026-12-31" });
+    const where = h.findMany.mock.calls[0]![0].where.createdAt;
+    expect(where.gte.toISOString()).toBe("2026-11-30T21:00:00.000Z");
+    expect(where.lt.toISOString()).toBe("2026-12-31T21:00:00.000Z");
   });
 });

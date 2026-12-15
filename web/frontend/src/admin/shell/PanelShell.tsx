@@ -1,13 +1,19 @@
 import { LogOut, Menu as MenuIcon, X, ExternalLink } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ThemeToggle } from "../../components/common/ThemeToggle";
-import { PANEL_PAGES, type PanelPage, type PanelPageId } from "./panelNav";
+import { NavTree, type NavBadges } from "./NavTree";
+import type { AdminTabId } from "./panelNav";
 import "./panel-v2.css";
 
 type Props = {
   children: ReactNode;
-  activePage: PanelPageId;
-  onNavigate: (id: PanelPageId) => void;
+  /** Açık olan sayfanın kimliği; soldaki ağaç menü buna göre grubu açar ve satırı vurgular. */
+  activeTab: AdminTabId;
+  onSelectTab: (id: AdminTabId) => void;
+  /** Başlığın üstünde küçük yazı (hangi gruptayız). */
+  eyebrow?: string;
+  /** Alt başlık rozetleri (uyarı sayısı, "Yeni" vb.). */
+  badges?: NavBadges;
   title: string;
   subtitle?: string;
   userEmail: string;
@@ -18,10 +24,6 @@ type Props = {
   /** Her ekranın üstünde sabit duran arama çubuğu. */
   searchSlot?: ReactNode;
 };
-
-/** Mobil alt çubukta görünen ilk dört grup; kalanlar "Menü" çekmecesinde. */
-const MAIN_PAGES = PANEL_PAGES.filter((p) => ["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
-const MORE_PAGES = PANEL_PAGES.filter((p) => !["bugun", "kullanicilar", "satis", "paketler"].includes(p.id));
 
 function Brand() {
   return (
@@ -35,73 +37,70 @@ function Brand() {
   );
 }
 
-function SideItem({ page, active, onClick }: { page: PanelPage; active: boolean; onClick: () => void }) {
-  const Ic = page.icon;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-10 w-full items-center gap-3 rounded-[9px] px-3 py-2 text-left text-sm font-semibold leading-snug transition ${
-        active
-          ? "bg-[var(--pv-ana-z)] text-[var(--pv-ana)]"
-          : "text-[var(--pv-soluk)] hover:bg-[var(--pv-yuzey2)] hover:text-[var(--pv-yazi)]"
-      }`}
-    >
-      {active ? <span className="absolute -left-3.5 top-2 h-6 w-[3px] rounded-r bg-[var(--pv-ana)]" aria-hidden /> : null}
-      <Ic className="h-[19px] w-[19px] shrink-0" aria-hidden />
-      <span>{page.label}</span>
-    </button>
-  );
-}
-
-export function PanelShell({ children, activePage, onNavigate, title, subtitle, userEmail, onExit, onLogout, headerExtra, searchSlot }: Props) {
-  const [sheet, setSheet] = useState(false);
+export function PanelShell({ children, activeTab, onSelectTab, eyebrow, badges, title, subtitle, userEmail, onExit, onLogout, headerExtra, searchSlot }: Props) {
+  const [drawer, setDrawer] = useState(false);
   const initials = (userEmail.split("@")[0] ?? "ad").slice(0, 2).toUpperCase();
 
-  const bottomActive = MORE_PAGES.some((p) => p.id === activePage) ? "menu" : activePage;
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+
+  const userBlock = (
+    <div className="flex items-center gap-2.5 px-1">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--pv-yuzey2)] text-xs font-bold text-[var(--pv-yazi)]">{initials}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-[var(--pv-yazi)]">{userEmail}</p>
+        <p className="text-xs text-[var(--pv-soluk)]">
+          <button type="button" onClick={onExit} className="hover:text-[var(--pv-ana)]">Siteye dön</button>
+          {" · "}
+          <button type="button" onClick={onLogout} className="hover:text-[var(--pv-ana)]">Çıkış</button>
+        </p>
+      </div>
+      <ThemeToggle tr />
+    </div>
+  );
 
   return (
     <div className="pv2 fixed inset-0 z-[60] flex font-sans antialiased">
-      {/* Masaüstü yan menü */}
-      <aside className="hidden w-60 shrink-0 flex-col gap-0.5 border-r border-[var(--pv-cizgi)] bg-[var(--pv-yan)] px-3.5 py-5 lg:flex">
-        <div className="px-2 pb-6">
+      {/* Masaüstü yan menü: açılır ağaç */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--pv-cizgi)] bg-[var(--pv-yan)] py-5 lg:flex">
+        <div className="px-5 pb-5">
           <Brand />
         </div>
-        {PANEL_PAGES.filter((p) => p.id !== "sistem").map((p) => (
-          <SideItem key={p.id} page={p} active={activePage === p.id} onClick={() => onNavigate(p.id)} />
-        ))}
-        <div className="my-3 border-t border-[var(--pv-cizgi)]" />
-        <SideItem page={PANEL_PAGES.find((p) => p.id === "sistem")!} active={activePage === "sistem"} onClick={() => onNavigate("sistem")} />
-        <div className="mt-auto border-t border-[var(--pv-cizgi)] pt-3">
-          <div className="flex items-center gap-2.5 px-1">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--pv-yuzey2)] text-xs font-bold text-[var(--pv-yazi)]">{initials}</span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[var(--pv-yazi)]">{userEmail}</p>
-              <p className="text-xs text-[var(--pv-soluk)]">
-                <button type="button" onClick={onExit} className="hover:text-[var(--pv-ana)]">Siteye dön</button>
-                {" · "}
-                <button type="button" onClick={onLogout} className="hover:text-[var(--pv-ana)]">Çıkış</button>
-              </p>
-            </div>
-            <ThemeToggle tr />
-          </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
+          <NavTree activeTab={activeTab} onSelect={onSelectTab} badges={badges} />
         </div>
+        <div className="border-t border-[var(--pv-cizgi)] px-3.5 pt-3">{userBlock}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobil üst çubuk */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--pv-cizgi)] bg-[var(--pv-yan)] px-4 lg:hidden">
-          <Brand />
+        {/* Mobil üst çubuk: menü düğmesi */}
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yan)] px-3 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setDrawer(true)}
+            aria-label="Menüyü aç"
+            aria-expanded={drawer}
+            className="pv-nav-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)]"
+          >
+            <MenuIcon className="h-5 w-5" aria-hidden />
+          </button>
+          <div className="min-w-0 flex-1"><Brand /></div>
           <ThemeToggle tr />
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           {searchSlot ? (
             <div className="sticky top-0 z-40 border-b border-[var(--pv-cizgi)] bg-[var(--pv-yan)]/95 px-4 py-2.5 backdrop-blur md:px-8">{searchSlot}</div>
           ) : null}
           <div className="px-4 pt-5 md:px-8 lg:pt-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
+                {eyebrow ? <p className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--pv-soluk)]">{eyebrow}</p> : null}
                 <h1 className="text-2xl font-bold tracking-tight text-[var(--pv-yazi)]">{title}</h1>
                 {subtitle ? <p className="mt-0.5 text-sm text-[var(--pv-soluk)]">{subtitle}</p> : null}
               </div>
@@ -111,54 +110,34 @@ export function PanelShell({ children, activePage, onNavigate, title, subtitle, 
           {children}
         </main>
 
-        {/* Mobil alt menü */}
-        <nav aria-label="Ana menü" className="fixed inset-x-0 bottom-0 z-[70] flex border-t border-[var(--pv-cizgi)] bg-[var(--pv-yan)] pb-[env(safe-area-inset-bottom)] lg:hidden">
-          {MAIN_PAGES.map((p) => {
-            const Ic = p.icon;
-            const act = bottomActive === p.id;
-            return (
-              <button key={p.id} type="button" onClick={() => onNavigate(p.id)} aria-current={act ? "page" : undefined}
-                className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[11px] font-semibold ${act ? "text-[var(--pv-ana)]" : "text-[var(--pv-soluk)]"}`}>
-                <Ic className="h-[22px] w-[22px]" aria-hidden />
-                <span>{p.label}</span>
-              </button>
-            );
-          })}
-          <button type="button" onClick={() => setSheet(true)} aria-expanded={sheet}
-            className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-2.5 text-[11px] font-semibold ${bottomActive === "menu" ? "text-[var(--pv-ana)]" : "text-[var(--pv-soluk)]"}`}>
-            <MenuIcon className="h-[22px] w-[22px]" aria-hidden />
-            <span>Menü</span>
-          </button>
-        </nav>
-
-        {sheet ? (
-          <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label="Menü">
-            <div className="absolute inset-0 bg-black/60" onClick={() => setSheet(false)} aria-hidden />
-            <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-sm font-bold text-[var(--pv-yazi)]">Menü</p>
-                <button type="button" onClick={() => setSheet(false)} aria-label="Kapat" className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--pv-soluk)]"><X className="h-5 w-5" /></button>
-              </div>
-              {MORE_PAGES.map((p) => {
-                const Ic = p.icon;
-                return (
-                  <button key={p.id} type="button" onClick={() => { onNavigate(p.id); setSheet(false); }}
-                    className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)]">
-                    <Ic className="h-5 w-5 text-[var(--pv-ana)]" aria-hidden />{p.label}
-                  </button>
-                );
-              })}
-              <div className="my-2 border-t border-[var(--pv-cizgi)]" />
-              <button type="button" onClick={onExit} className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)]">
+        {/* Mobil çekmece: masaüstündeki ağacın aynısı; bir sayfa seçilince kapanır */}
+        <div className={`fixed inset-0 z-[80] lg:hidden ${drawer ? "" : "pointer-events-none"}`} role="dialog" aria-modal={drawer} aria-label="Menü" inert={!drawer}>
+          <div
+            className={`absolute inset-0 bg-black/60 transition-opacity duration-200 motion-reduce:transition-none ${drawer ? "opacity-100" : "opacity-0"}`}
+            onClick={() => setDrawer(false)}
+            aria-hidden
+          />
+          <div
+            className={`pv-drawer absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col border-r border-[var(--pv-cizgi)] bg-[var(--pv-yan)] py-4 ${drawer ? "translate-x-0" : "-translate-x-full"}`}
+          >
+            <div className="flex items-center justify-between px-4 pb-4">
+              <Brand />
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Kapat" className="pv-nav-focus flex h-9 w-9 items-center justify-center rounded-lg text-[var(--pv-soluk)] hover:bg-[var(--pv-yuzey2)]"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
+              <NavTree activeTab={activeTab} onSelect={onSelectTab} badges={badges} onPicked={() => setDrawer(false)} />
+            </div>
+            <div className="border-t border-[var(--pv-cizgi)] px-3.5 pb-[env(safe-area-inset-bottom)] pt-3">
+              <button type="button" onClick={onExit} className="pv-nav-focus flex h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold text-[var(--pv-yazi)] hover:bg-[var(--pv-yuzey2)]">
                 <ExternalLink className="h-5 w-5 text-[var(--pv-soluk)]" aria-hidden />Siteye dön
               </button>
-              <button type="button" onClick={onLogout} className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold text-[var(--pv-kirmizi)] hover:bg-[var(--pv-yuzey2)]">
+              <button type="button" onClick={onLogout} className="pv-nav-focus flex h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-semibold text-[var(--pv-kirmizi)] hover:bg-[var(--pv-yuzey2)]">
                 <LogOut className="h-5 w-5" aria-hidden />Çıkış
               </button>
               <p className="mt-1 truncate px-2 text-xs text-[var(--pv-soluk)]">{userEmail}</p>
             </div>
           </div>
-        ) : null}
+        </div>
       </div>
     </div>
   );

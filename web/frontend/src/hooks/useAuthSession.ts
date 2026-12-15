@@ -21,6 +21,7 @@ import { registerSaasSessionSync } from "../api/subscription";
 import { clearPersistedWorkspaceTool } from "../lib/workspaceToolSelection";
 import type { Language } from "../i18n/landing";
 import { clearAccessToken, readAccessToken, writeAccessToken } from "../lib/accessTokenStore";
+import { isCmsPreviewActive } from "../lib/cmsPreview";
 
 /**
  * Erişim anahtarının bitiş zamanı (ms). Okunamazsa `null`.
@@ -115,6 +116,8 @@ export function useAuthSession() {
   }, [persistSession]);
 
   const restoreSession = useCallback(async () => {
+    // Yönetim paneli önizlemesi (?nbCmsPreview=1): ziyaretçi gözüyle ana sayfa gösterilir, yönetici oturumu açılmaz.
+    if (isCmsPreviewActive()) return;
     const storedToken = readAccessToken();
 
     if (storedToken) {

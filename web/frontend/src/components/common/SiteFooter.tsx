@@ -1,4 +1,5 @@
-import { landingTranslations, type Language } from "../../i18n/landing";
+import type { Language } from "../../i18n/landing";
+import { useLandingCopy } from "../../lib/useLandingCopy";
 import { useSettings } from "../../hooks/useSettings";
 import { TOOLS } from "../../lib/toolCatalog";
 import { localizedPath } from "../../seo/enSlugs.mjs";
@@ -102,7 +103,7 @@ export function SiteFooter({
   columnClass = "mx-auto w-full max-w-5xl px-2 sm:px-4 md:px-8 lg:max-w-6xl xl:max-w-7xl",
 }: SiteFooterProps) {
   const tr = language === "tr";
-  const copy = landingTranslations[language];
+  const copy = useLandingCopy(language);
   const yol = (p: string) => localizedPath(p, language);
   const { site } = useSettings();
   const socialLinks = site.socialLinks ?? [];
@@ -164,7 +165,7 @@ export function SiteFooter({
 
   if (workspace) {
     return (
-      <footer className="relative w-full border-t border-white/[0.08] bg-white/[0.02] text-left">
+      <footer data-cms-section="footer" className="relative w-full border-t border-white/[0.08] bg-white/[0.02] text-left">
         <div className={`${columnClass} pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2`}>
           <ul className="flex flex-wrap items-center gap-x-5 border-b border-white/[0.08] pb-2">
             {[...legal, contact].map((link) => (
@@ -200,7 +201,7 @@ export function SiteFooter({
     "relative before:absolute before:inset-y-0 before:-left-[100vw] before:-right-[100vw] before:-z-10 before:bg-[rgb(19,33,63)] before:content-[''] lg:before:right-0 [[data-theme=light]_&]:before:bg-[rgb(15,31,61)]";
 
   return (
-    <footer className="relative isolate w-full overflow-hidden border-t border-white/[0.08] text-left">
+    <footer data-cms-section="footer" className="relative isolate w-full overflow-hidden border-t border-white/[0.08] text-left">
       <div className={`${container} grid lg:grid-cols-[22rem_minmax(0,1fr)]`}>
         <div className={`${panel} py-9 lg:py-14 lg:pr-10`}>
           {onUseWebApp ? (

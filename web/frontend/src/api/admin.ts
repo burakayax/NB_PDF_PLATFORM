@@ -196,6 +196,8 @@ export type AdminUserDetail = {
   toolUsageCounts: Record<string, number>;
   /** Araç kullanımı — gerçek işlem kaydından, son kullanım tarihiyle. */
   toolUsageDetails?: { toolId: string; count: number; sonKullanim: string | null }[];
+  /** Tarih sıralı araç kullanımı: sunucuda işlenen (hak düşer), cihazda işlenen (hak düşmez), yapay zekâ. */
+  toolUsageEvents?: AdminToolUsageEvent[];
   creditTransactions: {
     id: string;
     type: string;
@@ -810,12 +812,12 @@ export async function putAdminEmailAutomation(
 export async function postAdminMarketingBroadcast(
   accessToken: string,
   body: { subject: string; html: string; batchSize?: number },
-): Promise<{ ok: boolean; sent: number; failedCount: number; failedSample: string[] }> {
+): Promise<{ ok: boolean; sent: number; failedCount: number; skippedNoConsent?: number; failedSample: string[] }> {
   const r = await adminFetch(accessToken, "/marketing/broadcast", { method: "POST", body: JSON.stringify(body) });
   if (!r.ok) {
     throw new Error(await r.text());
   }
-  return r.json() as Promise<{ ok: boolean; sent: number; failedCount: number; failedSample: string[] }>;
+  return r.json() as Promise<{ ok: boolean; sent: number; failedCount: number; skippedNoConsent?: number; failedSample: string[] }>;
 }
 
 export type AdminCouponRow = {
@@ -1732,6 +1734,7 @@ export type AutoHealIncident = {
   status: "open" | "ignored" | "resolved";
   notifiedSeverity: AutoHealSeverity | null;
   notifiedAt: string | null;
+  hidden?: boolean;
 };
 
 export type AutoHealAdminState = {
@@ -1784,6 +1787,16 @@ export async function saveEditorLimits(
 
 /* ───────────── Ödeme listesi + iade ───────────── */
 
+export type AdminToolUsageEvent = {
+  at: string;
+  toolId: string;
+  kind: "server" | "device" | "ai";
+  units: number;
+  fileCount?: number;
+  batch?: boolean;
+  aiStatus?: string;
+};
+
 export type AdminPaymentRow = {
   conversationId: string;
   createdAt: string;
@@ -1817,6 +1830,8 @@ export type AdminPaymentRow = {
   withinRefundWindow: boolean;
   /** Müşteri yapay zekâ hakkının tamamını açıp 7 günlük iade garantisinden vazgeçtiyse o an. */
   aiFullAccessAt?: string | null;
+  /** Yönetici bu kaydı listeden gizledi (kayıt silinmez). */
+  archived?: boolean;
 };
 
 export type AdminPaymentsPage = {
@@ -1825,6 +1840,10 @@ export type AdminPaymentsPage = {
   offset: number;
   limit: number;
   truncated: boolean;
+  /** Süzgece uyan arşivlenmiş kayıt sayısı (liste dışı). */
+  archivedCount?: number;
+  /** Arşivlenmemiş başarısız + süresi dolan kayıt sayısı (toplu arşiv kısayolu). */
+  archivableFailedCount?: number;
   refundWindowDays: number;
   totals: { completedCount: number; completedAmount: number; refundedCount: number; refundedAmount: number };
 };
@@ -1837,6 +1856,21 @@ export async function fetchAdminPayments(accessToken: string, params: Record<str
   const res = await adminFetch(accessToken, `/payments?${qs.toString()}`);
   if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Ödemeler yüklenemedi.");
   return (await res.json()) as AdminPaymentsPage;
+}
+
+export async function archiveAdminPayments(
+  accessToken: string,
+  body: { conversationIds: string[]; acknowledgePaid?: boolean } | { bulk: "failed" },
+): Promise<{ ok: true; archived: number; alreadyArchived: number }> {
+  const res = await adminFetch(accessToken, "/payments/archive", { method: "POST", body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Arşivlenemedi.");
+  return (await res.json()) as { ok: true; archived: number; alreadyArchived: number };
+}
+
+export async function unarchiveAdminPayments(accessToken: string, conversationIds: string[]): Promise<{ ok: true; restored: number }> {
+  const res = await adminFetch(accessToken, "/payments/unarchive", { method: "POST", body: JSON.stringify({ conversationIds }) });
+  if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Geri alınamadı.");
+  return (await res.json()) as { ok: true; restored: number };
 }
 
 /** PayTR Durum Sorgu cevabı (salt okunur). ok=false: PayTR siparişi bulamadı / hata verdi. */
@@ -1971,4 +2005,48 @@ export async function fetchAdminMarketingStats(accessToken: string): Promise<Adm
   const res = await adminFetch(accessToken, "/marketing-stats");
   if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Pazarlama özeti okunamadı.");
   return (await res.json()) as AdminMarketingStats;
+}
+
+/** Toplu duyuru öncesi alıcı özeti (hiçbir şey göndermez). */
+export type BroadcastAudience = {
+  totalUsers: number;
+  recipients: number;
+  excluded: number;
+  unsubscribed: number;
+  missingIdentity: string[];
+};
+
+export async function fetchBroadcastAudience(accessToken: string): Promise<BroadcastAudience> {
+  const r = await adminFetch(accessToken, "/marketing/audience");
+  if (!r.ok) throw new Error(await r.text());
+  return r.json() as Promise<BroadcastAudience>;
+}
+
+/** Ana sayfa vitrin duyurusu (yeni araç kartı + düğme). Hedef: "tool:x" | "page:x" | "path:/x" | "url:https://x". */
+export type PromoConfig = {
+  enabled: boolean;
+  badgeTr: string;
+  badgeEn: string;
+  titleTr: string;
+  titleEn: string;
+  textTr: string;
+  textEn: string;
+  buttonTr: string;
+  buttonEn: string;
+  target: string;
+};
+
+export async function fetchAdminPromo(accessToken: string): Promise<PromoConfig> {
+  const r = await adminFetch(accessToken, "/promo");
+  if (!r.ok) throw new Error(await r.text());
+  return ((await r.json()) as { promo: PromoConfig }).promo;
+}
+
+export async function saveAdminPromo(accessToken: string, promo: PromoConfig): Promise<PromoConfig> {
+  const r = await adminFetch(accessToken, "/promo", { method: "PUT", body: JSON.stringify(promo) });
+  if (!r.ok) {
+    const body = (await r.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? "Kaydedilemedi.");
+  }
+  return ((await r.json()) as { promo: PromoConfig }).promo;
 }

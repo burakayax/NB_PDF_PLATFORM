@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
+import { istanbulDayEnd, istanbulDayStart } from "../../lib/istanbul-day.js";
 import { REFUND_WINDOW_DAYS } from "../payment/payment.service.js";
 
 /**
@@ -28,6 +29,8 @@ const querySchema = z.object({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   minAmount: z.coerce.number().min(0).optional(),
   maxAmount: z.coerce.number().min(0).optional(),
+  /** hide (varsayılan): arşivlenenler gizli · only: yalnız arşivlenenler · include: hepsi (arşivli olanlar işaretli gelir) */
+  archived: z.enum(["hide", "only", "include"]).optional().default("hide"),
   limit: z.coerce.number().int().min(1).max(200).optional().default(50),
   offset: z.coerce.number().int().min(0).optional().default(0),
 });
@@ -63,8 +66,9 @@ export async function adminListPaymentsController(request: Request, response: Re
   if (f.plan !== "all") where.plan = f.plan;
   if (f.from || f.to) {
     const range: { gte?: Date; lt?: Date } = {};
-    if (f.from) range.gte = new Date(`${f.from}T00:00:00.000Z`);
-    if (f.to) range.lt = new Date(new Date(`${f.to}T00:00:00.000Z`).getTime() + DAY_MS);
+    // Gün sınırları Türkiye saatine göre (UTC değil): "Bu ay" 1'inde 00:00 +03'te başlar.
+    if (f.from) range.gte = istanbulDayStart(f.from);
+    if (f.to) range.lt = istanbulDayEnd(f.to);
     where.createdAt = range;
   }
 
@@ -80,10 +84,14 @@ export async function adminListPaymentsController(request: Request, response: Re
   const truncated = scanned.length > MAX_SCAN;
   const rowsAll = truncated ? scanned.slice(0, MAX_SCAN) : scanned;
 
+  const archivedIds = new Set(
+    (await prisma.paymentArchive.findMany({ select: { conversationId: true } })).map((a) => a.conversationId),
+  );
+
   const needle = (f.q ?? "").toLocaleLowerCase("tr-TR");
   const now = Date.now();
 
-  const filtered = rowsAll
+  const matched = rowsAll
     .map((c) => {
       const kind = kindOf(c);
       const amount = toAmount(c.priceTry);
@@ -118,6 +126,7 @@ export async function adminListPaymentsController(request: Request, response: Re
           refundable: c.status === "completed",
           withinRefundWindow: now - paidAt.getTime() <= REFUND_WINDOW_DAYS * DAY_MS,
           aiFullAccessAt: c.aiFullAccessAt?.toISOString() ?? null,
+          archived: archivedIds.has(c.conversationId),
         },
       };
     })
@@ -141,20 +150,33 @@ export async function adminListPaymentsController(request: Request, response: Re
     })
     .map((x) => x.row);
 
+  // Arşiv yalnız GÖRÜNÜRLÜK: listeyi daraltır ama gelir/iade toplamları arşivden etkilenmez.
+  const shown =
+    f.archived === "include" ? matched : matched.filter((r) => (f.archived === "only" ? r.archived : !r.archived));
+
   const sum = (st: string) =>
-    Math.round(filtered.filter((r) => r.status === st).reduce((a, r) => a + r.amount, 0) * 100) / 100;
+    Math.round(matched.filter((r) => r.status === st).reduce((a, r) => a + r.amount, 0) * 100) / 100;
+
+  // "Başarısız ve süresi dolanların hepsini arşivle" kısayolunun kaç kayda dokunacağı (süzgeçten bağımsız).
+  const failedRows = await prisma.paymentCheckout.findMany({
+    where: { status: { in: ["failed", "expired"] } },
+    select: { conversationId: true },
+  });
+  const archivableFailedCount = failedRows.filter((r) => !archivedIds.has(r.conversationId)).length;
 
   response.json({
-    rows: filtered.slice(f.offset, f.offset + f.limit),
-    total: filtered.length,
+    rows: shown.slice(f.offset, f.offset + f.limit),
+    total: shown.length,
+    archivedCount: matched.filter((r) => r.archived).length,
+    archivableFailedCount,
     offset: f.offset,
     limit: f.limit,
     truncated,
     refundWindowDays: REFUND_WINDOW_DAYS,
     totals: {
-      completedCount: filtered.filter((r) => r.status === "completed").length,
+      completedCount: matched.filter((r) => r.status === "completed").length,
       completedAmount: sum("completed"),
-      refundedCount: filtered.filter((r) => r.status === "refunded").length,
+      refundedCount: matched.filter((r) => r.status === "refunded").length,
       refundedAmount: sum("refunded"),
     },
   });

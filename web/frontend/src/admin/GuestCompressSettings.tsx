@@ -6,6 +6,7 @@ import {
   type GuestCompressSettings as Settings,
 } from "../api/admin";
 import { AdminField, AdminMutedBox, AdminSection, adminInputClass } from "./mosaic/adminPrimitives";
+import { useUnsavedGuard } from "./settings/unsavedGuard";
 
 /**
  * MİSAFİR PDF SIKIŞTIR — yönetim paneli ayarı.
@@ -64,18 +65,23 @@ export function GuestCompressSettings({ accessToken }: Props) {
     [accessToken, apply],
   );
 
+  const dirty = Boolean(
+    state &&
+      form &&
+      (form.dailyLimit !== state.config.dailyLimit ||
+        form.globalDailyLimit !== state.config.globalDailyLimit ||
+        form.maxMB !== state.config.maxMB),
+  );
+  useUnsavedGuard("guest-compress", dirty);
+
   if (!state || !form) {
     return (
-      <AdminSection title="Misafir PDF Sıkıştır hakkı" description="Üye olmayan ziyaretçilerin günlük sıkıştırma hakkı." variant="emerald">
+      <AdminSection title="Üyeliksiz ziyaretçinin PDF Sıkıştır hakkı" description="Üye olmayan ziyaretçilerin günlük sıkıştırma hakkı." variant="emerald">
         <AdminMutedBox>{msg ? msg.text : "Yükleniyor…"}</AdminMutedBox>
       </AdminSection>
     );
   }
 
-  const dirty =
-    form.dailyLimit !== state.config.dailyLimit ||
-    form.globalDailyLimit !== state.config.globalDailyLimit ||
-    form.maxMB !== state.config.maxMB;
   const member = state.memberDailyLimit;
   const tooGenerous = member != null && form.dailyLimit >= member;
   const cap = state.config.globalDailyLimit;
@@ -86,8 +92,8 @@ export function GuestCompressSettings({ accessToken }: Props) {
 
   return (
     <AdminSection
-      title="Misafir PDF Sıkıştır hakkı"
-      description="Üye olmayan ziyaretçilerin günlük PDF sıkıştırma hakkı. Değişiklik yaklaşık 30 saniyede geçerli olur; yeniden dağıtım gerekmez."
+      title="Üyeliksiz ziyaretçinin PDF Sıkıştır hakkı"
+      description="Sitede: PDF Sıkıştır sayfası. Üye olmayan ziyaretçi bu aracı günde kaç kez kullanabilir? Hakkı biten ziyaretçi “üye ol” ekranını görür; üyelerin ve paket sahiplerinin hakkı etkilenmez. Değişiklik yaklaşık 30 saniyede geçerli olur."
       variant="emerald"
     >
       {/* Durum + acil kapatma */}
@@ -134,7 +140,7 @@ export function GuestCompressSettings({ accessToken }: Props) {
 
       <div className="grid gap-5 sm:grid-cols-3">
         <AdminField
-          label="Kişi başı günlük hak"
+          label="Bir ziyaretçi günde kaç kez sıkıştırabilsin?"
           description={`${b.dailyLimit.min}–${b.dailyLimit.max}. 0 = kapalı.`}
           hint="Aynı cihaz/ağdan gelen ziyaretçi bir günde bu kadar sıkıştırabilir."
         >
@@ -148,9 +154,9 @@ export function GuestCompressSettings({ accessToken }: Props) {
           />
         </AdminField>
         <AdminField
-          label="Toplam günlük kapasite"
+          label="Tüm ziyaretçilerin günlük toplamı"
           description="Tüm misafirlerin toplamı. 0 = kapalı."
-          hint="Sunucu maliyetinin üst sınırı. Dolunca ziyaretçilere 'üye olarak devam et' denir."
+          hint="Sunucu maliyetinin üst sınırı. Dolunca ziyaretçilere “üye olarak devam et” denir."
         >
           <input
             type="number"
@@ -161,7 +167,7 @@ export function GuestCompressSettings({ accessToken }: Props) {
             onChange={num("globalDailyLimit")}
           />
         </AdminField>
-        <AdminField label="En büyük dosya (MB)" description={`${b.maxMB.min}–${b.maxMB.max} MB`}>
+        <AdminField label="Ziyaretçinin yükleyebileceği en büyük dosya (MB)" description={`${b.maxMB.min}–${b.maxMB.max} MB`}>
           <input
             type="number"
             min={b.maxMB.min}
@@ -194,6 +200,9 @@ export function GuestCompressSettings({ accessToken }: Props) {
             Vazgeç
           </button>
         ) : null}
+        {dirty ? (
+          <span className="rounded-full bg-[var(--pv-sari-z)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pv-sari)]">Kaydedilmedi</span>
+        ) : null}
         {msg ? (
           <span role="status" className={`text-xs ${msg.tone === "ok" ? "text-[var(--pv-yesil)]" : "text-[var(--pv-kirmizi)]"}`}>
             {msg.text}
@@ -222,8 +231,8 @@ export function GuestCompressSettings({ accessToken }: Props) {
 
       {/* Sayaç nerede tutuluyor? */}
       {!state.bridge.secretConfigured ? (
-        <p className="rounded-xl border border-[var(--pv-kirmizi)] bg-rose-500/[0.08] px-4 py-3 text-xs leading-relaxed text-[var(--pv-kirmizi)]">
-          <strong>Sayaç geçici diskte tutuluyor.</strong> Auth sunucusunda <code>INTERNAL_SERVICE_SECRET</code> tanımlı değil; bu yüzden
+        <p className="rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-4 py-3 text-xs leading-relaxed text-[var(--pv-sari)]">
+          <strong>Sayaç geçici diskte tutuluyor.</strong> Bu teknik bir eksik; düzeltmek için geliştiriciye haber verin (hak sayıları sunucu her yeniden başladığında sıfırlanır). Ayrıntı: Auth sunucusunda <code>INTERNAL_SERVICE_SECRET</code> tanımlı değil; bu yüzden
           PDF servisi sayacı kendi geçici diskinde tutar ve her yeniden başlatmada sıfırlanır. Düzeltmek için Render’da <em>nb-pdf-api</em> ve{" "}
           <em>nb-auth-api</em> servislerine <strong>aynı</strong> uzun rastgele değeri <code>INTERNAL_SERVICE_SECRET</code> olarak ekle.
           Bu anahtar yalnızca iki sunucu arasında kullanılır.

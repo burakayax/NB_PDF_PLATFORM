@@ -22,11 +22,11 @@ const AI_REQUEST_LOG_RETENTION_DAYS = 365;
 /** VUK Madde 253: Faturalar 10 yıl arşivlenir (silinmez). */
 const INVOICE_ARCHIVE_DAYS = 10 * 365;
 /**
- * Ticari ileti onay kanıtları: Ticari İletişim Yönetmeliği, onayın geçerliliği
- * bittikten sonra 3 yıl saklanmasını istiyor. Kanıt olmadan "izni vardı"
- * denemez; süre dolmadan silinmemeli, dolduktan sonra da tutulmamalı.
+ * Ticari ileti onay kanıtları: Patron kararı (2026-12-15) 10 yıl. Yönetmelik en az
+ * 3 yıl ister; itiraz/şikâyet/denetimde "izni vardı" diyebilmek için süre 10 yıla
+ * çıkarıldı. Süre dolmadan silinmemeli, dolduktan sonra da tutulmamalı.
  */
-const CONSENT_LOG_RETENTION_DAYS = 3 * 365;
+const CONSENT_LOG_RETENTION_DAYS = 10 * 365;
 /**
  * Araç puanlarındaki serbest metin açıklamalar.
  *

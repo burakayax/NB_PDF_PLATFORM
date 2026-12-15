@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../../content/refundScope.mjs";
 import { softenGiftLines, useAiNotOpen } from "../../lib/aiAvailability";
 import { useMemo, useState } from "react";
 import { useToolCount } from "../../lib/useToolCount";
@@ -18,6 +19,8 @@ import { useSettings } from "../../contexts/SettingsContext";
 import { applyPriceBook, applyTryPriceOverrides, seatUnitFrom } from "../../lib/checkoutQuote";
 import { POPULAR_BADGE_HIDDEN, PRICES_HIDDEN, priceComingSoonLabel } from "../../lib/priceVisibility";
 import { PaytrBadge } from "../common/PaytrBadge";
+import { ShortPassCard } from "../pricing/ShortPassCard";
+import { shortPassSaleOpen } from "../../lib/shortPass";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -734,8 +737,8 @@ function CycleAwareCard({
 function GuvenSatiri({ language }: { language: Language }) {
   const tr = language === "tr";
   const maddeler = tr
-    ? ["7 gün iade garantisi", "Otomatik yenileme yok", "Güvenli ödeme (PayTR)", "Kart bilgileriniz bizde saklanmaz"]
-    : ["7-day money-back", "No auto-renewal", "Secure payment (PayTR)", "Your card details are never stored by us"];
+    ? ["7 gün iade garantisi " + REFUND_SCOPE.tr.badgeSuffix, "Otomatik yenileme yok", "Güvenli ödeme (PayTR)", "Kart bilgileriniz bizde saklanmaz"]
+    : ["7-day money-back " + REFUND_SCOPE.en.badgeSuffix, "No auto-renewal", "Secure payment (PayTR)", "Your card details are never stored by us"];
   return (
     <ul className="mt-3 space-y-1">
       {maddeler.map((m) => (
@@ -760,9 +763,11 @@ interface PricingSectionProps {
   currentPlan?: string | null;
   /** Yönetici oturumu: ödemeler kullanıcılara kapalıyken de satın alma düğmeleri çalışır (canlı deneme için). */
   adminTestCheckout?: boolean;
+  /** 7 Günlük Geçiş kartındaki düğme (giriş yapmış kullanıcı). Verilmezse düğme kayıt/giriş akışına gider. */
+  onSelectShortPass?: () => void;
 }
 
-export default function PricingSection({ language, onUseWebApp, onSelectPlan, onNotify, currentPlan, adminTestCheckout = false }: PricingSectionProps) {
+export default function PricingSection({ language, onUseWebApp, onSelectPlan, onSelectShortPass, onNotify, currentPlan, adminTestCheckout = false }: PricingSectionProps) {
   const tr = language === "tr";
   const pricesHidden = PRICES_HIDDEN && !adminTestCheckout;
   const copy = pricingSectionCopy(language);
@@ -941,6 +946,16 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
           />
         </div>
 
+        {/* 7 Günlük Geçiş: yalnız panelde satış açıksa (yönetici denemesi için her zaman), yalnız TL, fiyat sunucudan */}
+        {pricing?.shortPass && currency === "TRY" && !pricesHidden && (adminTestCheckout || (shortPassSaleOpen(flags) && !comingSoon)) ? (
+          <ShortPassCard
+            language={language}
+            info={pricing.shortPass}
+            currentPlan={currentPlan}
+            onSelect={onSelectShortPass ?? onUseWebApp}
+          />
+        ) : null}
+
         {/* VAT info note — kullanıcıya yalnız KENDİ durumu gösterilir (TL = Türkiye, KDV dahil; döviz = yurt dışı, KDV yok) */}
         {pricesHidden ? null : (
         <p className="text-center text-gray-400 text-xs mt-4">
@@ -1021,5 +1036,62 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
         onClose={() => setPerksPlan(null)}
       />
     </section>
+  );
+}
+
+/**
+ * Yönetim paneli önizlemesi: ana sayfadaki fiyat kartının AYNISI (aynı bileşenler), yalnız yazılar panelde
+ * düzenlenen taslaktan gelir. Düğmeler bir şey yapmaz; "Tüm ayrıcalıkları gör" gerçek pencereyi açar.
+ */
+export function PlanCardPreview({
+  planId,
+  language,
+  card,
+}: {
+  planId: PlanId;
+  language: Language;
+  card: { nameTr: string; nameEn: string; taglineTr: string; taglineEn: string; featuresTr: string; featuresEn: string };
+}) {
+  const { pricing } = useSettings();
+  const editorLimits = useEditorLimits();
+  const tierVersion = useTierVersion();
+  const { currency: checkoutCurrency } = useCheckoutCurrency();
+  const currency: Currency = checkoutCurrency === "TRY" ? "TRY" : "USD";
+  const symbol = checkoutCurrency === "TRY" ? "₺" : checkoutCurrency === "EUR" ? "€" : "$";
+  const [perks, setPerks] = useState(false);
+  const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+
+  const plan = useMemo<PlanDefinition | null>(() => {
+    const base = PLANS.find((p) => p.id === planId);
+    if (!base) return null;
+    const ftr = lines(card.featuresTr);
+    const fen = lines(card.featuresEn);
+    const merged: PlanDefinition = {
+      ...base,
+      nameTr: card.nameTr || base.nameTr,
+      nameEn: card.nameEn || base.nameEn,
+      taglineTr: card.taglineTr || base.taglineTr,
+      taglineEn: card.taglineEn || base.taglineEn,
+      featuresTr: (ftr.length ? ftr : base.featuresTr).map((f) => fillPlanTokens(fillEditorTokens(f, editorLimits), "tr")),
+      featuresEn: (fen.length ? fen : base.featuresEn).map((f) => fillPlanTokens(fillEditorTokens(f, editorLimits), "en")),
+    };
+    const [out] = pricing?.planPrices ? applyPriceBook([merged], pricing) : applyTryPriceOverrides([merged], pricing?.tryPrices);
+    return out ?? merged;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, card, pricing, editorLimits, tierVersion]);
+
+  if (!plan) return null;
+  const noop = () => undefined;
+  return (
+    <div className="pointer-events-auto text-left" aria-label="Kart önizlemesi">
+      {planId === "FREE" ? (
+        <FreeCard plan={plan} lang={language} currency={currency} displaySymbol={symbol} onCta={noop} />
+      ) : planId === "STARTER" ? (
+        <MonthlyOnlyCard plan={plan} currency={currency} lang={language} delay={0} displaySymbol={symbol} onCta={noop} adminPrices onShowPerks={() => setPerks(true)} starterTools={STARTER_TOOL_IDS as FeatureKey[]} />
+      ) : (
+        <CycleAwareCard plan={plan} currency={currency} lang={language} delay={0} displaySymbol={symbol} onCta={noop} adminPrices onShowPerks={() => setPerks(true)} />
+      )}
+      <PlanPerksModal open={perks} planId={planId} language={language} onClose={() => setPerks(false)} />
+    </div>
   );
 }
