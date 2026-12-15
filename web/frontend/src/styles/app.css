@@ -5524,3 +5524,22 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
 
 /* Yanında başka seçenek düğmesi olmayan düğme satırı tek başına doldurur. */
 .photo-skin.tool-form > .ph-pickfield:not(.ph-pickfield + .ph-pickfield):not(:has(+ .ph-pickfield)) { grid-column: 1 / -1; }
+
+/* Duyuru çubuğu (PromoStrip): marka mavisi/cyan gradyan + yavaş kayan ışık; hareket azaltma tercihine saygılı. */
+.nb-promo-bar {
+  background: linear-gradient(95deg, #1d4ed8 0%, #0891b2 52%, #2563eb 100%);
+  box-shadow: 0 6px 24px -10px rgba(8, 145, 178, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+.nb-promo-sheen {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.05) 56%, transparent 70%);
+  background-size: 220% 100%;
+  background-position: 130% 0;
+  animation: nb-promo-sheen 5.5s ease-in-out infinite;
+}
+@keyframes nb-promo-sheen {
+  0%, 25% { background-position: 130% 0; }
+  75%, 100% { background-position: -40% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-promo-sheen { animation: none; background-position: 60% 0; }
+}
