@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../content/refundScope.mjs";
 export type JsonLdNode = Record<string, unknown>;
 
 import { PUBLIC_RATINGS_ENABLED } from "./ratingsPublic.mjs";
@@ -170,8 +171,8 @@ function buildPricingOffer(input: SchemaInput): JsonLdNode {
       ? "PDF Platform — Abonelik Planları"
       : "PDF Platform — Subscription Plans",
     description: isTr
-      ? "Ücretsiz plan dahil aylık ve yıllık abonelik seçenekleri. 7 gün para iade garantisi."
-      : "Monthly and annual subscription plans including a free tier. 7-day no-questions-asked money-back guarantee.",
+      ? "Ücretsiz plan dahil aylık ve yıllık abonelik seçenekleri. 7 gün para iade garantisi " + REFUND_SCOPE.tr.badgeSuffix + "."
+      : "Monthly and annual subscription plans including a free tier. 7-day no-questions-asked money-back guarantee " + REFUND_SCOPE.en.badgeSuffix + ".",
     url: input.canonicalUrl,
     priceCurrency: isTr ? "TRY" : "USD",
     availability: "https://schema.org/InStock",
@@ -182,8 +183,8 @@ function buildPricingOffer(input: SchemaInput): JsonLdNode {
       "@type": "MerchantReturnPolicy",
       name: isTr ? "7 Gün Para İade Garantisi" : "7-Day Money-Back Guarantee",
       description: isTr
-        ? "Satın alma tarihinden itibaren 7 gün içinde tam iade. Gerekçe belirtmenize gerek yoktur."
-        : "Full refund within 7 days of purchase. No questions asked.",
+        ? "Plus, Pro ve İşletme aboneliklerinde satın alma tarihinden itibaren 7 gün içinde tam iade. Gerekçe belirtmenize gerek yoktur. " + REFUND_SCOPE.tr.excluded
+        : "Full refund within 7 days of purchase on Plus, Pro and Business. No questions asked. " + REFUND_SCOPE.en.excluded,
       returnPolicyCategory:
         "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 7,

@@ -57,6 +57,8 @@ export type PublicPricingPayload = {
   /** Tüm ücretli planların güncel fiyatları (yönetim panelinden; TL KDV dahil, USD). */
   planPrices?: Partial<Record<"STARTER" | "PLUS" | "PRO" | "BUSINESS", { tryGrossMonthly: string; tryGrossYearly: string; usdMonthly: string; usdYearly: string }>>;
   extraSeat?: { tryGrossMonthly: string; usdMonthly: string };
+  /** 7 Günlük Geçiş: plan, gün, TL fiyat (KDV dahil). Fiyatın tek kaynağı sunucudur; ekranlarda elle yazılmaz. */
+  shortPass?: { plan: string; days: number; tryGross: string };
   annualSavePercent: number;
   internationalCheckoutNote: { en: string; tr: string };
 };

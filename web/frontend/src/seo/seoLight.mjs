@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../content/refundScope.mjs";
 // Hafif SEO verisi: ana sayfa açılışında gereken küçük sabitler ve sayfa başlıkları. Ağır araç metinleri seoToolData.mjs'te.
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -283,12 +284,12 @@ export const LANDING_SEO = {
 // ─── Fiyatlandırma ────────────────────────────────────────────────────────────
 export const PRICING_SEO = {
   tr: {
-    title: markaEkle(`PDF Araçları Fiyatlandırma — 7 Gün İade Garantisi`),
+    title: markaEkle(`PDF Araçları Fiyatlandırma ve Planlar`),
     description:
-      "PDF birleştirme, dönüştürme ve sıkıştırma araçları için planları inceleyin. 7 gün içinde gerekçesiz iade garantisi, otomatik yenileme yok. Ücretsiz başlayın.",
+      "PDF birleştirme, dönüştürme ve sıkıştırma araçları için planları inceleyin. Plus, Pro, İşletme'de 7 gün iade, otomatik yenileme yok. Ücretsiz başlayın.",
     h1: "PDF Araçları Fiyatlandırma — Planlar ve Kredi Paketleri",
     intro:
-      "Ücretsiz plan dahil aylık abonelik ve kredi paketi seçeneklerini karşılaştırın. Tüm planlarda ilk ödemeden itibaren 7 gün içinde gerekçesiz iade; abonelikler kendiliğinden yenilenmez, kartınızdan izniniz olmadan çekim yapılmaz.",
+      "Ücretsiz plan dahil aylık abonelik ve kredi paketi seçeneklerini karşılaştırın. Plus, Pro ve İşletme planlarında ilk ödemeden itibaren 7 gün içinde gerekçesiz iade (Başlangıç paketi ve 7 Günlük Geçiş iade edilmez); abonelikler kendiliğinden yenilenmez, kartınızdan izniniz olmadan çekim yapılmaz.",
     // SSS: fiyatlandırma sayfası önceden üretilen HTML'de yalnızca başlık + giriş
     // cümlesi içeriyordu (50 kelime). Satın alma niyetli aramaların indiği sayfa
     // olduğu için gerçek içerik eklendi; aynı metin FAQPage şemasını da besler.
@@ -307,7 +308,7 @@ export const PRICING_SEO = {
       },
       {
         q: "İade garantisi nasıl işliyor?",
-        a: "İlk ödemenizden itibaren 7 gün içinde gerekçe belirtmeden iade talep edebilirsiniz. Talebinizi destek adresimize ilettiğinizde ödeme aynı yöntemle iade edilir.",
+        a: "İlk ödemenizden itibaren 7 gün içinde gerekçe belirtmeden iade talep edebilirsiniz. Talebinizi destek adresimize ilettiğinizde ödeme aynı yöntemle iade edilir. " + REFUND_SCOPE.tr.excluded,
       },
       {
         q: "Ücretli planda ne açılıyor?",
@@ -324,12 +325,12 @@ export const PRICING_SEO = {
     ],
   },
   en: {
-    title: markaEkle(`PDF Tools Pricing — 7-Day Money-Back Guarantee`),
+    title: markaEkle(`PDF Tools Pricing and Plans`),
     description:
-      "Explore plans for PDF merge, convert, and compress tools. 7-day money-back guarantee, no automatic renewal. Start free today.",
+      "Explore plans for PDF merge, convert, and compress tools. 7-day money-back on Plus, Pro, Business; no automatic renewal. Start free today.",
     h1: "PDF Tools Pricing — Plans and Credit Packs",
     intro:
-      "Compare monthly subscriptions and credit packs, including a free plan. Every plan comes with a 7-day no-questions-asked money-back guarantee, and subscriptions never renew automatically: your card is not charged without your confirmation.",
+      "Compare monthly subscriptions and credit packs, including a free plan. Plus, Pro and Business come with a 7-day no-questions-asked money-back guarantee (the Starter plan and the 7-Day Pass are not refundable), and subscriptions never renew automatically: your card is not charged without your confirmation.",
     faq: [
       {
         q: "Is the free plan really free?",
@@ -345,7 +346,7 @@ export const PRICING_SEO = {
       },
       {
         q: "How does the money-back guarantee work?",
-        a: "You can ask for a refund within 7 days of your first payment without giving a reason. Once you contact support, the payment is returned through the same method.",
+        a: "You can ask for a refund within 7 days of your first payment without giving a reason. Once you contact support, the payment is returned through the same method. " + REFUND_SCOPE.en.excluded,
       },
       {
         q: "What does a paid plan unlock?",

@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { BUSINESS_TEAM, YEARLY_BILLING_PLANS, netFromGrossTry, type PaidPlanId } from "../../lib/plan-catalogue.js";
+import { BUSINESS_TEAM, SHORT_PASS, YEARLY_BILLING_PLANS, netFromGrossTry, type PaidPlanId } from "../../lib/plan-catalogue.js";
+import { shortPassOpen } from "../../lib/feature-switches.js";
+import { noRefundConsentOk, shortPassBlockReason, shortPassConsentOk } from "../../lib/short-pass.js";
 import { getPriceBook } from "./payment-pricing.js";
 import { HttpError } from "../../lib/http-error.js";
 import { getClientIp } from "../../middleware/api-security.middleware.js";
@@ -24,6 +26,10 @@ const planPaymentBodySchema = z.object({
   seatTerm: z.enum(["MONTH", "PERIOD"]).optional().default("PERIOD"),
   /** Ödeme penceresinde çıkış-niyeti (exit-intent) indirimini uygula. Sunucu uygunluğu yeniden doğrular. */
   applyExitIntentDiscount: z.boolean().optional().default(false),
+  /** 7 Günlük Geçiş (tek seferlik, yenilenmez, iade edilmez Plus). Yalnız planId=PLUS, aylık, TL. */
+  shortPass: z.boolean().optional().default(false),
+  /** 7 Günlük Geçiş'te ödeme anındaki açık onay: sözleşme + "yenilenmez, iade edilmez, cayma hakkından feragat". */
+  consent: z.unknown().optional(),
 });
 
 /**
@@ -118,7 +124,7 @@ export async function initializePaymentsController(request: Request, response: R
     throw new HttpError(400, parsed.error.issues[0]?.message ?? "Invalid request body.");
   }
 
-  const { planId, billingCycle, couponCode, seatsOnly, seatTerm, applyExitIntentDiscount } = parsed.data;
+  const { planId, billingCycle, couponCode, seatsOnly, seatTerm, applyExitIntentDiscount, shortPass } = parsed.data;
   if (purchaser.onBehalf) {
     if (planId !== "BUSINESS") {
       throw new HttpError(403, "Yönetici olarak yalnız ekibin İşletme paketi için işlem yapabilirsiniz (ek koltuk ve yenileme).");
@@ -130,6 +136,9 @@ export async function initializePaymentsController(request: Request, response: R
     if (!payer?.billingAddressLine || !payer.city) {
       throw new HttpError(400, "Paket sahibinin fatura bilgileri eksik. Önce paket sahibi fatura bilgilerini tamamlamalıdır.");
     }
+  }
+  if (shortPass && (planId !== SHORT_PASS.plan || billingCycle !== "MONTHLY" || seatsOnly || parsed.data.extraSeats > 0)) {
+    throw new HttpError(400, "7 Günlük Geçiş yalnızca Plus paketi için, ek koltuksuz satın alınabilir.");
   }
   // Ek koltuk yalnız Business'ta satılır.
   const extraSeats = planId === "BUSINESS" ? parsed.data.extraSeats : 0;
@@ -209,6 +218,44 @@ export async function initializePaymentsController(request: Request, response: R
       "Ödemeden önce Ön Bilgilendirme Formu, Mesafeli Satış Sözleşmesi ve cayma hakkı onaylarının ve reşit olma/yasal temsilci beyanının verilmesi gerekir. Lütfen fatura bilgileri adımını tamamlayın.",
     );
   }
+  let shortPassConsentVersion: string | null = null;
+  // Başlangıç paketi (2026-12-15 sonrası) iade garantisi dışıdır: açık onay sunucuda da zorunlu.
+  const starterNoRefund = !shortPass && !seatsOnly && planId === "STARTER";
+  if (starterNoRefund) {
+    const c = noRefundConsentOk(parsed.data.consent, "iadesiz");
+    if (!c.ok) {
+      throw new HttpError(403, "Başlangıç paketi iade edilmez. Satın almadan önce “hemen başlasın, cayma hakkımdan feragat ediyorum, iade edilmez” onayını işaretlemeniz gerekir.");
+    }
+    shortPassConsentVersion = c.documentVersion;
+  }
+  if (shortPass) {
+    const actor = await prisma.user.findUnique({ where: { id: actorId }, select: { role: true } });
+    if (!(await shortPassOpen()) && actor?.role !== "ADMIN") {
+      throw new HttpError(403, "7 Günlük Geçiş şu anda satışta değil.");
+    }
+    const consentCheck = shortPassConsentOk(parsed.data.consent);
+    if (!consentCheck.ok) {
+      throw new HttpError(
+        403,
+        "7 Günlük Geçiş için “hemen başlamasını istiyorum, cayma hakkımdan feragat ediyorum; yenilenmez ve iade edilmez” onayını işaretlemeniz gerekir.",
+      );
+    }
+    shortPassConsentVersion = consentCheck.documentVersion;
+    const buyer = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { plan: true, billingCountryCode: true, isTeamMember: true, organization: true },
+    });
+    const block = shortPassBlockReason({
+      userPlan: buyer?.plan,
+      organization: buyer?.organization ?? null,
+      isTeamMember: buyer?.isTeamMember === true,
+      couponCode,
+      applyExitIntentDiscount,
+      currency: parsed.data.currency,
+      billingCountryCode: buyer?.billingCountryCode,
+    });
+    if (block) throw new HttpError(400, block);
+  }
   const rawCurrency = parsed.data.currency;
   // EUR: iyzico USD fiyat bandıyla işler; kullanıcıya fiyat ekranda EUR olarak gösterilir
   // ama ödeme teknik olarak USD üzerinden gerçekleşir. Bu durum checkout sayfasında
@@ -256,6 +303,10 @@ export async function initializePaymentsController(request: Request, response: R
       monthly: netFromGrossTry(book.plans[planId].tryGrossMonthly),
       yearly: netFromGrossTry(book.plans[planId].tryGrossYearly),
     };
+  }
+  if (shortPass) {
+    // Tek fiyat kaynağı: katalogdaki 7 günlük bilet fiyatı (KDV dahil → net).
+    priceObj = { monthly: netFromGrossTry(SHORT_PASS.tryGross), yearly: netFromGrossTry(SHORT_PASS.tryGross) };
   }
   const seatUnitPrice =
     checkoutCurrency === "USD"
@@ -337,7 +388,7 @@ export async function initializePaymentsController(request: Request, response: R
   // buildCheckoutPricing KDV'yi ekler ve iyzico'ya gross gönderir.
   const priceTryOverride = basePrice;
   const billing = (seatQuote ? seatQuote.yearly : isYearly) ? "annual" : "monthly";
-  const subscriptionDaysOverride = seatQuote ? seatQuote.billedDays : isYearly ? 365 : 30;
+  const subscriptionDaysOverride = shortPass ? SHORT_PASS.days : seatQuote ? seatQuote.billedDays : isYearly ? 365 : 30;
 
   const session = await createPaymentCheckoutSession({
     userId,
@@ -347,7 +398,9 @@ export async function initializePaymentsController(request: Request, response: R
     priceTryOverride,
     checkoutCurrency,
     subscriptionDaysOverride,
-    basketItemName: seatsOnly
+    basketItemName: shortPass
+      ? "PDF PLATFORM Plus 7 Günlük Geçiş (7 gün, tek seferlik)"
+      : seatsOnly
       ? undefined
       : `${BASKET_NAMES_TR[planId]}${(extraSeats ?? 0) > 0 ? ` + ${extraSeats} Ek Koltuk` : ""} (${isYearly ? "1 yıl" : "1 ay"})`, // seatsOnly: basket adı payment.service içinde otomatik üretilir
     couponId: appliedCouponId,
@@ -358,6 +411,11 @@ export async function initializePaymentsController(request: Request, response: R
     seatsOnly: seatsOnly ?? false,
     seatTerm: seatsOnly ? seatTerm : null,
     purchasedByUserId: purchaser.onBehalf ? actorId : null,
+    // Bilette onay düğmeye basıldığı AN kaydedilir (cayma feragati + yenilenmez/iade edilmez); yalnız tek ödemenin kanıtıdır.
+    noRefund: shortPass || starterNoRefund,
+    ...(shortPassConsentVersion
+      ? { purchaseConsent: { documentVersion: shortPassConsentVersion, at: new Date(), guardianDeclaredAt: consent.guardianDeclaredAt } }
+      : {}),
   });
 
   response.status(200).json({

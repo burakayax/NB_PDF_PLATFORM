@@ -99,6 +99,21 @@ export const PLAN_PRICES: Record<PaidPlanId, PlanPrice> = {
   },
 };
 
+/**
+ * 7 GÜNLÜK GEÇİŞ — kısa süreli, TEK SEFERLİK Plus erişimi (Patron kararı 2026-12-15).
+ *
+ * Kendiliğinden YENİLENMEZ ve İADE EDİLMEZ (7 günlük otomatik iade garantisi bu bilete uygulanmaz).
+ * Yalnız TL, KDV dahil. Kupon uygulanmaz. Fiyat ve süre TEK yerden buradan okunur; ekranlar
+ * `/api/public/runtime` -> pricing.shortPass üzerinden gösterir, elle yazılmaz.
+ * Satış anahtarı yönetim panelindedir (`shortPassDisabled`, varsayılan KAPALI).
+ * Ödeme kaydında ayırt edici: plan = PLUS ve subscriptionDays = 7 (başka hiçbir ürün 7 gün değildir).
+ */
+export const SHORT_PASS = {
+  plan: "PLUS",
+  days: 7,
+  tryGross: "149.00",
+} as const;
+
 /** Business planına eklenen her ek koltuğun fiyatı (Business'ın koltuk başı fiyatıyla aynı hizada). */
 export const EXTRA_SEAT_PRICE = {
   tryGrossMonthly: "299.00",

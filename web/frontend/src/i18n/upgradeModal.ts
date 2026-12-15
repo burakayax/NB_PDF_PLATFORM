@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../content/refundScope.mjs";
 import type { Language } from "./landing";
 
 /** Upgrade modal — Basic / Pro / Annual + regional pricing. */
@@ -32,8 +33,8 @@ export function upgradeModalCopy(lang: Language) {
     ctaAnnual: tr ? "Yıllık Pro" : "Get annual Pro",
     close: tr ? "Kapat" : "Close",
     refundGuarantee: tr
-      ? "💰 7 gün iade garantisi"
-      : "💰 7-day no-questions-asked refund",
+      ? "💰 7 gün iade garantisi " + REFUND_SCOPE.tr.badgeSuffix + ""
+      : "💰 7-day no-questions-asked refund " + REFUND_SCOPE.en.badgeSuffix + "",
     refundSub: tr
       ? "Memnun kalmazsanız, 7 gün içinde tam iade."
       : "Not happy? Full refund within 7 days.",

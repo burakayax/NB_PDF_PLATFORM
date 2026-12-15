@@ -2,6 +2,7 @@
  * ABONELİK DÖNEMİ KURALLARI — satın alma ve iadenin süre/koltuk etkisi.
  */
 import type { Prisma } from "@prisma/client";
+import { SHORT_PASS } from "../../lib/plan-catalogue.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Bundan ileri tarihli bitişin (panelden verilen süresiz paket) üstüne süre eklenmez. */
@@ -52,12 +53,30 @@ export type RefundedCheckout = {
   bonusAiCredits: number | null;
 };
 
+/** 7 Günlük Geçiş ödemesi mi? (plan = Plus ve süre = 7 gün; başka hiçbir ürün 7 gün değildir.) */
+export function isShortPassCheckout(c: { plan: string; subscriptionDays: number; seatsOnly?: boolean | null; cvPassHours?: number | null; bonusAiCredits?: number | null }): boolean {
+  return (
+    c.plan === SHORT_PASS.plan &&
+    c.subscriptionDays === SHORT_PASS.days &&
+    !c.seatsOnly &&
+    c.cvPassHours == null &&
+    c.bonusAiCredits == null
+  );
+}
+
 /**
- * Yalnız PAKET ödemeleri (ek koltuk, kredi paketi ve CV Geçişi hariç). Müşterinin kendi iptal/iade düğmesi
+ * Yalnız PAKET ödemeleri (ek koltuk, kredi paketi, CV Geçişi ve 7 Günlük Geçiş hariç). Müşterinin kendi iptal/iade düğmesi
  * yalnız bunlara bakar. Sonradan alınan ek koltuk tek başına iade edilmez; yalnız paket süresi içinde iade edilip
  * hesap Ücretsiz plana düşerse paketle birlikte iade edilir (package-refund-seats.service.ts).
  */
-export const PLAN_CHECKOUT_WHERE = { seatsOnly: false, bonusAiCredits: null, cvPassHours: null } as const;
+export const PLAN_CHECKOUT_WHERE = {
+  seatsOnly: false,
+  bonusAiCredits: null,
+  cvPassHours: null,
+  // İade garantisi OLMAYAN ödemeler (Başlangıç ve 7 Günlük Geçiş; ödeme anında `noRefund` yazılır) müşterinin
+  // "iade et" düğmesine ve iade uygunluğuna girmez. Eski Başlangıç ödemeleri false kalır → o günkü söze bağlıdır.
+  noRefund: false,
+} as const;
 
 /** Ek ürün: iadesi PLANI düşürmez. */
 export function isAddOnCheckout(c: Pick<RefundedCheckout, "seatsOnly" | "cvPassHours" | "bonusAiCredits">): boolean {

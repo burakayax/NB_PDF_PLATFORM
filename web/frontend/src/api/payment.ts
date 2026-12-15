@@ -66,12 +66,16 @@ export async function fetchCvPasses(accessToken: string | null): Promise<CvPass[
 }
 
 /** CV Geçişi satın alma oturumu başlatır (tek seferlik, yenilenmez). Ödeme açık olmalı (aksi 403). */
-export async function createCvPassCheckout(accessToken: string, passId: string): Promise<CreatePaymentResponse> {
+export async function createCvPassCheckout(
+  accessToken: string,
+  passId: string,
+  consent: { termsAccepted: boolean; noRefundAccepted: boolean; documentVersion: string },
+): Promise<CreatePaymentResponse> {
   const response = await fetch(`${getSaasApiBase()}/api/payment/cv-pass`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ passId }),
+    body: JSON.stringify({ passId, consent }),
   });
   await ensureOk(response, "Payment could not be started.");
   return response.json() as Promise<CreatePaymentResponse>;

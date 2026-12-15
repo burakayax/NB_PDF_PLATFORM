@@ -8,6 +8,7 @@ import { SITE_SETTING_KEYS } from "../../lib/site-setting-keys.js";
 import { DEFAULT_GLOBAL_NOTIFICATIONS } from "../admin/admin-system-defaults.js";
 import { getCmsContent } from "../admin/admin.service.js";
 import { getPriceBook, type PriceBook } from "../payment/payment-pricing.js";
+import { SHORT_PASS } from "../../lib/plan-catalogue.js";
 import { getPlanDefinitionsResolved } from "../subscription/plan-runtime.js";
 import { getResolvedPackagesConfig } from "../../lib/packages-config.service.js";
 import { planDefinitions, isFeatureKey } from "../subscription/subscription.config.js";
@@ -170,6 +171,8 @@ export type PublicPricingPayload = {
   /** Tüm ücretli planların güncel fiyatları (TL KDV dahil, USD) + ek koltuk. Ekranlar bunu kullanır. */
   planPrices: PriceBook["plans"];
   extraSeat: PriceBook["extraSeat"];
+  /** 7 Günlük Geçiş: plan, gün ve TL fiyat (KDV dahil). Satış açık/kapalı anahtarı `flags.featureFlags.shortPassDisabled`. */
+  shortPass: { plan: string; days: number; tryGross: string };
   annualSavePercent: number;
   internationalCheckoutNote: { en: string; tr: string };
 };
@@ -195,6 +198,7 @@ export function buildPublicPricingPayload(book: PriceBook, request: Request): Pu
     },
     planPrices: book.plans,
     extraSeat: book.extraSeat,
+    shortPass: { plan: SHORT_PASS.plan, days: SHORT_PASS.days, tryGross: SHORT_PASS.tryGross },
     annualSavePercent: pricingRegion === "TR" ? saveTry : saveUsd,
     internationalCheckoutNote: {
       en: "Checkout is processed in Turkish Lira (TRY) via our payment partner; your bank may show an equivalent in your currency.",

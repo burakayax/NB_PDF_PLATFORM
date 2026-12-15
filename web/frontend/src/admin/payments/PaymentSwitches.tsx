@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CreditCard, FileText, Globe2, Loader2, Tag } from "lucide-react";
+import { CreditCard, FileText, Globe2, Loader2, Tag, Ticket } from "lucide-react";
 
 import { fetchAdminCardListStatus, fetchAdminSettings, putAdminSettingsPatches, type AdminCardListStatus } from "../../api/admin";
 import { notifyRuntimeRefresh } from "../../lib/runtimeRefreshEvents";
@@ -113,6 +113,26 @@ const SWITCHES = [
       ],
     },
   },
+  {
+    key: "shortPassDisabled",
+    shortLabel: "7 Günlük Geçiş",
+    title: "7 Günlük Geçiş (Plus)",
+    onText: "KAPALI — sitede satılmaz (siz admin olarak deneyebilirsiniz)",
+    offText: "AÇIK — Ücretsiz/Plus hesaplar tek seferlik 7 günlük Plus alabilir (yenilenmez, iade edilmez)",
+    openLabel: "Geçişi aç",
+    closeLabel: "Geçişi kapat",
+    Icon: Ticket,
+    confirm: {
+      tone: "warning" as ConfirmTone,
+      title: "7 Günlük Geçiş satışa açılsın mı?",
+      confirmLabel: "Evet, geçişi aç",
+      points: [
+        "Fiyat ve süre koddadır (7 gün); ödeme ekranında müşteri 'iade edilmez, yenilenmez' onayını işaretlemeden satın alamaz.",
+        "Yalnız Ücretsiz plandaki ya da Plus paketi olan hesaplar alabilir; Başlangıç, Pro ve İşletme sahipleri engellenir.",
+        "Ödemeler ayrı bir anahtardır: 'Ödemeler' kapalıysa geçiş de satılmaz.",
+      ],
+    },
+  },
 ] as const;
 
 type FlagKey = (typeof SWITCHES)[number]["key"];
@@ -155,6 +175,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
         invoicingPaused: ff.invoicingPaused !== false,
         exportExemptionDisabled: ff.exportExemptionDisabled !== false,
         foreignPaymentsDisabled: ff.foreignPaymentsDisabled !== false,
+        shortPassDisabled: ff.shortPassDisabled !== false,
       });
       setErr(null);
     } catch (e) {

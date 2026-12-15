@@ -1,3 +1,4 @@
+import { REFUND_SCOPE } from "../../content/refundScope.mjs";
 import { softenGiftLines, useAiNotOpen } from "../../lib/aiAvailability";
 import { useMemo, useState } from "react";
 import { useToolCount } from "../../lib/useToolCount";
@@ -18,6 +19,8 @@ import { useSettings } from "../../contexts/SettingsContext";
 import { applyPriceBook, applyTryPriceOverrides, seatUnitFrom } from "../../lib/checkoutQuote";
 import { POPULAR_BADGE_HIDDEN, PRICES_HIDDEN, priceComingSoonLabel } from "../../lib/priceVisibility";
 import { PaytrBadge } from "../common/PaytrBadge";
+import { ShortPassCard } from "../pricing/ShortPassCard";
+import { shortPassSaleOpen } from "../../lib/shortPass";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -734,8 +737,8 @@ function CycleAwareCard({
 function GuvenSatiri({ language }: { language: Language }) {
   const tr = language === "tr";
   const maddeler = tr
-    ? ["7 gün iade garantisi", "Otomatik yenileme yok", "Güvenli ödeme (PayTR)", "Kart bilgileriniz bizde saklanmaz"]
-    : ["7-day money-back", "No auto-renewal", "Secure payment (PayTR)", "Your card details are never stored by us"];
+    ? ["7 gün iade garantisi " + REFUND_SCOPE.tr.badgeSuffix, "Otomatik yenileme yok", "Güvenli ödeme (PayTR)", "Kart bilgileriniz bizde saklanmaz"]
+    : ["7-day money-back " + REFUND_SCOPE.en.badgeSuffix, "No auto-renewal", "Secure payment (PayTR)", "Your card details are never stored by us"];
   return (
     <ul className="mt-3 space-y-1">
       {maddeler.map((m) => (
@@ -760,9 +763,11 @@ interface PricingSectionProps {
   currentPlan?: string | null;
   /** Yönetici oturumu: ödemeler kullanıcılara kapalıyken de satın alma düğmeleri çalışır (canlı deneme için). */
   adminTestCheckout?: boolean;
+  /** 7 Günlük Geçiş kartındaki düğme (giriş yapmış kullanıcı). Verilmezse düğme kayıt/giriş akışına gider. */
+  onSelectShortPass?: () => void;
 }
 
-export default function PricingSection({ language, onUseWebApp, onSelectPlan, onNotify, currentPlan, adminTestCheckout = false }: PricingSectionProps) {
+export default function PricingSection({ language, onUseWebApp, onSelectPlan, onSelectShortPass, onNotify, currentPlan, adminTestCheckout = false }: PricingSectionProps) {
   const tr = language === "tr";
   const pricesHidden = PRICES_HIDDEN && !adminTestCheckout;
   const copy = pricingSectionCopy(language);
@@ -940,6 +945,16 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
             onCta={onSelectPlan ? (cycle, extraSeats) => onSelectPlan("BUSINESS", cycle, extraSeats) : () => onUseWebApp()}
           />
         </div>
+
+        {/* 7 Günlük Geçiş: yalnız panelde satış açıksa (yönetici denemesi için her zaman), yalnız TL, fiyat sunucudan */}
+        {pricing?.shortPass && currency === "TRY" && !pricesHidden && (adminTestCheckout || (shortPassSaleOpen(flags) && !comingSoon)) ? (
+          <ShortPassCard
+            language={language}
+            info={pricing.shortPass}
+            currentPlan={currentPlan}
+            onSelect={onSelectShortPass ?? onUseWebApp}
+          />
+        ) : null}
 
         {/* VAT info note — kullanıcıya yalnız KENDİ durumu gösterilir (TL = Türkiye, KDV dahil; döviz = yurt dışı, KDV yok) */}
         {pricesHidden ? null : (
