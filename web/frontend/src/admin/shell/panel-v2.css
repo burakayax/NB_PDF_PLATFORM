@@ -44,3 +44,15 @@
 [data-theme="light"] .pv2 select { color-scheme: light; }
 .pv2 select option { background: #0f172a; color: #f1f5f9; }
 [data-theme="light"] .pv2 select option { background: #fff; color: #101828; }
+
+/* Açılır ağaç menü: yumuşak aç/kapa (200 ms). Kapalı grubun içi odaklanamaz (inert). */
+.pv2 .pv-nav-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease; }
+.pv2 .pv-nav-panel.pv-nav-open { grid-template-rows: 1fr; }
+.pv2 .pv-nav-inner { overflow: hidden; min-height: 0; }
+.pv2 .pv-nav-chevron { transition: transform 200ms ease; }
+.pv2 .pv-nav-chevron.pv-nav-open { transform: rotate(180deg); }
+.pv2 .pv-nav-focus:focus-visible { outline: 2px solid var(--pv-ana); outline-offset: 1px; }
+.pv2 .pv-drawer { transition: transform 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .pv2 .pv-nav-panel, .pv2 .pv-nav-chevron, .pv2 .pv-drawer { transition: none; }
+}
