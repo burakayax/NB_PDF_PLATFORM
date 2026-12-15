@@ -411,11 +411,11 @@ export function PaymentsTab({ accessToken }: { accessToken: string }) {
               {dateTime(r.completedAt ?? r.createdAt)}
               {r.refundedAt && <div className="text-xs text-[var(--pv-soluk)]">İade: {dateTime(r.refundedAt)}</div>}
             </div>
-            <div className="flex min-w-0 flex-1 basis-[200px] items-center gap-3">
+            <div className="flex min-w-0 flex-1 basis-[280px] items-center gap-3 xl:min-w-[260px]">
               <Avatar name={r.user.name || r.user.email} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--pv-yazi)]" title={r.user.name || undefined}>{r.user.name || "—"}</p>
-                <p className="truncate text-xs text-[var(--pv-soluk)]" title={r.user.email}>{r.user.email}</p>
+                <p className="break-all text-xs leading-snug text-[var(--pv-soluk)]" title={r.user.email}>{r.user.email}</p>
               </div>
             </div>
             <div className="w-24 shrink-0 text-sm text-[var(--pv-yazi)]">
