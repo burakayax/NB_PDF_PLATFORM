@@ -32,7 +32,7 @@ describe("yönetim paneli ağaç menüsü", () => {
     render(<Harness />);
     fireEvent.click(group("Kampanya"));
     expect(group("Kampanya").getAttribute("aria-expanded")).toBe("true");
-    expect(aktif()).toBe("cmd-coupons");
+    expect(aktif()).toBe("cmd-broadcast");
     fireEvent.click(group("Kullanıcılar"));
     expect(group("Kullanıcılar").getAttribute("aria-expanded")).toBe("true");
     expect(group("Kampanya").getAttribute("aria-expanded")).toBe("false");
@@ -93,7 +93,7 @@ describe("yönetim paneli ağaç menüsü", () => {
       menude.add(t.id);
       expect(pageOfTab(t.id)).toBe(p.id);
     }
-    const hepsi: AdminTabId[] = ["dashboard","users","payments","demo","cmd-mkt","cmd-coupons","cmd-emails","cmd-social","packages","TOOLS","content","media","settings","settings-advanced","analytics","ratings","assistant","blocked","journeys","consents","autoheal","audit"];
+    const hepsi: AdminTabId[] = ["dashboard","users","payments","demo","cmd-mkt","cmd-coupons","cmd-emails","cmd-social","packages","TOOLS","content","media","settings","settings-announce","settings-limits","settings-switches","settings-history","cmd-broadcast","cmd-promo","analytics","ratings","assistant","blocked","journeys","consents","autoheal","audit"];
     for (const id of hepsi) expect(menude.has(id), id).toBe(true);
     expect(isAdminTabId("settings-hub")).toBe(true);
     expect(isAdminTabId("yok-boyle-bir-sey")).toBe(false);

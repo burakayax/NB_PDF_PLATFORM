@@ -992,7 +992,7 @@ function SettingsTab({
 
       <AdminMutedBox>
         {advanced
-          ? "Analitik, güvenlik sınırları ve genel metinler burada; kaydettiğinizde birkaç saniye içinde uygulanır."
+          ? "Analitik ve bakım ayarı burada; kaydettiğinizde birkaç saniye içinde uygulanır."
           : "Analitik ve bakım modu. API hız limitleri ve sistem araçları Gelişmiş moddadır."}
       </AdminMutedBox>
 
