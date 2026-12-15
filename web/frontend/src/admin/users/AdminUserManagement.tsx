@@ -25,6 +25,7 @@ import { AdminField, adminInputClass, AdminSection, AdminToggle, AdminImpactCard
 import { AdminToolbar } from "../mosaic/AdminToolbar";
 import { EmptyState } from "../mosaic/EmptyState";
 import { MotionSlideOver } from "../mosaic/MotionSlideOver";
+import { UserToolUsage } from "./UserToolUsage";
 
 type Props = { accessToken: string; uiMode: AdminUiMode };
 
@@ -737,40 +738,7 @@ function UserDetailPanel({
               )}
             </div>
           ) : (
-            <div className="space-y-2">
-              {(detail.toolUsageDetails ?? []).length === 0 ? (
-                <p className="py-6 text-center text-sm text-[var(--pv-soluk)]">Araç kullanım kaydı yok.</p>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-[var(--pv-cizgi)]">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--pv-cizgi)] text-left text-[var(--pv-soluk)]">
-                        <th className="px-3 py-2">Araç</th>
-                        <th className="px-3 py-2">Son kullanım</th>
-                        <th className="px-3 py-2 text-right">Kullanım</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(detail.toolUsageDetails ?? []).map((a) => (
-                        <tr key={a.toolId} className="border-b border-[var(--pv-cizgi)] last:border-0">
-                          <td className="px-3 py-2 font-mono text-[var(--pv-yazi)]">{a.toolId}</td>
-                          <td className="px-3 py-2 text-[var(--pv-soluk)]">
-                            {a.sonKullanim
-                              ? new Date(a.sonKullanim).toLocaleDateString("tr-TR", {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                })
-                              : "—"}
-                          </td>
-                          <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--pv-ana)]">{a.count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+            <UserToolUsage detail={detail} />
           )}
         </div>
       ) : null}

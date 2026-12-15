@@ -108,6 +108,7 @@ import {
   REFUND_WINDOW_DAYS,
 } from "../payment/payment.service.js";
 import { adminRefundBodySchema } from "./admin.schema.js";
+import { loadUserToolUsage } from "./user-tool-usage.js";
 
 function requireUserId(request: Request): string {
   const userId = request.authUser?.id;
@@ -311,7 +312,8 @@ export async function adminGetUserDetailController(
   // alana eriştiği için boş dizi döndürülür (undefined → çökme "beklenmedik hata" idi).
   // Hesap paylaşımı görünürlüğü — otomatik yaptırım YOK, yalnız bilgi.
   const paylasim = await hesapPaylasimSinyali(user.id);
-  response.json({ ...user, toolUsageCounts, toolUsageDetails, usage, creditPackCheckouts: [], paylasim });
+  const toolUsageEvents = await loadUserToolUsage(user.id);
+  response.json({ ...user, toolUsageCounts, toolUsageDetails, toolUsageEvents, usage, creditPackCheckouts: [], paylasim });
 }
 
 export async function adminListBlockedEmailsController(
