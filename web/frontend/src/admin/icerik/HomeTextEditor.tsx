@@ -167,7 +167,7 @@ export function HomeTextEditor({ accessToken }: { accessToken: string }) {
 
   const resetSection = (s: SectionDef) => {
     if (!draft) return;
-    let next = cloneCms(draft);
+    const next = cloneCms(draft);
     for (const p of sectionPaths(s)) {
       let cur: unknown = next;
       for (let i = 0; i < p.length - 1; i++) cur = (cur as Record<string, unknown> | undefined)?.[p[i]];

@@ -21,13 +21,16 @@ export function PageSchematic({ active }: { active: string }) {
       </svg>
     );
   }
-  let y = 4;
+  const tops: number[] = [];
+  BANDS.reduce((acc, b) => {
+    tops.push(acc);
+    return acc + b.h * 0.9 + 1.5;
+  }, 4);
   return (
     <svg viewBox="0 0 56 72" className="h-[72px] w-[56px] shrink-0" role="img" aria-label={`Sayfa şeması: ${BANDS.find((b) => b.id === active)?.label ?? ""} şeridi vurgulu`}>
       <rect x="1" y="1" width="54" height="70" rx="5" fill="var(--pv-yuzey2)" stroke="var(--pv-cizgi)" />
-      {BANDS.map((b) => {
-        const top = y;
-        y += b.h * 0.9 + 1.5;
+      {BANDS.map((b, i) => {
+        const top = tops[i];
         return <rect key={b.id} x="4" y={top} width="48" height={b.h * 0.9} rx="2" fill={b.id === active ? "var(--pv-ana)" : "var(--pv-cizgi)"} />;
       })}
     </svg>
