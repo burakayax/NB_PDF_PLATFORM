@@ -34,7 +34,7 @@ export function GoLinkCard({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)] px-4 py-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[14rem] flex-1">
         <p className="text-sm font-semibold text-[var(--pv-yazi)]">{title}</p>
         <p className="mt-0.5 text-xs text-[var(--pv-soluk)]">{text}</p>
       </div>
@@ -135,7 +135,7 @@ export function SwitchRow({
         on ? "border-[var(--pv-yesil)]/50 bg-[var(--pv-yesil-z)]" : "border-[var(--pv-cizgi)] bg-[var(--pv-yuzey2)]"
       }`}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[14rem] flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-[var(--pv-yazi)]">{label}</span>
           <span

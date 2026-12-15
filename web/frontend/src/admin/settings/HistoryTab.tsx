@@ -45,6 +45,8 @@ export function plainSummary(s: string | null): string {
     const d = new Date(m[1]);
     return Number.isNaN(d.getTime()) ? "Eski bir sürüme dönüldü" : `${d.toLocaleString("tr-TR")} tarihli değişiklikten önceki hâle dönüldü`;
   }
+  const u = /^Güncellendi: (.+)$/.exec(s);
+  if (u) return `Ayar değiştirildi (${scopeLabel(u[1])})`;
   return s;
 }
 
