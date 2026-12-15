@@ -76,8 +76,8 @@ const write = (file, buf) => {
 fs.mkdirSync(OUT, { recursive: true });
 for (const s of ANY_SIZES) write(path.join(OUT, `icon-${s}.png`), await square(s));
 write(path.join(OUT, "favicon-32.png"), await square(32));
-for (const s of [192, 512]) write(path.join(OUT, `maskable-${s}.png`), await fullBleed(s, 0.66));
-write(path.join(OUT, "apple-touch-icon.png"), await fullBleed(180, 0.82));
+// maskable ikon YOK: Android, saydam köşeli normal simgeyi kendi beyaz zemininde gösterir (eski küçük kareli maskable kötü görünüyordu).
+write(path.join(OUT, "apple-touch-icon.png"), await fullBleed(180, 1.0));
 write(path.join(pub, "emblem.png"), await square(128));
 for (const s of [400, 800]) write(path.join(pub, `profile-${s}.png`), await fullBleed(s, 0.66));
 
