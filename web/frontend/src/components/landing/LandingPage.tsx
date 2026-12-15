@@ -4,6 +4,7 @@
   sonuna "-en" alır ve dile göre otomatik seçilir (bkz. lib/langAsset.ts).
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
+import { PromoStrip } from "./PromoStrip";
 import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { fillPlanTokens } from "../../lib/planCopy";
@@ -1113,6 +1114,7 @@ function Hero({
         <div className="flex justify-center">
           <MediaSwitch language={language} active={heroMedia} onMediaChange={onMediaChange} />
         </div>
+        <PromoStrip language={language} />
 
         <div key={heroMedia}>
         {/* H1 */}

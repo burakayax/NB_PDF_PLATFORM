@@ -60,6 +60,9 @@ vi.mock("../api/admin", () => ({
 
 import { PackagesTab } from "../admin/packages/PackagesTab";
 
+// Canlı kart önizlemesi sitenin ayarlar sağlayıcısını ister; burada yalnız çizildiği doğrulanır.
+vi.mock("../components/ui/pricing-section", () => ({ PlanCardPreview: () => <div data-testid="kart-onizleme" /> }));
+
 describe("Paket ve fiyat ekranı", () => {
   beforeEach(() => {
     putPricing.mockClear();
@@ -191,5 +194,6 @@ describe("Paket ve fiyat ekranı", () => {
     await user.click(screen.getByText("Ana sayfa kartları"));
     expect(screen.getAllByText("Ücretsiz").length).toBeGreaterThan(0);
     expect(screen.queryByText("Başlangıç kartında listelenen araçlar")).toBeNull();
+    expect(screen.getByTestId("kart-onizleme")).toBeTruthy();
   });
 });

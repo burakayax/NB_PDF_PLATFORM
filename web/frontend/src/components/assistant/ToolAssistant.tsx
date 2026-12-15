@@ -14,6 +14,7 @@ import { HUES, TOOLS, TOOL_HUE, type Tool } from "../../lib/toolCatalog";
 import { accessLine } from "../../lib/toolFinder/access";
 import { loadLearnedRules, reportMiss } from "../../lib/toolFinder/assistantApi";
 import { findTools } from "../../lib/toolFinder/engine";
+import { SITE_PAGES, targetHref, targetKind, targetSectionId } from "../../lib/linkTargets";
 import { NOT_OFFERED, type TopicId } from "../../lib/toolFinder/lexicon";
 import { SITUATIONS } from "../../lib/toolFinder/situations";
 import { RobotMascot } from "./RobotMascot";
@@ -156,6 +157,28 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  /** Patron'un seçtiği sayfaya git: bölümse aynı sayfada kaydır, değilse adrese geç. */
+  const goTarget = (target: string) => {
+    close();
+    const section = targetSectionId(target);
+    if (section === "contact") return onContact();
+    if (section && document.getElementById(section)) {
+      document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const href = targetHref(target, language);
+    if (!href) return;
+    if (targetKind(target) === "url") window.open(href, "_blank", "noopener,noreferrer");
+    else window.location.assign(href);
+  };
+
+  const targetLabel = (target: string): string => {
+    const kind = targetKind(target);
+    const page = kind === "page" ? SITE_PAGES.find((p) => `page:${p.key}` === target) : undefined;
+    if (page) return tr ? `${page.tr} sayfasına git` : `Go to ${page.en}`;
+    return tr ? "Sayfayı aç" : "Open the page";
+  };
+
   const topicReply = (topic: TopicId): Omit<Message, "id" | "from"> => {
     switch (topic) {
       case "greeting":
@@ -190,8 +213,16 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
     // Google Analytics'e yazılan metin gitmez; yalnız sonucun türü sayılır.
     // Robot anlayamazsa cümle, panelde Patron'a gösterilmek üzere isimsiz deftere yazılır.
     if (result.kind === "none" || result.kind === "guess") reportMiss(text);
-    trackGAEvent("assistant_query", { result: result.kind, tool: result.kind === "tools" ? result.ids[0] : undefined });
+    trackGAEvent("assistant_query", { result: result.kind, tool: result.kind === "tools" || result.kind === "taught" ? result.ids[0] : undefined });
     switch (result.kind) {
+      case "taught": {
+        const href = result.target ? targetHref(result.target, language) : null;
+        return {
+          text: result.answer || (tr ? "Memnuniyetle! İşte aradığınız:" : "Happy to help! Here you go:"),
+          toolIds: result.ids.length > 0 ? result.ids : undefined,
+          action: href ? { label: targetLabel(result.target), run: () => goTarget(result.target) } : undefined,
+        };
+      }
       case "tools":
         return {
           text: result.ids.length > 1

@@ -9,6 +9,8 @@ export type AdminTabId =
   | "demo"
   | "cmd-mkt"
   | "cmd-coupons"
+  | "cmd-broadcast"
+  | "cmd-promo"
   | "cmd-emails"
   | "cmd-social"
   | "packages"
@@ -75,9 +77,11 @@ export const PANEL_PAGES: PanelPage[] = [
   {
     id: "kampanya",
     label: "Kampanya",
-    subtitle: "İndirim kodları, e-postalar, otomatik gönderim",
+    subtitle: "Toplu e-posta, ana sayfa duyurusu, indirim kodları, otomatik gönderim",
     icon: Megaphone,
     tabs: [
+      { id: "cmd-broadcast", label: "Toplu e-posta" },
+      { id: "cmd-promo", label: "Ana sayfa duyurusu" },
       { id: "cmd-coupons", label: "Kuponlar" },
       { id: "cmd-emails", label: "E-postalar" },
       { id: "cmd-mkt", label: "Otomatik gönderim" },
@@ -133,6 +137,8 @@ const LEAF_TO_PAGE: Record<AdminTabId, PanelPageId> = {
   packages: "paketler",
   TOOLS: "paketler",
   "cmd-coupons": "kampanya",
+  "cmd-broadcast": "kampanya",
+  "cmd-promo": "kampanya",
   "cmd-emails": "kampanya",
   "cmd-mkt": "kampanya",
   content: "icerik",

@@ -13,19 +13,30 @@ describe("toplu duyuru şablonları", () => {
     }
   });
 
-  it("'Yeni özellikler' şablonu hazır: konu, 4 madde, tek düğme, {{name}}, https bağlantı", () => {
+  it("'Yeni özellikler' şablonu: onaylı yön, tek düğme, gerçek resimler, taranmış-PDF-Excel yok", () => {
     const t = CAMPAIGN_TEMPLATES.find((x) => x.id === "whats-new")!;
-    expect(t.subject).toBe("PDF Platform'a yeni araçlar ve yenilikler geldi");
-    expect(t.bodyHtml).toContain("{{name}}");
-    expect(t.bodyHtml).toContain("50 video ve ses aracı");
-    expect(t.bodyHtml).toContain("tek tıkla başka araca");
-    expect(t.bodyHtml).toContain("Excel");
-    expect(t.bodyHtml).toContain("sade");
-    expect(t.bodyHtml.match(/<tr>/g)?.length).toBe(4);
+    expect(t.subject).toBe("PDF'den fazlasını yapıyoruz artık");
+    for (const metin of [
+      "{{name}}",
+      "PDF'den fazlasını yapıyoruz artık.",
+      "Video çok büyük, gönderemiyorum",
+      "Toplantı kaydını kim yazacak?",
+      "Fotoğrafı baskıya nasıl hazırlarım?",
+      "Hepsi birbirine bağlı",
+      "Hemen deneyin",
+      "Üyelik olmadan, dakikalar içinde.",
+      "her mesajı okuyoruz",
+    ]) expect(t.bodyHtml).toContain(metin);
+    // gizlilik cümlesi yalnız video/ses bloklarında (iki kez), fotoğraf bloğunda yok
+    expect(t.bodyHtml.match(/sunucuya yüklenmez/g)?.length).toBe(2);
+    expect(t.bodyHtml).not.toMatch(/Excel|OCR/);
     const links = [...t.bodyHtml.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
     expect(links).toHaveLength(1);
     expect(links[0][1]).toMatch(/^https:\/\//);
-    expect(links[0][2]).toBe("Yenilikleri deneyin");
+    expect(links[0][2]).toBe("Hemen deneyin");
+    const imgs = [...t.bodyHtml.matchAll(/<img [^>]*src="([^"]+)"[^>]*alt="([^"]+)"/g)];
+    expect(imgs).toHaveLength(4);
+    imgs.forEach((m) => expect(m[2].length).toBeGreaterThan(10));
     expect(t.bodyHtml).not.toMatch(/undefined|<script/i);
   });
 

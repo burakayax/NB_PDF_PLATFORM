@@ -127,3 +127,24 @@ export async function broadcastCampaignToAllUsers(
 
   return { sent, failedCount: failed.length, skippedNoConsent, failedSample: failed.slice(0, 40) };
 }
+
+/**
+ * Toplu duyuru göndermeden ÖNCE panelde gösterilen alıcı özeti: kaç kişiye gider, kaç kişi
+ * izin vermediği için dışarıda kalır, gönderen kimliği tam mı. Hiçbir şey göndermez.
+ */
+export async function getBroadcastAudience() {
+  await refreshSenderIdentity();
+  const where = { role: { not: "ADMIN" as const } };
+  const [totalUsers, recipients, unsubscribed] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.count({ where: { ...where, ...commercialRecipientWhere() } }),
+    prisma.user.count({ where: { ...where, marketingUnsubscribedAt: { not: null } } }),
+  ]);
+  return {
+    totalUsers,
+    recipients,
+    excluded: Math.max(0, totalUsers - recipients),
+    unsubscribed,
+    missingIdentity: missingSenderIdentityFields(),
+  };
+}

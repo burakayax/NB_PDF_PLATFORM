@@ -1,3 +1,4 @@
+import { PlanCardPreview } from "../../components/ui/pricing-section";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, RefreshCw, Search } from "lucide-react";
 import {
@@ -285,6 +286,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
   // Vitrin
   const [planCards, setPlanCards] = useState<Record<string, PlanCardEdit>>({});
   const savedVitrin = useRef<string>("");
+  const [previewLang, setPreviewLang] = useState<"tr" | "en">("tr");
   const [vitrinPlan, setVitrinPlan] = useState<(typeof EDITABLE_PLAN_CARDS)[number]>("FREE");
   const [vitrinBusy, setVitrinBusy] = useState(false);
   const marketingExtraRef = useRef<Record<string, unknown>>({});
@@ -1096,7 +1098,7 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
               const e = planCards[id] ?? emptyPlanCard();
               const setPc = (patch: Partial<PlanCardEdit>) => setPlanCards((prev) => ({ ...prev, [id]: { ...emptyPlanCard(), ...prev[id], ...patch } }));
               return (
-                <>
+                <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <AdminField label="İsim (TR)" description="Ana sayfadaki fiyat kartında Türkçe başlık olarak görünür.">
                       <input className={adminInputClass} value={e.nameTr} onChange={(ev) => setPc({ nameTr: ev.target.value })} />
@@ -1117,8 +1119,23 @@ export function PackagesTab({ accessToken }: { accessToken: string; uiMode?: unk
                       <textarea className={`${adminInputClass} min-h-[150px]`} value={e.featuresEn} onChange={(ev) => setPc({ featuresEn: ev.target.value })} />
                     </AdminField>
                   </div>
-
-                </>
+                  <aside className="min-w-0 xl:sticky xl:top-4" aria-label="Ana sayfa kartı önizlemesi">
+                    <p className="mb-2 text-[13px] font-bold text-[var(--pv-yazi)]">Ana sayfada böyle görünür</p>
+                    <div className="rounded-2xl bg-[#0a0f1e] p-3" onClickCapture={(ev) => { const el = (ev.target as HTMLElement).closest("button,a"); if (el && !el.textContent?.includes("ayrıcalık") && !el.textContent?.includes("perks")) ev.preventDefault(); }}>
+                      <PlanCardPreview planId={id} language={previewLang} card={e} />
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[11.5px] text-[var(--pv-soluk)]">Önizleme dili:</span>
+                      {(["tr", "en"] as const).map((l) => (
+                        <button key={l} type="button" onClick={() => setPreviewLang(l)} aria-pressed={previewLang === l}
+                          className={`rounded-lg px-2.5 py-1 text-[12px] font-bold ${previewLang === l ? "bg-[var(--pv-ana-z)] text-[var(--pv-ana)]" : "border border-[var(--pv-cizgi)] text-[var(--pv-soluk)]"}`}>{l.toUpperCase()}</button>
+                      ))}
+                    </div>
+                    <p className="mt-2 rounded-xl border border-[var(--pv-sari-c)] bg-[var(--pv-sari-z)] px-3 py-2 text-[11.5px] leading-snug text-[var(--pv-sari)]">
+                      <strong>Tüm özellikler</strong> (kartın altındaki “Tüm ayrıcalıkları gör” penceresi) paketin sayılarından kendiliğinden oluşur; yazısını burada değil “Fiyat, limit” sekmelerindeki sayıları değiştirerek güncellersiniz. Önizlemedeki bağlantıya basıp pencereyi görebilirsiniz.
+                    </p>
+                  </aside>
+                </div>
               );
             })()}
           </Panel>

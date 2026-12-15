@@ -812,12 +812,12 @@ export async function putAdminEmailAutomation(
 export async function postAdminMarketingBroadcast(
   accessToken: string,
   body: { subject: string; html: string; batchSize?: number },
-): Promise<{ ok: boolean; sent: number; failedCount: number; failedSample: string[] }> {
+): Promise<{ ok: boolean; sent: number; failedCount: number; skippedNoConsent?: number; failedSample: string[] }> {
   const r = await adminFetch(accessToken, "/marketing/broadcast", { method: "POST", body: JSON.stringify(body) });
   if (!r.ok) {
     throw new Error(await r.text());
   }
-  return r.json() as Promise<{ ok: boolean; sent: number; failedCount: number; failedSample: string[] }>;
+  return r.json() as Promise<{ ok: boolean; sent: number; failedCount: number; skippedNoConsent?: number; failedSample: string[] }>;
 }
 
 export type AdminCouponRow = {
@@ -2005,4 +2005,48 @@ export async function fetchAdminMarketingStats(accessToken: string): Promise<Adm
   const res = await adminFetch(accessToken, "/marketing-stats");
   if (!res.ok) throw new Error(readAdminErrorMessage(await res.text()) || "Pazarlama özeti okunamadı.");
   return (await res.json()) as AdminMarketingStats;
+}
+
+/** Toplu duyuru öncesi alıcı özeti (hiçbir şey göndermez). */
+export type BroadcastAudience = {
+  totalUsers: number;
+  recipients: number;
+  excluded: number;
+  unsubscribed: number;
+  missingIdentity: string[];
+};
+
+export async function fetchBroadcastAudience(accessToken: string): Promise<BroadcastAudience> {
+  const r = await adminFetch(accessToken, "/marketing/audience");
+  if (!r.ok) throw new Error(await r.text());
+  return r.json() as Promise<BroadcastAudience>;
+}
+
+/** Ana sayfa vitrin duyurusu (yeni araç kartı + düğme). Hedef: "tool:x" | "page:x" | "path:/x" | "url:https://x". */
+export type PromoConfig = {
+  enabled: boolean;
+  badgeTr: string;
+  badgeEn: string;
+  titleTr: string;
+  titleEn: string;
+  textTr: string;
+  textEn: string;
+  buttonTr: string;
+  buttonEn: string;
+  target: string;
+};
+
+export async function fetchAdminPromo(accessToken: string): Promise<PromoConfig> {
+  const r = await adminFetch(accessToken, "/promo");
+  if (!r.ok) throw new Error(await r.text());
+  return ((await r.json()) as { promo: PromoConfig }).promo;
+}
+
+export async function saveAdminPromo(accessToken: string, promo: PromoConfig): Promise<PromoConfig> {
+  const r = await adminFetch(accessToken, "/promo", { method: "PUT", body: JSON.stringify(promo) });
+  if (!r.ok) {
+    const body = (await r.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? "Kaydedilemedi.");
+  }
+  return ((await r.json()) as { promo: PromoConfig }).promo;
 }

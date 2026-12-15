@@ -56,17 +56,37 @@ export function cleanToolIds(ids: unknown): string[] {
   return [...new Set(ids.filter((x): x is string => typeof x === "string" && TOOL_ID.test(x)))].slice(0, MAX_TOOLS_PER_RULE);
 }
 
+export const MAX_ANSWER = 400;
+/** Hedef: "page:signup" (site sayfası anahtarı) ya da "path:/blog/yazi" (özel adres). Boş = hedef yok. */
+const TARGET = /^(page:[a-z][a-z-]{1,23}|path:\/[A-Za-z0-9/_\-.?=&#%]{0,150})$/;
+
+export function cleanTarget(raw: unknown): string {
+  return typeof raw === "string" && TARGET.test(raw.trim()) ? raw.trim() : "";
+}
+
+export function cleanAnswer(raw: unknown): string {
+  return typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, MAX_ANSWER) : "";
+}
+
+export type RuleFields = { toolIds: string[]; phrase: string; answer: string; target: string };
+
 /** Robotun kullanacağı kurallar — herkese açık, kişisel veri içermez. */
-export async function publicRules(): Promise<{ phrase: string; toolIds: string[] }[]> {
+export async function publicRules(): Promise<{ phrase: string; toolIds: string[]; answer: string; target: string }[]> {
   const rows = await prisma.assistantMiss.findMany({
     where: { status: "mapped" },
-    select: { phrase: true, text: true, toolIds: true },
+    select: { phrase: true, text: true, toolIds: true, answer: true, target: true },
     orderBy: { lastAt: "desc" },
     take: 500,
   });
   return rows
-    .map((r) => ({ phrase: (r.phrase || r.text).slice(0, MAX_TEXT), toolIds: r.toolIds.split(",").filter(Boolean) }))
-    .filter((r) => r.toolIds.length > 0);
+    .map((r) => ({
+      phrase: (r.phrase || r.text).slice(0, MAX_TEXT),
+      toolIds: r.toolIds.split(",").filter(Boolean),
+      answer: r.answer,
+      target: r.target,
+    }))
+    // Hedefi (araç ya da sayfa) ya da cevap metni olmayan kural robota gitmez.
+    .filter((r) => r.toolIds.length > 0 || r.target !== "" || r.answer !== "");
 }
 
 export async function listForAdmin() {
@@ -81,25 +101,52 @@ export async function listForAdmin() {
     count: r.count,
     phrase: r.phrase,
     toolIds: r.toolIds.split(",").filter(Boolean),
+    answer: r.answer,
+    target: r.target,
     lastAt: r.lastAt.toISOString(),
   });
   return { open: open.map(shape), mapped: mapped.map(shape), ignoredCount: ignored };
 }
 
-export async function mapMiss(id: string, toolIds: string[], phrase: string): Promise<boolean> {
+export async function mapMiss(id: string, fields: RuleFields): Promise<boolean> {
   const row = await prisma.assistantMiss.findUnique({ where: { id } });
   if (!row) return false;
   await prisma.assistantMiss.update({
     where: { id },
-    data: { status: "mapped", toolIds: toolIds.join(","), phrase: phrase.trim().slice(0, MAX_TEXT) },
+    data: {
+      status: "mapped",
+      toolIds: fields.toolIds.join(","),
+      phrase: fields.phrase.trim().slice(0, MAX_TEXT),
+      answer: fields.answer,
+      target: fields.target,
+    },
   });
   return true;
+}
+
+/** Yönetici, robotun hiç duymadığı bir cümle için doğrudan kural yazar ("hesap nasıl açarım"). */
+export async function createRule(fields: RuleFields): Promise<"ok" | "junk"> {
+  const text = fields.phrase.trim().replace(/\s+/g, " ").slice(0, MAX_TEXT);
+  if (isUnsafeOrJunk(text)) return "junk";
+  const key = missKey(text);
+  const data = {
+    status: "mapped",
+    toolIds: fields.toolIds.join(","),
+    phrase: text,
+    answer: fields.answer,
+    target: fields.target,
+    lastAt: new Date(),
+  };
+  const existing = await prisma.assistantMiss.findUnique({ where: { key } });
+  if (existing) await prisma.assistantMiss.update({ where: { key }, data });
+  else await prisma.assistantMiss.create({ data: { key, text, ...data } });
+  return "ok";
 }
 
 export async function setStatus(id: string, status: "open" | "ignored"): Promise<boolean> {
   const row = await prisma.assistantMiss.findUnique({ where: { id } });
   if (!row) return false;
-  await prisma.assistantMiss.update({ where: { id }, data: { status, ...(status === "open" ? { toolIds: "", phrase: "" } : {}) } });
+  await prisma.assistantMiss.update({ where: { id }, data: { status, ...(status === "open" ? { toolIds: "", phrase: "", answer: "", target: "" } : {}) } });
   return true;
 }
 

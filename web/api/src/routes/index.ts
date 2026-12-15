@@ -29,6 +29,7 @@ import { apiKeysRouter } from "../modules/api-keys/api-keys.routes.js";
 import { emailRouter } from "../modules/email/email.routes.js";
 import { assistantAdminRouter } from "../modules/assistant/assistant.admin.routes.js";
 import { assistantRouter } from "../modules/assistant/assistant.routes.js";
+import { promoAdminRouter, promoPublicRouter } from "../modules/promo/promo.routes.js";
 import { toolRatingAdminRouter } from "../modules/tool-rating/tool-rating.admin.routes.js";
 import { emailComplianceAdminRouter } from "../modules/email/email-compliance.admin.routes.js";
 import { toolRatingRouter } from "../modules/tool-rating/tool-rating.routes.js";
@@ -89,6 +90,7 @@ apiRouter.get("/health/db", async (_request, response) => {
 
 // Araç videosu: herkese açık adres (Instagram/Facebook indirir) ve üretim iş akışının uçları.
 apiRouter.use("/public/tool-reels", toolReelMediaRouter);
+apiRouter.use("/public/promo", promoPublicRouter);
 apiRouter.use("/tool-reel-factory", toolReelFactoryRouter);
 apiRouter.use("/public", publicRouter);
 apiRouter.use("/access", accessRouter);
@@ -96,6 +98,7 @@ apiRouter.use("/access", accessRouter);
 // (/api/admin* → auth API) hem de paneldeki admin istemcisi bu önekle çalışıyor.
 apiRouter.use("/admin/tool-ratings", toolRatingAdminRouter);
 apiRouter.use("/admin/assistant", assistantAdminRouter);
+apiRouter.use("/admin/promo", promoAdminRouter);
 apiRouter.use("/admin/email-compliance", emailComplianceAdminRouter);
 apiRouter.use("/admin/social", socialRouter);
 apiRouter.use("/admin/guest-compress", guestCompressAdminRouter);

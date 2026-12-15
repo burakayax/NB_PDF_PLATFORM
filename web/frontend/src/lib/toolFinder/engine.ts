@@ -8,6 +8,8 @@ import { SITUATIONS } from "./situations";
 
 export type FinderResult =
   | { kind: "tools"; ids: string[] }
+  /** Patron'un panelden yazdığı cevap ve/veya düğme hedefi ("page:signup", "path:/blog"). */
+  | { kind: "taught"; ids: string[]; answer: string; target: string }
   | { kind: "convert-ask"; ids: string[] }
   | { kind: "not-offered"; id: NotOfferedId; ids: string[] }
   | { kind: "advice"; id: string; ids: string[] }
@@ -341,15 +343,21 @@ const WORD_WEIGHT = 0.5;
 const WORD_MIN = 1.5;
 
 // ── Panelden öğretilen kurallar: "bu cümle şu araca gitsin" ─────────────────
-export type LearnedRule = { phrase: string; toolIds: string[] };
-let learned: { phrase: string; ids: string[] }[] = [];
+export type LearnedRule = { phrase: string; toolIds: string[]; answer?: string; target?: string };
+let learned: { phrase: string; ids: string[]; answer: string; target: string }[] = [];
 
 /** Sunucudan gelen kuralları hazırlar; silinmiş bir aracı gösteren kural atlanır. */
 export function setLearnedRules(rules: LearnedRule[]): void {
   const known = new Set(TOOLS.map((t) => t.id));
   learned = rules
-    .map((r) => ({ phrase: tokenize(r.phrase).join(" "), ids: r.toolIds.filter((id) => known.has(id)) }))
-    .filter((r) => r.phrase && r.ids.length > 0);
+    .map((r) => ({
+      phrase: tokenize(r.phrase).join(" "),
+      ids: r.toolIds.filter((id) => known.has(id)),
+      answer: (r.answer ?? "").trim(),
+      target: (r.target ?? "").trim(),
+    }))
+    // Aracı silinmiş, cevabı ve sayfa hedefi de olmayan kural atlanır.
+    .filter((r) => r.phrase && (r.ids.length > 0 || r.target !== "" || r.answer !== ""));
 }
 
 export function findTools(text: string): FinderResult {
@@ -358,7 +366,11 @@ export function findTools(text: string): FinderResult {
 
   // Patron'un öğrettiği kural her şeyden önce gelir.
   const taught = learned.map((r) => ({ r, score: phraseScore(tokens, r.phrase) })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score)[0];
-  if (taught) return { kind: "tools", ids: taught.r.ids };
+  if (taught) {
+    return taught.r.answer || taught.r.target
+      ? { kind: "taught", ids: taught.r.ids, answer: taught.r.answer, target: taught.r.target }
+      : { kind: "tools", ids: taught.r.ids };
+  }
 
   for (const [id, entry] of Object.entries(NOT_OFFERED) as [NotOfferedId, (typeof NOT_OFFERED)[NotOfferedId]][]) {
     if (entry.phrases.some((p) => phraseScore(tokens, p) > 0)) return { kind: "not-offered", id, ids: entry.instead };

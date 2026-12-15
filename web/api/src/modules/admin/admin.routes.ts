@@ -49,6 +49,7 @@ import {
   adminListToolRegistryController,
   adminListUsersController,
   adminPostMarketingBroadcastController,
+  adminGetBroadcastAudienceController,
   adminOverviewController,
   adminPatchCouponController,
   adminPatchSettingsController,
@@ -219,4 +220,5 @@ adminRouter.get("/journeys/insights", asyncHandler(adminJourneyInsightsControlle
 
 adminRouter.get("/marketing", asyncHandler(adminGetMarketingController));
 adminRouter.put("/marketing/automation", asyncHandler(adminPutMarketingAutomationController));
+adminRouter.get("/marketing/audience", asyncHandler(adminGetBroadcastAudienceController));
 adminRouter.post("/marketing/broadcast", asyncHandler(adminPostMarketingBroadcastController));

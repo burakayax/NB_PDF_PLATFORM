@@ -115,3 +115,20 @@ export async function fetchPublicRuntime(): Promise<PublicRuntimePayload> {
   }
   return data;
 }
+
+/** Ana sayfa vitrin duyurusu (panelden yazılır); kapalıysa null. */
+export type PublicPromo = {
+  badgeTr: string; badgeEn: string;
+  titleTr: string; titleEn: string;
+  textTr: string; textEn: string;
+  buttonTr: string; buttonEn: string;
+  /** "tool:x" | "page:x" | "path:/x" | "url:https://x" */
+  target: string;
+};
+
+export async function fetchPublicPromo(): Promise<PublicPromo | null> {
+  const base = getSaasApiBase().replace(/\/$/, "");
+  const r = await fetch(`${base}/api/public/promo`, { credentials: "omit" });
+  if (!r.ok) return null;
+  return ((await r.json()) as { promo: PublicPromo | null }).promo;
+}

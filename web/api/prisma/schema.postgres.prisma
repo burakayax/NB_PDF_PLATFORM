@@ -1050,6 +1050,10 @@ model AssistantMiss {
   status    String   @default("open")
   phrase    String   @default("")
   toolIds   String   @default("") @map("tool_ids")
+  /// Yönetici cevap metni (boşsa robot standart cümlesini söyler).
+  answer    String   @default("")
+  /// Site sayfası hedefi: "page:signup" gibi ya da "path:/blog" (araç hedefleri toolIds içinde).
+  target    String   @default("")
   createdAt DateTime @default(now()) @map("created_at")
   lastAt    DateTime @default(now()) @map("last_at")
 
