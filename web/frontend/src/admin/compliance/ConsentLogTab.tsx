@@ -25,7 +25,7 @@ import { rangeFor } from "../lib/istanbulRange";
  * Bu ekran o kanıtı okunur hâlde tutar ve belge olarak indirilmesini sağlar.
  *
  * NEDEN SİLME YOK: Kanıt defteri elle düzenlenebilir olursa kanıt olmaktan
- * çıkar. Kayıtlar yalnız yasal saklama süresi (3 yıl) dolduğunda otomatik
+ * çıkar. Kayıtlar yalnız saklama süresi (10 yıl) dolduğunda otomatik
  * silinir.
  */
 
@@ -412,7 +412,7 @@ export function ConsentLogTab({ accessToken }: { accessToken: string }) {
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--pv-soluk)]">
             Tanıtım e-postası izninin (İYS) kanıt defteri. Kim, ne zaman, hangi kanaldan onay verdi ya da listeden çıktı
             ve İYS’ye aktarıldı mı — hepsi burada. Kalabalığı azaltmak için kayıtları <b>arşivleyebilirsiniz</b>: arşiv
-            kaydı <b>silmez</b>, yalnızca bu listeden gizler; kanıt olarak saklanmaya devam eder ve e-posta gönderim kuralları değişmez.
+            kaydı <b>silmez</b>, yalnızca bu listeden gizler; kanıt olarak saklanmaya devam eder ve e-posta gönderim kuralları değişmez. Kayıtlar 10 yıl saklanır, elle silinemez.
           </p>
         </div>
 
