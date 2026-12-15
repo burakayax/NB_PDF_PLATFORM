@@ -8,6 +8,8 @@ import { adminInvoiceActionController } from "./payment-invoice-action.admin.js"
 import { getAdminMarketingStats, getAdminToday } from "./admin-today.service.js";
 import { adminServiceStatusController } from "./service-status.admin.js";
 import { adminToolCallsController } from "./tool-calls.admin.js";
+import { adminAuditSearchController } from "./audit-log-search.admin.js";
+import { adminSystemOverviewController } from "../autoheal/system-overview.admin.js";
 import express, { Router } from "express";
 import multer from "multer";
 import { asyncHandler } from "../../lib/async-handler.js";
@@ -141,6 +143,8 @@ adminRouter.put("/tool-registry/:id", asyncHandler(adminPutToolRegistryControlle
 
 adminRouter.get("/control/meta", asyncHandler(adminControlMetaController));
 adminRouter.get("/audit-log", asyncHandler(adminAuditLogController));
+adminRouter.get("/audit-log/search", asyncHandler(adminAuditSearchController));
+adminRouter.get("/system-overview", asyncHandler(adminSystemOverviewController));
 adminRouter.get("/revisions", asyncHandler(adminSettingRevisionsController));
 adminRouter.post("/revisions/rollback", asyncHandler(adminRollbackRevisionController));
 adminRouter.post("/system/reset", asyncHandler(adminSystemResetController));

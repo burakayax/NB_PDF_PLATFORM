@@ -154,6 +154,16 @@ export async function setIncidentStatus(id: string, status: IncidentStatus): Pro
   return inc;
 }
 
+export async function setIncidentHidden(id: string, hidden: boolean): Promise<Incident | null> {
+  const state = await readAutoHealState();
+  const inc = state.incidents.find((i) => i.id === id);
+  if (!inc) return null;
+  if (hidden) inc.hidden = true;
+  else delete inc.hidden;
+  await writeState(state);
+  return inc;
+}
+
 /**
  * Sunucu tarafı beklenmeyen hatayı (500) aynı tabloya yazar; böylece sayfa hatalarıyla birlikte
  * analiz edilir. Hata yanıtını ASLA geciktirmez ya da bozmaz: kendi hatası yutulur.

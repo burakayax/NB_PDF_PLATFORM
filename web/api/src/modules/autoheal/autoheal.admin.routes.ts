@@ -8,7 +8,7 @@ import { HttpError } from "../../lib/http-error.js";
 import { requireAdmin } from "../../middleware/admin.middleware.js";
 import { logAdminAudit } from "../admin/admin-audit.service.js";
 import { AUTOHEAL_DEFAULTS, SEVERITIES, readAutoHealConfig, writeAutoHealConfig } from "./autoheal.config.js";
-import { readAutoHealState, runTriage, setIncidentStatus } from "./autoheal.service.js";
+import { readAutoHealState, runTriage, setIncidentHidden, setIncidentStatus } from "./autoheal.service.js";
 
 export const autoHealAdminRouter = Router();
 autoHealAdminRouter.use(requireAdmin);
@@ -61,6 +61,19 @@ autoHealAdminRouter.post(
     const inc = await setIncidentStatus(id, status);
     if (!inc) throw new HttpError(404, "Olay bulunamadı.");
     await logAdminAudit(actorOf(request), "autoheal.incident", id, `Hata olayı: ${status}`, { status });
+    response.json(await snapshot());
+  }),
+);
+
+/** Olayı listeden gizle / geri getir (kayıt silinmez). */
+autoHealAdminRouter.post(
+  "/incidents/:id/hidden",
+  asyncHandler(async (request, response) => {
+    const { hidden } = z.object({ hidden: z.boolean() }).parse(request.body);
+    const id = String(request.params.id ?? "");
+    const inc = await setIncidentHidden(id, hidden);
+    if (!inc) throw new HttpError(404, "Olay bulunamadı.");
+    await logAdminAudit(actorOf(request), "autoheal.incident", id, hidden ? "Hata olayı gizlendi" : "Hata olayı geri getirildi", { hidden });
     response.json(await snapshot());
   }),
 );

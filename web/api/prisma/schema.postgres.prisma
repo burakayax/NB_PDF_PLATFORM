@@ -1222,9 +1222,24 @@ model MarketingConsentLog {
   userAgent String?  @map("user_agent")
   createdAt DateTime @default(now()) @map("created_at")
 
+  /// Yönetici arşivi (yalnız görünürlük işareti; kayıt satırına dokunulmaz).
+  archive   MarketingConsentArchive?
+
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("marketing_consent_logs")
+}
+
+/// Onay defteri satırını yönetici listesinde GİZLEMEK için işaret. Kanıt satırı (MarketingConsentLog)
+/// silinmez/değişmez; arşiv yalnız "varsayılan listede gösterme" demektir. Geri alınınca satır silinir.
+model MarketingConsentArchive {
+  logId           String   @id @map("log_id")
+  archivedAt      DateTime @default(now()) @map("archived_at")
+  archivedByEmail String   @map("archived_by_email")
+  log             MarketingConsentLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@index([archivedAt])
+  @@map("marketing_consent_archives")
 }
 
 /// SÖZLEŞME DENETÇİSİ — her analizin HESAP DEFTERİ satırı: kullanıcının açık onayı, düşülen hak/kredi,

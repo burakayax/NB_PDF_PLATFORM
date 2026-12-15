@@ -116,20 +116,20 @@ const INTRO: Record<string, { icon: LucideIcon; title: string; what: string; how
   consents: {
     icon: ScrollText,
     title: "Yasal kayıtlar",
-    what: "Çerez ve e-posta izni (İYS) onay kayıtları ile itiraz dosyaları.",
-    how: "Bir kullanıcının ne zaman hangi izni verdiğini kanıtlamak için kullanılır.",
+    what: "Tanıtım e-postası izinlerinin (İYS) kayıtları: kim, ne zaman, hangi kanaldan izin verdi ya da vazgeçti ve İYS’ye aktarıldı mı.",
+    how: "Üstteki süzgeçlerle arayın. Kalabalığı azaltmak için “Arşivle” deyin: kayıt silinmez, yalnız listeden gizlenir (yasal saklama sürer); “Arşivlenenleri göster” ile geri alırsınız.",
   },
   autoheal: {
     icon: Settings,
     title: "Sistem durumu ve hatalar",
-    what: "Sitenin sağlık durumu, yakalanan hatalar ve araç çağrıları.",
-    how: "Bir şey bozulduğunda ilk buraya bakın. Burada yalnız izlersiniz; düzeltme için geliştirici gerekir.",
+    what: "Sitenin şu an sağlıklı olup olmadığını tek bakışta gösterir; sorun varsa ne olduğunu ve ne yapmanız gerektiğini yazar.",
+    how: "Üstteki büyük kart yeşilse bir şey yapmanız gerekmez. Sarı/kırmızıysa “Dikkat gerektirenler” listesine bakın; düzeltme için yazılım birimine bildirin.",
   },
   audit: {
     icon: ScrollText,
     title: "İşlem günlüğü",
-    what: "Yapılan admin eylemlerinin kaydı: kime kredi/plan verildi, kim silindi/engellendi.",
-    how: "İlk admin eylemini yapınca (ör. kredi ver) dolmaya başlar. Boşsa henüz eylem yok demektir.",
+    what: "Yöneticilerin yaptığı her değişikliğin kaydı: kim, ne zaman, ne yaptı (kredi verme, ayar değiştirme, iade vb.).",
+    how: "Günlere göre gruplanır; bir satıra tıklayınca ayrıntısı açılır. Üstteki süzgeçlerle yönetici, işlem türü ve tarihe göre daraltın. Kayıtlar silinmez, değiştirilemez.",
   },
 };
 
