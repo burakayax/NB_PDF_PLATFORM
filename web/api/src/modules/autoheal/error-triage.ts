@@ -152,6 +152,8 @@ export type Incident = {
   /** Bu olay için en son e-posta gönderilen önem derecesi (yoksa hiç gönderilmedi). */
   notifiedSeverity: Severity | null;
   notifiedAt: string | null;
+  /** Yönetici listeden gizledi (kayıt silinmez; yeniden açılabilir). */
+  hidden?: boolean;
 };
 
 export type TriageResult = {
@@ -204,7 +206,10 @@ export function triage(rows: RawErrorRow[], prev: Incident[], cursor: Date, now:
       existing.lastSeenAt = last.createdAt.toISOString();
       existing.severity = existing.status === "open" || newCount > 0 ? sev : existing.severity;
       // Çözüldü/yok sayıldı denmiş olay yeniden ciddi şekilde patlarsa tekrar açılır.
-      if (existing.status !== "open" && newCount > 0 && severityAtLeast(sev, "high")) existing.status = "open";
+      if (existing.status !== "open" && newCount > 0 && severityAtLeast(sev, "high")) {
+        existing.status = "open";
+        delete existing.hidden;
+      }
     } else {
       byId.set(id, {
         id,

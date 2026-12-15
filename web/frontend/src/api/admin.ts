@@ -1732,6 +1732,7 @@ export type AutoHealIncident = {
   status: "open" | "ignored" | "resolved";
   notifiedSeverity: AutoHealSeverity | null;
   notifiedAt: string | null;
+  hidden?: boolean;
 };
 
 export type AutoHealAdminState = {

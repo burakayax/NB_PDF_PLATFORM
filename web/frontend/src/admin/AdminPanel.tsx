@@ -1,7 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   fetchAdminAppSettings,
-  fetchAdminAuditLog,
   fetchAdminCms,
   fetchAdminCoupons,
   fetchAdminMarketing,
@@ -12,7 +11,6 @@ import {
   downloadAdminDownloadLogProof,
   fetchAdminDownloadLogs,
   fetchAdminUsageSeries,
-  type AdminAuditRow,
   type AdminDownloadLogRow,
   postAdminMarketingBroadcast,
   putAdminAppSettings,
@@ -57,8 +55,6 @@ import { pdfToolLabelTr } from "./lib/pdfToolLabels";
 import { CampaignEditor } from "./marketing/CampaignEditor";
 import { findUnfilledPlaceholders } from "./marketing/campaignTemplates";
 import { DisputeAdminSection } from "./DisputeAdminSection";
-import { ServiceStatusSection } from "./ServiceStatusSection";
-import { ToolCallsSection } from "./ToolCallsSection";
 import { ContractReviewAdminSection } from "./ContractReviewAdminSection";
 import {
   BolumBasligi,
@@ -94,7 +90,6 @@ import {
   adminInputClass,
   type AdminSaveStripState,
 } from "./mosaic/adminPrimitives";
-import { describeAction } from "./activityText";
 import { ConfirmDialog } from "./payments/ConfirmDialog";
 import { BlockedEmailsTab } from "./users/BlockedEmailsTab";
 import { PanelShell } from "./shell/PanelShell";
@@ -117,6 +112,7 @@ import { UserJourneyTab } from "./journey/UserJourneyTab";
 import { ConsentLogTab } from "./compliance/ConsentLogTab";
 import { SystemControlTab } from "./SystemControlTab";
 import { AutoHealTab } from "./AutoHealTab";
+import { AuditLogTab } from "./system/AuditLogTab";
 import { PaymentsTab } from "./payments/PaymentsTab";
 import { PackagesTab } from "./packages/PackagesTab";
 import { AdminToaster } from "./AdminToaster";
@@ -564,13 +560,7 @@ export function AdminPanel({
         {tab === "assistant" ? <AssistantMissesTab accessToken={accessToken} /> : null}
         {tab === "journeys" ? <UserJourneyTab accessToken={accessToken} /> : null}
         {tab === "consents" ? <ConsentLogTab accessToken={accessToken} /> : null}
-        {tab === "autoheal" ? (
-          <div className="space-y-6">
-            <ServiceStatusSection accessToken={accessToken} />
-            <ToolCallsSection accessToken={accessToken} />
-            <AutoHealTab accessToken={accessToken} />
-          </div>
-        ) : null}
+        {tab === "autoheal" ? <AutoHealTab accessToken={accessToken} /> : null}
         {tab === "audit" ? <AuditLogTab accessToken={accessToken} /> : null}
       </div>
       <AdminToaster />
@@ -2572,93 +2562,3 @@ function MediaTab({
   );
 }
 
-function AuditLogTab({ accessToken }: { accessToken: string }) {
-  const [rows, setRows] = useState<AdminAuditRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState("");
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const { items } = await fetchAdminAuditLog(accessToken, 300);
-        setRows(items);
-      } catch {
-        setRows([]);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [accessToken]);
-
-  const filtered = q.trim()
-    ? rows.filter(
-        (r) =>
-          r.userEmail.toLowerCase().includes(q.toLowerCase()) ||
-          r.action.toLowerCase().includes(q.toLowerCase()) || describeAction(r.action).toLowerCase().includes(q.toLowerCase()) ||
-          r.summary.toLowerCase().includes(q.toLowerCase()),
-      )
-    : rows;
-
-  const fmtDate = (s: string) =>
-    new Date(s).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" });
-
-  const actionColor = (action: string) => {
-    if (action.includes("delete") || action.includes("reset")) return "text-[var(--pv-kirmizi)]";
-    if (action.includes("create") || action.includes("grant")) return "text-[var(--pv-yesil)]";
-    if (action.includes("update") || action.includes("patch") || action.includes("put")) return "text-[var(--pv-ana)]";
-    if (action.includes("block")) return "text-[var(--pv-sari)]";
-    return "text-[var(--pv-yazi)]";
-  };
-
-  return (
-    <div className="space-y-4">
-      <AdminMutedBox>
-        Tüm yönetici değişiklikleri bu günlükte kayıt altına alınır. Salt okunurdur.
-      </AdminMutedBox>
-
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="E-posta, işlem veya özet ara…"
-          className="flex-1 rounded-xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)] px-3 py-2 text-sm text-[var(--pv-yazi)] placeholder:text-[var(--pv-soluk)] focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
-        />
-        <span className="shrink-0 text-xs text-[var(--pv-soluk)]">{filtered.length} kayıt</span>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--pv-ana)] border-t-transparent" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <p className="py-10 text-center text-sm text-[var(--pv-soluk)]">Kayıt bulunamadı.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--pv-cizgi)]">
-          <table className="w-full min-w-[700px] text-xs">
-            <thead>
-              <tr className="border-b border-[var(--pv-cizgi)] text-left text-[var(--pv-soluk)]">
-                <th className="px-4 py-2.5 font-semibold">Tarih</th>
-                <th className="px-4 py-2.5 font-semibold">Kullanıcı</th>
-                <th className="px-4 py-2.5 font-semibold">İşlem</th>
-                <th className="px-4 py-2.5 font-semibold">Hedef</th>
-                <th className="px-4 py-2.5 font-semibold">Özet</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
-                <tr key={row.id} className="border-b border-[var(--pv-cizgi)] hover:bg-[var(--pv-yuzey)]">
-                  <td className="px-4 py-2 font-mono text-[var(--pv-soluk)] whitespace-nowrap">{fmtDate(row.createdAt)}</td>
-                  <td className="px-4 py-2 text-[var(--pv-yazi)] whitespace-nowrap">{row.userEmail}</td>
-                  <td className={`px-4 py-2 font-semibold whitespace-nowrap ${actionColor(row.action)}`} title={row.action}>{describeAction(row.action)}</td>
-                  <td className="max-w-[140px] truncate px-4 py-2 font-mono text-[var(--pv-soluk)]">{row.targetKey ?? "—"}</td>
-                  <td className="max-w-[280px] truncate px-4 py-2 text-[var(--pv-yazi)]">{row.summary}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
