@@ -1,5 +1,5 @@
 import type { AdminToolUsageEvent, AdminUserDetail } from "../../api/admin";
-import { TOOL_KIND_LABEL, toolUsageKey, toolUsageLabel } from "../lib/toolUsageLabels";
+import { TOOL_KIND_LABEL, toolUsageKey, toolUsageLabel, toolUsageLabelNoAiPrefix } from "../lib/toolUsageLabels";
 
 /**
  * Kullanıcı detayı → "Araç Kullanımı".
@@ -70,7 +70,7 @@ export function UserToolUsage({ detail }: { detail: AdminUserDetail }) {
             <li key={`${e.at}-${e.toolId}-${i}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--pv-yazi)]">
-                  {toolUsageLabel(e.toolId)}
+                  {e.kind === "ai" ? toolUsageLabelNoAiPrefix(e.toolId) : toolUsageLabel(e.toolId)}
                   {e.batch && e.fileCount ? <span className="ml-1 text-xs font-normal text-[var(--pv-soluk)]">({e.fileCount} dosya)</span> : null}
                 </p>
                 <p className="text-xs text-[var(--pv-soluk)]">{fmt(e.at)}</p>

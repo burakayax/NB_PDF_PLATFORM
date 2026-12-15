@@ -30,7 +30,33 @@ const EXTRA_LABELS: Record<string, string> = {
   "pdf-kesit-al": "PDF'ten Kesit Al",
   summarize: "Yapay zekâ: PDF özetle",
   chat: "Yapay zekâ: PDF ile sohbet",
+  extract: "Yapay zekâ: Veri çıkar",
+  translate: "Yapay zekâ: PDF çeviri",
+  compare: "Yapay zekâ: PDF karşılaştır",
+  redact: "Yapay zekâ: Veri gizle",
+  quiz: "Yapay zekâ: Soru / test oluştur",
+  "redact-pass": "Yapay zekâ: Veri gizleme hakkı verildi",
+  "redact-use": "Yapay zekâ: Veri gizleme hakkı kullanıldı",
 };
+
+const AI_PREFIX = "Yapay zekâ:";
+
+/** Aynı önek iki kez yazılmasın ("Yapay zekâ: Yapay zekâ: ...") — kimlik zaten okunur bir ad olarak gelse de tek önek kalır. */
+function collapseAiPrefix(label: string): string {
+  let out = label.trim();
+  let prefixed = false;
+  while (out.toLowerCase().startsWith(AI_PREFIX.toLowerCase())) {
+    out = out.slice(AI_PREFIX.length).trim();
+    prefixed = true;
+  }
+  return prefixed ? `${AI_PREFIX} ${out}` : out;
+}
+
+/** Yapay zekâ satırında tür rozeti zaten "Yapay zekâ" yazdığı için önek atılmış ad. */
+export function toolUsageLabelNoAiPrefix(id: string): string {
+  const l = toolUsageLabel(id);
+  return l.startsWith(AI_PREFIX) ? l.slice(AI_PREFIX.length).trim() : l;
+}
 
 /** Ortak anahtar: aynı aracın sunucu ve cihaz kayıtlarını tek satırda toplamak için. */
 export function toolUsageKey(id: string): string {
@@ -38,6 +64,7 @@ export function toolUsageKey(id: string): string {
 }
 
 export function toolUsageLabel(id: string): string {
+  if (id.trim().toLowerCase().startsWith(AI_PREFIX.toLowerCase())) return collapseAiPrefix(id);
   const key = toolUsageKey(id);
   const batch = key.startsWith("batch-");
   const base = batch ? key.slice("batch-".length) : key;
@@ -49,7 +76,7 @@ export function toolUsageLabel(id: string): string {
     const cleaned = base.replace(/[-_]+/g, " ").trim();
     label = cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : id;
   }
-  return batch ? `${label} (toplu)` : label;
+  return collapseAiPrefix(batch ? `${label} (toplu)` : label);
 }
 
 export const TOOL_KIND_LABEL: Record<"server" | "device" | "ai", { title: string; hint: string }> = {
