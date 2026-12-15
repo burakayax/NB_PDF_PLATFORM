@@ -105,7 +105,9 @@ export function CvPassModal({ language, accessToken, onClose, onUpgrade }: Props
             <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-500/[0.05] p-3 text-[12px] leading-relaxed text-slate-300" data-testid="cv-pass-consent">
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-0.5" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} />
-                <span>{tr ? "Ön Bilgilendirme Formu ile Mesafeli Satış Sözleşmesi'ni okudum, onaylıyorum. 18 yaşından büyüğüm ya da yasal temsilcimin iznine sahibim." : "I have read and accept the Pre-Contract Information Form and the Distance Sales Agreement. I am over 18 or have my legal guardian's permission."}</span>
+                <span>
+                  {tr ? (<><a href="/legal/on-bilgilendirme" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Ön Bilgilendirme Formu</a> ile <a href="/legal/mesafeli-satis" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Mesafeli Satış Sözleşmesi</a>'ni okudum, onaylıyorum. 18 yaşından büyüğüm ya da yasal temsilcimin iznine sahibim.</>) : (<>I have read and accept the <a href="/en/legal/on-bilgilendirme" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Pre-Contract Information Form</a> and the <a href="/en/legal/mesafeli-satis" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Distance Sales Agreement</a>. I am over 18 or have my legal guardian's permission.</>)}
+                </span>
               </label>
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-0.5" checked={noRefundAccepted} onChange={(e) => setNoRefundAccepted(e.target.checked)} />

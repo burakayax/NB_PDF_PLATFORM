@@ -14,12 +14,15 @@ export const REFUND_SCOPE = {
     /** Garanti dışındakileri söyleyen tek cümle. */
     excluded:
       "7 günlük iade garantisi yalnızca Plus, Pro ve İşletme abonelikleri içindir; Başlangıç paketi, 7 Günlük Geçiş, yapay zekâ kredi paketi, CV Geçişi ve tek başına ek koltuk iade edilmez.",
+    /** "İptal edersem?" SSS cümlesinin iade kısmı (cümle içinde, "X, sonrasında ..." biçiminde). */
+    cancelRefund: "Plus, Pro ve İşletme aboneliklerinde ilk 7 gün içinde tam iade (Başlangıç paketi ve 7 Günlük Geçiş iade edilmez)",
     /** Tek kullanımlık/anında yüklenen ürünler (yasal metinde tek yerde). */
     singleUse:
       "Tek kullanımlık veya ödeme anında hesaba yüklenen ürünler (yapay zekâ kredi paketi, CV Geçişi, 7 Günlük Geçiş ve tek başına ek koltuk) iade edilmez; Başlangıç paketi de iade garantisi dışındadır. Bu ürünlerde hizmetin ifasına onayınızla ödeme anında başlanır ve cayma hakkı sona erer. Hizmetin hatalı olması veya sunulamaması (ör. çift çekim, kredinin yüklenmemesi) ile yasal zorunlu haller saklıdır.",
   },
   en: {
     plans: "Plus, Pro and Business",
+    cancelRefund: "a full refund within the first 7 days on Plus, Pro and Business subscriptions (the Starter plan and the 7-Day Pass are not refundable)",
     badgeSuffix: "(Plus, Pro, Business)",
     excluded:
       "The 7-day refund guarantee applies to Plus, Pro and Business subscriptions only; the Starter plan, the 7-Day Pass, AI credit packs, the CV Pass and extra seats on their own are not refundable.",

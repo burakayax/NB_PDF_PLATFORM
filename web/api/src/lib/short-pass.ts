@@ -46,6 +46,16 @@ export function shortPassBlockReason(input: {
   }
   // Geçerli plan: kurumun süresi bitmemiş planı; kurum yoksa kullanıcı kaydındaki plan.
   const effective = input.organization ? effectiveOrgPlan(input.organization, input.now) : (input.userPlan ?? "FREE");
+  if (effective === "PLUS" && input.organization) {
+    // Panelden verilen geçici/süresiz Plus: satın alma bitişi "bugün + 7 gün"e çekerdi (mevcut süre kısalırdı ve
+    // panel geçici planı kapanırdı). En güvenlisi bu hesaplarda hiç satmamak.
+    const org = input.organization as { overrideExpiresAt?: Date | null; subscriptionExpiry?: Date | null; subscriptionStatus?: string | null };
+    const now = input.now ?? Date.now();
+    const exp = org.subscriptionExpiry?.getTime() ?? null;
+    if (org.overrideExpiresAt || exp == null || exp - now > 400 * 24 * 60 * 60 * 1000 || org.subscriptionStatus !== "active") {
+      return "Plus paketiniz panelden tanımlanmış (süresiz/geçici) olduğu için 7 Günlük Geçiş satın alınamaz; mevcut süreniz kısalırdı.";
+    }
+  }
   if (effective === "FREE" || effective === "PLUS") return null;
   const name = PLAN_NAMES_TR[effective] ?? effective;
   return `Şu an aktif ${name} paketiniz var. 7 Günlük Geçiş yalnızca Ücretsiz plandaki veya Plus paketi olan hesaplar içindir; kalan sürenizi kaybetmemeniz için bu paketle birlikte alınamaz.`;
@@ -56,10 +66,13 @@ export function shortPassBlockReason(input: {
  * açık onayın sunucu tarafı denetimi (ekran atlatılabildiği için sunucuda da aranır). Sürüm etiketi
  * hangi metnin kabul edildiğini gösterir ve ödeme kaydına yazılır.
  */
+/** Onay metinlerinin güncel sürüm tarihi. Eski/uydurma sürüm reddedilir (frontend legalVersion.ts ile aynı olmalı; test denetler). */
+export const NO_REFUND_DOCS_DATE = "2026-12-15";
+
 export function noRefundConsentOk(consent: unknown, suffix: "bilet" | "iadesiz"): { ok: true; documentVersion: string } | { ok: false } {
   const c = (consent ?? {}) as { termsAccepted?: unknown; noRefundAccepted?: unknown; documentVersion?: unknown };
   const documentVersion = typeof c.documentVersion === "string" ? c.documentVersion : "";
-  if (c.termsAccepted !== true || c.noRefundAccepted !== true || !new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${suffix}$`).test(documentVersion)) {
+  if (c.termsAccepted !== true || c.noRefundAccepted !== true || documentVersion !== `${NO_REFUND_DOCS_DATE}-${suffix}`) {
     return { ok: false };
   }
   return { ok: true, documentVersion };

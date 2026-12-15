@@ -97,6 +97,9 @@ describe("CV Geçişi — iade yok onayı", () => {
     const buy = await screen.findByRole("button", { name: "Satın Al" });
     expect(buy).toBeDisabled();
     expect(document.body.textContent).toMatch(/iade yapılmaz/);
+    const links = [...screen.getByTestId("cv-pass-consent").querySelectorAll("a")];
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/legal/on-bilgilendirme", "/legal/mesafeli-satis"]);
+    expect(links.every((l) => l.getAttribute("target") === "_blank")).toBe(true);
     const boxes = screen.getByTestId("cv-pass-consent").querySelectorAll("input");
     fireEvent.click(boxes[0]!);
     expect(buy).toBeDisabled();
@@ -107,5 +110,15 @@ describe("CV Geçişi — iade yok onayı", () => {
     const args = payApi.create.mock.calls[0] as unknown as [string, string, { termsAccepted: boolean; noRefundAccepted: boolean; documentVersion: string }];
     expect(args[2]).toMatchObject({ termsAccepted: true, noRefundAccepted: true });
     expect(args[2].documentVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("SSS: iptal cümlesi kapsamlı", () => {
+  it("fiyat SSS'sinde 'ilk 7 gün tam iade' cümlesi Başlangıç ve bileti dışarıda bırakır (tek kaynak)", async () => {
+    const src = (await import("node:fs")).readFileSync("src/i18n/pricingFaq.ts", "utf8");
+    expect(src).not.toMatch(/ilk 7 gün tam iade, sonrasında/);
+    expect(src).toContain("REFUND_SCOPE.tr.cancelRefund");
+    expect(REFUND_SCOPE.tr.cancelRefund).toMatch(/Başlangıç paketi ve 7 Günlük Geçiş iade edilmez/);
+    expect(REFUND_SCOPE.en.cancelRefund).toMatch(/Starter plan and the 7-Day Pass are not refundable/);
   });
 });

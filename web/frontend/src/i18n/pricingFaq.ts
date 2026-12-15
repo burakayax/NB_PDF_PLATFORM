@@ -10,7 +10,7 @@ export const PRICING_FAQ_TR: PricingFaqItem[] = [
   },
   {
     question: "Aboneliğim kendiliğinden yenilenir mi?",
-    answer: "Hayır. Aboneliğiniz satın aldığınız dönemle sınırlıdır ve kendiliğinden yenilenmez; kartınızdan izniniz olmadan çekim yapılmaz. Bitmeden size e-posta ile hatırlatırız. Devam etmek isterseniz yenilemeyi hesabınızdan onaylarsınız; istemezseniz hiçbir şey yapmanız gerekmez, hesabınız Ücretsiz plana geçer ve verileriniz silinmez. Dönem içinde iptal ederseniz ilk 7 gün tam iade, sonrasında dönem sonuna kadar kullanım devam eder.",
+    answer: "Hayır. Aboneliğiniz satın aldığınız dönemle sınırlıdır ve kendiliğinden yenilenmez; kartınızdan izniniz olmadan çekim yapılmaz. Bitmeden size e-posta ile hatırlatırız. Devam etmek isterseniz yenilemeyi hesabınızdan onaylarsınız; istemezseniz hiçbir şey yapmanız gerekmez, hesabınız Ücretsiz plana geçer ve verileriniz silinmez. Dönem içinde iptal ederseniz " + REFUND_SCOPE.tr.cancelRefund + "; sonrasında dönem sonuna kadar kullanım devam eder.",
   },
   {
     question: "Ücretsiz planda kredi kartı gerekli mi?",
@@ -41,7 +41,7 @@ export const PRICING_FAQ_EN: PricingFaqItem[] = [
   },
   {
     question: "Does my subscription renew automatically?",
-    answer: "No. Your subscription is limited to the period you bought and never renews on its own; your card is not charged without your confirmation. We email you a reminder before it ends. If you want to continue, you confirm the renewal from your account; if not, do nothing — your account returns to the Free plan and your data is never deleted. If you cancel during the period, you get a full refund in the first 7 days, and keep access until the period ends after that.",
+    answer: "No. Your subscription is limited to the period you bought and never renews on its own; your card is not charged without your confirmation. We email you a reminder before it ends. If you want to continue, you confirm the renewal from your account; if not, do nothing — your account returns to the Free plan and your data is never deleted. If you cancel during the period, you get " + REFUND_SCOPE.en.cancelRefund + "; access then continues until the period ends.",
   },
   {
     question: "Do I need a credit card for the free plan?",

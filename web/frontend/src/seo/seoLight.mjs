@@ -304,7 +304,7 @@ export const PRICING_SEO = {
       },
       {
         q: "Aboneliğim kendiliğinden yenilenir mi?",
-        a: "Hayır. Aboneliğiniz satın aldığınız dönemle (bir ay ya da bir yıl) sınırlıdır ve kendiliğinden yenilenmez; kartınızdan izniniz olmadan çekim yapılmaz. Dönem bitmeden size e-posta ile hatırlatırız; devam etmek isterseniz hesabınızdan yenilemeyi onaylarsınız, istemezseniz hiçbir şey yapmanız gerekmez ve hesabınız Ücretsiz plana döner. Dilerseniz dönem içinde de hesabınızdan iptal edebilirsiniz: ilk 7 gün içinde tam iade, sonrasında dönem sonuna kadar kullanım.",
+        a: "Hayır. Aboneliğiniz satın aldığınız dönemle (bir ay ya da bir yıl) sınırlıdır ve kendiliğinden yenilenmez; kartınızdan izniniz olmadan çekim yapılmaz. Dönem bitmeden size e-posta ile hatırlatırız; devam etmek isterseniz hesabınızdan yenilemeyi onaylarsınız, istemezseniz hiçbir şey yapmanız gerekmez ve hesabınız Ücretsiz plana döner. Dilerseniz dönem içinde de hesabınızdan iptal edebilirsiniz: " + REFUND_SCOPE.tr.cancelRefund + ", sonrasında dönem sonuna kadar kullanım.",
       },
       {
         q: "İade garantisi nasıl işliyor?",
@@ -342,7 +342,7 @@ export const PRICING_SEO = {
       },
       {
         q: "Does my subscription renew automatically?",
-        a: "No. Your subscription is limited to the period you bought (one month or one year) and never renews on its own; your card is not charged without your confirmation. We email you a reminder before it ends. If you want to continue, you confirm the renewal from your account; if not, you do nothing and your account returns to the Free plan. You can also cancel during the period from your account: a full refund within the first 7 days, and access until the period ends after that.",
+        a: "No. Your subscription is limited to the period you bought (one month or one year) and never renews on its own; your card is not charged without your confirmation. We email you a reminder before it ends. If you want to continue, you confirm the renewal from your account; if not, you do nothing and your account returns to the Free plan. You can also cancel during the period from your account: " + REFUND_SCOPE.en.cancelRefund + ", and access until the period ends after that.",
       },
       {
         q: "How does the money-back guarantee work?",

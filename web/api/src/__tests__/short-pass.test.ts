@@ -3,14 +3,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { SHORT_PASS, PLAN_PRICES, netFromGrossTry } from "../lib/plan-catalogue.js";
-import { shortPassBlockReason, shortPassConsentOk } from "../lib/short-pass.js";
+import { shortPassBlockReason, shortPassConsentOk, NO_REFUND_DOCS_DATE } from "../lib/short-pass.js";
 import { isShortPassCheckout, nextSubscriptionExpiry, PLAN_CHECKOUT_WHERE } from "../modules/payment/subscription-period.js";
 import { subscriptionInvoiceName } from "../modules/payment/invoice-labels.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const org = (plan: string, expiryDays: number | null, extra: Record<string, unknown> = {}) =>
-  ({ plan, subscriptionExpiry: expiryDays == null ? null : new Date(NOW + expiryDays * DAY), overrideExpiresAt: null, basePlan: null, ...extra }) as never;
+  ({ plan, subscriptionExpiry: expiryDays == null ? null : new Date(NOW + expiryDays * DAY), overrideExpiresAt: null, basePlan: null, subscriptionStatus: "active", ...extra }) as never;
 const base = { userPlan: "FREE", organization: null, isTeamMember: false, currency: "TRY", billingCountryCode: "TR", now: NOW };
 
 describe("7 Günlük Geçiş — katalog", () => {
@@ -123,5 +123,23 @@ describe("7 Günlük Geçiş — ödeme e-postası", () => {
     const normal = createPaymentSuccessEmailTemplate({ planName: "PLUS", amount: "279.00", currency: "TRY", periodEnd: "x", lang: "tr" });
     expect(normal.subject).not.toMatch(/Geçiş/);
     expect(normal.html).not.toMatch(/7 Günlük Geçiş/);
+  });
+});
+
+describe("7 Günlük Geçiş — panelden verilen Plus ve eski onay sürümü", () => {
+  it("süresiz, geçici (panel) veya aktif olmayan Plus'a satılmaz; normal Plus'a satılır", () => {
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10) })).toBeNull();
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", null) })).toMatch(/panelden/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 900) })).toMatch(/panelden/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { overrideExpiresAt: new Date(NOW + 2 * DAY), basePlan: "FREE" }) })).toMatch(/panelden/);
+    expect(shortPassBlockReason({ ...base, userPlan: "PLUS", organization: org("PLUS", 10, { subscriptionStatus: "canceled" }) })).toMatch(/panelden/);
+  });
+  it("onay sürümü güncel sürümle birebir eşleşmeli (eski/uydurma tarih reddedilir) ve ön yüzdeki sürümle aynıdır", async () => {
+    const ok = { termsAccepted: true, noRefundAccepted: true };
+    expect(shortPassConsentOk({ ...ok, documentVersion: "2026-12-01-bilet" }).ok).toBe(false);
+    expect(shortPassConsentOk({ ...ok, documentVersion: "2099-01-01-bilet" }).ok).toBe(false);
+    const { readFileSync } = await import("node:fs");
+    const fe = readFileSync(new URL("../../../frontend/src/content/legalVersion.ts", import.meta.url), "utf8");
+    expect(fe).toContain(`DISTANCE_SALES_DOCS_VERSION = "${NO_REFUND_DOCS_DATE}"`);
   });
 });

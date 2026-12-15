@@ -314,3 +314,53 @@ describe("CV Geçişi — iade yok onayı sunucuda zorunlu", () => {
     expect(row.withdrawalWaivedAt).not.toBeNull();
   });
 });
+
+describe("Plus + 7 Günlük Geçiş: aylık Plus iade edilince geçiş günleri silinmez", () => {
+  const plusBody = { planId: "PLUS", shortPass: false, consent: undefined };
+  async function daysLeft(id: string) {
+    const u = await prisma.user.findUniqueOrThrow({ where: { id }, include: { organization: true } });
+    return { plan: u.plan, days: u.organization?.subscriptionExpiry ? (u.organization.subscriptionExpiry.getTime() - Date.now()) / 86_400_000 : null };
+  }
+  it("önce aylık Plus, sonra geçiş, sonra aylık iade: hesap Plus kalır, ~7 gün kalır", async () => {
+    await setSwitch(true);
+    const id = await makeUser("FREE");
+    const monthly = await call(id, plusBody);
+    await processPaytrNotification(notification(monthly.form));
+    const pass = await call(id, {});
+    await processPaytrNotification(notification(pass.form));
+    expect((await daysLeft(id)).days).toBeGreaterThan(36.9);
+    expect((await processRefund(monthly.checkout.conversationId, "istedi")).ok).toBe(true);
+    const after = await daysLeft(id);
+    expect(after.plan).toBe("PLUS");
+    expect(after.days).toBeGreaterThan(6.9);
+    expect(after.days).toBeLessThan(7.1);
+  });
+  it("önce geçiş, sonra aylık Plus, sonra aylık iade: hesap Plus kalır, ~7 gün kalır", async () => {
+    await setSwitch(true);
+    const id = await makeUser("FREE");
+    const pass = await call(id, {});
+    await processPaytrNotification(notification(pass.form));
+    const monthly = await call(id, plusBody);
+    await processPaytrNotification(notification(monthly.form));
+    expect((await daysLeft(id)).days).toBeGreaterThan(36.9);
+    expect((await processRefund(monthly.checkout.conversationId, "istedi")).ok).toBe(true);
+    const after = await daysLeft(id);
+    expect(after.plan).toBe("PLUS");
+    expect(after.days).toBeGreaterThan(6.9);
+    expect(after.days).toBeLessThan(7.1);
+  });
+  it("panelden süresiz/geçici Plus verilmiş hesaba geçiş satılmaz (süre kısalmaz)", async () => {
+    await setSwitch(true);
+    const id = await makeUser("PLUS");
+    const u = await prisma.user.findUniqueOrThrow({ where: { id } });
+    await prisma.organization.update({ where: { id: u.organizationId! }, data: { subscriptionExpiry: null } });
+    await expect(call(id, {})).rejects.toMatchObject({ statusCode: 400, message: expect.stringMatching(/panelden/) });
+    await prisma.organization.update({ where: { id: u.organizationId! }, data: { subscriptionExpiry: new Date(Date.now() + 10 * 864e5), overrideExpiresAt: new Date(Date.now() + 2 * 864e5), basePlan: "FREE" } });
+    await expect(call(id, {})).rejects.toMatchObject({ statusCode: 400 });
+  });
+  it("eski onay sürümü sunucuda reddedilir", async () => {
+    await setSwitch(true);
+    const id = await makeUser("FREE");
+    await expect(call(id, { consent: { ...consent, documentVersion: "2026-12-01-bilet" } })).rejects.toMatchObject({ statusCode: 403 });
+  });
+});

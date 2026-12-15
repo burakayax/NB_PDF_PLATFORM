@@ -78,6 +78,16 @@ export const PLAN_CHECKOUT_WHERE = {
   noRefund: false,
 } as const;
 
+/**
+ * "Hesapta ödenmiş başka paket süresi var mı?" hesabı için: iade UYGUNLUĞUNDAN farklı olarak iade garantisi olmayan
+ * ödemeleri (7 Günlük Geçiş, yeni Başlangıç) de sayar. Aksi halde aylık Plus iade edilince geçiş günleri silinirdi.
+ */
+export const PAID_PACKAGE_WHERE = {
+  seatsOnly: false,
+  bonusAiCredits: null,
+  cvPassHours: null,
+} as const;
+
 /** Ek ürün: iadesi PLANI düşürmez. */
 export function isAddOnCheckout(c: Pick<RefundedCheckout, "seatsOnly" | "cvPassHours" | "bonusAiCredits">): boolean {
   return c.seatsOnly || c.cvPassHours != null || c.bonusAiCredits != null;
@@ -138,7 +148,7 @@ export async function applyRefundToAccount(
           userId: checkout.userId,
           plan: org.plan,
           status: "completed",
-          ...PLAN_CHECKOUT_WHERE,
+          ...PAID_PACKAGE_WHERE,
           conversationId: { not: checkout.conversationId },
         },
       });
