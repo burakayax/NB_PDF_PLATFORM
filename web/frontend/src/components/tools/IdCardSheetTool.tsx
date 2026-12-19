@@ -216,7 +216,8 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   /** Tarayıcının açamadığı HEIC fotoğraf: kullanıcı Resim Dönüştürücü'ye bu dosyayla yönlendirilir. */
   const [heicFile, setHeicFile] = useState<File | null>(null);
   const [result, setResult] = useState<Blob | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Sayfa resimleri: sitenin güvenlik ayarı (CSP frame-src) blob PDF çerçevesini engeller, Android de PDF'i çerçevede açamaz.
+  const [previewPages, setPreviewPages] = useState<string[] | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
 
   // Boy büyüyünce seçili düzende yüzler çakışıyorsa varsayılan düzene dönülür.
@@ -225,22 +226,22 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   }, [kind, mode, aligns]);
 
   // Güncel değerleri ref'te tut: sayfadan çıkarken temizlik eski (boş) state'i yakalamasın.
-  const previewRef = useRef<string | null>(null);
-  previewRef.current = previewUrl;
+  const previewRef = useRef<string[] | null>(null);
+  previewRef.current = previewPages;
   const slotsRef = useRef<[Slot, Slot]>([null, null]);
   const secondPage = useRef<File | null>(null);
   slotsRef.current = slots;
 
   const closePreview = () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current?.forEach((u) => URL.revokeObjectURL(u));
     previewRef.current = null;
-    setPreviewUrl(null);
+    setPreviewPages(null);
   };
   // Girdiler değişince eski önizleme geçersiz olur.
   useEffect(() => {
     closePreview();
   }, [slots, kind, mode, aligns, wm, wmText]);
-  useEffect(() => () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current); }, []);
+  useEffect(() => () => { previewRef.current?.forEach((u) => URL.revokeObjectURL(u)); }, []);
 
   // Önizleme adresleri bellekten serbest bırakılır.
   useEffect(() => () => slotsRef.current.forEach(revoke), []);
@@ -343,8 +344,9 @@ export function IdCardSheetTool({ language }: { language: Language }) {
     setPreviewBusy(true);
     try {
       const blob = await buildPdf();
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-      setPreviewUrl(URL.createObjectURL(blob));
+      const pages = await pdfPagesToImages(new File([blob], "onizleme.pdf", { type: "application/pdf" }), 4);
+      previewRef.current?.forEach((u) => URL.revokeObjectURL(u));
+      setPreviewPages(pages.map((f) => URL.createObjectURL(f)));
     } catch {
       setError(tr ? "Önizleme oluşturulamadı. Fotoğraflar bozuk olabilir." : "Could not build the preview. The photos may be corrupt.");
     } finally {
@@ -586,14 +588,18 @@ export function IdCardSheetTool({ language }: { language: Language }) {
         {tr ? "Önizle (PDF çıktısını gör)" : "Preview (see the PDF output)"}
       </button>
 
-      {previewUrl && createPortal(
+      {previewPages && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3" role="dialog" aria-modal="true" aria-label={tr ? "Çıktı önizlemesi" : "Output preview"} onClick={closePreview}>
           <div className="flex h-full max-h-[92vh] w-full max-w-3xl flex-col gap-3 rounded-2xl border border-white/10 bg-slate-900 p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <p className="text-[15px] font-bold text-white">{tr ? "Çıktı önizlemesi (A4 PDF)" : "Output preview (A4 PDF)"}</p>
               <button type="button" onClick={closePreview} aria-label={tr ? "Kapat" : "Close"} className="rounded-md p-1.5 text-slate-300 hover:bg-white/10"><X className="h-5 w-5" /></button>
             </div>
-            <iframe title={tr ? "PDF önizleme" : "PDF preview"} src={`${previewUrl}#toolbar=0&navpanes=0&view=FitH`} className="min-h-0 w-full flex-1 rounded-lg bg-white" />
+            <div className="min-h-0 w-full flex-1 space-y-3 overflow-auto rounded-lg">
+              {previewPages.map((url, i) => (
+                <img key={url} src={url} alt={tr ? `PDF önizleme, sayfa ${i + 1}` : `PDF preview, page ${i + 1}`} className="mx-auto h-auto w-full rounded-lg bg-white" />
+              ))}
+            </div>
             <button type="button" onClick={closePreview} className="min-h-[44px] rounded-xl bg-cyan-500 px-6 text-[13px] font-bold text-slate-950 hover:bg-cyan-400">
               {tr ? "Kapat" : "Close"}
             </button>
