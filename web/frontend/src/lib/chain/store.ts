@@ -5,13 +5,11 @@
  * dosya ya da kullanıcının gerçekten indirdiği dosya. Önizleme (filigranlı kopya) hiçbir yoldan girmez;
  * taşıma yeni bir indirme hakkı üretmez, hedef araç kendi hak/plan kurallarını aynen uygular.
  */
-import { FLOWS } from "./flows";
 import { TOOL_IO } from "./toolIo";
 
 export type ChainStep = { slug: string; files: File[]; inputs: File[]; at: number };
 export type ChainState = {
   steps: ChainStep[];
-  flow: { id: string; index: number } | null;
   /** Açık sonuç ekranı sayısı (varsa yüzen çubuk gizlenir). */
   panels: number;
   /** Hedefe yüklenen son dosya bildirimi. */
@@ -20,7 +18,7 @@ export type ChainState = {
   waiting: string | null;
 };
 
-let state: ChainState = { steps: [], flow: null, panels: 0, notice: null, waiting: null };
+let state: ChainState = { steps: [], panels: 0, notice: null, waiting: null };
 /** Hedef araca gönderilmiş, henüz çıktısı alınmamış aktarım. */
 let sent: { slug: string; files: File[]; fromStep: number; used: boolean } | null = null;
 const listeners = new Set<() => void>();
@@ -56,13 +54,7 @@ export function addOutput(slug: string, files: File[]): void {
     base = state.steps.slice(0, -1);
     inputs = last.inputs;
   }
-  let flow = state.flow;
-  if (flow) {
-    const f = FLOWS.find((x) => x.id === flow!.id);
-    const i = f ? f.steps.indexOf(slug) : -1;
-    if (i >= 0) flow = { ...flow, index: i + 1 };
-  }
-  set({ steps: [...base, { slug, files, inputs, at: Date.now() }], flow, notice: null });
+  set({ steps: [...base, { slug, files, inputs, at: Date.now() }], notice: null });
 }
 
 export function markSent(slug: string, files: File[], fromStep: number): void {
@@ -84,18 +76,9 @@ export function breakChain(currentSlug = ""): void {
   if (state.notice) set({ notice: null });
 }
 
-export function startFlow(id: string): void {
-  sent = null;
-  set({ steps: [], flow: { id, index: 0 }, notice: null });
-}
-
-export function endFlow(): void {
-  set({ flow: null });
-}
-
 export function resetChain(): void {
   sent = null;
-  set({ steps: [], flow: null, notice: null });
+  set({ steps: [], notice: null });
 }
 
 export function trackPanel(delta: 1 | -1): void {

@@ -4987,6 +4987,20 @@ function App() {
         setPendingPlanId(pendingPlan);
         setUpgradeModalOpen(true);
       }
+
+      // E-postadaki "Paketi yenile" gibi ?upgrade=1 bağlantıları: girişten sonra paketleri aç.
+      let pendingUpgrade = false;
+      try {
+        pendingUpgrade = sessionStorage.getItem("nb_pending_upgrade") === "1";
+        if (pendingUpgrade) sessionStorage.removeItem("nb_pending_upgrade");
+      } catch {
+        /* yoksay */
+      }
+      if (pendingUpgrade) {
+        setActiveSidebar("subscription");
+        setContentPanel("subscription");
+        setUpgradeModalOpen(true);
+      }
     } catch (error) {
       const fallback =
         language === "tr"
@@ -8090,6 +8104,7 @@ function App() {
                   void refreshSession();
                 }}
                 onLogout={handleAccountDeleted}
+                onRenew={() => setUpgradeModalOpen(true)}
               />
             ) : null}
 

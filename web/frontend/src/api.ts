@@ -155,6 +155,8 @@ export type PdfTextEdit = {
   vt?: boolean;
   /** Orijinal font boyutu (pt) — silme şeridinin yüksekliği buna göre (size düzenlenmiş olabilir). */
   osz?: number;
+  /** Dönük yazının açısı — bbox/clear/by bu açının yerel düzlemindedir. */
+  angle?: number;
   /** Orijinalin yatay ölçeği (Tz; 1 = normal), harf aralığı (Tc, pt), kelime aralığı (Tw, pt). */
   hs?: number;
   cs?: number;
@@ -225,9 +227,13 @@ export type PdfElement = {
   shape?: boolean;
   /** Görsel öğe: PDF içindeki görsel nesne numarası (taşıma için). */
   xref?: number;
+  /** Dönük yazının açısı (ekranda saat yönü, derece). Varsa bbox/by, sayfa merkezi etrafında
+   * -angle döndürülmüş (yazının yatay olduğu) düzlemdedir. */
+  angle?: number;
 };
 export type PdfAnalysis = {
-  pages: { width: number; height: number; elements: PdfElement[] }[];
+  /** turn: yazısı yan/ters olduğu için düz çevrilerek okunan sayfaya eklenen dönüş (derece). */
+  pages: { width: number; height: number; elements: PdfElement[]; turn?: number }[];
   /** Orijinal gömülü fontlar (onarılmış TTF, base64) + belgede doğrulanmış harfleri. */
   fonts?: Record<string, { b64: string; chars: string }>;
 };
@@ -239,10 +245,12 @@ export async function analyzePdf(
   file: File,
   accessToken?: string | null,
   ocr = false,
+  turns?: Record<number, number>,
 ): Promise<PdfAnalysis> {
   const formData = new FormData();
   formData.append("file", file);
   if (ocr) formData.append("ocr", "1");
+  if (turns) formData.append("turns", JSON.stringify(turns));
   appendSaasAccessToken(formData, accessToken);
   const response = await pdfFetch(`${API_BASE}/api/pdf-analyze`, {
     method: "POST",
@@ -315,10 +323,12 @@ export async function editPdfTextPrepare(
   file: File,
   edits: PdfTextEdit[],
   accessToken?: string | null,
+  turns?: Record<number, number>,
 ): Promise<{ resultId: string; dl: string; quota: EditQuota }> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("edits", JSON.stringify(edits));
+  if (turns && Object.keys(turns).length) formData.append("turns", JSON.stringify(turns));
   formData.append("store", "1"); // sunucuda sakla → result_id/dl dön
   appendSaasAccessToken(formData, accessToken);
   const response = await pdfFetch(`${API_BASE}/api/edit-text`, {

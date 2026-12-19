@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import math
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Iterator
 
 import pikepdf
 from reportlab.pdfbase import pdfmetrics
@@ -305,6 +307,7 @@ class Glyph:
     slope: float = 0.0   # yazı yönü açısı (derece)
     nat: float = 0.0     # Tc/Tw HARİÇ doğal genişlik (görünen punto)
     sx: float = 1.0      # metin uzayı → görünen yatay ölçek
+    clipped: bool = False  # kırpma alanının / sayfanın dışında: ekranda GÖRÜNMEZ
 
 
 @dataclass
@@ -316,6 +319,7 @@ class PathRec:
     fill: bool
     color: Optional[Tuple[float, float, float]]
     fill_color: Optional[Tuple[float, float, float]]
+    clipped: bool = False
 
 
 @dataclass
@@ -325,6 +329,7 @@ class ImageRec:
     name: str
     obj: Any = None
     ctm: Matrix = IDENT
+    clipped: bool = False
 
 
 @dataclass
@@ -370,6 +375,22 @@ class Interp:
         self._seen_forms: set = set()
         self._ndel = 0
         self._nclone = 0
+        # Geçerli kırpma kutusu (görünen koordinat); sayfa sınırıyla başlar.
+        self.clip: Optional[Tuple[float, float, float, float]] = None
+
+    def outside(self, r: Tuple[float, float, float, float], whole: bool = False) -> bool:
+        """`r` kırpma alanında görünmüyor mu? Harfte ORTA NOKTA, çizim/görselde (`whole`) tüm kutu."""
+        c = self.clip
+        if c is None:
+            return False
+        if whole:
+            return r[2] < c[0] - 0.5 or r[0] > c[2] + 0.5 or r[3] < c[1] - 0.5 or r[1] > c[3] + 0.5
+        x, y = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+        return not (c[0] <= x <= c[2] and c[1] <= y <= c[3])
+
+    def narrow(self, r: Tuple[float, float, float, float]) -> None:
+        c = self.clip
+        self.clip = r if c is None else (max(c[0], r[0]), max(c[1], r[1]), min(c[2], r[2]), min(c[3], r[3]))
 
     def font_for(self, fobj: Any) -> PdfFont:
         key = fobj.objgen if getattr(fobj, "objgen", (0, 0)) != (0, 0) else id(fobj)
@@ -386,6 +407,9 @@ class Interp:
         if res is None:
             from .pages import _inherited
             res = _inherited(page, "/Resources")
+        from .pages import page_visual_size
+        pw, ph = page_visual_size(page)
+        self.clip = (0.0, 0.0, pw, ph)
         out = self._run(instrs, res, self.base, depth=0)
         if self.rewrite and self.changed:
             page.obj["/Contents"] = self.pdf.make_stream(pikepdf.unparse_content_stream(out))
@@ -450,6 +474,7 @@ class Interp:
                     adv=nat + (tc + tw_eff) * th * sxs, nat=nat, sx=sxs,
                     color=fill, mode=mode, slope=math.degrees(math.atan2(trm[1], trm[0])),
                 )
+                gl.clipped = self.outside((gl.x0, gl.y0, gl.x1, gl.y1))
                 self.scan.glyphs.append(gl)
                 dele = bool(self.rewrite and self.del_glyph and self.del_glyph(gl))
                 if dele:
@@ -490,10 +515,10 @@ class Interp:
             replacement: Optional[List[Any]] = None
 
             if ops_name == "q":
-                stack.append((ctm, fill, stroke, fill_cs_n, stroke_cs_n, lw, tfs, font, tc, tw, th, tl, trise, mode))
+                stack.append((ctm, fill, stroke, fill_cs_n, stroke_cs_n, lw, tfs, font, tc, tw, th, tl, trise, mode, self.clip))
             elif ops_name == "Q":
                 if stack:
-                    (ctm, fill, stroke, fill_cs_n, stroke_cs_n, lw, tfs, font, tc, tw, th, tl, trise, mode) = stack.pop()
+                    (ctm, fill, stroke, fill_cs_n, stroke_cs_n, lw, tfs, font, tc, tw, th, tl, trise, mode, self.clip) = stack.pop()
             elif ops_name == "cm" and len(operands) == 6:
                 ctm = mul(tuple(_f(o) for o in operands), ctm)  # type: ignore[arg-type]
             elif ops_name == "w" and operands:
@@ -648,7 +673,10 @@ class Interp:
                     rec = PathRec((min(xs), min(ys), max(xs), max(ys)), list(kinds), lw_dev, st, fl,
                                   stroke if st else None, fill if fl else None)
                     if ops_name != "n":
+                        rec.clipped = self.outside(rec.rect, whole=True)
                         self.scan.paths.append(rec)
+                    if pending_clip:
+                        self.narrow(rec.rect)
                     if (self.rewrite and self.del_path and ops_name != "n" and not pending_clip
                             and self.del_path(rec)):
                         del out[path_start:]
@@ -670,6 +698,7 @@ class Interp:
                         dp = [apply(ctm, 0, 0), apply(ctm, 1, 0), apply(ctm, 1, 1), apply(ctm, 0, 1)]
                         rec = ImageRec((min(p[0] for p in dp), min(p[1] for p in dp), max(p[0] for p in dp), max(p[1] for p in dp)),
                                        xo.objgen[0], str(operands[0]), xo, ctm)
+                        rec.clipped = self.outside(rec.rect, whole=True)
                         self.scan.images.append(rec)
                         if self.rewrite and self.del_image and self.del_image(rec):
                             keep = False
@@ -682,6 +711,13 @@ class Interp:
                             sub = list(pikepdf.parse_content_stream(xo))
                             fres = xo.get("/Resources", res)
                             before = self.changed
+                            outer_clip = self.clip
+                            bb = xo.get("/BBox")
+                            if bb is not None:
+                                m = mul(fmat, ctm)  # type: ignore[arg-type]
+                                pts_ = [apply(m, _f(bb[i]), _f(bb[j])) for i in (0, 2) for j in (1, 3)]
+                                self.narrow((min(p[0] for p in pts_), min(p[1] for p in pts_),
+                                             max(p[0] for p in pts_), max(p[1] for p in pts_)))
                             self.changed = False
                             new_sub = self._run(sub, fres, mul(fmat, ctm), depth + 1)  # type: ignore[arg-type]
                             if self.rewrite and self.changed:
@@ -697,6 +733,7 @@ class Interp:
                                 replacement = [pikepdf.ContentStreamInstruction([nm], pikepdf.Operator("Do"))]
                             self.changed = before or self.changed
                         finally:
+                            self.clip = outer_clip
                             self._seen_forms.discard(xo.objgen)
             elif ops_name == "BI":
                 dp = [apply(ctm, 0, 0), apply(ctm, 1, 0), apply(ctm, 1, 1), apply(ctm, 0, 1)]
@@ -712,10 +749,34 @@ class Interp:
         return out
 
 
+_SCANS: ContextVar[Optional[Dict[Any, Scan]]] = ContextVar("nb_scans", default=None)
+
+
+@contextmanager
+def reuse_scans() -> Iterator[Dict[Any, Scan]]:
+    """Blok içinde her sayfa BİR KEZ taranır (içeriği değiştirmeyen çözümleme için). Saklanan
+    sonuçta yalnız görünen öğeler kalır → kırpılmış kopyalarla dolu sayfalarda bellek küçük kalır.
+    İçeriği/yönü değişen sayfanın kaydı `cache.pop(page.objgen)` ile atılmalıdır."""
+    cache: Dict[Any, Scan] = {}
+    token = _SCANS.set(cache)
+    try:
+        yield cache
+    finally:
+        _SCANS.reset(token)
+
+
 def scan_page(pdf: pikepdf.Pdf, page: pikepdf.Page) -> Scan:
+    cache = _SCANS.get()
+    if cache is not None and page.objgen in cache:
+        return cache[page.objgen]
     it = Interp(pdf, base_matrix(page))
     it.run_page(page)
-    return it.scan
+    if cache is None:
+        return it.scan
+    seen = Scan([g for g in it.scan.glyphs if not g.clipped], [p for p in it.scan.paths if not p.clipped],
+                [i for i in it.scan.images if not i.clipped])
+    cache[page.objgen] = seen
+    return seen
 
 
 def remove_in_rects(

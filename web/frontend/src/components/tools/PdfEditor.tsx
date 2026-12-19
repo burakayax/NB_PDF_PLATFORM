@@ -26,6 +26,7 @@ import {
   Italic,
   Loader2,
   ImagePlus,
+  PenLine,
   Minus,
   Move,
   Pencil,
@@ -48,7 +49,9 @@ import {
 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { ProductTour, type TourStep } from "../onboarding/ProductTour";
-import { fillPageTextColors, mergeInvisibleWords, ocrScannedPagesLocal, scannedPageIndexes } from "../../lib/pdfAnalyzeClient";
+import { renderHidingText, type HiddenLine } from "../../lib/pdfHideText";
+import { SignaturePadDialog } from "./SignaturePadDialog";
+import { detectScanTurns, fillPageTextColors, mergeInvisibleWords, ocrScannedPagesLocal, scannedPageIndexes } from "../../lib/pdfAnalyzeClient";
 import {
   analyzePdf,
   fetchEditQuota,
@@ -214,6 +217,26 @@ type ImgDrag =
   | { id: string; mode: "resize"; sx: number; ow: number; oh: number; x0: number; y0: number }
   | { id: string; mode: "rotate"; cx: number; cy: number }
   | null;
+
+type Box = [number, number, number, number];
+/** Dönük yazı: yerel (yazının yatay olduğu) kutuyu sayfadaki gerçek kutuya çevirir. */
+function pageBoxOf(box: Box, angle: number | undefined, page: { width: number; height: number } | undefined): Box {
+  if (!angle || !page) return box;
+  const r = (angle * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r), cx = page.width / 2, cy = page.height / 2;
+  const pts = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]]
+    .map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+/** Dönük yazı öğesi, sayfa merkezi etrafında döndürülmüş saydam bir katmanda çizilir. */
+function rotatedLayer(el: PdfElement, node: React.ReactNode) {
+  if (!el.angle || !node) return node;
+  return (
+    <div key={`rot_${el.id}`} className="pointer-events-none absolute inset-0 [&>:not(.pointer-events-none)]:pointer-events-auto" style={{ transform: `rotate(${el.angle}deg)` }}>
+      {node}
+    </div>
+  );
+}
 
 const FONT_CSS: Record<FontKey, string> = {
   sans: "Roboto, system-ui, sans-serif",
@@ -613,8 +636,15 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const [signOpen, setSignOpen] = useState(false);
 
   const pageEls = analysis?.pages[current]?.elements ?? [];
+  const pageTurn = analysis?.pages[current]?.turn ?? 0;
+  // Önizlemede harfleri gizlenecek satırlar (aşağıda, kaydırmalar hesaplandıktan sonra belirlenir).
+  const [hideKey, setHideKey] = useState("[]");
+  const hideRef = useRef<HiddenLine[]>([]);
+  const viewRef = useRef("");
+  const [hiddenText, setHiddenText] = useState<Set<string>>(new Set());
   // Görseller ALTTA, metinler ÜSTTE çizilsin → taranmış sayfada (tam sayfa görsel + OCR metni)
   // ya da görsel zemin üstündeki yazıda tıklama metne gider, görsel onu yutmaz.
   const pageElsStacked = [...pageEls.filter((e) => e.type === "image"), ...pageEls.filter((e) => e.type !== "image")];
@@ -682,7 +712,19 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         analyzePdf(f, accessToken ?? null),
       ]);
       colorDoneRef.current.clear();
-      const merged = mergeInvisibleWords(a);
+      let merged = mergeInvisibleWords(a);
+      // Yan/ters TARANMIŞ sayfa: yönü cihazda bulunur, sayfa düz çevrilerek yeniden okunur.
+      if (ocrAllowed && scannedPageIndexes(merged).length > 0) {
+        setLoadingMsg(tr ? "Sayfa yönü kontrol ediliyor…" : "Checking page orientation…");
+        try {
+          const found = await detectScanTurns(d, merged);
+          if (Object.keys(found).length) {
+            const all: Record<number, number> = { ...found };
+            merged.pages.forEach((p, i) => { if (p.turn) all[i] = p.turn; });
+            merged = mergeInvisibleWords(await analyzePdf(f, accessToken ?? null, false, all));
+          }
+        } catch { /* yön bulunamazsa sayfa olduğu gibi açılır */ }
+      }
       setDoc(d);
       setAnalysis(merged);
       setPageCount(d.numPages);
@@ -731,7 +773,8 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         if (!alive) return;
         try {
           const page = await doc.getPage(i);
-          const vp = page.getViewport({ scale: 0.25 });
+          const rotation = (page.rotate + (analysis?.pages[i - 1]?.turn ?? 0)) % 360;
+          const vp = page.getViewport({ scale: 0.25, rotation });
           const c = document.createElement("canvas");
           c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
           const ctx = c.getContext("2d");
@@ -753,10 +796,14 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     if (!doc || !editorOpen) return;
     let cancelled = false;
     (async () => {
-      setRendering(true);
+      // Yalnız harf gizlemek için yeniden çizimde dönen simge gösterilmez (ekran titremesin).
+      const view = `${current}|${zoom}|${pageTurn}`;
+      if (viewRef.current !== view) setRendering(true);
+      viewRef.current = view;
       try {
         const page = await doc.getPage(current + 1);
-        const base = page.getViewport({ scale: 1 });
+        const rotation = (page.rotate + pageTurn) % 360;
+        const base = page.getViewport({ scale: 1, rotation });
         const container = overlayRef.current?.parentElement?.parentElement;
         const cs = container ? getComputedStyle(container) : null;
         const padX = cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0;
@@ -770,19 +817,19 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         const roomyFit = availH > 200 ? Math.min(fullW / base.width, availH / base.height) : baseFit;
         const fit = Math.max(baseFit, roomyFit);
         const s = fit * zoom;
-        const vp = page.getViewport({ scale: s });
+        const off = document.createElement("canvas");
+        const hidden = await renderHidingText(page, off, s, rotation, hideRef.current);
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
-        canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        if (!cancelled) { setScale(s); setDims({ w: canvas.width, h: canvas.height }); }
+        canvas.width = off.width; canvas.height = off.height;
+        canvas.getContext("2d")?.drawImage(off, 0, 0);
+        setScale(s); setDims({ w: canvas.width, h: canvas.height });
+        setHiddenText(hidden);
       } catch { /* iptal */ }
       finally { if (!cancelled) setRendering(false); }
     })();
     return () => { cancelled = true; };
-  }, [doc, current, editorOpen, zoom]);
+  }, [doc, current, editorOpen, zoom, pageTurn, hideKey]);
 
   // Orijinal gömülü fontları tarayıcıya yükle (FontFace). Yüklenemeyen (tarayıcının reddettiği)
   // font listeye girmez → o öğe ölçü-uyumlu aileyle önizlenir ve sunucuya ofont GÖNDERİLMEZ.
@@ -817,7 +864,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     colorDoneRef.current.add(pi);
     const els = analysis.pages[pi]?.elements;
     if (!els) return;
-    void fillPageTextColors(doc, pi, els).then((colored) => {
+    void fillPageTextColors(doc, pi, els, analysis.pages[pi]?.turn).then((colored) => {
       if (colored === els) return;
       setAnalysis((a) => {
         if (!a || a.pages[pi]?.elements !== els) return a;
@@ -893,11 +940,23 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     if (!dels.length) return out;
     for (const t of pageEls) {
       if (t.type !== "text" || isDeleted(t.id)) continue;
-      const [a0, b0, a1, b1] = t.bbox;
+      const [a0, b0, a1, b1] = pageBoxOf(t.bbox, t.angle, pg);
       if (dels.some((d) => Math.min(a1, d.bbox[2]) - Math.max(a0, d.bbox[0]) > 0.5 && Math.min(b1, d.bbox[3]) - Math.max(b0, d.bbox[1]) > 0.5)) out.add(t.id);
     }
     return out;
   })();
+
+  /** Vektör yazı: harfleri önizlemeden gerçekten gizlenebilir (taranmış/görünmez katman değil). */
+  const isVector = (el: PdfElement) => el.type === "text" && !el.ocr && !el.inv && el.by != null;
+  /** Yalnız tıklanmış, hiçbir şeyi değişmemiş → sayfadaki özgün yazı görünür kalır (biçim kaymaz). */
+  const isUntouched = (el: PdfElement, shift: number): boolean => {
+    if (!isVector(el) || shift > 0.5 || underDeletedImg.has(el.id)) return false;
+    const ed = edits.get(el.id);
+    if (!ed) return true;
+    return !ed.deleted && (ed.text === undefined || ed.text === el.text) && ed.color === undefined && ed.size === undefined
+      && ed.font === undefined && ed.bold === undefined && ed.italic === undefined && ed.underline === undefined
+      && ed.strike === undefined && !(ed.html && /<[a-z]/i.test(ed.html)) && !ed.dx && !ed.dy;
+  };
 
   // ── Seçim hedefleri + toplu uygulama (Ctrl+A / çoklu seçim) ──
   const isAddedId = (id: string) => added.some((a) => a.id === id);
@@ -1062,12 +1121,22 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
 
   const shifts = useMemo(() => computeShifts(current), [computeShifts, current]);
 
+  // Silinen / değiştirilen / kaydırılan vektör yazının harfleri sayfa çiziminden çıkarılır (indirilen PDF gibi).
+  useEffect(() => {
+    const lines: HiddenLine[] = pageEls
+      .filter((el) => isVector(el) && (isDeleted(el.id) || !isUntouched(el, shifts.get(el.id) ?? 0)) && !isDecoOnly(el, edits.get(el.id)))
+      .map((el) => ({ id: el.id, x0: el.bbox[0], x1: el.bbox[2], by: el.by as number, size: el.size ?? 12, angle: el.angle }));
+    hideRef.current = lines;
+    setHideKey(JSON.stringify(lines.map((l) => `${current}:${l.id}`)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis, current, edits, shifts]);
+
   // Çerçeveden tutup taşıma (mevcut/eklenen metin + görsel). Sayfa kenarı/ortası ve diğer öğelerin
   // kenar/orta çizgilerine YAKALAR (hizalama çizgileri görünür); Alt tuşu yakalamayı kapatır.
   const effBoxOf = (el: PdfElement): [number, number, number, number] => {
     const ed = edits.get(el.id);
     const dx = (ed?.dx ?? 0) + (shifts.get(el.id) ?? 0), dy = ed?.dy ?? 0;
-    return [el.bbox[0] + dx, el.bbox[1] + dy, el.bbox[2] + dx, el.bbox[3] + dy];
+    return pageBoxOf([el.bbox[0] + dx, el.bbox[1] + dy, el.bbox[2] + dx, el.bbox[3] + dy], el.angle, analysis?.pages[current]);
   };
   useEffect(() => {
     if (!frameDrag) return;
@@ -1092,6 +1161,14 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     const onMove = (e: PointerEvent) => {
       if (!moved && Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) < 3) return;
       moved = true;
+      // Dönük yazı: fare hareketi yazının kendi düzlemine çevrilir (hizalama çizgisi/sınır yok).
+      const ang = fd.kind === "el" ? pageEls.find((x) => x.id === fd.id)?.angle : undefined;
+      if (ang) {
+        const r = (ang * Math.PI) / 180, mx = (e.clientX - fd.sx) / scale, my = (e.clientY - fd.sy) / scale;
+        setGuides([]);
+        setEdit(fd.id, { dx: fd.ox + mx * Math.cos(r) + my * Math.sin(r), dy: fd.oy - mx * Math.sin(r) + my * Math.cos(r) });
+        return;
+      }
       let nx = fd.bx + (e.clientX - fd.sx) / scale, ny = fd.by + (e.clientY - fd.sy) / scale;
       // Sayfadan taşan öğe tutup geri getirilebilsin: tamamen dışarı çıkmasına izin verilmez (12 pt kalır).
       nx = Math.min(Math.max(nx, -fd.w + 12), pageW - 12);
@@ -1236,14 +1313,18 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
   function addImageFile(f: File | undefined) {
     if (!f || !f.type.startsWith("image/")) return;
     const rd = new FileReader();
-    rd.onload = () => {
-      const dataUrl = String(rd.result);
+    rd.onload = () => addImageUrl(String(rd.result), 0.35);
+    rd.readAsDataURL(f);
+  }
+
+  /** Resmi (dosya ya da çizilen imza) sayfanın ortasına, sayfa genişliğinin `share` oranında koyar. */
+  function addImageUrl(dataUrl: string, share: number) {
       const im = new Image();
       im.onload = () => {
         const aspect = im.width / im.height || 1;
         const pageW = analysis?.pages[current]?.width ?? (scale ? dims.w / scale : 400);
         const pageH = analysis?.pages[current]?.height ?? (scale ? dims.h / scale : 560);
-        const w = Math.min(pageW * 0.35, pageW - 20);
+        const w = Math.min(pageW * share, pageW - 20);
         const h = w / aspect;
         const x0 = Math.max(0, (pageW - w) / 2), y0 = Math.max(0, (pageH - h) / 2);
         const id = uid();
@@ -1252,13 +1333,11 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         setAddMode(false);
       };
       im.src = dataUrl;
-    };
-    rd.readAsDataURL(f);
   }
 
   function ensureBg(el: PdfElement) {
     if (bgMap.has(el.id)) return;
-    const c = sampleBgColor(el.bbox[0], el.bbox[1], el.bbox[2], el.bbox[3]);
+    const c = sampleBgColor(...pageBoxOf(el.bbox, el.angle, analysis?.pages[current]));
     setBgMap((mp) => { const n = new Map(mp); n.set(el.id, c); return n; });
   }
 
@@ -1339,7 +1418,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         if (!m) continue;
         const n = parseInt(m[1], 16), lum = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
         if (lum < 0.85) continue;
-        const [a0, b0, a1, b1] = t.bbox;
+        const [a0, b0, a1, b1] = pageBoxOf(t.bbox, t.angle, analysis?.pages[current]);
         if (imgs.some((d) => Math.min(a1, d.bbox[2]) - Math.max(a0, d.bbox[0]) > 0.5 && Math.min(b1, d.bbox[3]) - Math.max(b0, d.bbox[1]) > 0.5)) light++;
       }
     }
@@ -1404,7 +1483,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
       if (!el || isDeleted(id)) continue;
       const ed = edits.get(id);
       if (el.type === "text") {
-        items.push({ kind: "text", a: { id: "", page: current, bbox: el.bbox, text: elText(el), size: ed?.size ?? el.size ?? 12, color: ed?.color ?? el.color ?? "#000000", font: (ed?.font ?? "sans") as FontKey } as Added });
+        items.push({ kind: "text", a: { id: "", page: current, bbox: pageBoxOf(el.bbox, el.angle, analysis?.pages[current]), text: elText(el), size: ed?.size ?? el.size ?? 12, color: ed?.color ?? el.color ?? "#000000", font: (ed?.font ?? "sans") as FontKey } as Added });
       } else {
         // Mevcut görsel/şekil: sayfa önizlemesinden o bölge kırpılıp yeni görsel olarak kopyalanır.
         const cv = canvasRef.current;
@@ -1557,7 +1636,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     setAlign(a);
     const pg = analysis?.pages[current];
     if (!pg) return;
-    const texts = pg.elements.filter((e) => e.type === "text" && !isDeleted(e.id));
+    const texts = pg.elements.filter((e) => e.type === "text" && !e.angle && !isDeleted(e.id));
     const mL = texts.length ? Math.min(...texts.map((e) => e.bbox[0])) : 36;
     const mR = texts.length ? Math.max(...texts.map((e) => e.bbox[2])) : pg.width - 36;
     const targetX = (w: number) => (a === "left" ? mL : a === "center" ? (pg.width - w) / 2 : mR - w);
@@ -1570,7 +1649,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         continue;
       }
       const el = pg.elements.find((x) => x.id === id);
-      if (!el || el.type !== "text") continue;
+      if (!el || el.type !== "text" || el.angle) continue;
       const w = measureTextPt(elText(el), elSize(el), elFont(el), elBold(el), elItalic(el), elSpacing(el), elCss(el));
       setEdit(id, { align: a, dx: targetX(w) - (el.bbox[0] + (shifts.get(id) ?? 0)) });
     }
@@ -1606,6 +1685,12 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
           if (!ed) continue;
           const [x0, y0, x1, y1] = el.bbox;
           const dx = ed.dx ?? 0, dy = ed.dy ?? 0;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          if (el.angle) {
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate((el.angle * Math.PI) / 180);
+            ctx.translate(-c.width / 2, -c.height / 2);
+          }
           if (el.type === "image") {
             const big = (x1 - x0) * (y1 - y0) > pg.width * pg.height * 0.5;
             const bg = big ? "#ffffff" : bgMap.get(el.id) ?? "#ffffff";
@@ -1637,6 +1722,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
           if (elUnderline(el)) { ctx.fillStyle = elColor(el); ctx.fillRect(tx, by * k + 0.12 * pxSz, tw, Math.max(1, pxSz * 0.06)); }
           if (elStrike(el)) { ctx.fillStyle = elColor(el); ctx.fillRect(tx, by * k - 0.3 * pxSz, tw, Math.max(1, pxSz * 0.06)); }
         }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         for (const a of added) {
           if (a.page !== p || !a.text.trim()) continue;
           const pxSz = a.size * k;
@@ -1691,7 +1777,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     const ops: PdfTextEdit[] = [];
     // Vektör yazı → sunucu şeritle yalnız harfleri siler (dolgu/görsel/çizgiye dokunmaz).
     const vtOf = (el: PdfElement): Partial<PdfTextEdit> =>
-      el.type === "text" && !el.ocr && !el.inv ? { vt: true, osz: el.size } : {};
+      el.type === "text" && !el.ocr && !el.inv ? { vt: true, osz: el.size, angle: el.angle } : {};
     for (let p = 0; p < analysis.pages.length; p++) {
       const sMap = computeShifts(p);
       for (const el of analysis.pages[p].elements) {
@@ -1716,7 +1802,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
           && ed.color === undefined && ed.size === undefined && ed.font === undefined && ed.bold === undefined && ed.italic === undefined
           && !richHtml && !mdx && !mdy;
         if (decoOnly) {
-          if (ed!.underline || ed!.strike) ops.push({ page: p, bbox: el.bbox, text: "", size: el.size ?? 12, color: el.color, by: el.by, deco: true, underline: ed!.underline || undefined, strike: ed!.strike || undefined });
+          if (ed!.underline || ed!.strike) ops.push({ page: p, bbox: el.bbox, text: "", size: el.size ?? 12, color: el.color, by: el.by, angle: el.angle, deco: true, underline: ed!.underline || undefined, strike: ed!.strike || undefined });
           continue;
         }
         const moved = !!(mdx || mdy);
@@ -1778,7 +1864,9 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
       setBusy(true);
       setError(null);
       // Günlük ücretsiz hak BU adımda düşer. Başarılı olunca PDF hemen alınır (indirme hak düşmez).
-      const { resultId, dl, quota } = await editPdfTextPrepare(file, ops, accessToken ?? null);
+      const turns: Record<number, number> = {};
+      analysis.pages.forEach((p, i) => { if (p.turn) turns[i] = p.turn; });
+      const { resultId, dl, quota } = await editPdfTextPrepare(file, ops, accessToken ?? null, turns);
       const blob = await downloadEditedPdf(resultId, dl, accessToken ?? null);
       setResult({ blob, filename: `${file.name.replace(/\.pdf$/i, "")}-duzenlenmis.pdf`, quota });
       // Son ücretsiz hakkı kullandıysa → hemen «hakkınız doldu» penceresi.
@@ -1823,7 +1911,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
   // tur 1. adıma dönmesin — «3. adımda başa sarıyor» hatasının kaynağı yeni dizi oluşmasıydı.
   const tourSteps = useMemo<TourStep[]>(() => [
     { selector: "[data-tour='editor-add-text']", title: tr ? "Metin ekle" : "Add text", body: tr ? "Sayfaya yeni yazı eklemek için bu düğmeye basın, sonra sayfada bir yere tıklayın. Her yeni kutu için düğmeye yeniden basın. Yazıyı çerçevesinden tutup sürükleyerek taşıyın." : "Press this button, then click anywhere on the page to add new text. Press it again for each new box. Drag the text by its frame to move it." },
-    { selector: "[data-tour='editor-add-image']", title: tr ? "Görsel / imza ekle" : "Add image / signature", body: tr ? "İmza, logo veya herhangi bir görsel ekleyin; köşeden boyutlandırın, üstten döndürün, tutup istediğiniz yere taşıyın." : "Add a signature, logo or any image; resize from the corner, rotate from the top, and drag it anywhere." },
+    { selector: "[data-tour='editor-add-image']", title: tr ? "Görsel / imza ekle" : "Add image / signature", body: tr ? "Logo veya görsel ekleyin, ya da «İmza Çiz» ile imzanızı çizin; köşeden boyutlandırın, üstten döndürün, tutup istediğiniz yere taşıyın." : "Add a signature, logo or any image; resize from the corner, rotate from the top, and drag it anywhere." },
     { selector: "[data-tour='editor-canvas']", title: tr ? "Yazıları ve görselleri düzenle" : "Edit text and images", body: tr ? "Bir yazıya tıklayın → değiştirin. Boş alanda sürükleyerek birden çok öğeyi (ayrık harfler dahil) seçin; Ctrl+A ile hepsini seçin. Seçili öğeyi çerçevesinden tutup taşıyın — hizalama çizgileri yardımcı olur. Delete ile silin, Ctrl+Z ile geri alın." : "Click text to change it. Drag on empty space to select many items (even separated letters); Ctrl+A selects everything. Drag a selected item by its frame — guide lines help you align. Delete removes it, Ctrl+Z undoes." },
     { selector: "[data-tour='editor-format']", title: tr ? "Biçim araçları" : "Formatting tools", body: tr ? "Renk, yazı tipi, boyut, kalın/italik/altı çizili ve hizalama burada. Hizalama sayfaya göredir: sola yasla, ortala ya da sağa yasla." : "Color, font, size, bold/italic/underline and alignment live here. Alignment is relative to the page: left, center or right." },
     { selector: "[data-tour='editor-zoom']", title: tr ? "Yakınlaştır" : "Zoom", body: tr ? "Detaylı düzenleme için yakınlaştırın/uzaklaştırın; % ile genişliğe sığdırın." : "Zoom in/out for precise editing; the % button fits to width." },
@@ -2062,8 +2150,13 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
               </button>
               <button data-tour="editor-add-image" type="button" onClick={() => imageInputRef.current?.click()}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-2.5 py-1 text-[12px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(168,85,247,0.9)] ring-1 ring-white/15 transition duration-200 hover:scale-[1.03] hover:brightness-110">
-                <ImagePlus className="h-3.5 w-3.5" />{tr ? "Görsel / İmza Ekle" : "Add Image / Signature"}
+                <ImagePlus className="h-3.5 w-3.5" />{tr ? "Görsel Ekle" : "Add Image"}
               </button>
+              <button type="button" onClick={() => setSignOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-rose-600 px-2.5 py-1 text-[12px] font-bold text-white shadow-[0_10px_24px_-12px_rgba(236,72,153,0.9)] ring-1 ring-white/15 transition duration-200 hover:scale-[1.03] hover:brightness-110">
+                <PenLine className="h-3.5 w-3.5" />{tr ? "İmza Çiz" : "Draw Signature"}
+              </button>
+              {signOpen && <SignaturePadDialog tr={tr} onClose={() => setSignOpen(false)} onDone={(url) => { setSignOpen(false); addImageUrl(url, 0.28); }} />}
               <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/jpg,image/webp" className="hidden" onChange={(e) => { addImageFile(e.target.files?.[0]); e.target.value = ""; }} />
             </div>
 
@@ -2162,12 +2255,12 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
               </label>
               <label className="flex items-center gap-1.5 text-[12px] font-medium text-slate-300">
                 Font
-                <select value={font} onMouseDown={captureSelectionForPicker} onChange={(e) => applyFont(e.target.value as FontKey)} className="max-w-[10.5rem] rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-white">
-                  <optgroup label={tr ? "Belgenizle aynı ölçüde (Word/Office)" : "Same metrics as your document"}>
-                    {METRIC_KEYS.map((f) => <option key={f} value={f} className="text-black" style={{ fontFamily: FONT_CSS[f] }}>{FONT_MENU[f]}</option>)}
+                <select value={font} onMouseDown={captureSelectionForPicker} onChange={(e) => applyFont(e.target.value as FontKey)} className="max-w-[10.5rem] rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-white [color-scheme:dark]">
+                  <optgroup className="bg-slate-900 text-slate-400" label={tr ? "Belgenizle aynı ölçüde (Word/Office)" : "Same metrics as your document"}>
+                    {METRIC_KEYS.map((f) => <option key={f} value={f} className="bg-slate-900 text-white" style={{ fontFamily: FONT_CSS[f] }}>{FONT_MENU[f]}</option>)}
                   </optgroup>
-                  <optgroup label={tr ? "Diğer fontlar" : "More fonts"}>
-                    {OTHER_FONT_KEYS.map((f) => <option key={f} value={f} className="text-black" style={{ fontFamily: FONT_CSS[f] }}>{FONT_MENU[f]}</option>)}
+                  <optgroup className="bg-slate-900 text-slate-400" label={tr ? "Diğer fontlar" : "More fonts"}>
+                    {OTHER_FONT_KEYS.map((f) => <option key={f} value={f} className="bg-slate-900 text-white" style={{ fontFamily: FONT_CSS[f] }}>{FONT_MENU[f]}</option>)}
                   </optgroup>
                 </select>
               </label>
@@ -2252,10 +2345,12 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
             {/* Sağ: büyük düzenleme alanı */}
             <div className="min-w-0 flex-1 overflow-auto p-2 sm:p-6">
               {/* Önizleme notu — görünür yerde (sayfanın başında) */}
+              {pageEls.some((e) => e.type === "text" && (e.ocr || e.inv)) && (
               <div className="mx-auto mb-3 flex max-w-xl items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.09] px-3 py-2 text-[12px] leading-snug text-amber-200">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>{tr ? "Önizleme notu: Bir yazıyı düzenlerken beliren beyaz örtü üst/alt çizgilere taşabilir — bu yalnızca önizlemedir; indirdiğiniz PDF'te o çizgiler korunur." : "Preview note: while editing a line, the white cover may overlap the lines above/below — this is preview only; those lines are kept in the downloaded PDF."}</p>
               </div>
+              )}
               {showPreviewMark && (
                 <div className="mx-auto mb-3 flex max-w-xl items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.09] px-3 py-2 text-[12px] leading-snug text-amber-200">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -2305,12 +2400,13 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
                   {/* KAPAK katmanı: aktif/kaydırılan metinlerin ORİJİNAL konumunu arka planla ört.
                       İçerik katmanının ALTINDA kalır → sağa kaydırılan komşu metin, örtülen orijinalin
                       ÜSTÜNE net biner (paint sırası sorunu çözülür). */}
-                  {pageEls.map((el) => {
+                  {pageEls.map((el) => rotatedLayer(el, (() => {
                     if (el.type !== "text" || isDeleted(el.id)) return null;
                     const shift = shifts.get(el.id) ?? 0;
                     const ed = edits.get(el.id);
                     const activeCover = selected === el.id || multiSel.has(el.id) || (!!ed && !isDecoOnly(el, ed)) || shift > 0.5 || underDeletedImg.has(el.id);
-                    if (!activeCover) return null;
+                    // Harfleri sayfadan zaten gizlenen ya da hiç değişmemiş yazıda kapak çizilmez (çizgiler kalır).
+                    if (!activeCover || hiddenText.has(el.id) || isUntouched(el, shift)) return null;
                     // Yazısı boşaltılmış metin silinmiş bir görselin (rozet/zemin) altındaysa kapak çizilmez:
                     // eski (görselden örneklenen) renkle kalan kapak, görsel silinince geride çizgi/bant gibi kalıyordu.
                     if (underDeletedImg.has(el.id) && ed && typeof ed.text === "string" && ed.text.trim() === "") return null;
@@ -2318,9 +2414,9 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
                     const [cy0, cy1] = coverY(el);
                     const cx0 = el.ink ? Math.min(x0, el.ink[0]) : x0, cx1 = el.ink ? Math.max(x1, el.ink[2]) : x1;
                     return <div key={`cover_${el.id}`} className="pointer-events-none absolute" style={{ left: cx0 * scale - 1, top: cy0 * scale - 1, width: Math.max((cx1 - cx0 + Math.max(0, shift)) * scale, 4) + 2, height: Math.max((cy1 - cy0) * scale, 6) + 2, backgroundColor: bgFor(el.id) }} />;
-                  })}
+                  })()))}
                   {/* İçerik katmanı — mevcut öğeler (görseller altta) */}
-                  {pageElsStacked.map((el) => {
+                  {pageElsStacked.map((el) => rotatedLayer(el, (() => {
                     const [x0, y0, x1, y1] = el.bbox;
                     const del = isDeleted(el.id);
                     const shift = shifts.get(el.id) ?? 0;
@@ -2372,6 +2468,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
                     // alttaki orijinal asla görünmesin). Boyut, içerikten BAĞIMSIZ.
                     const eb = { left: x0 * scale, top: y0 * scale, width: Math.max((x1 - x0) * scale, 4), height: Math.max((y1 - y0) * scale, 6) } as const;
                     if (del) {
+                      if (hiddenText.has(el.id)) return null;
                       // Silinmiş metin → orijinali arka plan rengiyle kapat. Tıklayınca GERİ GELMEZ (Geri Al / Ctrl+Z kullanılır).
                       return <div key={el.id} className="pointer-events-none absolute" style={{ ...eb, top: coverY(el)[0] * scale, height: Math.max((coverY(el)[1] - coverY(el)[0]) * scale, 6), backgroundColor: bgFor(el.id) }} />;
                     }
@@ -2415,6 +2512,8 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
                     const containerTop = eb.top + mdy * scale;
                     const frameW = Math.max(_txtW * scale * _fit, 10);
                     const single = selected === el.id && !multiSel.size;
+                    // Yalnız seçili: özgün yazı altta aynen görünür; üstteki kutu saydam (imleç görünür).
+                    const untouched = isUntouched(el, shift);
                     const downFrame = (e: React.PointerEvent) => startFrameDrag(e, "el", el.id, x0 + shift + mdx, y0 + mdy, Math.max(_txtW, 4), y1 - y0, mdx, mdy);
                     return (
                       <div key={el.id} className="absolute" style={{ left: containerLeft, top: containerTop }}>
@@ -2431,14 +2530,14 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
                           onClick={(e) => { e.stopPropagation(); selectEl(el, e.ctrlKey || e.metaKey || e.shiftKey); }}
                           onFocus={() => { if (!multiSel.size) selectEl(el); }}
                           className={`outline-none ${sel ? "ring-2 ring-cyan-500" : ""}`}
-                          style={{ position: "absolute", left: 0, top: textTop, textAlign: "left", color: elColor(el), fontSize: `${fsPx}px`, lineHeight: 1, fontWeight: elBold(el) ? 700 : 400, fontStyle: elItalic(el) ? "italic" : "normal", textDecoration: deco, fontFamily: elCss(el), padding: 0, backgroundColor: el.type === "text" && !el.ocr && !el.inv ? "transparent" : bgFor(el.id),
+                          style={{ position: "absolute", left: 0, top: textTop, textAlign: "left", color: untouched ? "transparent" : elColor(el), caretColor: elColor(el), fontSize: `${fsPx}px`, lineHeight: 1, fontWeight: elBold(el) ? 700 : 400, fontStyle: elItalic(el) ? "italic" : "normal", textDecoration: deco, fontFamily: elCss(el), padding: 0, backgroundColor: el.type === "text" && !el.ocr && !el.inv ? "transparent" : bgFor(el.id),
                             // Orijinal harf/kelime aralığı + yatay ölçek (Tc/Tw/Tz) — sunucu çizimiyle aynı.
                             letterSpacing: _sp.cs ? `${_sp.cs * scale * _fit}px` : undefined,
                             wordSpacing: _sp.ws ? `${_sp.ws * scale * _fit}px` : undefined,
                             transform: _sp.hs !== 1 ? `scaleX(${_sp.hs})` : undefined, transformOrigin: "left center" }} />
                       </div>
                     );
-                  })}
+                  })()))}
                   {/* Eklenen metinler — çerçeveden tutup serbest taşınır */}
                   {pageAdded.map((a) => {
                     const [x0, y0] = a.bbox;

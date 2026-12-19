@@ -48,8 +48,8 @@ function Header({
   const tr = language === "tr";
   return (
     <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#0b1020]/70 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
-        <a href={tr ? "/" : "/en"} className="flex items-center gap-2">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:px-5">
+        <a href={tr ? "/" : "/en"} className="flex shrink-0 items-center gap-2">
           <img src="/emblem.png" alt="" className="h-8 w-8 object-contain" />
           <span className="hidden whitespace-nowrap text-sm font-bold tracking-tight text-white min-[430px]:inline">PDF Platform</span>
         </a>
@@ -57,7 +57,8 @@ function Header({
           <a href={tr ? "/blog" : "/en/blog"} className="hidden rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-300 transition hover:text-white sm:inline-block">Blog</a>
           {/* Dil değiştirici — doğrudan girişte (Google'dan gelen) kullanıcı dili değiştirebilsin */}
           <ThemeToggle tr={tr} />
-          <div className="flex items-center rounded-lg border border-white/10 p-0.5 text-xs font-bold">
+          <button type="button" onClick={() => onSwitchLanguage(tr ? "en" : "tr")} aria-label={tr ? "Switch to English" : "Türkçe'ye geç"} className="h-9 rounded-lg border border-white/10 px-2.5 text-xs font-bold text-slate-300 sm:hidden">{tr ? "EN" : "TR"}</button>
+          <div className="hidden items-center rounded-lg border border-white/10 p-0.5 text-xs font-bold sm:flex">
             <button type="button" onClick={() => onSwitchLanguage("tr")} aria-pressed={tr} className={`min-h-[36px] rounded-md px-2.5 py-1 transition ${tr ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"}`}>TR</button>
             <button type="button" onClick={() => onSwitchLanguage("en")} aria-pressed={!tr} className={`min-h-[36px] rounded-md px-2.5 py-1 transition ${!tr ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"}`}>EN</button>
           </div>
@@ -65,7 +66,7 @@ function Header({
             <button type="button" onClick={onOpenApp} className="min-h-[40px] whitespace-nowrap rounded-lg bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15">{tr ? "Uygulamaya git" : "Open app"}</button>
           ) : (
             <>
-              <button type="button" data-auth-cta onClick={onLogin} className="min-h-[40px] whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-300 transition hover:text-white">{tr ? "Giriş yap" : "Log in"}</button>
+              <button type="button" data-auth-cta onClick={onLogin} className="min-h-[40px] whitespace-nowrap rounded-lg px-2 sm:px-3 py-1.5 text-sm font-semibold text-slate-300 transition hover:text-white">{tr ? "Giriş yap" : "Log in"}</button>
               <button type="button" data-auth-cta onClick={onRegister} className="min-h-[40px] whitespace-nowrap rounded-lg bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15">{tr ? "Üye Ol" : "Sign up"}</button>
             </>
           )}

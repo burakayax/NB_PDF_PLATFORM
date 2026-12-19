@@ -1,4 +1,5 @@
 import { ToolPlanGate } from "./ToolPlanGate";
+import { ToolIntro } from "./ToolIntro";
 import { ToolLangLink } from "../common/ToolLangLink";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { useEffect, useState } from "react";
@@ -142,9 +143,7 @@ export function GuestSeoToolPage({ slug, language, onLogin, onRegister, children
             {seo?.h1 ?? slug}
           </h1>
           {seo?.intro && (
-            <p className="nbs-hide mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-slate-400">
-              {seo.intro}
-            </p>
+            <ToolIntro text={seo.intro} tr={tr} />
           )}
           {/* Puan satırı: hem oyunu değiştirmek isteyenin geri dönebileceği yer,
               hem de yıldızların sayfada GÖRÜNÜR olması (arama sonucunda yıldız

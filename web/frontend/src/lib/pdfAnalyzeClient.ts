@@ -21,11 +21,12 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
 /** Sayfayı ekran dışında yüksek çözünürlükte çizer (renk örnekleme / OCR için). */
-async function renderPage(page: PdfPage, targetScale: number): Promise<{ canvas: HTMLCanvasElement; scale: number }> {
-  const base = page.getViewport({ scale: 1 });
+async function renderPage(page: PdfPage, targetScale: number, turn = 0): Promise<{ canvas: HTMLCanvasElement; scale: number }> {
+  const rotation = (page.rotate + turn) % 360;
+  const base = page.getViewport({ scale: 1, rotation });
   // Büyük sayfalarda bellek sınırı: ~12 MP.
   const s = Math.min(targetScale, Math.sqrt(12_000_000 / Math.max(1, base.width * base.height)));
-  const vp = page.getViewport({ scale: s });
+  const vp = page.getViewport({ scale: s, rotation });
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(vp.width);
   canvas.height = Math.ceil(vp.height);
@@ -39,10 +40,10 @@ async function renderPage(page: PdfPage, targetScale: number): Promise<{ canvas:
  * zemin rengi (en sık), kutu içinde zeminden EN UZAK piksellerin ortalaması = yazı rengi
  * (kenar yumuşatma açık tonlarını dışarıda bırakır). Rengi zaten olanlara dokunmaz.
  */
-export async function fillPageTextColors(doc: PdfDoc, pageIndex: number, elements: PdfElement[]): Promise<PdfElement[]> {
+export async function fillPageTextColors(doc: PdfDoc, pageIndex: number, elements: PdfElement[], turn = 0): Promise<PdfElement[]> {
   if (!elements.some((e) => e.type === "text" && (!e.color || ((e.ocr || e.inv) && !e.ink)))) return elements;
   const page = await doc.getPage(pageIndex + 1);
-  const { canvas, scale } = await renderPage(page, 3);
+  const { canvas, scale } = await renderPage(page, 3, turn);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return elements;
   const colored = elements.map((el) => (el.type !== "text" || el.color ? el : sampleColor(el)));
@@ -203,6 +204,36 @@ export function mergeInvisibleWords(analysis: PdfAnalysis): PdfAnalysis {
   return { ...analysis, pages };
 }
 
+/**
+ * Yan / baş aşağı TARANMIŞ sayfaları bulur (yazı katmanı yok → sunucu yönü bilemez). Sayfa küçük
+ * çizilip tanınır; güven düşükse diğer üç yön de denenir, belirgin biçimde iyi okunan yön seçilir.
+ * Dönüş: {sayfa dizini: ek dönüş}; düz sayfalar yer almaz.
+ */
+export async function detectScanTurns(doc: PdfDoc, analysis: PdfAnalysis): Promise<Record<number, number>> {
+  const targets = scannedPageIndexes(analysis).filter((i) => !analysis.pages[i].turn).slice(0, 30);
+  const out: Record<number, number> = {};
+  if (!targets.length) return out;
+  const { ocrImagesToLines } = await import("./ocr");
+  const score = async (pi: number, turn: number) => {
+    const { canvas } = await renderPage(await doc.getPage(pi + 1), 1.6, turn);
+    const [lines] = await ocrImagesToLines([canvas]);
+    // Güvenle okunan ≥4 harfli kelime sayısı. Yan/ters yazıda Tesseract tek-iki harflik güvenli
+    // çöp üretebiliyor (ölçüldü: harf sayısı yanıltıcı), uzun güvenli kelime ise hiç çıkmıyor.
+    return lines.flatMap((l) => l.words).filter((w) => w.conf >= 80 && w.text.replace(/[^\p{L}\p{N}]/gu, "").length >= 4).length;
+  };
+  for (const pi of targets) {
+    const upright = await score(pi, 0);
+    if (upright >= 5) continue;
+    let best = 0, bestScore = upright;
+    for (const turn of [90, 270, 180]) {
+      const s = await score(pi, turn);
+      if (s > bestScore) { best = turn; bestScore = s; }
+    }
+    if (best && bestScore >= 5 && bestScore > upright * 2) out[pi] = best;
+  }
+  return out;
+}
+
 export async function ocrScannedPagesLocal(
   doc: PdfDoc,
   analysis: PdfAnalysis,
@@ -215,7 +246,7 @@ export async function ocrScannedPagesLocal(
   const canvases: HTMLCanvasElement[] = [];
   const scales: number[] = [];
   for (const pi of targets) {
-    const { canvas, scale } = await renderPage(await doc.getPage(pi + 1), 3.5);
+    const { canvas, scale } = await renderPage(await doc.getPage(pi + 1), 3.5, analysis.pages[pi].turn);
     canvases.push(canvas); scales.push(scale);
   }
   const lines = await ocrImagesToLines(canvases, (p) => onProgress?.(p.ratio));

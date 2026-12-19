@@ -3,9 +3,8 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { zipSync } from "fflate";
 import { TOOL_IO, fileKind, toolAccepts } from "../lib/chain/toolIo";
 import { expandOutputs, targetsFor } from "../lib/chain/targets";
-import { FLOWS } from "../lib/chain/flows";
 import { NEXT } from "../lib/chain/next";
-import { addOutput, getChain, markSent, resetChain, startFlow } from "../lib/chain/store";
+import { addOutput, getChain, markSent, resetChain } from "../lib/chain/store";
 import { installChainCapture } from "../lib/chain/capture";
 import { findToolInput, putFiles } from "../lib/chain/deliver";
 import { ToolResultPanel } from "../components/common/ToolResultPanel";
@@ -96,15 +95,6 @@ describe("zincirleme: hiçbir araç eşlenmemiş kalmaz", () => {
     expect(out.map((f) => [f.name, f.type])).toEqual([["1.png", "image/png"], ["2.png", "image/png"]]);
   });
 
-  it("hazır akışların her adımı bir öncekinin çıktısını alabilir", () => {
-    expect(FLOWS.length).toBeGreaterThanOrEqual(4);
-    for (const f of FLOWS) {
-      f.steps.slice(1).forEach((to, i) => {
-        const outs = TOOL_IO[f.steps[i]!]!.out;
-        expect(outs.some((e) => toolAccepts(to, `x.${e}`)), `${f.id}: ${f.steps[i]} -> ${to}`).toBe(true);
-      });
-    }
-  });
 });
 
 describe("zincirleme: adımlar", () => {
@@ -127,12 +117,6 @@ describe("zincirleme: adımlar", () => {
     addOutput("watermark", [file("bb.pdf")]);
     addOutput("watermark", [file("bb.pdf")]);
     expect(getChain().steps.map((s) => s.slug)).toEqual(["compress", "watermark"]);
-  });
-
-  it("hazır akışta ilerleme tutulur", () => {
-    startFlow("kimlik");
-    addOutput("kimlik-karti-tek-sayfa", [file("k.pdf")]);
-    expect(getChain().flow).toEqual({ id: "kimlik", index: 1 });
   });
 
   it("dosya aracın kendi alanına bırakılır", () => {

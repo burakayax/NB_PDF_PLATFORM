@@ -208,8 +208,14 @@ async function main() {
   // yalnız bu parçası değiştirilir.
   const cspler = basliklar.filter((h) => (h.name || "").toLowerCase() === "content-security-policy");
   const mediaEksik = (v) => /media-src /.test(v) && !/media-src [^;]*blob:/.test(v);
-  const cspGuncelMi = !cspler.some((h) => mediaEksik(h.value || ""));
-  console.log(`Content-Security-Policy media-src blob: ${cspGuncelMi ? "zaten var" : "eklenecek"}`);
+  // Masaüstünde "Yazdır" PDF'i gizli bir blob: çerçevesinde açar; frame-src izin vermezse engellenir.
+  const frameEksik = (v) => /frame-src /.test(v) && !/frame-src [^;]*blob:/.test(v);
+  const cspDuzelt = (v) => {
+    const m = mediaEksik(v) ? v.replace("media-src ", "media-src blob: ") : v;
+    return frameEksik(m) ? m.replace("frame-src ", "frame-src blob: ") : m;
+  };
+  const cspGuncelMi = !cspler.some((h) => mediaEksik(h.value || "") || frameEksik(h.value || ""));
+  console.log(`Content-Security-Policy media-src/frame-src blob: ${cspGuncelMi ? "zaten var" : "eklenecek"}`);
 
   if (uygula && !(izinGuncelMi && cspGuncelMi)) {
     // GÜVENLİK AĞI: Okuma yanlış giderse (alan adı değişmiş, sarmal farklı)
@@ -227,7 +233,7 @@ async function main() {
       .map(({ path, name, value }) => ({
         path,
         name,
-        value: name.toLowerCase() === "content-security-policy" && mediaEksik(value) ? value.replace("media-src ", "media-src blob: ") : value,
+        value: name.toLowerCase() === "content-security-policy" ? cspDuzelt(value) : value,
       }));
     yeniBasliklar.push({ path: "/*", name: "Permissions-Policy", value: DOGRU_IZIN });
     writeFileSync(

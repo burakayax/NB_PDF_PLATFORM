@@ -5,7 +5,6 @@
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
 import { PromoStrip, PromoSpacer } from "./PromoStrip";
-import { FlowsButton } from "../chain/ChainBar";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { fillPlanTokens } from "../../lib/planCopy";
 import { isDocToolSlug } from "../../lib/docToolSlugs";
@@ -435,7 +434,7 @@ function Navbar({
           : "bg-black/20 backdrop-blur-md"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-5 max-[379px]:px-3 sm:px-8 h-16 flex items-center justify-between gap-4 max-[379px]:gap-2">
         {/* Logo */}
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -474,7 +473,8 @@ function Navbar({
         </nav>
 
         {/* Right */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 max-[379px]:gap-1.5 shrink-0">
+          <div data-assistant-slot className="empty:hidden lg:hidden" />
           <button
             ref={menuButtonRef}
             type="button"
@@ -1583,9 +1583,10 @@ function Hero({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[17px] font-bold text-white">{tr ? meta.tr : meta.en}</p>
-                    <p className="truncate text-[14px] text-slate-400">{tr ? meta.trDesc : meta.enDesc}</p>
+                    <p className="line-clamp-2 text-[14px] leading-snug text-slate-400 sm:line-clamp-1">{tr ? meta.trDesc : meta.enDesc}</p>
+                    {onDevice && <RunsWhereBadge onDevice language={language} className="mt-1.5 sm:!hidden" />}
                   </div>
-                  {onDevice && <RunsWhereBadge onDevice language={language} className="hidden sm:inline-flex" />}
+                  {onDevice && <span className="hidden shrink-0 sm:block"><RunsWhereBadge onDevice language={language} /></span>}
                 </div>
               );
             })()}
@@ -2664,10 +2665,7 @@ export function LandingPage({
           transition={{ duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >
         {media === "photo" ? (
-          <>
-            <PhotoSections language={language} />
-            <div className="py-6"><FlowsButton language={language} /></div>
-          </>
+          <PhotoSections language={language} />
         ) : media === "video" ? (
           <VideoSections language={language} />
         ) : (
@@ -2681,7 +2679,6 @@ export function LandingPage({
           isAuthenticated={isAuthenticated}
           onRegister={onRegister}
         />
-        <div className="px-4 pb-6"><FlowsButton language={language} /></div>
         <MediaHubStrip language={language} onMediaChange={onMediaChange} />
         <StatsBar language={language} />
         <ProductGallery language={language} onUseWebApp={onUseWebApp} />
