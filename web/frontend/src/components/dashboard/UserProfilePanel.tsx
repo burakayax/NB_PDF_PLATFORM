@@ -18,6 +18,8 @@ import { MarketingConsentCard } from "./MarketingConsentCard";
 type ToastType = "success" | "error" | "loading" | "info";
 
 type UserProfilePanelProps = {
+  /** Paketler ekranını açar (süreli paketi yenilemek için). */
+  onRenew?: () => void;
   user: AuthUser;
   language: Language;
   updateProfile: (input: UpdateProfileInput) => Promise<AuthUser | null>;
@@ -72,7 +74,7 @@ function splitFromName(name: string | null | undefined): { first: string; last: 
   return { first: t.slice(0, i).trim(), last: t.slice(i + 1).trim() };
 }
 
-export function UserProfilePanel({ user, language, updateProfile, showToast, onOpenChangePassword, setInitialPassword, onSubscriptionCancelled, subscriptionExpiry, subscriptionStartedAt, onLogout, accessToken, overrideExpiresAt, basePlan }: UserProfilePanelProps) {
+export function UserProfilePanel({ user, language, updateProfile, showToast, onOpenChangePassword, setInitialPassword, onSubscriptionCancelled, subscriptionExpiry, subscriptionStartedAt, onLogout, accessToken, overrideExpiresAt, basePlan, onRenew }: UserProfilePanelProps) {
   const lang = language;
 
   // ─── Danger zone: hesap silme ─────────────────────────────────────────────
@@ -426,6 +428,16 @@ export function UserProfilePanel({ user, language, updateProfile, showToast, onO
 
             {isPaidPlan && renewalDate !== "—" && (
               <p className="mt-3 text-xs leading-relaxed text-slate-400">{p("autoRenewNote", lang)}</p>
+            )}
+
+            {isPaidPlan && renewalDate !== "—" && onRenew && teamPurchaseRole(user) !== "employee" && (
+              <button
+                type="button"
+                onClick={onRenew}
+                className="mt-4 rounded-xl bg-gradient-to-b from-nb-primary-mid to-nb-primary px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_12px_32px_-10px_rgba(34,211,238,0.45)] transition duration-200 hover:brightness-110"
+              >
+                {p("renewBtn", lang)}
+              </button>
             )}
 
             {!isPaidPlan && (

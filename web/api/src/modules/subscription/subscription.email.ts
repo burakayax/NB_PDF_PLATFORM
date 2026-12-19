@@ -3,6 +3,7 @@ import { env } from "../../config/env.js";
 import { planDefinitions } from "./subscription.config.js";
 import { escapeHtml } from "../../lib/email-html.js";
 import type { Locale } from "../../lib/email-i18n.js";
+import { emailUtm, withUtm } from "../../lib/utm.js";
 import { SELLER } from "../../lib/seller-info.js";
 
 const PRODUCT = "PDF PLATFORM";
@@ -312,8 +313,12 @@ export function createRenewalReminderEmailTemplate({
   lang = "tr",
 }: RenewalReminderInput) {
   const tr = lang === "tr";
-  const safePlan = escapeHtml(planName);
+  const planLabel = planDisplayName(planName, tr);
+  const safePlan = escapeHtml(planLabel);
   const safeDate = escapeHtml(renewalDate);
+  // Paketler ekranı: girişliyse hemen açılır, değilse girişten sonra.
+  const renewUrl = withUtm(`${env.FRONTEND_ORIGIN.replace(/\/$/, "")}/workspace?upgrade=1`, emailUtm("yenileme-hatirlatma"));
+  const renewLabel = tr ? "Paketi yenile" : "Renew plan";
 
   const subject = tr
     ? `Aboneliğiniz yakında sona erecek — ${PRODUCT}`
@@ -337,20 +342,24 @@ export function createRenewalReminderEmailTemplate({
       ${detailTable(rows)}
       <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#6b7280;">${
         tr
-          ? "Devam etmek isterseniz, bitiş tarihinden önce hesabınızdaki Abonelik bölümünden yenileme için onay verebilirsiniz. Hiçbir şey yapmazsanız süre dolunca hesabınız ücretsiz plana döner."
-          : "If you'd like to continue, confirm the renewal from the Subscription section of your account before the end date. If you do nothing, your account returns to the free plan when the period ends."
+          ? "Devam etmek isterseniz aşağıdaki düğmeyle aynı paketi tekrar satın alabilirsiniz. Süreniz bitmeden yenilerseniz kalan günleriniz yeni döneme eklenir. Hiçbir şey yapmazsanız süre dolunca hesabınız ücretsiz plana döner."
+          : "If you'd like to continue, use the button below to buy the same plan again. If you renew before the end date, your remaining days are added to the new period. If you do nothing, your account returns to the free plan when the period ends."
       }</p>
+      ${ctaButton(renewUrl, renewLabel)}
     `,
     footerText: `${PRODUCT} — NB Global Studio`,
     productName: PRODUCT,
+    locale: lang,
   });
 
   const text = [
     subject,
     "",
-    `${tr ? "Plan" : "Plan"}: ${planName}`,
+    `${tr ? "Plan" : "Plan"}: ${planLabel}`,
     `${tr ? "Bitiş tarihi" : "End date"}: ${renewalDate}`,
     ...(amount && currency ? [`${tr ? "Tutar" : "Amount"}: ${amount} ${currency}`] : []),
+    "",
+    `${renewLabel}: ${renewUrl}`,
   ].join("\n");
 
   return { subject, html, text };
