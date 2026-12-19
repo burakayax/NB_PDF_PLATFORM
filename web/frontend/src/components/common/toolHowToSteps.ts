@@ -724,12 +724,12 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
     [
       { title: "Belgeni seç, fotoğrafı ekle", detail: "Belge türünü, basılacak yüzü ve sayfa düzenini seç; sonra ön ve arka yüzün fotoğrafını ekle." },
       { title: "Kenarları ayarla", detail: "Açılan pencerede belgeyi kutunun içine al. Fotoğraf yan çekildiyse «Köşeleri işaretle» ile dört köşeyi göster, «Tamam»a bas." },
-      { title: "«PDF Oluştur»a bas ve indir", detail: "Belge tek A4 sayfaya yerleşir. Önce «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
+      { title: "«PDF Oluştur»a bas ve indir", detail: "Belge tek A4 sayfaya yerleşir. Renkli ya da fotokopi görünümünü seç; «Önizle» ile bakabilir, istersen filigran ekleyebilirsin." },
     ],
     [
       { title: "Choose the document, add photos", detail: "Pick the document type, the sides to print and the page layout, then add the front and back photos." },
       { title: "Set the edges", detail: "In the window that opens, fit the box around the document. If the photo is tilted use “Mark corners”, then click Done." },
-      { title: "Click Create PDF and download", detail: "The document is placed on one A4 page. Preview it first, and add a watermark if you like." },
+      { title: "Click Create PDF and download", detail: "The document is placed on one A4 page. Choose colour or photocopy, preview it, and add a watermark if you like." },
     ],
     {
       tr: "Belgeyi ne kadar yakından çekersen sonuç o kadar net olur. Düz bir zemine koy, ışık yansımasın. Kimlik, ehliyet, pasaport ve kartlar gerçek boyda basılır; yazdırırken «Gerçek boyut» ya da %100 seç.",
