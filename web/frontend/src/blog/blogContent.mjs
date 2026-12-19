@@ -2582,7 +2582,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf-dondurme-kaydetme",
       date: "2026-07-06",
-      updated: "2026-07-06",
+      updated: "2026-12-19",
       readMinutes: 5,
       tags: { tr: ["PDF Düzenle", "Döndürme", "Ücretsiz"], en: ["Edit PDF", "Rotate", "Free"] },
       accent: "emerald",
@@ -2643,9 +2643,9 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Why Your PDF Opens Sideways, and How to Fix It",
+      title: "Upside-Down or Sideways PDF? Rotate It and Save",
       description:
-        "Rotate sideways or upside-down pages and save the new orientation for good, in your browser without signing up. Covers view versus saved rotation.",
+        "Fix an upside-down or sideways PDF: rotate the pages, save them that way and see why the viewer's rotate button does not stick. No signup.",
       excerpt:
         "The rotate button in a PDF viewer only turns your screen. Here is how to change the pages themselves, so they look right for everyone who opens the file.",
       blocks: [
@@ -2677,6 +2677,7 @@ export const BLOG_POSTS = [
         { t: "p", x: "The easiest fix is not needing one. Choose the correct paper orientation on the scanner, load the feeder with the stack facing the same way, and hold the phone parallel to the page. That removes most of the work that would otherwise follow." },
       ],
       faq: [
+        { q: "I scanned a document upside down. How do I fix it?", a: "Open the file in the Rotate PDF tool, turn the upside-down page twice (180 degrees) and download the result. There is no need to scan it again." },
         { q: "Does rotating reduce image quality?", a: "No. The page is not redrawn; only its orientation changes. Text and images stay exactly as they were." },
         { q: "Can I rotate all pages at once?", a: "Yes. You can turn the whole document the same way or choose page by page. The second option suits documents with mixed orientations." },
         { q: "Does file size change after rotating?", a: "There is no meaningful change; only the pages' orientation information differs." },
