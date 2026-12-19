@@ -24,40 +24,52 @@ import {
 
 const PREVIEW_PX = 1500;
 
-type Preset = { id: string; tr: string; en: string; header: Slot3; footer: Slot3 };
-const PRESETS: Preset[] = [
-  { id: "num", tr: "Sayfa Numarası", en: "Page Number", header: EMPTY_SLOT, footer: { left: "", center: "{sayfa}", right: "" } },
-  { id: "pt", tr: "Sayfa / Toplam", en: "Page / Total", header: EMPTY_SLOT, footer: { left: "", center: "{sayfa} / {toplam}", right: "" } },
-  { id: "sayfa", tr: "Sayfa 1 / 5", en: "Page 1 of 5", header: EMPTY_SLOT, footer: { left: "", center: "Sayfa {sayfa} / {toplam}", right: "" } },
-  { id: "right", tr: "Sağ Altta Numara", en: "Number, Bottom Right", header: EMPTY_SLOT, footer: { left: "", center: "", right: "{sayfa}" } },
-  { id: "name1", tr: "Dosya Adı", en: "File Name", header: { left: "{dosya}", center: "", right: "" }, footer: EMPTY_SLOT },
-  { id: "name", tr: "Dosya Adı + Numara", en: "File Name + Number", header: { left: "{dosya}", center: "", right: "" }, footer: { left: "", center: "", right: "Sayfa {sayfa} / {toplam}" } },
-  { id: "date1", tr: "Tarih", en: "Date", header: { left: "", center: "", right: "{tarih}" }, footer: EMPTY_SLOT },
-  { id: "date", tr: "Tarih + Numara", en: "Date + Number", header: { left: "", center: "", right: "{tarih}" }, footer: { left: "", center: "", right: "{sayfa}" } },
-  { id: "full", tr: "Dosya Adı + Tarih + Numara", en: "File Name + Date + Number", header: { left: "{dosya}", center: "", right: "{tarih}" }, footer: { left: "", center: "{sayfa} / {toplam}", right: "" } },
-  { id: "conf", tr: "Gizlilik Notu", en: "Confidentiality Note", header: { left: "", center: "GİZLİDİR", right: "" }, footer: { left: "{dosya}", center: "", right: "{sayfa} / {toplam}" } },
-  { id: "draft", tr: "Taslak", en: "Draft", header: { left: "", center: "TASLAK", right: "" }, footer: { left: "", center: "{sayfa}", right: "" } },
-];
+type Texts = { header: Slot3; footer: Slot3 };
+/** Sütun biçimi: [punto, renk, kalın]. `rule`: ayırıcı çizginin rengi. */
+type Look = { left?: [string, string, boolean]; center?: [string, string, boolean]; right?: [string, string, boolean]; rule?: string };
+type Preset = Texts & { id: string; tr: string; en: string; enTexts?: Texts; headerLook?: Look; footerLook?: Look };
 
-/** Hazır düzenin küçük kâğıt çizimi: yazı nereye geliyorsa orada renkli çizgi durur. */
-function PresetThumb({ header, footer }: { header: Slot3; footer: Slot3 }) {
-  const row = (slot: Slot3) => (
-    <span className="flex h-[5px] items-center justify-between">
-      {[slot.left, slot.center, slot.right].map((v, i) => (
-        <span key={i} className={`h-full w-[13px] rounded-full ${v ? "bg-cyan-500" : "bg-transparent"}`} />
-      ))}
-    </span>
-  );
-  return (
-    <span aria-hidden className="flex h-[68px] w-[52px] flex-col justify-between rounded-[4px] bg-white p-[5px] shadow-md">
-      {row(header)}
-      <span className="space-y-[4px]">
-        {[100, 85, 100, 70].map((w, i) => <span key={i} className="block h-[2px] rounded-full bg-slate-300" style={{ width: `${w}%` }} />)}
-      </span>
-      {row(footer)}
-    </span>
-  );
-}
+const NAVY = "#1e3a8a";
+const GREY = "#555555";
+const s3 = (left: string, center: string, right: string): Slot3 => ({ left, center, right });
+const PAGE_TR = "Sayfa {sayfa} / {toplam}";
+const PAGE_EN = "Page {sayfa} of {toplam}";
+
+const PRESETS: Preset[] = [
+  { id: "num", tr: "Sayfa Numarası", en: "Page Number", header: EMPTY_SLOT, footer: s3("", "{sayfa}", "") },
+  { id: "pt", tr: "Sayfa / Toplam", en: "Page / Total", header: EMPTY_SLOT, footer: s3("", "{sayfa} / {toplam}", "") },
+  { id: "sayfa", tr: "Sayfa 1 / 5", en: "Page 1 of 5", header: EMPTY_SLOT, footer: s3("", PAGE_TR, ""), enTexts: { header: EMPTY_SLOT, footer: s3("", PAGE_EN, "") }, footerLook: { rule: "#cbd5e1" } },
+  { id: "right", tr: "Sağ Altta Numara", en: "Number, Bottom Right", header: EMPTY_SLOT, footer: s3("", "", "{sayfa}"), footerLook: { right: ["11", NAVY, true] } },
+  { id: "name1", tr: "Dosya Adı", en: "File Name", header: s3("{dosya}", "", ""), footer: EMPTY_SLOT, headerLook: { left: ["10", NAVY, true], rule: NAVY } },
+  {
+    id: "name", tr: "Dosya Adı + Numara", en: "File Name + Number",
+    header: s3("{dosya}", "", ""), footer: s3("", "", PAGE_TR), enTexts: { header: s3("{dosya}", "", ""), footer: s3("", "", PAGE_EN) },
+    headerLook: { left: ["10", NAVY, true], rule: NAVY }, footerLook: { right: ["9", GREY, false], rule: NAVY },
+  },
+  { id: "date1", tr: "Tarih", en: "Date", header: s3("", "", "{tarih}"), footer: EMPTY_SLOT, headerLook: { right: ["10", GREY, false] } },
+  {
+    id: "date", tr: "Tarih + Numara", en: "Date + Number",
+    header: s3("", "", "{tarih}"), footer: s3("", "", PAGE_TR), enTexts: { header: s3("", "", "{tarih}"), footer: s3("", "", PAGE_EN) },
+    headerLook: { right: ["9", GREY, false], rule: "#cbd5e1" }, footerLook: { right: ["9", GREY, false], rule: "#cbd5e1" },
+  },
+  {
+    id: "full", tr: "Kurumsal Rapor", en: "Corporate Report",
+    header: s3("{dosya}", "", "{tarih}"), footer: s3("", PAGE_TR, ""), enTexts: { header: s3("{dosya}", "", "{tarih}"), footer: s3("", PAGE_EN, "") },
+    headerLook: { left: ["11", NAVY, true], right: ["9", GREY, false], rule: NAVY }, footerLook: { center: ["9", NAVY, false], rule: NAVY },
+  },
+  {
+    id: "conf", tr: "Gizlilik Notu", en: "Confidentiality Note",
+    header: s3("", "", "GİZLİ BELGE"), footer: s3("Bu belge gizlidir; izinsiz çoğaltılamaz ve paylaşılamaz.", "", PAGE_TR),
+    enTexts: { header: s3("", "", "CONFIDENTIAL"), footer: s3("This document is confidential. Do not copy or share.", "", PAGE_EN) },
+    headerLook: { right: ["11", "#b91c1c", true], rule: "#b91c1c" }, footerLook: { left: ["8", GREY, false], right: ["8", GREY, false], rule: "#b91c1c" },
+  },
+  {
+    id: "draft", tr: "Taslak", en: "Draft",
+    header: s3("TASLAK SÜRÜM", "", "{tarih}"), footer: s3("Onaylanmamıştır; yalnızca inceleme içindir.", "", PAGE_TR),
+    enTexts: { header: s3("DRAFT", "", "{tarih}"), footer: s3("Not approved. For review only.", "", PAGE_EN) },
+    headerLook: { left: ["11", "#c2410c", true], right: ["9", GREY, false], rule: "#c2410c" }, footerLook: { left: ["8", GREY, false], right: ["8", GREY, false], rule: "#c2410c" },
+  },
+];
 
 const T = {
   tr: {
@@ -182,6 +194,20 @@ const toPartStyle = (s: StyleState): PartStyle => {
     rule: s.rule, ruleColor: s.ruleColor, ruleWidth: num(s.ruleWidth, 0.5),
   };
 };
+
+/** Hazır düzenin biçimini uygular; kullanıcının kenar uzaklıkları korunur. */
+function withLook(prev: StyleState, look: Look = {}): StyleState {
+  const base = defaultStyle();
+  const col = (c?: [string, string, boolean]): ColState => (c ? { size: c[0], color: c[1], bold: c[2] } : base.cols.left);
+  return {
+    ...base,
+    edge: prev.edge,
+    side: prev.side,
+    cols: { left: col(look.left), center: col(look.center), right: col(look.right) },
+    rule: !!look.rule,
+    ruleColor: look.rule ?? base.ruleColor,
+  };
+}
 
 /**
  * Kutuda KOD değil, o an önizlenen sayfanın GERÇEK değeri görünür (ör. «3 / 30»).
@@ -752,24 +778,24 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
 
           <section aria-label={t.presets}>
             <p className={heading}>{t.presets}</p>
-            <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {PRESETS.map((p) => {
-                const on = samePair(cur, p);
+                const texts = !tr && p.enTexts ? p.enTexts : p;
+                const on = samePair(cur, texts);
                 return (
                   <button
                     key={p.id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setCur({ header: p.header, footer: p.footer })}
-                    className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 px-1.5 py-2.5 text-center text-[12px] font-semibold leading-tight shadow-[0_3px_0_rgba(0,0,0,0.35)] transition active:translate-y-[2px] active:shadow-none ${on ? "border-cyan-400 bg-cyan-400/15 text-cyan-100" : "border-white/10 bg-white/[0.05] text-slate-200 hover:border-cyan-400/50 hover:bg-white/[0.09]"}`}
+                    onClick={() => {
+                      setCur({ header: texts.header, footer: texts.footer });
+                      setHeaderStyle((st) => withLook(st, p.headerLook));
+                      setFooterStyle((st) => withLook(st, p.footerLook));
+                    }}
+                    className={`inline-flex min-h-[44px] w-full last:col-span-2 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center text-[12.5px] font-bold leading-tight shadow-[0_2px_0_rgba(0,0,0,0.35)] transition active:translate-y-px active:shadow-none ${on ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-white/12 bg-gradient-to-b from-white/[0.09] to-white/[0.03] text-slate-100 hover:border-cyan-400/50 hover:from-cyan-400/20 hover:to-cyan-400/[0.06]"}`}
                   >
-                    {on && (
-                      <span aria-hidden className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400 text-slate-950">
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                    <PresetThumb header={p.header} footer={p.footer} />
-                    <span>{tr ? p.tr : p.en}</span>
+                    {on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+                    {tr ? p.tr : p.en}
                   </button>
                 );
               })}
