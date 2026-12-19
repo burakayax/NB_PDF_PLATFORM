@@ -15,6 +15,7 @@ import { isHeic } from "../../lib/imageEdit";
 import { OPEN_PHOTO_TOOL_EVENT, setPhotoHandoff } from "../../lib/photoNext";
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { isPdfFile, pdfPagesToImages } from "../../lib/pdfPageImages";
+import { stampPreview } from "../../lib/previewStamp";
 
 /** `original`: kullanıcının yüklediği dosya (yeniden kırpmak için), `cropped`: kırpılmış hali. */
 type Slot = { original: File; cropped: Blob; url: string; ratio: number } | null;
@@ -365,8 +366,9 @@ export function IdCardSheetTool({ language }: { language: Language }) {
     try {
       const blob = await buildPdf();
       const pages = await pdfPagesToImages(new File([blob], "onizleme.pdf", { type: "application/pdf" }), 4);
+      const stamped = await Promise.all(pages.map((f) => stampPreview(f, tr ? "ÖNİZLEMEDİR" : "PREVIEW ONLY")));
       previewRef.current?.forEach((u) => URL.revokeObjectURL(u));
-      setPreviewPages(pages.map((f) => URL.createObjectURL(f)));
+      setPreviewPages(stamped.map((b) => URL.createObjectURL(b)));
     } catch {
       setError(tr ? "Önizleme oluşturulamadı. Fotoğraflar bozuk olabilir." : "Could not build the preview. The photos may be corrupt.");
     } finally {

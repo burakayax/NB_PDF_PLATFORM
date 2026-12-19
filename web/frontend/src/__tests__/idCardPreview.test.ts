@@ -15,3 +15,11 @@ describe("kimlik önizlemesi", () => {
     expect(yaml).toMatch(/frame-src [^;"]*blob:/);
   });
 });
+
+describe("kimlik önizlemesi yazısı", () => {
+  it("önizleme resimlerine yazı basılır, indirilen PDF'e basılmaz", () => {
+    const src = readFileSync(resolve(__dirname, "../components/tools/IdCardSheetTool.tsx"), "utf-8");
+    expect(src).toContain('stampPreview(f, tr ? "ÖNİZLEMEDİR" : "PREVIEW ONLY")');
+    expect(src.match(/stampPreview\(/g)).toHaveLength(1);
+  });
+});
