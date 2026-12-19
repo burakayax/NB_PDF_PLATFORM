@@ -81,10 +81,11 @@ describe("ValueMomentNudge — video sonucu", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("video sonucundaki kart ve ölçüm etiketi değişmedi", () => {
+  it("video sonucunda da aynı küçük kutu çıkar, eski büyük kart yok", () => {
     render(<ValueMomentNudge language="tr" source="video_success" />);
     take();
-    expect(screen.getByText("Bu işlemi ücretsiz yaptın 🎉")).toBeTruthy();
-    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_shown", { source: "video_success", variant: "after_download_concrete" });
+    expect(screen.queryByText("Bu işlemi ücretsiz yaptın 🎉")).toBeNull();
+    expect(screen.getByRole("region", { name: "Ücretsiz hesap daveti" })).toBeTruthy();
+    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_shown", { source: "video_success", variant: "after_download_contextual" });
   });
 });

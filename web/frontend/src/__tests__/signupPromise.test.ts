@@ -4,8 +4,6 @@ import { fillPlanTokens } from "../lib/planCopy";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import {
-  FREE_ACCOUNT_UNLOCKS,
-  SIGNIN_ONLY_UNLOCKS,
   SIGNUP_OFFERS,
   offerFor,
 } from "../components/tools/ValueMomentNudge";
@@ -44,28 +42,6 @@ describe("kayıt daveti vaadi", () => {
     const araclar = ucretsizPlanAraclari();
     expect(araclar.length).toBeGreaterThan(5);
     expect(araclar).toContain("merge");
-  });
-
-  it("vaat edilen her araç ücretsiz hesapla gerçekten açık", () => {
-    const ucretsiz = new Set(ucretsizPlanAraclari());
-    const yanlisVaat = FREE_ACCOUNT_UNLOCKS.filter(
-      (u) => !ucretsiz.has(u.feature) && !SIGNIN_ONLY_UNLOCKS.has(u.feature),
-    ).map((u) => u.feature);
-    expect(yanlisVaat).toEqual([]);
-  });
-
-  it("ücretli araçlar ücretsiz diye vaat edilmiyor", () => {
-    // Bunlar ücretli planlara aittir; davette geçerlerse test düşer.
-    // (2026-10-14: PDF→Word, Word→PDF ve PDF→JPG ücretsiz üyeye açıldı → artık bu listede DEĞİL.)
-    const ucretliler = ["pdf-to-excel", "pdf-to-ppt", "ppt-to-pdf", "excel-to-pdf", "html-to-pdf", "watermark", "encrypt"];
-    const sizmis = FREE_ACCOUNT_UNLOCKS.map((u) => u.feature).filter((f) =>
-      ucretliler.includes(f),
-    );
-    expect(sizmis).toEqual([]);
-  });
-
-  it("davet boş değil", () => {
-    expect(FREE_ACCOUNT_UNLOCKS.length).toBeGreaterThanOrEqual(3);
   });
 
   it("araca özel kutuların dayandığı her araç ücretsiz planda", () => {
