@@ -21,6 +21,7 @@ import pikepdf
 
 from app.core import edit_fonts as _ef
 from app.core import edit_html as _eh
+from app.core import edit_rotate as _er
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,36 @@ def blank_image_pixels(pdf: pikepdf.Pdf, page: pikepdf.Page, rects: list[Rect],
     return n
 
 
+# ─── dönük yazı ─────────────────────────────────────────────────────────
+
+def _op_angle(op: dict) -> float:
+    try:
+        return _er.norm_angle(float(op.get("angle") or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _remove_rotated(pdf: pikepdf.Pdf, page: pikepdf.Page, op: dict, ang: float, cx: float, cy: float) -> None:
+    """Dönük bir satırın harflerini siler: taban çizgisi şeridi yerel düzlemde sınanır."""
+    from src.pdfcore import content as _ct
+
+    cb = op.get("clear") or op["bbox"]
+    x0, y0, x1, y1 = (float(v) for v in cb)
+    by_ = float(op["oby"]) if op.get("oby") is not None else float(op["by"])
+    osz = float(op.get("osz") or op.get("size") or max(1.0, (y1 - y0) / 1.2))
+    ins = min(0.3, max(0.0, (x1 - x0) / 4))
+    strip = (x0 + ins, by_ - 0.35 * osz, x1 - ins, by_ - 0.15 * osz)
+
+    def _inside(g: Any) -> bool:
+        if g.clipped or _er.norm_angle(g.slope - ang):
+            return False
+        g2 = _er.local_glyph(g, ang, cx, cy)
+        return g2.x0 < strip[2] and g2.x1 > strip[0] and g2.y0 < strip[3] and g2.y1 > strip[1]
+
+    _ct.remove_in_rects(pdf, page, [_er.rotate_rect((x0, by_ - 1.2 * osz, x1, by_ + 0.5 * osz), ang, cx, cy)],
+                        text=True, glyph_filter=_inside)
+
+
 # ─── ana uygulama ──────────────────────────────────────────────────────────
 
 def apply_edit_ops(
@@ -111,6 +142,7 @@ def apply_edit_ops(
     edit_fonts: dict[str, str],
     font_family_names: dict[str, str],
     orig_paths: dict[str, tuple[str, str]],
+    turns: dict[int, int] | None = None,
 ) -> None:
     """`ops` düzenlemelerini `pdf`'e uygular (yerinde). Biçim: bkz. /edit-text açıklaması.
 
@@ -121,6 +153,8 @@ def apply_edit_ops(
     from src.pdfcore import pages as _pc
 
     n = len(pdf.pages)
+    turns = {i: d for i, d in (turns or {}).items() if 0 <= i < n and d % 360}
+    _er.turn_pages(pdf, turns)
     for pg in pdf.pages:
         try:
             _pc.remove_rotation(pdf, pg)
@@ -255,9 +289,15 @@ def apply_edit_ops(
                 logger.debug("görsel silme atlandı", exc_info=True)
 
         # 1a) VEKTÖR yazı (op.vt): taban çizgisi etrafında ince ŞERİT; dolgu yok.
-        vt_ops = [o for o in text_ops if o.get("vt") and o.get("by") is not None]
+        pw, ph = _pc.page_visual_size(page)
+        cx, cy = pw / 2, ph / 2
+        vt_all = [o for o in text_ops if o.get("vt") and o.get("by") is not None]
+        vt_ops = [o for o in vt_all if not _op_angle(o)]
         # "added" = kullanıcının YENİ eklediği yazı: altındaki hiçbir içerik silinmez ya da örtülmez.
         other_ops = [o for o in text_ops if not o.get("added") and not (o.get("vt") and o.get("by") is not None)]
+        # Dönük yazı: şerit ve harf sınaması yazının YATAY olduğu yerel düzlemde yapılır.
+        for op in [o for o in vt_all if _op_angle(o)]:
+            _remove_rotated(pdf, page, op, _op_angle(op), cx, cy)
         strips: list[Rect] = []
         for op in vt_ops:
             cb = op.get("clear") or op["bbox"]
@@ -267,7 +307,8 @@ def apply_edit_ops(
             ins = min(0.3, max(0.0, (x1 - x0) / 4))
             strips.append((x0 + ins, by_ - 0.35 * osz, x1 - ins, by_ - 0.15 * osz))
         if strips:
-            _ct.remove_in_rects(pdf, page, strips, text=True)
+            _ct.remove_in_rects(pdf, page, strips, text=True,
+                                glyph_filter=lambda g: not g.clipped and not _er.norm_angle(g.slope))
             # Altı çizili yazının ayrı ince çizgisi: yazı genişliğine oturan çizgi kaldırılır.
             try:
                 sc = _ct.scan_page(pdf, page)
@@ -300,6 +341,8 @@ def apply_edit_ops(
                 x0, y0, x1, y1 = (float(v) for v in cb)
                 fill = hex_to_rgb01(op.get("bg")) if op.get("bg") else (1.0, 1.0, 1.0)
                 r_ = (x0, y0, x1, y1)
+                if _op_angle(op):
+                    r_ = _er.rotate_rect(r_, _op_angle(op), cx, cy)
                 regions.append(r_)
                 fills.append((r_, fill))
                 try:
@@ -313,7 +356,8 @@ def apply_edit_ops(
                    image_moves=image_moves, fills=fills, page=page) -> None:
             for r_, fill in fills:
                 cv.rect(r_, fill=fill)
-            for op in text_ops:
+
+            def _draw_text(op: dict) -> None:
                 html = op.get("html")
                 if html:
                     x0, y0, x1, y1 = (float(v) for v in op["bbox"])
@@ -333,10 +377,10 @@ def apply_edit_ops(
                             for ln in _wrap_text(plain, p_, p_, bfs, x1 - x0):
                                 _ef.draw_runs(cv, x0, by0, ln, bfs, (0, 0, 0), p_, p_)
                                 by0 += bfs * 1.28
-                    continue
+                    return
                 t = op.get("text") or ""
                 if not t.strip():
-                    continue
+                    return
                 x0, y0, x1, y1 = (float(v) for v in op["bbox"])
                 fs = float(op.get("size") or 11)
                 by = op.get("by")
@@ -368,7 +412,7 @@ def apply_edit_ops(
                             break
                         _ef.draw_runs(cv, x0, yy, ln, fs, col, _mt[0], _mt[1])
                         yy += lh
-                    continue
+                    return
                 if op.get("wrap"):
                     bfs = _fit_block_size(t, fkey, x1 - x0, y1 - y0, fs)
                     p_ = edit_fonts[fkey]
@@ -379,7 +423,7 @@ def apply_edit_ops(
                         if op.get("bold"):
                             _ef.draw_runs(cv, x0 + max(0.25, bfs * 0.03), yy, ln, bfs, col, p_, p_)
                         yy += lh
-                    continue
+                    return
                 # noshrink → fontu KÜÇÜLTME (komşu metin frontend'de sağa kaydırıldı).
                 if not op.get("noshrink"):
                     if _mt:
@@ -423,19 +467,38 @@ def apply_edit_ops(
                     if not _mt and op.get("bold"):
                         _ef.draw_spaced(cv, _dx + max(0.25, fs * 0.03), baseline, t, fs, col, _pp, _fb, _hs, _cs, _ws)
                     _lines(_dx, _tw2, fs, baseline)
-                    continue
+                    return
                 if _mt:
                     _ef.draw_runs(cv, draw_x, baseline, t, fs, col, _mt[0], _mt[1])
                     _lines(draw_x, tw, fs, baseline)
-                    continue
+                    return
                 p_ = edit_fonts[fkey]
                 shear = 0.2 if op.get("italic") else 0.0
                 cv.text(draw_x, baseline, t, font=p_, size=fs, color=col, shear=shear)
                 if op.get("bold"):
                     cv.text(draw_x + max(0.25, fs * 0.03), baseline, t, font=p_, size=fs, color=col, shear=shear)
                 _lines(draw_x, tw, fs, baseline)
+
+            def _rotated(op: dict, draw: Callable[[dict], None]) -> None:
+                ang = _op_angle(op)
+                if not ang:
+                    draw(op)
+                    return
+                pw_, ph_ = _pc.page_visual_size(page)
+                cv.c.saveState()
+                # reportlab y yukarı: ekranda saat yönü = negatif açı; merkez sayfa ortası.
+                cv.c.translate(pw_ / 2, ph_ / 2)
+                cv.c.rotate(-ang)
+                cv.c.translate(-pw_ / 2, -ph_ / 2)
+                try:
+                    draw(op)
+                finally:
+                    cv.c.restoreState()
+
+            for op in text_ops:
+                _rotated(op, _draw_text)
             # 2a) Yalnız çizgi
-            for op in deco_ops:
+            def _draw_deco(op: dict) -> None:
                 try:
                     dx0, dy0, dx1, _dy1 = (float(v) for v in op["bbox"])
                     dfs = float(op.get("size") or 11)
@@ -447,7 +510,10 @@ def apply_edit_ops(
                     if op.get("strike"):
                         cv.line(dx0, dbase - dfs * 0.30, dx1, dbase - dfs * 0.30, color=dcol, width=dlw)
                 except Exception:
-                    continue
+                    return
+
+            for op in deco_ops:
+                _rotated(op, _draw_deco)
             # 2b) Taşınan mevcut görseller (özgün piksel + saydamlık maskesi)
             for xr, nb in image_moves:
                 try:
@@ -483,6 +549,10 @@ def apply_edit_ops(
 
     if builders:
         _ov.stamp_pages(pdf, builders)
+
+    # Düz çevrilerek düzenlenen sayfalar özgün yönünde görünsün.
+    for i, d in turns.items():
+        pdf.pages[i].obj["/Rotate"] = (360 - d) % 360
 
 
 def _image_by_objnum(pdf: pikepdf.Pdf, objnum: int) -> Any | None:

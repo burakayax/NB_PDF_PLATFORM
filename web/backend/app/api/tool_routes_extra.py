@@ -492,6 +492,7 @@ async def tool_edit_text(
     edits: str = Form("[]"),
     password: str = Form(""),
     store: str = Form(""),
+    turns: str = Form(""),
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ):
     # Not: bu araç misafire de açık (token gerekmez). Kötüye kullanımı boyut (50MB),
@@ -559,6 +560,7 @@ async def tool_edit_text(
             from src.pdfcore import pages as _pc
             from src.pdfcore.errors import PdfPasswordRequired, PdfPasswordWrong
             from app.core import edit_apply as _ea
+            from app.core import edit_rotate as _er
 
             try:
                 doc = _pc.open_pdf(sp, pwd)
@@ -578,7 +580,7 @@ async def tool_edit_text(
                         _orig_paths = {}
                 _ea.apply_edit_ops(
                     doc, ops, edit_fonts=_EDIT_FONTS, font_family_names=_EDIT_FONT_FAMILY,
-                    orig_paths=_orig_paths,
+                    orig_paths=_orig_paths, turns=_er.parse_turns(turns),
                 )
                 _pc.save_pdf(doc, out_p)
                 from src.pdfcore import overlay as _ovl
@@ -882,6 +884,7 @@ async def tool_pdf_analyze(
     file: UploadFile = File(...),
     password: str = Form(""),
     ocr: str = Form(""),
+    turns: str = Form(""),
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ):
     """Her sayfadaki öğeleri (metin span'leri + görseller) bbox/renk/boyutla döndürür
@@ -914,7 +917,9 @@ async def tool_pdf_analyze(
             except (PdfPasswordRequired, PdfPasswordWrong):
                 raise HTTPException(status_code=400, detail="Şifreli PDF için doğru parola gerekli.")
             try:
-                return _an.analyze_pdf(doc, want_ocr=want_ocr)
+                from app.core import edit_rotate as _er
+
+                return _an.analyze_pdf(doc, want_ocr=want_ocr, turns=_er.parse_turns(turns))
             finally:
                 doc.close()
 

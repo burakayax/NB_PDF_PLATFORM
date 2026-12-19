@@ -15,6 +15,7 @@ from typing import Any
 import pikepdf
 
 from app.core import edit_fonts as _ef
+from app.core import edit_rotate as _er
 from src.pdfcore import layout as _lay
 
 logger = logging.getLogger(__name__)
@@ -94,12 +95,40 @@ def _split_wide_gaps(spans: list[list[Any]]) -> list[list[Any]]:
     return out
 
 
-def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any = None) -> dict[str, Any]:
-    """Düzenlenebilir öğeleri döndürür: {"pages": [...], "fonts": {...}}."""
+def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any = None,
+                turns: dict[int, int] | None = None) -> dict[str, Any]:
+    """Düzenlenebilir öğeleri döndürür: {"pages": [...], "fonts": {...}}.
+
+    Yazısı yan/ters sayfalar düz çevrilerek okunur (`pages[i].turn`). `turns`: istemcinin
+    belirlediği yönler (taranmış sayfa). Dönük yazı öğeleri `angle` taşır; `bbox`/`by` değerleri
+    sayfa merkezi etrafında -angle döndürülmüş (yazının yatay olduğu) düzlemdedir."""
+    from src.pdfcore import content as _ct
+
+    with _ct.reuse_scans() as scans:
+        return _analyze(pdf, scans, want_ocr=want_ocr, turns=turns)
+
+
+def _analyze(pdf: pikepdf.Pdf, scans: dict, *, want_ocr: bool, turns: dict[int, int] | None) -> dict[str, Any]:
     from src.pdfcore import content as _ct
     from src.pdfcore import pages as _pc
     from src.pdfcore.pages import page_visual_size
 
+    page_turns = dict(turns or {})
+    for i, pg in enumerate(pdf.pages):
+        if i in page_turns:
+            continue
+        try:
+            probe = _ct.scan_page(pdf, pg)
+            # /Rotate'li sayfada harf açıları zaten GÖRÜNEN yöne göredir.
+            turn = _er.dominant_turn([g for g in probe.glyphs if not g.clipped])
+            if turn:
+                page_turns[i] = turn
+        except Exception:
+            logger.debug("analiz: sayfa %d yönü ölçülemedi", i, exc_info=True)
+    _er.turn_pages(pdf, page_turns)
+    for i in page_turns:
+        if 0 <= i < len(pdf.pages):
+            scans.pop(pdf.pages[i].objgen, None)
     for pg in pdf.pages:
         try:
             _pc.remove_rotation(pdf, pg)
@@ -120,9 +149,9 @@ def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any
         except Exception:
             logger.debug("analiz: sayfa %d taranamadı", pi, exc_info=True)
             sc = _ct.Scan()
-        glyphs = [g for g in sc.glyphs if g.font is not None and (g.ch.strip() or g.ch == " " or not g.ch)]
-        blocks = _lay.build_blocks(glyphs)
-        has_text = any("".join(g.ch for g in sp).strip() for bl in blocks for ln in bl for sp in ln)
+        glyphs = [g for g in sc.glyphs if g.font is not None and not g.clipped and (g.ch.strip() or g.ch == " " or not g.ch)]
+        groups = [(ang, _lay.build_blocks(gl)) for ang, gl in _er.split_by_angle(glyphs, pw / 2, ph / 2)]
+        has_text = any("".join(g.ch for g in sp).strip() for _, bls in groups for bl in bls for ln in bl for sp in ln)
 
         if want_ocr and not has_text:
             try:
@@ -150,7 +179,7 @@ def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any
             except Exception:
                 logger.debug("OCR başarısız → sayfa görüntü olarak kalır", exc_info=True)
 
-        for bi, bl in enumerate(blocks):
+        for bi, (ang, bl) in enumerate((a, b) for a, bls in groups for b in bls):
             for li, ln in enumerate(bl):
                 for si, sp in enumerate(_split_wide_gaps(ln)):
                     txt = "".join(g.ch if g.ch else "�" for g in sp)
@@ -220,13 +249,14 @@ def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any
                         "line": f"{pi}:{bi}:{li}",
                         "inv": all(g.mode == 3 for g in sp),
                         **spc,
+                        **({"angle": ang} if ang else {}),
                         **({"ofont": orig[fname]["key"]} if fname in orig else {}),
                     })
                     ei += 1
         img_rects: list[tuple[float, float, float, float]] = []
         for im in sc.images:
             x0, y0, x1, y1 = im.rect
-            if (x1 - x0) < 4 or (y1 - y0) < 4:
+            if im.clipped or (x1 - x0) < 4 or (y1 - y0) < 4:
                 continue
             img_rects.append(im.rect)
             els.append({
@@ -250,7 +280,8 @@ def analyze_pdf(pdf: pikepdf.Pdf, *, want_ocr: bool = False, reader_factory: Any
                 "bbox": [round(sr[0], 1), round(sr[1], 1), round(sr[2], 1), round(sr[3], 1)],
             })
             ei += 1
-        pages.append({"width": round(pw, 1), "height": round(ph, 1), "elements": els})
+        pages.append({"width": round(pw, 1), "height": round(ph, 1), "elements": els,
+                      **({"turn": page_turns[pi]} if page_turns.get(pi) else {})})
     for e in (e for p_ in pages for e in p_["elements"]):
         if e.get("ofont"):
             used_orig.add(e["ofont"])
