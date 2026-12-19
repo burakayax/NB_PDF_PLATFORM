@@ -133,7 +133,7 @@ export const chainSteps = (page: Page) =>
   });
 
 /** İşi başlatan / bitiren düğmeler. Sıra önemlidir: önce asıl iş, sonra indirme. */
-const BODY_BUTTONS = "button:not(aside *):not(header *):not(nav *):not([role=dialog] *):not([data-testid=chain-pill]):not([disabled])";
+const BODY_BUTTONS = "button:not(aside *):not(header *):not(nav *):not([role=dialog] *):not([disabled])";
 const ACTIONS = [
   "button.primary-action:not([disabled])",
   "main button.bg-gradient-to-r:not([disabled])",
@@ -170,8 +170,7 @@ export async function chainArea(page: Page, source: string) {
   const inPage = page.locator('[data-testid="chain-next"]:not([role="dialog"] *)').first();
   if (await inPage.isVisible().catch(() => false)) return inPage;
   if (!(await page.getByRole("dialog").filter({ hasText: "İşlem zinciri" }).isVisible())) {
-    // Tam ekran düzenleyiciler (ör. imza) yüzen düğmeyi örter; adım penceresi olayla da açılır.
-    await page.getByTestId("chain-pill").waitFor({ timeout: 8000 });
+    // Pencere kapatılmışsa olayla yeniden açılır.
     await page.evaluate(() => window.dispatchEvent(new Event("nb:open-chain")));
   }
   const sheet = page.getByRole("dialog").filter({ hasText: "İşlem zinciri" });

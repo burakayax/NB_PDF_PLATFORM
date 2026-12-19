@@ -66,15 +66,15 @@ export function DeveloperApiPage({ language, isAuthenticated, onLogin, onRegiste
   return (
     <div className="min-h-dvh bg-[radial-gradient(125%_125%_at_50%_-10%,#16213e_0%,#0b1020_42%,#070b14_100%)] text-white">
       <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#0b1020]/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
-          <a href="/" className="flex items-center gap-2"><img src="/emblem.png" alt="" className="h-8 w-8 object-contain" /><span className="text-sm font-bold tracking-tight text-white">PDF Platform</span></a>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:px-5">
+          <a href="/" className="flex shrink-0 items-center gap-2"><img src="/emblem.png" alt="" className="h-8 w-8 object-contain" /><span className="whitespace-nowrap text-sm font-bold tracking-tight text-white max-[429px]:sr-only">PDF Platform</span></a>
           <div className="flex items-center gap-2">
             {isAuthenticated ? (
               <button type="button" onClick={primaryAction} className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:brightness-110">{tr ? "API anahtarlarım" : "My API keys"}</button>
             ) : (
               <>
-                <button type="button" onClick={onLogin} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-300 transition hover:text-white">{tr ? "Giriş yap" : "Log in"}</button>
-                <button type="button" onClick={onRegister} className="rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:brightness-110">{tr ? "Ücretsiz kaydol" : "Sign up free"}</button>
+                <button type="button" onClick={onLogin} className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-300 transition hover:text-white">{tr ? "Giriş yap" : "Log in"}</button>
+                <button type="button" onClick={onRegister} className="whitespace-nowrap rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:brightness-110">{tr ? "Ücretsiz kaydol" : "Sign up free"}</button>
               </>
             )}
           </div>

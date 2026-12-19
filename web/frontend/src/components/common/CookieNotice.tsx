@@ -189,23 +189,23 @@ export function CookieNotice({
       ref={boxRef}
       className="fixed inset-x-0 bottom-0 z-[45] px-3 pb-3 sm:px-6"
     >
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-[20px] border border-white/[0.08] bg-nb-bg/95 p-4 shadow-[0_32px_80px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] backdrop-blur-xl sm:max-w-4xl sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:rounded-[24px] sm:p-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 rounded-[20px] border border-white/[0.08] bg-nb-bg/95 p-3 sm:gap-3 shadow-[0_32px_80px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] backdrop-blur-xl sm:max-w-4xl sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:rounded-[24px] sm:p-6">
         <div className="flex-1 flex flex-col">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-nb-accent sm:text-sm">{copy.title}</p>
-          <div id="cookie-notice-description" className="mt-2 max-h-[84px] overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_70%,transparent)] sm:max-h-none sm:overflow-y-visible sm:[mask-image:none]">
+          <div id="cookie-notice-description" className="mt-1 max-h-[38px] overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] sm:mt-2 sm:max-h-none sm:overflow-y-visible sm:[mask-image:none]">
             <p className="text-xs leading-relaxed text-nb-muted sm:text-sm sm:leading-7">{copy.description}</p>
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:min-w-[260px] sm:gap-3 sm:items-end">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:min-w-[260px] sm:flex-col sm:items-end sm:gap-3">
           <button ref={primaryBtnRef} type="button" onClick={handleAcceptAll} aria-label={t.acceptAll}
-            className="inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-gradient-to-b from-nb-primary-mid to-nb-primary px-4 text-xs font-semibold text-slate-950 shadow-[0_12px_32px_-8px_rgba(34,211,238,0.4)] transition duration-200 ease-out hover:brightness-110 sm:min-h-11 sm:rounded-xl sm:px-5 sm:text-sm">
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-gradient-to-b from-nb-primary-mid to-nb-primary px-4 text-xs font-semibold text-slate-950 shadow-[0_12px_32px_-8px_rgba(34,211,238,0.4)] transition duration-200 ease-out hover:brightness-110 sm:min-h-11 sm:rounded-xl sm:px-5 sm:text-sm">
             {t.acceptAll}
           </button>
           <button type="button" onClick={onAcceptNecessaryOnly} aria-label={t.acceptNecessary}
-            className="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-white/[0.1] bg-nb-panel/70 px-4 text-xs font-semibold text-nb-muted transition hover:text-nb-text sm:min-h-10 sm:rounded-xl sm:px-5 sm:text-sm">
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-white/[0.1] bg-nb-panel/70 px-4 text-xs font-semibold text-nb-muted transition hover:text-nb-text sm:min-h-10 sm:rounded-xl sm:px-5 sm:text-sm">
             {t.acceptNecessary}
           </button>
-          <div className="flex gap-3 justify-center sm:justify-end sm:gap-4">
+          <div className="col-span-2 flex justify-center gap-4 sm:justify-end">
             <button type="button" onClick={() => setShowCustomize(true)}
               className="text-xs font-medium text-nb-muted transition hover:text-nb-text sm:text-sm">
               {t.customize}

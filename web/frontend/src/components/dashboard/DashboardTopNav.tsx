@@ -97,14 +97,14 @@ function LanguageDropdown({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="nb-transition inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/[0.1] bg-nb-bg-soft/90 min-h-[40px] px-2.5 py-0.5 sm:min-h-0 sm:px-2.5 sm:py-1.5 text-[12px] sm:text-xs font-semibold text-nb-text shadow-sm hover:border-white/[0.16] hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-nb-primary/40"
+        className="nb-transition inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/[0.1] bg-nb-bg-soft/90 min-h-[40px] max-[429px]:min-h-9 px-2.5 max-[429px]:px-2 py-0.5 sm:min-h-0 sm:px-2.5 sm:py-1.5 text-[12px] sm:text-xs font-semibold text-nb-text shadow-sm hover:border-white/[0.16] hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-nb-primary/40"
       >
-        <FlagGlyph country={current.country} title={current.label} />
+        <span className="max-[429px]:hidden"><FlagGlyph country={current.country} title={current.label} /></span>
         <span className="font-bold tracking-wide">
           {current.code.toUpperCase()}
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-nb-muted transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 text-nb-muted transition-transform max-[429px]:hidden ${open ? "rotate-180" : ""}`}
           aria-hidden
         />
       </button>
@@ -324,7 +324,7 @@ export function DashboardTopNav({
   const PillIcon = hasAiAccess ? Sparkles : Coins;
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-gradient-to-r from-nb-bg/90 via-nb-bg-elevated/92 to-nb-bg/90 px-3 shadow-[0_4px_28px_-6px_rgba(0,0,0,0.5)] backdrop-blur-xl backdrop-saturate-150 md:px-6">
+    <header className="fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between gap-4 max-[429px]:gap-2 border-b border-white/[0.1] bg-gradient-to-r from-nb-bg/90 via-nb-bg-elevated/92 to-nb-bg/90 px-3 shadow-[0_4px_28px_-6px_rgba(0,0,0,0.5)] backdrop-blur-xl backdrop-saturate-150 md:px-6">
       <button
         type="button"
         onClick={onLogoClick}
@@ -355,7 +355,7 @@ export function DashboardTopNav({
 
       {demoChip}
 
-      <div className="ml-auto flex min-w-0 items-center justify-end gap-1 sm:gap-2 md:gap-3 lg:gap-4">
+      <div className="ml-auto flex min-w-0 items-center justify-end gap-1 max-[359px]:gap-0.5 sm:gap-2 md:gap-3 lg:gap-4">
         {/* Demo hesabında aylık hak / kredi rozeti yok: hakları demo rozeti gösterir. */}
         {showCreditsCenter && !demoChip ? (
           <>
@@ -477,7 +477,9 @@ export function DashboardTopNav({
           <DailyPoolChip language={language} daily={dailyPool} monthly={monthlyPool} onUpgrade={upgradeVisible ? onUpgradeClick : undefined} />
         ) : null}
 
-        <ThemeToggle tr={tr} />
+        <div data-assistant-slot className="shrink-0 empty:hidden lg:hidden" />
+
+        <ThemeToggle tr={tr} className="shrink-0 max-[359px]:hidden" />
 
         <HeaderInstallButton tr={tr} />
 

@@ -4,6 +4,7 @@
  * taşımayanlar) isimsiz olarak deftere yazılır; Patron panelden bunları araca bağlar (bkz. assistantApi.ts).
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, SendHorizontal, X } from "lucide-react";
 import { fetchPlans, type FeatureKey, type PlanDefinition } from "../../api/subscription";
 import { COOKIE_CONSENT_CHANGED_EVENT, isCookieConsentDecided } from "../../hooks/useCookieConsent";
@@ -18,6 +19,7 @@ import { SITE_PAGES, targetHref, targetKind, targetSectionId } from "../../lib/l
 import { NOT_OFFERED, type TopicId } from "../../lib/toolFinder/lexicon";
 import { SITUATIONS } from "../../lib/toolFinder/situations";
 import { RobotMascot } from "./RobotMascot";
+import { useHeaderSlot } from "./useHeaderSlot";
 import { useTuckAway } from "./useTuckAway";
 import "./assistant.css";
 
@@ -77,7 +79,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
   const [plans, setPlans] = useState<PlanDefinition[] | null>(null);
   const nextId = useRef(1);
   const [launcher, setLauncher] = useState<HTMLDivElement | null>(null);
-  const tuck = useTuckAway(launcher);
+  const slot = useHeaderSlot();
+  const tuck = useTuckAway(slot ? null : launcher);
   const lastQuestion = useRef<HTMLParagraphElement>(null);
 
   const open = useCallback(() => {
@@ -302,20 +305,35 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
 
   const title = tr ? "Araç Asistanı" : "Tool Assistant";
 
+  const teaser = (className: string) => (
+    <div className={`nb-assistant-in flex w-[220px] items-start gap-1 rounded-2xl border border-white/15 bg-slate-900 py-2 pl-3 pr-1 shadow-xl ${className}`}>
+      <button type="button" onClick={open} className="text-left text-[13px] font-semibold leading-snug text-white">
+        {tr ? "Ne yapmak istiyorsunuz? Doğru aracı göstereyim." : "What do you want to do? I'll find the tool."}
+      </button>
+      <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="-mt-1 flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center text-slate-400 hover:text-white">
+        <X className="pointer-events-none h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  // Telefon/tablet: üst çubuktaki yerinde durur, hiçbir içeriği örtmez.
+  const docked = slot
+    ? createPortal(
+        <div data-theme="dark" className="relative">
+          <button type="button" onClick={open} aria-label={title} title={title} className="flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 active:scale-95">
+            <RobotMascot className="h-7 w-7" />
+          </button>
+          {mode === "teaser" ? teaser("fixed right-3 top-[calc(var(--promo-h,0px)+4rem)] z-[56]") : null}
+        </div>,
+        slot,
+      )
+    : null;
+
   return (
     <div data-theme="dark">
-      {mode !== "open" ? (
+      {mode !== "open" ? docked ?? (
         <div ref={setLauncher} style={mode === "closed" && tuck ? { transform: `translateX(${tuck}px)` } : undefined} className="nb-assistant-launcher nb-above-cookie transition-transform duration-200 fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+4rem))] right-3 z-[56] flex items-end gap-2 sm:bottom-24 sm:right-6">
-          {mode === "teaser" ? (
-            <div className="nb-assistant-in mb-1 flex max-w-[220px] items-start gap-1 rounded-2xl rounded-br-sm border border-white/15 bg-slate-900 py-2 pl-3 pr-1 shadow-xl">
-              <button type="button" onClick={open} className="text-left text-[13px] font-semibold leading-snug text-white">
-                {tr ? "Ne yapmak istiyorsunuz? Doğru aracı göstereyim." : "What do you want to do? I'll find the tool."}
-              </button>
-              <button type="button" onClick={close} aria-label={tr ? "Kapat" : "Close"} className="-mt-1 flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center text-slate-400 hover:text-white">
-                <X className="pointer-events-none h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
+          {mode === "teaser" ? teaser("mb-1 rounded-br-sm") : null}
           <button type="button" onClick={open} aria-label={title} title={title} className="relative flex h-14 w-14 items-center justify-center rounded-full transition hover:scale-105 active:scale-95 sm:h-16 sm:w-16">
             <span className="nb-assistant-halo absolute inset-1 rounded-full bg-cyan-400/40" aria-hidden="true" />
             <RobotMascot className="relative h-full w-full drop-shadow-[0_8px_18px_rgba(34,211,238,0.45)]" />

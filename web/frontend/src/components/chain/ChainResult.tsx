@@ -11,5 +11,5 @@ export function ChainResult({ blob, filename, source, language }: { blob: Blob; 
     trackPanel(1);
     return () => trackPanel(-1);
   }, []);
-  return <ChainNext files={files} source={source} language={language} />;
+  return <ChainNext files={files} source={source} language={language} closable />;
 }

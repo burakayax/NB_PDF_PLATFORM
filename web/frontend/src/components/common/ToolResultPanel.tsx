@@ -506,7 +506,7 @@ export function ToolResultPanel({
       )}
       {ratingToolSlug ? <ToolRating toolSlug={ratingToolSlug} language={language} /> : null}
       {children}
-      {chainList.length > 0 && <ChainNext files={chainList} source={chainSource} language={language} />}
+      {chainList.length > 0 && <ChainNext files={chainList} source={chainSource} language={language} closable />}
     </div>
   );
 }

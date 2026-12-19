@@ -43,7 +43,7 @@ const PANEL_ROWS: Record<string, string> = {
 };
 
 /** Araç olmayan satırlar: tarayıcı kendi penceresini, akışlar listesini açar. */
-const NOT_TOOLS = ["Belge Tara", "Hazır akışlar"];
+const NOT_TOOLS = ["Belge Tara"];
 
 const START = "/tools/compress";
 type Visit = { label: string; path: string; title: string };
