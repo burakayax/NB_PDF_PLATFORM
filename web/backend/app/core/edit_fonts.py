@@ -502,7 +502,7 @@ def vector_emblems(pdf: Any, page: Any, image_rects: list[Any], max_clusters: in
         return []
     pw, ph = page_visual_size(page)
     boxes: list[list[float]] = []
-    for d in sc.paths:
+    for d in (p for p in sc.paths if not p.clipped):
         kinds = d.kinds
         has_curve = "c" in kinds
         poly = kinds.count("l") >= 3
@@ -579,7 +579,7 @@ def vector_lines(pdf: Any, page: Any, taken_rects: list[Any], max_items: int = 6
         return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
 
     uniq: list[tuple[float, float, float, float]] = []
-    for d in sc.paths:
+    for d in (p for p in sc.paths if not p.clipped):
         kinds = d.kinds
         if not kinds or any(k not in ("l", "re") for k in kinds) or kinds.count("l") >= 3:
             continue  # eğri/çokgen = amblem/şekil (vector_emblems işi)
@@ -600,7 +600,7 @@ def vector_lines(pdf: Any, page: Any, taken_rects: list[Any], max_items: int = 6
     # Çizginin UCUNDAKİ küçük noktalar/daireler (eğri çizimli, vector_emblems'in 8 pt alt sınırının altında)
     # ayrı öğe olmadığı için çizgi silinince geride kalıyordu → uca değen küçük şekiller çizgiye katılır.
     dots: list[tuple[float, float, float, float]] = []
-    for d in sc.paths:
+    for d in (p for p in sc.paths if not p.clipped):
         if "c" not in d.kinds or (d.fill_color is None and d.color is None):
             continue
         dr = tuple(float(v) for v in d.rect)
