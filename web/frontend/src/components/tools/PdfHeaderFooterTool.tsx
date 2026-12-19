@@ -219,7 +219,33 @@ function editRaw(raw: string, v: Vars, next: string): string {
   return pre + mid + suf;
 }
 
-function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }: {
+/** Renk kutusuna ek hazır renkler (tek tıkla). */
+const SWATCHES: [string, string, string][] = [
+  ["#000000", "Siyah", "Black"], ["#555555", "Gri", "Grey"], ["#1e3a8a", "Lacivert", "Navy"], ["#2563eb", "Mavi", "Blue"],
+  ["#dc2626", "Kırmızı", "Red"], ["#ea580c", "Turuncu", "Orange"], ["#16a34a", "Yeşil", "Green"], ["#7c3aed", "Mor", "Purple"],
+];
+
+function Swatches({ label, value, onPick, tr }: { label: string; value: string; onPick: (c: string) => void; tr: boolean }) {
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {SWATCHES.map(([hex, trName, enName]) => (
+        <button
+          key={hex}
+          type="button"
+          aria-label={`${label} ${tr ? trName : enName}`}
+          aria-pressed={value.toLowerCase() === hex}
+          title={tr ? trName : enName}
+          onClick={() => onPick(hex)}
+          style={{ backgroundColor: hex }}
+          className={`h-6 w-6 rounded-full border transition hover:scale-110 ${value.toLowerCase() === hex ? "border-white ring-2 ring-cyan-400" : "border-white/30"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle, tr }: {
+  tr: boolean;
   label: string; slot: Slot3; onChange: (s: Slot3) => void; t: TT; part: "header" | "footer"; onFocus: (f: FocusRef) => void;
   vars: Vars; st: StyleState; onStyle: (c: Col, patch: Partial<ColState>) => void;
 }) {
@@ -268,6 +294,7 @@ function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }:
                 B
               </button>
             </div>
+            <Swatches label={`${label} ${name} ${t.color}`} value={st.cols[k].color} onPick={(color) => onStyle(k, { color })} tr={tr} />
           </div>
         ))}
       </div>
@@ -275,7 +302,8 @@ function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }:
   );
 }
 
-function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t }: {
+function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t, tr }: {
+  tr: boolean;
   title: string; st: StyleState; onChange: (s: StyleState) => void; edgeLabel: string; ruleLabel: string; t: TT;
 }) {
   const set = <K extends keyof StyleState>(k: K, v: StyleState[K]) => onChange({ ...st, [k]: v });
@@ -295,6 +323,7 @@ function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t }: {
         <div className="mt-2 flex flex-wrap items-end gap-3 text-[12px] text-slate-400">
           <label>{t.ruleColor}<input type="color" className="mt-1 block h-[34px] w-14 cursor-pointer rounded border border-white/15 bg-transparent" value={st.ruleColor} onChange={(e) => set("ruleColor", e.target.value)} /></label>
           <label>{t.ruleWidth}<input className={`${inputSm} mt-1 w-20`} inputMode="decimal" value={st.ruleWidth} onChange={(e) => set("ruleWidth", e.target.value)} /></label>
+          <div className="w-full"><Swatches label={t.ruleColor} value={st.ruleColor} onPick={(c) => set("ruleColor", c)} tr={tr} /></div>
         </div>
       )}
     </div>
@@ -432,8 +461,9 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
       const idle = setTimeout(() => void prefetchNext(), 150);
       return () => clearTimeout(idle);
     }
-    // Yalnız sayfa değiştiyse bekleme yok; metin yazılırken kısa bekleme (her tuşta yeniden çizmesin).
-    const wait = lastSettingsKey.current === settingsKey ? 0 : 450;
+    // Yalnız sayfa değiştiyse bekleme yok; yazarken çok kısa bekleme (uzun bekleme önizlemeyi geciktiriyordu).
+    const onlyPage = lastSettingsKey.current === settingsKey;
+    const wait = onlyPage ? 0 : 60;
     lastSettingsKey.current = settingsKey;
     const timer = setTimeout(async () => {
       setPreviewing(true);
@@ -444,7 +474,8 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
           setNotStamped(e.notStamped);
           setPreviewing(false);
         }
-        await prefetchNext();
+        // Yazarken sıradaki sayfa hazırlanmaz: aynı iş parçacığında sonraki tuşun çizimini bekletir.
+        if (onlyPage && my === seq.current) await prefetchNext();
       } catch {
         /* önizleme hatası işlemi engellemez */
       } finally {
@@ -729,15 +760,15 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
                 </button>
               )}
             </div>
-            <SlotRow label={t.header} slot={cur.header} onChange={(sl) => setCur({ header: sl })} t={t} part="header" onFocus={setFocus} vars={vars} st={headerStyle} onStyle={setCols(setHeaderStyle)} />
-            <SlotRow label={t.footer} slot={cur.footer} onChange={(sl) => setCur({ footer: sl })} t={t} part="footer" onFocus={setFocus} vars={vars} st={footerStyle} onStyle={setCols(setFooterStyle)} />
+            <SlotRow tr={tr} label={t.header} slot={cur.header} onChange={(sl) => setCur({ header: sl })} t={t} part="header" onFocus={setFocus} vars={vars} st={headerStyle} onStyle={setCols(setHeaderStyle)} />
+            <SlotRow tr={tr} label={t.footer} slot={cur.footer} onChange={(sl) => setCur({ footer: sl })} t={t} part="footer" onFocus={setFocus} vars={vars} st={footerStyle} onStyle={setCols(setFooterStyle)} />
           </section>
 
           <section aria-label={t.appearance} className="space-y-3">
             <p className={heading}>{t.appearance}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <StyleCard title={t.headerLook} st={headerStyle} onChange={setHeaderStyle} edgeLabel={t.edgeTop} ruleLabel={t.ruleHeader} t={t} />
-              <StyleCard title={t.footerLook} st={footerStyle} onChange={setFooterStyle} edgeLabel={t.edgeBottom} ruleLabel={t.ruleFooter} t={t} />
+              <StyleCard tr={tr} title={t.headerLook} st={headerStyle} onChange={setHeaderStyle} edgeLabel={t.edgeTop} ruleLabel={t.ruleHeader} t={t} />
+              <StyleCard tr={tr} title={t.footerLook} st={footerStyle} onChange={setFooterStyle} edgeLabel={t.edgeBottom} ruleLabel={t.ruleFooter} t={t} />
             </div>
           </section>
 
