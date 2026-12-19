@@ -38,3 +38,4 @@
 2026-12-14 | /blog/mp4-video-kucultme-mb-dusurme ve /en/blog/make-mp4-smaller-reduce-video-size-mb | Yeni rehber: MP4 video MB kucultme, WhatsApp 16 MB secenegi, Video Sikistir aracina baglantili (arac yayina cikinca acilir).
 2026-12-14 | /tools/ses-yaziya-cevirme ve /en/tools/speech-to-text | Yeni arac: Ses Yazıya Cevir (ses/videodaki konusmayi cihazda yazıya doker; TXT, SRT, VTT, Word). Arac sayfasi, SSS ve site haritasi eklendi.
 2026-12-19 | /tools/kimlik-karti-tek-sayfa ve /en/blog/rotate-pdf-and-save | Surucu belgesi on-arka tek dosya sorusu eklendi; EN dondurme yazisinin basligi ve aciklamasi "upside down" aramalarina gore degisti.
+2026-12-19 | edevlet-belgelerini-tek-pdf-yapma (TR+EN), PDF Ozetle/Sohbet/Ceviri/Duzenle sayfalari | "Sistem e-Devlet PDF kabul etmiyor" bolumu; yapay zeka soru-cevaplari; "uydurma yok" turu iddialar yumusatildi.

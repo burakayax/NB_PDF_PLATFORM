@@ -1197,7 +1197,7 @@ export const TOOL_SEO = {
       [
         { q: "PDF nasıl yapay zekâ ile özetlenir?", a: "PDF'i yükleyin; araç belgeyi okur, türünü (ihale, sözleşme, akademik…) tanır ve taraflar, tarihler, tutarlar ve çıkarımlarla yapılandırılmış bir özet üretir." },
         { q: "Taranmış PDF'i özetleyebilir miyim?", a: "Evet. Taranmış/fotoğraf PDF'lerde OCR otomatik devreye girip yazıyı metne çevirir, ardından özet çıkarılır." },
-        { q: "Özet güvenilir mi, uydurma yapar mı?", a: "Özet yalnızca belgenizdeki bilgiye dayanır; taraflar, tarihler ve tutarlar belgeden alınır. Belgede olmayan bilgi eklenmez." },
+        { q: "Özet güvenilir mi, uydurma yapar mı?", a: "Özet yalnızca belgenizdeki bilgiye dayanır; taraflar, tarihler ve tutarlar belgeden alınır. Yapay zekâ hata yapabilir; önemli tarih ve tutarları belgeden kontrol edin." },
         { q: "Hangi belge türlerini özetleyebilirim?", a: "Sözleşme, ihale, akademik makale, rapor, mali tablo ve daha fazlası — araç türü tanıyıp ona uygun bir özet çıkarır." },
         { q: "Uzun, çok sayfalı PDF'leri özetleyebilir miyim?", a: "Evet. Çok sayfalı belgeler baştan sona okunur ve en önemli noktalar özetlenir." },
       ],
@@ -1211,7 +1211,7 @@ export const TOOL_SEO = {
       [
         { q: "How do I summarize a PDF with AI?", a: "Upload the PDF; the tool reads it, detects its type (tender, contract, academic…) and produces a structured summary with parties, dates, amounts and takeaways." },
         { q: "Can I summarize a scanned PDF?", a: "Yes. For scanned/image PDFs, OCR kicks in automatically to turn the image into text, then the summary is generated." },
-        { q: "Is the summary reliable — does it make things up?", a: "The summary is grounded only in your document; parties, dates, and amounts come from the file. It doesn't add information that isn't there." },
+        { q: "Is the summary reliable — does it make things up?", a: "The summary is grounded only in your document; parties, dates, and amounts come from the file. AI can make mistakes, so check important dates and amounts against the document." },
         { q: "Which document types can I summarize?", a: "Contracts, tenders, academic papers, reports, financial statements, and more — the tool detects the type and tailors the summary." },
         { q: "Can I summarize long, multi-page PDFs?", a: "Yes. Multi-page documents are read end to end and the most important points are summarized." },
       ],
@@ -1223,11 +1223,11 @@ export const TOOL_SEO = {
       "PDF ile Sohbet — Belgeye Soru Sor (Yapay Zekâ)",
       "PDF'inize doğal dille soru sorun, yapay zekâ yalnızca belgedeki bilgiye dayanarak anında yanıtlasın. Uzun belgelerden aradığınız cevabı okumadan bulun.",
       "PDF ile Sohbet Et",
-      "Belgenize istediğiniz soruyu sohbet eder gibi sorun; yapay zekâ yalnızca belgedeki bilgiye dayanarak yanıtlar — uydurma yok. Uzun sözleşme, rapor veya kılavuzda aradığınızı okumadan bulun. Taranmış belgelerde OCR ile metin çıkarılır.",
+      "Belgenize istediğiniz soruyu sohbet eder gibi sorun; yapay zekâ belgedeki bilgiye dayanarak yanıtlar. Uzun sözleşme, rapor veya kılavuzda aradığınızı okumadan bulun. Taranmış belgelerde OCR ile metin çıkarılır.",
       ["pdf ile sohbet", "pdf chat", "belgeye soru sor", "pdf soru cevap", "yapay zeka pdf sohbet"],
       [
         { q: "PDF ile sohbet nasıl çalışır?", a: "PDF'i yükleyin ve doğal dille soru sorun. Yapay zekâ yalnızca belgedeki bilgiye dayanarak yanıtlar; belgede yoksa 'belgede yok' der." },
-        { q: "Yanıtlar güvenilir mi?", a: "Yanıtlar yalnızca yüklediğiniz belgeden gelir, uydurma yapılmaz. Böylece kaynağı belgeniz olan doğru cevaplar alırsınız." },
+        { q: "Yanıtlar güvenilir mi?", a: "Yanıtlar yalnızca yüklediğiniz belgeden gelir, yine de yapay zekâ hata yapabilir; önemli bilgileri belgeden kontrol edin." },
         { q: "Belge hangi dilde olursa çalışır mı?", a: "Evet. Türkçe, İngilizce ve birçok dildeki belgelerle çalışır; sorunuzu istediğiniz dilde sorabilirsiniz." },
         { q: "Belgemin ve sorularımın gizliliği korunur mu?", a: "Belgeniz yalnızca sorularınızı yanıtlamak için işlenir; sohbet oturumu sizindir." },
         { q: "Ne tür sorular sorabilirim?", a: "'Sözleşme süresi ne?', 'Cezai şart var mı?', 'Toplam tutar kaç?' gibi belgeye dair her soruyu doğal dille sorabilirsiniz." },
@@ -1237,11 +1237,11 @@ export const TOOL_SEO = {
       "Chat with PDF — Ask Your Document (AI)",
       "Ask your PDF questions in plain language and let AI answer instantly, based only on the document. Find answers in long documents without reading them.",
       "Chat with your PDF",
-      "Ask your document anything, conversationally; the AI answers based only on the document's content — no made-up facts. Find what you need in a long contract, report or manual without reading it. Scanned documents are read with OCR.",
+      "Ask your document anything, conversationally; the AI answers based on the document's content. Find what you need in a long contract, report or manual without reading it. Scanned documents are read with OCR.",
       ["chat with pdf", "ask pdf questions", "pdf chat ai", "pdf q&a", "talk to pdf"],
       [
         { q: "How does chatting with a PDF work?", a: "Upload the PDF and ask questions in plain language. The AI answers based only on the document; if the answer isn't there, it says so." },
-        { q: "Are the answers reliable?", a: "Answers come only from your uploaded document, with no fabrication — so you get accurate answers grounded in your file." },
+        { q: "Are the answers reliable?", a: "Answers come only from your uploaded document, but AI can make mistakes, so check important details in the document." },
         { q: "Does it work whatever language the document is in?", a: "Yes. It works with documents in Turkish, English, and many languages, and you can ask in the language you prefer." },
         { q: "Are my document and chat kept private?", a: "Your document is processed only to answer your questions; the chat session is yours." },
         { q: "What kind of questions can I ask?", a: "Ask anything about the file in plain language — 'What's the contract term?', 'Is there a penalty clause?', 'What's the total amount?'" },
@@ -1257,6 +1257,7 @@ export const TOOL_SEO = {
       "PDF'teki bir yazıya ya da görsele tıklayın; yazıyı değiştirin, silin, renk/boyut/font ve hizalamasını ayarlayın, yerini sürükleyerek taşıyın. Yeni metin ve görsel/imza da ekleyebilirsiniz. Silinen yazı örtülmez, PDF'ten gerçekten kaldırılır. Türkçe karakterler tam desteklenir; sonucu düzenlenmiş PDF olarak indirin. Not: güvenli düzenleme için dosyanız sunucumuzda işlenir ve işlem biter bitmez silinir.",
       ["pdf düzenle", "pdf metni değiştir", "pdf yazı sil", "pdf metin düzenleme", "pdf'te metni değiştir", "online pdf editör", "pdf üzerinde yazı değiştirme"],
       [
+        { q: "Yapay zekâ ile PDF düzenlenir mi?", a: "PDF Düzenle aracı yapay zekâ kullanmaz; değiştireceğiniz yazıyı siz seçip düzeltirsiniz. Sitede yapay zekâ ile çalışan araçlar PDF Özetle, PDF ile Sohbet ve PDF Çeviri'dir." },
         { q: "PDF'teki mevcut yazıyı nasıl silip değiştiririm?", a: "PDF'i yükleyin, editör tam ekran açılır. Değiştirmek istediğiniz yazıya tıklayın ve yenisini yazın; silmek için seçip Delete tuşuna basın. «Tamam» → «PDF'i Hazırla» → indirin." },
         { q: "Metin gerçekten siliniyor mu, yoksa üstü mü örtülüyor?", a: "Gerçekten siliniyor. PyMuPDF redaction ile seçili bölgedeki metin PDF'ten kaldırılır (örtme değil), yerine yeni metin yazılır." },
         { q: "Dosyam güvende mi?", a: "Evet. Gerçek metin düzenleme için dosya güvenli sunucumuzda işlenir ve işlem biter bitmez silinir, saklanmaz. (Birleştirme, bölme, kırpma, imzalama, işaretleme, tarama ve OCR gibi araçlarımız ise tamamen cihazınızda çalışır.)" },
@@ -1271,6 +1272,7 @@ export const TOOL_SEO = {
       "Click any text or image in the PDF; change or delete the text, adjust color, size, font and alignment, and drag it to a new position. You can also add new text and images or a signature. Deleted text is not just covered — it is really removed from the PDF. Download the edited PDF. Note: for secure editing your file is processed on our server and deleted right after.",
       ["edit pdf", "change pdf text", "delete text from pdf", "edit pdf text", "replace text in pdf", "online pdf editor"],
       [
+        { q: "Can I edit a PDF with AI?", a: "The Edit PDF tool does not use AI; you select the text and change it yourself. The AI tools on the site are Summarize PDF, Chat with PDF and Translate PDF." },
         { q: "How do I delete and change existing text in a PDF?", a: "Upload the PDF and the editor opens full-screen. Click the text you want to change and type the new text; to delete it, select it and press Delete. Click 'Done' → 'Prepare PDF' → download." },
         { q: "Is the text truly deleted or just covered?", a: "Truly deleted. Using PyMuPDF redaction, the text in the selected area is removed from the PDF (not covered), and new text is written in its place." },
         { q: "Is my file safe?", a: "Yes. For real text editing the file is processed on our secure server and deleted right after — never stored. (Tools such as merge, split, crop, sign, annotate, scan and OCR do run entirely on your device.)" },
@@ -1722,6 +1724,7 @@ export const TOOL_SEO = {
       "PDF belgenizi 12'den fazla dile çevirin; başlık, liste ve tablolar korunur, sayı ve tarihler bozulmaz. İngilizce, Türkçe, Almanca, Fransızca, İspanyolca, Arapça, Rusça ve daha fazlası. Sayfa düzenini korumak için PDF'iniz sunucumuza yüklenir ve işlem bitince silinir; çeviriyi düzgün bir PDF olarak indirin.",
       ["pdf çeviri", "pdf çevir", "pdf tercüme", "belge çevirisi", "yapay zeka pdf çeviri", "ingilizce pdf çevir", "pdf dil çevirme"],
       [
+        { q: "PDF'i yapay zekâ ile Türkçeye nasıl çeviririm?", a: "PDF Çeviri aracına dosyanızı yükleyin, hedef dil olarak Türkçe'yi seçin ve «Çevir»e basın; sonucu PDF olarak indirin. Dosyanız çeviri için sunucumuza yüklenir ve işlem bitince silinir." },
         { q: "PDF nasıl başka dile çevrilir?", a: "PDF'i yükleyin, hedef dili seçin ve «Çevir» deyin. Yapay zekâ belgeyi anlam ve yapısını koruyarak çevirir; sonucu PDF olarak indirebilirsiniz." },
         { q: "Çeviride belgenin düzeni korunur mu?", a: "Evet. Başlıklar, listeler ve tablolar korunarak çevrilir; sayı, tarih ve özel isimler olduğu gibi kalır." },
         { q: "Hangi dillere çeviri yapabilirim?", a: "İngilizce, Almanca, Fransızca, İspanyolca, Arapça ve daha birçok dil desteklenir; hedef dili seçmeniz yeterli." },

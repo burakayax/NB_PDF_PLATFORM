@@ -6479,7 +6479,7 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-12-11",
+      updated: "2026-12-19",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
@@ -6528,6 +6528,17 @@ export const BLOG_POSTS = [
         { t: "p", x: "Ama belge bir emlakçıya, bir işverene ya da bir internet sitesine gidiyorsa durum farklıdır. O zaman kurumun gerçekten ihtiyaç duymadığı alanları kapatmak makul bir korunmadır." },
         { t: "tip", x: "Gizleme işlemini üzerine siyah kutu çizerek yapmayın. PDF'te çizilen kutu yalnızca görüntüdür; altındaki yazı kopyalanabilir durumda kalır. Veriyi gerçekten kaldıran bir araç kullanın." },
 
+        { t: "h2", x: "Sistem e-Devlet PDF'ini kabul etmiyor ya da yüklemiyorsa" },
+        { t: "p", x: "Önce yükleme ekranındaki açıklamayı ve hata mesajını okuyun; sınırlar kurumdan kuruma değişir. Sonra şunları sırayla kontrol edin:" },
+        { t: "ul", items: [
+          "Dosya türü: ekran PDF istiyorsa ekran görüntüsü ya da fotoğraf değil, e-Devlet'ten indirdiğiniz PDF'i yükleyin.",
+          "Dosya boyutu: ekranda yazan sınırı aşıyorsa büyüklüğe yol açan taranmış sayfaları PDF Sıkıştır aracıyla küçültün.",
+          "Tek dosya şartı: ekran tek dosya istiyorsa belgeleri PDF Birleştir ile bir araya getirin.",
+          "Parola: eklediğiniz belgelerden biri parolalıysa, parolasını biliyorsanız PDF Şifre Kaldır aracıyla açın.",
+          "Bozuk indirme: dosya sizde de açılmıyorsa e-Devlet'ten yeniden indirin.",
+        ] },
+        { t: "p", x: "Bunların hiçbiri sorunu çözmüyorsa sorun yükleme yapılan sistemde olabilir; ilgili kurumun destek hattına hata mesajıyla birlikte başvurun." },
+
         { t: "h2", x: "Gönderirken son kontrol" },
         { t: "ul", items: [
           "Tüm belgeler dosyanın içinde mi? Sayfa sayısını tek tek indirdiklerinizle karşılaştırın.",
@@ -6575,6 +6586,17 @@ export const BLOG_POSTS = [
         { t: "p", x: "Official documents carry identity numbers, addresses and dates of birth. If the document goes to a government body, those details are required and should not be hidden." },
         { t: "p", x: "If it goes to an estate agent, a prospective employer or a website, the situation differs, and covering the fields the recipient does not need is a reasonable precaution." },
         { t: "tip", x: "Do not redact by drawing a black box over the text. A box drawn on a PDF is only a picture, and the text beneath it stays selectable and copyable. Use a tool that truly removes the data." },
+        { t: "h2", x: "When a system will not accept your e-Government PDF" },
+        { t: "p", x: "Start with the instructions and the error message on the upload screen, because limits differ between institutions. Then check these in order:" },
+        { t: "ul", items: [
+          "File type: if the form asks for a PDF, upload the PDF downloaded from the portal, not a screenshot or a photo.",
+          "File size: if it is over the limit shown, shrink the scanned pages that make it large with Compress PDF.",
+          "Single file rule: if the form wants one file, combine the documents with Merge PDF.",
+          "Password: if one of your attachments is password protected and you know the password, remove it with Unlock PDF.",
+          "Broken download: if the file does not open for you either, download it again from the portal.",
+        ] },
+        { t: "p", x: "If none of this helps, the problem may be on the receiving system; contact that institution with the exact error message." },
+
         { t: "h2", x: "A final check" },
         { t: "ul", items: [
           "Is every document inside the file? Compare the page count against what you downloaded.",
