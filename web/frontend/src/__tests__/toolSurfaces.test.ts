@@ -9,7 +9,6 @@ import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
 import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 import { pdfToolLabelTr as pdfToolLabel } from "../admin/lib/pdfToolLabels";
 import { toolAccessBadge } from "../lib/toolAccess";
-import { FLOWS } from "../lib/chain/flows";
 import { buildToolAccessRows } from "../admin/lib/toolAccessRegistry";
 
 /**
@@ -82,10 +81,6 @@ describe("yeni araç her yerde görünür", () => {
 });
 
 describe("öneri / zincir / ilgili araç listeleri aynı kayıttan türer", () => {
-  it("hazır akışlardaki her adım tam listede var", () => {
-    const missing = FLOWS.flatMap((f) => f.steps.filter((id) => !fullListIds.has(id)).map((id) => `${f.id}:${id}`));
-    expect(missing).toEqual([]);
-  });
 
   it("yönetim paneli 'Araç erişimi' satırları tam listeyle birebir aynı araçlar", () => {
     const rows = buildToolAccessRows(serverFeatureCatalog()).map((r) => r.id).sort();

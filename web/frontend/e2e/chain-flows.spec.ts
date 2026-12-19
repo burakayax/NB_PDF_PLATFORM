@@ -101,7 +101,7 @@ test("GIF çıktısı → Resim Dönüştürücü", async ({ page }) => {
   await next(page, "resim-donusturucu");
 });
 
-test("sonuç ekranı olmayan araç: indirince yüzen 'Sıradaki işlem' çıkar", async ({ page }) => {
+test("sonuç ekranı olmayan araç: indirince kapatılabilir 'Sıradaki işlem' penceresi çıkar", async ({ page }) => {
   await start(page, "pdf-yorumla", [{ name: "not.pdf", ext: "pdf", mimeType: "application/pdf" }]);
   const canvas = page.locator("canvas").first();
   await expect(canvas).toBeVisible({ timeout: 20_000 });
@@ -111,27 +111,19 @@ test("sonuç ekranı olmayan araç: indirince yüzen 'Sıradaki işlem' çıkar"
   await page.mouse.down();
   await page.mouse.move(box.x + 160, box.y + 130, { steps: 6 });
   await page.mouse.up();
-  await expect(page.getByTestId("chain-pill")).toHaveCount(0);
   await Promise.all([page.waitForEvent("download"), run(page, /Uygula ve İndir/)]);
-  await page.getByTestId("chain-pill").click();
   await page.getByRole("dialog").locator('[data-next="pdf-imzala"]').click();
   await expect(page.getByRole("status").filter({ hasText: "bu araca taşındı" })).toBeVisible({ timeout: 15_000 });
 });
 
-test("hazır akış: ana sayfadan başlar, sıradaki adımı gösterir (telefon)", async ({ page }) => {
+test("sonuç ekranındaki öneriler kapatılabilir; sayfada yüzen düğme kalmaz (telefon)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Yalnızca Zorunlu" }).click({ timeout: 4000 }).catch(() => undefined);
-  await page.getByTestId("open-flows").click();
-  await page.locator('[data-flow="e-basvuru"]').click();
-  await expect(page).toHaveURL(/image-to-pdf/);
-  await expect(page.getByTestId("chain-pill")).toContainText("1/3");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "kimlik.png", mimeType: "image/png", buffer: await sample("png") });
+  await start(page, "image-to-pdf", [{ name: "a.png", ext: "png", mimeType: "image/png" }]);
   await run(page, /PDF'e Çevir/);
   const panel = page.locator(".nb-result-panel");
-  await expect(panel.getByTestId("chain-flow")).toBeVisible({ timeout: 30_000 });
-  await expect(panel.locator("[data-next]").first()).toHaveAttribute("data-next", "compress");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: "test-results/chain-telefon.png", fullPage: false });
+  await expect(panel.getByTestId("chain-next")).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: "test-results/chain-oneriler.png" });
+  await panel.getByTestId("chain-close").click();
+  await expect(page.getByTestId("chain-next")).toHaveCount(0);
+  await expect(page.getByText("Hazır akışlar")).toHaveCount(0);
 });

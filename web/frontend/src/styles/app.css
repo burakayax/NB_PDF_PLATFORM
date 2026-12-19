@@ -5543,3 +5543,12 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
 @media (prefers-reduced-motion: reduce) {
   .nb-promo-sheen { animation: none; background-position: 60% 0; }
 }
+
+/* Telefon/tablet: dosya seçilmeden (pasif) işlem düğmesi ekrana yapışıp içeriğin üstüne binmez.
+   İşlem sürerken (dönen simge) yapışık kalır ki ilerleme görünsün. */
+@media (max-width: 1023px) {
+  :is(.primary-action, .nbs-run, .nbs-stick):disabled:not([data-busy="true"]):not(:has(.animate-spin)) {
+    position: static !important;
+    box-shadow: none !important;
+  }
+}

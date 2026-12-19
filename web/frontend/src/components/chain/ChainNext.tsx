@@ -7,8 +7,7 @@ import { toolVisual } from "../common/ToolUploadPanel";
 import { isOnDeviceTool } from "../../lib/onDeviceTools";
 import { expandOutputs, targetsFor } from "../../lib/chain/targets";
 import { chainHost, openTool, sendToTool } from "../../lib/chain/navigate";
-import { endFlow, getChain, subscribeChain, type ChainStep } from "../../lib/chain/store";
-import { FLOWS } from "../../lib/chain/flows";
+import { getChain, subscribeChain, type ChainStep } from "../../lib/chain/store";
 
 export const useChain = () => useSyncExternalStore(subscribeChain, getChain, getChain);
 
@@ -33,7 +32,7 @@ const SHOWN = 6;
 
 /** "Sıradaki işlem": bu dosya(lar) yeniden yüklenmeden hangi araca gidebilir. */
 export function ChainNext({
-  files, source, language, fromStep, onGo, history = true,
+  files, source, language, fromStep, onGo, history = true, closable = false,
 }: {
   files: File[];
   /** Dosyayı üreten araç. */
@@ -43,12 +42,15 @@ export function ChainNext({
   fromStep?: number;
   onGo?: () => void;
   history?: boolean;
+  /** Sonuç ekranında: kullanıcı önerileri istemiyorsa kapatır. */
+  closable?: boolean;
 }) {
   const tr = language === "tr";
   const chain = useChain();
   const [ready, setReady] = useState<File[]>([]);
   const [all, setAll] = useState(false);
   const key = files.map((f) => `${f.name}:${f.size}`).join("|");
+  const [closed, setClosed] = useState("");
   useEffect(() => {
     let alive = true;
     void expandOutputs(files).then((x) => alive && setReady(x));
@@ -56,10 +58,7 @@ export function ChainNext({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dosya listesi imzasıyla izlenir
   }, [key]);
 
-  const flow = chain.flow ? FLOWS.find((f) => f.id === chain.flow!.id) : undefined;
-  const flowNext = flow ? flow.steps[chain.flow!.index] : undefined;
-  let targets = targetsFor(source, ready);
-  if (flowNext && targets.includes(flowNext)) targets = [flowNext, ...targets.filter((s) => s !== flowNext)];
+  const targets = targetsFor(source, ready);
   const shown = all ? targets : targets.slice(0, SHOWN);
   const many = ready.length > 1;
 
@@ -68,15 +67,19 @@ export function ChainNext({
     if (await sendToTool(slug, ready, at)) onGo?.();
   };
 
-  if (!targets.length && !flow && !(history && chain.steps.length > 1)) return null;
+  if (closed === key || (!targets.length && !(history && chain.steps.length > 1))) return null;
 
   return (
-    <div className="mt-6 border-t border-white/10 pt-5 text-left" data-testid="chain-next">
-      {flow && <FlowProgress language={language} />}
+    <div className="relative mt-6 border-t border-white/10 pt-5 text-left" data-testid="chain-next">
+      {closable && (
+        <button type="button" data-testid="chain-close" onClick={() => setClosed(key)} aria-label={tr ? "Önerileri kapat" : "Close suggestions"} className="absolute right-0 top-3 flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white">
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      )}
       {history && chain.steps.length > 1 && <ChainHistory language={language} onGo={onGo} />}
       {targets.length > 0 && (
         <>
-          <p className="text-center text-[15px] font-bold text-white">{tr ? "Sıradaki işlem" : "Next step"}</p>
+          <p className="px-10 text-center text-[15px] font-bold text-white">{tr ? "Sıradaki işlem" : "Next step"}</p>
           <p className="mt-0.5 text-center text-[12.5px] text-slate-400">
             {many
               ? tr ? `${ready.length} dosya yeniden yüklenmeden taşınır.` : `${ready.length} files move over, no re-upload.`
@@ -95,19 +98,16 @@ export function ChainNext({
                   type="button"
                   data-next={slug}
                   onClick={() => void go(slug)}
-                  className={`group flex items-center gap-3 rounded-xl border p-3 text-left transition hover:border-white/30 hover:bg-white/[0.07] ${
-                    slug === flowNext ? "border-emerald-400/60 bg-emerald-500/10" : "border-white/10 bg-white/[0.03]"
-                  }`}
+                  className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-white/30 hover:bg-white/[0.07]"
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile}`}>
                     <Icon className={`h-[18px] w-[18px] ${icon}`} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] font-bold leading-tight text-white">{toolName(slug, tr)}</span>
-                    {(account || leavesDevice || slug === flowNext) && (
-                      <span className={`mt-0.5 block text-[11.5px] leading-snug ${leavesDevice || account ? "text-amber-300" : "text-emerald-300"}`}>
+                    {(account || leavesDevice) && (
+                      <span className="mt-0.5 block text-[11.5px] leading-snug text-amber-300">
                         {[
-                          slug === flowNext ? (tr ? "Akışın sıradaki adımı" : "Next in this flow") : "",
                           account ? (tr ? "Üyelik gerekir" : "Account required") : "",
                           leavesDevice ? (tr ? "Sunucuda işlenir" : "Processed on server") : "",
                         ].filter(Boolean).join(" · ")}
@@ -127,34 +127,6 @@ export function ChainNext({
           )}
         </>
       )}
-    </div>
-  );
-}
-
-export function FlowProgress({ language }: { language: Language }) {
-  const tr = language === "tr";
-  const chain = useChain();
-  const flow = chain.flow ? FLOWS.find((f) => f.id === chain.flow!.id) : undefined;
-  if (!flow) return null;
-  const index = chain.flow!.index;
-  return (
-    <div className="mb-4 rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="chain-flow">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-bold text-white">
-          {(tr ? flow.tr : flow.en).name}
-          {index >= flow.steps.length ? (tr ? " — tamamlandı" : " — done") : ""}
-        </p>
-        <button type="button" onClick={endFlow} aria-label={tr ? "Akışı bitir" : "End flow"} className="text-slate-400 hover:text-white">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <ol className="mt-2 flex flex-wrap gap-1.5">
-        {flow.steps.map((slug, i) => (
-          <li key={slug} className={`rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${i < index ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-300" : i === index ? "border-sky-400/50 bg-sky-500/15 text-sky-200" : "border-white/10 text-slate-400"}`}>
-            {i + 1}. {toolName(slug, tr)}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

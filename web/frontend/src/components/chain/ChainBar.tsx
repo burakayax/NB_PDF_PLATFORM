@@ -1,20 +1,18 @@
 /**
- * Her sayfada duran zincir parçaları: yüzen "Sıradaki işlem" düğmesi (sonuç ekranı olmayan
- * araçlar ve adımlar arası için), adım penceresi ve "Hazır akışlar" penceresi.
- * Hepsi sabit konumludur; sayfanın yerleşimini kaydırmaz.
+ * Her sayfada duran zincir parçaları: "dosyanız taşındı" bildirimleri ve sonuç ekranı olmayan
+ * araçlarda indirmeden sonra açılan (kapatılabilir) "sıradaki işlem" penceresi.
+ * Sayfada kalıcı duran düğme yoktur. Hepsi sabit konumludur; yerleşimi kaydırmaz.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Check, ListChecks, Route, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { Language } from "../../i18n/landing";
-import { FLOWS } from "../../lib/chain/flows";
-import { openTool, slugFromPath } from "../../lib/chain/navigate";
-import { resetChain, startFlow } from "../../lib/chain/store";
-import { ChainHistory, ChainNext, FlowProgress, toolName, useChain } from "./ChainNext";
+import { slugFromPath } from "../../lib/chain/navigate";
+import { getChain, resetChain } from "../../lib/chain/store";
+import { expandOutputs, targetsFor } from "../../lib/chain/targets";
+import { ChainHistory, ChainNext, useChain } from "./ChainNext";
 
-export const OPEN_FLOWS_EVENT = "nb:open-flows";
 export const OPEN_CHAIN_EVENT = "nb:open-chain";
-export const openFlows = () => window.dispatchEvent(new Event(OPEN_FLOWS_EVENT));
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
@@ -41,19 +39,27 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 export function ChainBar({ language }: { language: Language }) {
   const tr = language === "tr";
   const chain = useChain();
-  const [sheet, setSheet] = useState<"chain" | "flows" | null>(null);
+  const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState<{ count: number; name: string; at: number } | null>(null);
 
   useEffect(() => {
-    const open = () => setSheet("flows");
-    const openChain = () => setSheet("chain");
-    window.addEventListener(OPEN_FLOWS_EVENT, open);
-    window.addEventListener(OPEN_CHAIN_EVENT, openChain);
-    return () => {
-      window.removeEventListener(OPEN_FLOWS_EVENT, open);
-      window.removeEventListener(OPEN_CHAIN_EVENT, openChain);
-    };
+    const open = () => setSheet(true);
+    window.addEventListener(OPEN_CHAIN_EVENT, open);
+    return () => window.removeEventListener(OPEN_CHAIN_EVENT, open);
   }, []);
+  // Ekranda sonuç bölümü olmayan araçta yeni bir çıktı oluşunca öneriler bir kez pencere olarak açılır.
+  const latest = chain.steps[chain.steps.length - 1];
+  const seen = useRef(latest?.at);
+  useEffect(() => {
+    if (!latest || seen.current === latest.at) return;
+    // Sonuç bölümü çıktıdan hemen sonra çizilebilir: kısa bir süre beklenir.
+    const t = window.setTimeout(async () => {
+      seen.current = latest.at;
+      if (getChain().panels > 0 || latest.slug !== slugFromPath()) return;
+      if (targetsFor(latest.slug, await expandOutputs(latest.files)).length) setSheet(true);
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [latest]);
   useEffect(() => {
     if (!chain.notice) return;
     setToast(chain.notice);
@@ -62,10 +68,6 @@ export function ChainBar({ language }: { language: Language }) {
   }, [chain.notice]);
 
   const last = chain.steps[chain.steps.length - 1];
-  const flow = chain.flow ? FLOWS.find((f) => f.id === chain.flow!.id) : undefined;
-  const flowNext = flow ? flow.steps[chain.flow!.index] : undefined;
-  const showPill = chain.panels === 0 && (!!last || !!flow) && !!slugFromPath();
-
   return (
     <>
       {toast && (
@@ -83,81 +85,16 @@ export function ChainBar({ language }: { language: Language }) {
           {tr ? "Dosyanız bekliyor: aracın dosya adımına gelince kendiliğinden yüklenir." : "Your file is waiting: it loads by itself once you reach the upload step."}
         </div>
       )}
-      {showPill && !sheet && (
-        <button
-          type="button"
-          data-testid="chain-pill"
-          onClick={() => setSheet("chain")}
-          className="fixed bottom-4 left-4 z-[48] flex max-w-[70vw] items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)] hover:bg-slate-800"
-        >
-          <Route className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-          <span className="truncate">
-            {flow && flowNext
-              ? `${(tr ? flow.tr : flow.en).name}: ${chain.flow!.index + 1}/${flow.steps.length}`
-              : tr ? "Sıradaki işlem" : "Next step"}
-          </span>
-        </button>
-      )}
-      {sheet === "chain" && (
-        <Sheet title={tr ? "İşlem zinciri" : "Your steps"} onClose={() => setSheet(null)}>
-          {last ? (
-            <>
-              <FlowProgress language={language} />
-              <ChainHistory language={language} onGo={() => setSheet(null)} />
-              <ChainNext files={last.files} source={last.slug} language={language} onGo={() => setSheet(null)} history={false} />
-            </>
-          ) : (
-            <>
-              <FlowProgress language={language} />
-              {flowNext && (
-                <button type="button" onClick={() => { openTool(flowNext); setSheet(null); }} className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white">
-                  {toolName(flowNext, tr)}
-                </button>
-              )}
-            </>
-          )}
-          <button type="button" onClick={() => { resetChain(); setSheet(null); }} className="mx-auto mt-5 block text-[12.5px] font-semibold text-slate-400 hover:text-white">
+      {sheet && last && (
+        <Sheet title={tr ? "İşlem zinciri" : "Your steps"} onClose={() => setSheet(false)}>
+          <ChainHistory language={language} onGo={() => setSheet(false)} />
+          <ChainNext files={last.files} source={last.slug} language={language} onGo={() => setSheet(false)} history={false} />
+          <button type="button" onClick={() => { resetChain(); setSheet(false); }} className="mx-auto mt-5 block text-[12.5px] font-semibold text-slate-400 hover:text-white">
             {tr ? "Zinciri temizle" : "Clear steps"}
           </button>
         </Sheet>
       )}
-      {sheet === "flows" && (
-        <Sheet title={tr ? "Hazır akışlar" : "Ready-made flows"} onClose={() => setSheet(null)}>
-          <p className="-mt-2 mb-4 text-[13px] text-slate-400">
-            {tr ? "Her adımın çıktısı bir sonrakine kendiliğinden taşınır." : "Each step's output carries over to the next."}
-          </p>
-          <div className="space-y-2.5">
-            {FLOWS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                data-flow={f.id}
-                onClick={() => {
-                  startFlow(f.id);
-                  setSheet(null);
-                  openTool(f.steps[0]!);
-                }}
-                className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-white/30 hover:bg-white/[0.07]"
-              >
-                <span className="block text-[15px] font-bold text-white">{(tr ? f.tr : f.en).name}</span>
-                <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-400">{(tr ? f.tr : f.en).desc}</span>
-                <span className="mt-2 block text-[11.5px] font-semibold text-sky-300">{f.steps.map((s) => toolName(s, tr)).join("  →  ")}</span>
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
     </>
-  );
-}
-
-/** Ana sayfa ve kenar menüdeki "Hazır akışlar" düğmesi. */
-export function FlowsButton({ language, className }: { language: Language; className?: string }) {
-  return (
-    <button type="button" data-testid="open-flows" onClick={openFlows} className={className ?? "mx-auto flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-5 py-2.5 text-sm font-bold text-emerald-200 hover:bg-emerald-500/20"}>
-      <ListChecks className="h-4 w-4 shrink-0" aria-hidden />
-      {language === "tr" ? "Hazır akışlar" : "Ready-made flows"}
-    </button>
   );
 }
 
