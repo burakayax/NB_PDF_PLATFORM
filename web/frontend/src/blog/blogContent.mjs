@@ -752,7 +752,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf24-alternatifi-mac-linux",
       date: "2026-09-19",
-      updated: "2026-09-19",
+      updated: "2026-12-19",
       readMinutes: 6,
       tags: { tr: ["Karşılaştırma", "Gizlilik", "PDF Araçları"], en: ["Comparison", "Privacy", "PDF Tools"] },
       accent: "sky",
@@ -822,9 +822,9 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "PDF24 on Mac or Linux: Private Alternatives",
+      title: "PDF24 for Mac or Linux? Private Alternatives",
       description:
-        "PDF24's offline Creator is Windows-only, so Mac and Linux users end up uploading files. See what each product does and how to keep PDFs local.",
+        "Does PDF24 work on Mac or Linux? The offline PDF24 Creator is Windows-only. See what each product does and how to keep your PDFs local.",
       excerpt:
         "PDF24 Creator keeps your files on your computer, but only if that computer runs Windows. On Mac or Linux the online tools are the only option, and they upload.",
       blocks: [
@@ -3395,7 +3395,7 @@ export const BLOG_POSTS = [
     {
       slug: "belge-fotografini-kaliteli-pdf-yapma",
       date: "2026-07-13",
-      updated: "2026-07-13",
+      updated: "2026-12-19",
       readMinutes: 5,
       tags: { tr: ["Belge Tarama", "Kalite", "PDF"], en: ["Scanning", "Quality", "PDF"] },
       accent: "emerald",
@@ -3437,7 +3437,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Document Photo to Clean PDF: Straighten and Filter",
+      title: "Remove Shadows From a Document Photo and Make a PDF",
       description:
         "How a scanner app turns a skewed, shadowed phone photo into a flat, clean PDF: perspective correction, shadow removal and choosing the right filter.",
       excerpt:
@@ -6214,16 +6214,16 @@ export const BLOG_POSTS = [
     {
       slug: "uyap-belge-yukleme-boyut-hatasi",
       date: "2026-09-22",
-      updated: "2026-09-22",
+      updated: "2026-12-19",
       readMinutes: 7,
       tags: { tr: ["UYAP", "Resmî Evrak", "Sıkıştırma"], en: ["UYAP", "Official Documents", "Compression"] },
       accent: "amber",
       tool: "/tools/compress",
     },
     {
-      title: "UYAP'a Belge Yüklenmiyor: Boyut Hatasını Çözme",
+      title: "Evrakın Boyutu Çok Büyük: UYAP Hatası ve Çözümü",
       description:
-        "UYAP'a evrak yüklerken hata mı alıyorsunuz? Sorun çoğunlukla dosya boyutu. Sebebini bulmanın ve dosyayı sınırın altına indirmenin pratik yolu.",
+        "«Görüntülemek istediğiniz evrakın boyutu çok büyük» uyarısı ne demek, ne yapılır? UYAP'a yüklenmeyen dosyayı küçültmenin pratik yolu.",
       excerpt:
         "UYAP'ın en can sıkıcı tarafı, dosyayı neden kabul etmediğini çoğu zaman söylememesi. Ekranda genel bir hata belirir, siz de dilekçeyi tekrar tekrar yüklemeyi denersiniz. Sebep genellikle tek bir şeydir: dosya fazla büyüktür.",
       blocks: [
@@ -6560,7 +6560,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Merging e-Government Documents Without Breaking Barcodes",
+      title: "e-Devlet Documents: Merge Them Into One PDF",
       description:
         "Combine documents from Turkey's e-Government portal into one PDF with the verification barcode readable, the order correct and the size under the limit.",
       excerpt:
@@ -6724,7 +6724,7 @@ export const BLOG_POSTS = [
     {
       slug: "vize-basvurusu-evrak-hazirlama",
       date: "2026-09-22",
-      updated: "2026-09-22",
+      updated: "2026-12-19",
       readMinutes: 7,
       tags: { tr: ["Vize", "Başvuru", "Resmî Evrak"], en: ["Visa", "Applications", "Official Documents"] },
       accent: "cyan",
@@ -6787,7 +6787,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Visa Application Documents: A File an Officer Can Read",
+      title: "Visa Application Documents: How to Build One Clean PDF",
       description:
         "Build a visa application file digitally: work from the current list, get each document in the right form, size the photo, merge in order, check it as a reader.",
       excerpt:

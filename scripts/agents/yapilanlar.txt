@@ -39,3 +39,4 @@
 2026-12-14 | /tools/ses-yaziya-cevirme ve /en/tools/speech-to-text | Yeni arac: Ses Yazıya Cevir (ses/videodaki konusmayi cihazda yazıya doker; TXT, SRT, VTT, Word). Arac sayfasi, SSS ve site haritasi eklendi.
 2026-12-19 | /tools/kimlik-karti-tek-sayfa ve /en/blog/rotate-pdf-and-save | Surucu belgesi on-arka tek dosya sorusu eklendi; EN dondurme yazisinin basligi ve aciklamasi "upside down" aramalarina gore degisti.
 2026-12-19 | edevlet-belgelerini-tek-pdf-yapma (TR+EN), PDF Ozetle/Sohbet/Ceviri/Duzenle sayfalari | "Sistem e-Devlet PDF kabul etmiyor" bolumu; yapay zeka soru-cevaplari; "uydurma yok" turu iddialar yumusatildi.
+2026-12-19 | uyap-belge-yukleme-boyut-hatasi, en/pdf24-alternative-mac-linux, en/document-photo-to-pdf, en/prepare-visa-application-documents, en/combine-government-documents | Cok gosterim az tiklama: baslik (ve ikisinde aciklama) aranan ifadeye gore degisti. e-Devlet TR yazisina dokunulmadi (TO %0,9 -> %2,3).
