@@ -39,6 +39,26 @@ const PRESETS: Preset[] = [
   { id: "draft", tr: "Taslak", en: "Draft", header: { left: "", center: "TASLAK", right: "" }, footer: { left: "", center: "{sayfa}", right: "" } },
 ];
 
+/** Hazır düzenin küçük kâğıt çizimi: yazı nereye geliyorsa orada renkli çizgi durur. */
+function PresetThumb({ header, footer }: { header: Slot3; footer: Slot3 }) {
+  const row = (slot: Slot3) => (
+    <span className="flex h-[5px] items-center justify-between">
+      {[slot.left, slot.center, slot.right].map((v, i) => (
+        <span key={i} className={`h-full w-[13px] rounded-full ${v ? "bg-cyan-500" : "bg-transparent"}`} />
+      ))}
+    </span>
+  );
+  return (
+    <span aria-hidden className="flex h-[68px] w-[52px] flex-col justify-between rounded-[4px] bg-white p-[5px] shadow-md">
+      {row(header)}
+      <span className="space-y-[4px]">
+        {[100, 85, 100, 70].map((w, i) => <span key={i} className="block h-[2px] rounded-full bg-slate-300" style={{ width: `${w}%` }} />)}
+      </span>
+      {row(footer)}
+    </span>
+  );
+}
+
 const T = {
   tr: {
     hint: "PDF'i seç — üst ve alt bilgiyi sonraki adımda yazarsın.",
@@ -732,7 +752,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
 
           <section aria-label={t.presets}>
             <p className={heading}>{t.presets}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
               {PRESETS.map((p) => {
                 const on = samePair(cur, p);
                 return (
@@ -741,10 +761,15 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => setCur({ header: p.header, footer: p.footer })}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[13px] font-bold shadow-[0_2px_0_rgba(0,0,0,0.35)] transition active:translate-y-px active:shadow-none ${on ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-white/12 bg-gradient-to-b from-white/[0.09] to-white/[0.03] text-slate-100 hover:border-cyan-400/50 hover:from-cyan-400/20 hover:to-cyan-400/[0.06]"}`}
+                    className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 px-1.5 py-2.5 text-center text-[12px] font-semibold leading-tight shadow-[0_3px_0_rgba(0,0,0,0.35)] transition active:translate-y-[2px] active:shadow-none ${on ? "border-cyan-400 bg-cyan-400/15 text-cyan-100" : "border-white/10 bg-white/[0.05] text-slate-200 hover:border-cyan-400/50 hover:bg-white/[0.09]"}`}
                   >
-                    {on && <Check className="h-3.5 w-3.5" aria-hidden />}
-                    {tr ? p.tr : p.en}
+                    {on && (
+                      <span aria-hidden className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400 text-slate-950">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                    <PresetThumb header={p.header} footer={p.footer} />
+                    <span>{tr ? p.tr : p.en}</span>
                   </button>
                 );
               })}
