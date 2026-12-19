@@ -361,6 +361,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
   const [zoom, setZoom] = useState(1);
   const [grabbing, setGrabbing] = useState(false);
   const seq = useRef(0);
+  const drawing = useRef<Promise<unknown>>(Promise.resolve()); // aynı anda tek önizleme çizimi
   const viewRef = useRef<HTMLDivElement | null>(null);
   const pan = useRef<{ x: number; y: number; sl: number; st: number } | null>(null);
   // Sayfa geçişini hızlandırmak için: kaynak belge bir kez ayrıştırılır, aynı ayar+sayfa önizlemesi önbellekten gelir.
@@ -468,7 +469,11 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
     const timer = setTimeout(async () => {
       setPreviewing(true);
       try {
-        const e = await build(previewPage);
+        // Hızlı yazarken çizimler birikmesin: önceki bitsin, arada eskiyen istek hiç çizilmesin.
+        const turn = drawing.current.then(() => (my === seq.current ? build(previewPage) : null));
+        drawing.current = turn.catch(() => null);
+        const e = await turn;
+        if (!e) return;
         if (my === seq.current) {
           setPreviewUrl(e.url);
           setNotStamped(e.notStamped);
