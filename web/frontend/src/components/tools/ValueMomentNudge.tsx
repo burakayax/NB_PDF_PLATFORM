@@ -1,46 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles, X, FileOutput, Minimize2, ScanSearch, CreditCard, Unlock, Zap, Plus } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent } from "../../lib/analytics";
 import { useCurrentPlan } from "../../lib/currentPlan";
 import { FILE_TAKEN_EVENT } from "../../lib/fileTaken";
+import { fillPlanTokens } from "../../lib/planCopy";
 
 /**
- * "Değer-anı" upsell kartı — kullanıcı ücretsiz bir işlemi BAŞARIYLA bitirdiğinde
- * (değer taze, tatmin yüksek → satın-alma niyeti zirvede) gösterilen PROAKTİF,
- * SOMUT kazanımlı davet. Amaç: misafiri ücretsiz kayda çevirmek (huni girişi).
+ * ÜYELİK DAVETİ — misafir bir işi bitirip dosyasını aldıktan sonra çıkan küçük kutu.
  *
- * Neden somut? Client-side araçlar (birleştir/böl/kırp…) misafirde tam bedava —
- * kayıt için doğal duvar yok. O yüzden pitch "daha fazlası" gibi soyut DEĞİL; kaydın
- * GERÇEKTE açtığı, tarayıcının tek başına yapamadığı araçları isimle sayar.
+ * Kutu, o araçla ilgili SOMUT bir sebep söyler (ör. birleştirmede dosya sayısı, imzada kayıtlı imza).
  *
- * ⚠ VAAT = GERÇEK. Buradaki liste ÜCRETSİZ planın gerçekten açtığı araçlardır
- * (kaynak: web/api/src/modules/subscription/subscription.config.ts → FREE_TOOLS,
- * artı yalnızca giriş isteyen cihaz-içi OCR). Kart bir süre Word/Excel/PPT
- * dönüştürme ve yapay zekâ vaat ediyordu; ikisi de ücretsiz planda YOK (Word PLUS'tan
- * itibaren, yapay zekâ hakkı ücretsizde 0). Kaydolan kullanıcı vaadi bulamayınca
- * güven kaybediyordu. Ücretli araçlar artık ayrı ve açıkça "Pro ile" diye geçer.
+ * ⚠ VAAT = GERÇEK. Metinlerdeki sayılar plan tablolarından okunur (`fillPlanTokens`), araç adları
+ * `__tests__/signupPromise.test.ts` ile ücretsiz planın araç listesine karşı doğrulanır.
  *
- * Kart YALNIZCA MİSAFİRE çıkar. Giriş yapmış kullanıcıya "ücretsiz hesap aç"
- * demek anlamsızdı; ücretsiz üyenin yükseltme daveti panelde ayrıca var.
+ * Yalnızca MİSAFİRE çıkar. Sayfanın içinde belirir (pencere ya da perde yok), indirme düğmesinin
+ * altında yumuşakça açılır; yalnız dosya indirildiğinde/paylaşıldığında (`FILE_TAKEN_EVENT`) görünür.
+ * Kapatılınca 24 saat çıkmaz (localStorage).
  *
- * ZAMANLAMA — YALNIZ DOSYADAN SONRA, SONUÇ EKRANINI KAPATMADAN. Kart sayfanın
- * içinde belirir (pencere ya da perde yok) ve yalnız kullanıcı dosyayı indirdiğinde
- * ya da paylaştığında (`FILE_TAKEN_EVENT`) görünür. Süreye bağlı yedek gösterim
- * yoktur. Kapatılabilir; kapatınca 24 saat snooze (localStorage).
- * CTA gerçek link (/register) — SPA yükler.
- *
- * `source` → GA'da hangi araçtan dönüştüğünü ayırmak için (ör. "crop_success").
+ * `source` → hangi araçtan dönüştüğünü ayırmak için (ör. "crop_success").
  */
 const SNOOZE_KEY = "nb_value_nudge_snooze_until";
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
 /** İndirme olduktan sonra kartın belirmesi için kısa bir nefes payı. */
 const AFTER_DOWNLOAD_DELAY_MS = 900;
-/**
- * Deney etiketi: davet indirmeden SONRA ve somut devam cümlesiyle gösterilir. Ölçüm olaylarına
- * `variant` olarak eklenir (kişisel veri yok); gösterim sıklığı/snooze değişmedi.
- */
-export const NUDGE_VARIANT = "after_download_concrete";
+/** Deney etiketi: ölçüm olaylarına `variant` olarak eklenir (kişisel veri yok). */
+export const NUDGE_VARIANT = "after_download_contextual";
+/** Video sonucundaki kart eski hâliyle durur; ölçümde de eski etiketiyle ayrılır. */
+const VIDEO_VARIANT = "after_download_concrete";
 
 function isSnoozed(): boolean {
   try {
@@ -82,6 +70,57 @@ export const AI_WELCOME_CREDITS_DISPLAY = 3;
 /** Cihazda çalışan, ücretsiz plan listesinde aranmayacak araçlar (yalnız giriş ister). */
 export const SIGNIN_ONLY_UNLOCKS = new Set<string>(["aranabilir-pdf"]);
 
+type Offer = {
+  /** Metnin dayandığı ücretsiz plan araçları (test doğrular). */
+  features: string[];
+  tr: [title: string, body: string];
+  en: [title: string, body: string];
+};
+
+/** Araca göre davet metni. `{daily.FREE}` gibi yer tutucular gösterilirken plan tablosundan dolar. */
+export const SIGNUP_OFFERS = {
+  merge: {
+    features: ["merge", "compress", "pdf-to-word"],
+    tr: ["Daha çok dosya birleştir", "Ücretsiz hesapla tek seferde {merge.FREE} dosya (üyeliksiz {merge.GUEST}). Sonra küçült ya da Word'e çevir: günde {daily.FREE} işlem."],
+    en: ["Merge more files at once", "A free account merges {merge.FREE} files at once ({merge.GUEST} without one). Then compress or convert to Word: {daily.FREE} operations a day."],
+  },
+  imageToPdf: {
+    features: ["image-to-pdf", "compress"],
+    tr: ["Daha çok görseli tek PDF yap", "Ücretsiz hesapla tek PDF'e {img.FREE} görsel (üyeliksiz {img.GUEST}). PDF büyük çıkarsa sıkıştır: günde {daily.FREE} işlem."],
+    en: ["Put more images in one PDF", "A free account fits {img.FREE} images in one PDF ({img.GUEST} without one). Too large? Compress it: {daily.FREE} operations a day."],
+  },
+  sign: {
+    features: ["imza-iste"],
+    tr: ["İmzanı bir daha çizme", "Ücretsiz hesapla imzanı bu cihaza kaydedip sonraki belgelerde tek dokunuşla eklersin. Başkasından imza da isteyebilirsin."],
+    en: ["Never redraw your signature", "A free account saves your signature on this device so you can add it in one tap. You can also request signatures from others."],
+  },
+  compress: {
+    features: ["compress", "pdf-to-word", "pdf-to-image"],
+    tr: ["Sıkıştırmaya devam et", "Ücretsiz hesapla günde {daily.FREE} işlem: sıkıştır, PDF'i Word'e ya da JPG'ye çevir."],
+    en: ["Keep compressing", "A free account gives you {daily.FREE} operations a day: compress, or convert PDF to Word or JPG."],
+  },
+  image: {
+    features: ["image-to-pdf"],
+    tr: ["Görsellerinden PDF mi lazım?", "Ücretsiz hesapla tek PDF'e {img.FREE} görsel koyar, taranmış sayfaları içinde arama yapılabilir hâle getirirsin."],
+    en: ["Need a PDF from your images?", "A free account puts {img.FREE} images in one PDF and makes scanned pages searchable."],
+  },
+  pdf: {
+    features: ["pdf-to-word", "pdf-to-image", "compress"],
+    tr: ["Sırada çevirmek ya da küçültmek mi var?", "Ücretsiz hesapla günde {daily.FREE} işlem: PDF'i Word'e ya da JPG'ye çevir, sıkıştır."],
+    en: ["Need to convert or shrink it next?", "A free account gives you {daily.FREE} operations a day: convert PDF to Word or JPG, or compress it."],
+  },
+} satisfies Record<string, Offer>;
+
+export function offerFor(source: string): keyof typeof SIGNUP_OFFERS {
+  const key = source.replace(/_success$/, "");
+  if (key === "merge") return "merge";
+  if (key === "image_to_pdf") return "imageToPdf";
+  if (key === "sign") return "sign";
+  if (key === "compress") return "compress";
+  if (["image_compress", "resize", "photo", "application_photo", "snip"].includes(key)) return "image";
+  return "pdf";
+}
+
 type Props = {
   language: Language;
   source?: string;
@@ -92,6 +131,9 @@ type Props = {
 export function ValueMomentNudge({ language, source = "value_nudge", fileTaken = false }: Props) {
   const tr = language === "tr";
   const planState = useCurrentPlan();
+  const reduceMotion = useReducedMotion();
+  const video = source === "video_success";
+  const variant = video ? VIDEO_VARIANT : NUDGE_VARIANT;
   const [hidden, setHidden] = useState(() => isSnoozed());
 
   // Yalnızca MİSAFİR görür. Giriş yapmış kullanıcıda `plan` doludur (ücretsizde
@@ -115,7 +157,7 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
   }, [gosterilir, fileTaken]);
 
   const dismiss = () => {
-    trackFunnelEvent("sign_up_cta_dismissed", { source, variant: NUDGE_VARIANT });
+    trackFunnelEvent("sign_up_cta_dismissed", { source, variant });
     try {
       localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
     } catch {
@@ -141,10 +183,55 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
     // "gösterildi" diye sayılmamalı (yönetim ekranında üye kişiye "üye olma ekranı gösterildi" yazıyordu).
     if (!visible || !gosterilir || bildirildiRef.current) return;
     bildirildiRef.current = true;
-    trackFunnelEvent("sign_up_cta_shown", { source, variant: NUDGE_VARIANT });
-  }, [visible, gosterilir, source]);
+    trackFunnelEvent("sign_up_cta_shown", { source, variant });
+  }, [visible, gosterilir, source, variant]);
 
   if (!gosterilir || !visible) return null;
+
+  const onRegister = () => trackFunnelEvent("sign_up_cta_click", { source, variant });
+
+  if (!video) {
+    const [title, body] = SIGNUP_OFFERS[offerFor(source)][tr ? "tr" : "en"];
+    return (
+      // Yükseklik sıfırdan açılır: kutu bir anda belirip altındakileri sıçratmasın.
+      <motion.div
+        initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+        animate={{ height: "auto", opacity: 1 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
+        className="overflow-hidden"
+      >
+        <div
+          role="region"
+          aria-label={tr ? "Ücretsiz hesap daveti" : "Free account invite"}
+          className="relative mx-auto mt-5 w-full max-w-md rounded-2xl border border-indigo-400/30 bg-[#0f172a] p-4 text-left"
+        >
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label={tr ? "Kapat" : "Dismiss"}
+            className="absolute right-1.5 top-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-white/[0.06] hover:text-slate-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <p className="pr-8 text-[15px] font-bold leading-snug text-white">{title}</p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-300">{fillPlanTokens(body, language)}</p>
+          <a
+            href="/register"
+            onClick={onRegister}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-5 py-3 text-[14px] font-bold text-white transition hover:from-indigo-500 hover:to-fuchsia-500"
+          >
+            <Zap className="h-4 w-4" aria-hidden />
+            {tr ? "Ücretsiz hesap aç" : "Create free account"}
+          </a>
+          <p className="mt-2 text-center text-[12px] text-slate-400">
+            {tr
+              ? `Kart gerekmez · ${AI_WELCOME_CREDITS_DISPLAY} yapay zekâ işlemi hediye`
+              : `No card needed · ${AI_WELCOME_CREDITS_DISPLAY} free AI operations`}
+          </p>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
       <div
@@ -212,7 +299,7 @@ export function ValueMomentNudge({ language, source = "value_nudge", fileTaken =
 
         <a
           href="/register"
-          onClick={() => trackFunnelEvent("sign_up_cta_click", { source, variant: NUDGE_VARIANT })}
+          onClick={onRegister}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-5 py-3 text-[14px] font-bold text-white shadow-[0_14px_36px_-12px_rgba(124,58,237,0.7)] ring-1 ring-white/10 transition hover:from-indigo-500 hover:to-fuchsia-500"
         >
           <Zap className="h-4 w-4" />

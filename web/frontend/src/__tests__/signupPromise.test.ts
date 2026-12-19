@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { fillPlanTokens } from "../lib/planCopy";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import {
   FREE_ACCOUNT_UNLOCKS,
   SIGNIN_ONLY_UNLOCKS,
+  SIGNUP_OFFERS,
+  offerFor,
 } from "../components/tools/ValueMomentNudge";
 
 /**
@@ -63,5 +66,26 @@ describe("kayıt daveti vaadi", () => {
 
   it("davet boş değil", () => {
     expect(FREE_ACCOUNT_UNLOCKS.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("araca özel kutuların dayandığı her araç ücretsiz planda", () => {
+    const ucretsiz = new Set(ucretsizPlanAraclari());
+    const yanlis = Object.values(SIGNUP_OFFERS).flatMap((o) => o.features.filter((f) => !ucretsiz.has(f)));
+    expect(yanlis).toEqual([]);
+  });
+
+  it("metinlerdeki sayılar plan tablosundan dolar", () => {
+    for (const o of Object.values(SIGNUP_OFFERS)) {
+      expect(fillPlanTokens(o.tr[1], "tr")).not.toMatch(/[{}]/);
+      expect(fillPlanTokens(o.en[1], "en")).not.toMatch(/[{}]/);
+    }
+    expect(fillPlanTokens(SIGNUP_OFFERS.merge.tr[1], "tr")).toContain("25 dosya (üyeliksiz 10)");
+  });
+
+  it("araca göre doğru kutu seçilir", () => {
+    expect(offerFor("merge_success")).toBe("merge");
+    expect(offerFor("sign_success")).toBe("sign");
+    expect(offerFor("resize_success")).toBe("image");
+    expect(offerFor("rotate_pdf_success")).toBe("pdf");
   });
 });
