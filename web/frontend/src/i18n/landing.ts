@@ -181,7 +181,7 @@ export const landingTranslations: Record<Language, LandingTranslation> = {
       // On-screen subheading. (The meta description does NOT come from here —
       // it lives in seo/seoContent.mjs → LANDING_SEO.)
       description:
-        `PDF to Word, merge, compress, PDF to JPG, edit and {toolCount} tools in total, all in one place. No install, no watermark. {freeCount} tools work without an account.`,
+        `No install, no watermark. {freeCount} tools work without an account.`,
 
       primaryCta: "Start Free",
       secondaryCta: "Desktop App — Coming Soon",
@@ -492,7 +492,7 @@ export const landingTranslations: Record<Language, LandingTranslation> = {
       // kullanılıyor (arama verisinde ikisi de üst sıralarda), o yüzden biri
       // başlıkta biri burada geçiyor.
       description:
-        `PDF birleştirme, Word'e çevirme, sıkıştırma, JPG'ye çevirme, düzenleme ve toplam {toolCount} araç. Kurulum gerekmez, filigran yok. {freeCount} araç üyeliksiz çalışır.`,
+        `Kurulum gerekmez, filigran yok. {freeCount} araç üyeliksiz çalışır.`,
 
       primaryCta: "Ücretsiz Başla",
       secondaryCta: "Masaüstü Sürümü — Çok Yakında",

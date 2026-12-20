@@ -43,7 +43,7 @@ describe("ValueMomentNudge", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(container.contains(card)).toBe(true);
     expect(card.className).not.toMatch(/(^| )(fixed|inset-0)( |$)/);
-    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_shown", { source: "merge_success", variant: "after_download_concrete" });
+    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_shown", { source: "merge_success", variant: "after_download_contextual" });
   });
 
   it("dosya önceden indirildiyse (fileTaken) belirir", () => {
@@ -61,7 +61,7 @@ describe("ValueMomentNudge", () => {
       screen.getByLabelText("Kapat").click();
     });
     expect(screen.queryByRole("region")).toBeNull();
-    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_dismissed", { source: "split_success", variant: "after_download_concrete" });
+    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_dismissed", { source: "split_success", variant: "after_download_contextual" });
     expect(localStorage.getItem("nb_value_nudge_snooze_until")).not.toBeNull();
   });
 
@@ -69,6 +69,23 @@ describe("ValueMomentNudge", () => {
     render(<ValueMomentNudge language="tr" source="udf_to_pdf_success" />);
     take();
     screen.getByText("Ücretsiz hesap aç").click();
-    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_click", { source: "udf_to_pdf_success", variant: "after_download_concrete" });
+    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_click", { source: "udf_to_pdf_success", variant: "after_download_contextual" });
+  });
+});
+
+describe("ValueMomentNudge — video sonucu", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    trackFunnelEvent.mockReset();
+    localStorage.clear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("video sonucunda da aynı küçük kutu çıkar, eski büyük kart yok", () => {
+    render(<ValueMomentNudge language="tr" source="video_success" />);
+    take();
+    expect(screen.queryByText("Bu işlemi ücretsiz yaptın 🎉")).toBeNull();
+    expect(screen.getByRole("region", { name: "Ücretsiz hesap daveti" })).toBeTruthy();
+    expect(trackFunnelEvent).toHaveBeenCalledWith("sign_up_cta_shown", { source: "video_success", variant: "after_download_contextual" });
   });
 });

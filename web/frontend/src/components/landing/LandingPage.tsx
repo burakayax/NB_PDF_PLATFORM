@@ -28,7 +28,7 @@ import { saveScannedPdf } from "../../lib/pendingScan";
 import { useResponsive } from "../dashboard/hooks/useResponsive";
 import { toolVisual } from "../common/ToolUploadPanel";
 import { TOOLS } from "../../lib/toolCatalog";
-import { fillToolCount, useGuestToolCount, usePdfToolCount, useToolCount } from "../../lib/useToolCount";
+import { fillToolCount, useGuestToolCount, usePdfToolCount, useToolCount, useToolGroupCounts } from "../../lib/useToolCount";
 import { ToolPageContext } from "../common/toolPageContext";
 import { PhotoToolHost, isPhotoHostSlug } from "../tools/photo/photoToolHost";
 import { PHOTO_TOOL_META } from "../../seo/photoTools.mjs";
@@ -985,6 +985,7 @@ function Hero({
   const headlineOverride = useHeroHeadlineOverride(language);
   const toolCount = useToolCount();
   const freeCount = useGuestToolCount();
+  const groups = useToolGroupCounts();
 
   const stagger = (i: number) => ({
     initial: { opacity: 0, y: 28 },
@@ -1207,6 +1208,29 @@ function Hero({
                 : "Compress, cut, convert and extract audio. Your video never leaves your browser."
               : fillToolCount(copy.hero.description, toolCount, freeCount)}
         </motion.p>
+
+        {/* Araçlar gruplarıyla: sayılar araç listesinden gelir, elle yazılmaz. */}
+        {heroMedia === "pdf" && (
+          <motion.div {...stagger(2)} className="mt-5 flex flex-col items-center gap-3">
+            <p className="text-lg font-bold text-white">
+              {tr ? `${toolCount} araç, tek sitede` : `${toolCount} tools in one place`}
+            </p>
+            <ul className="flex flex-wrap justify-center gap-2.5">
+              {[
+                { href: "#tools", label: "PDF", n: groups.pdf, tone: "border-blue-400/30 bg-blue-500/10 text-blue-200 hover:bg-blue-500/20" },
+                { href: localizedPath("/fotograf", language), label: tr ? "Fotoğraf" : "Photo", n: groups.photo, tone: "border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20" },
+                { href: localizedPath("/video", language), label: tr ? "Video ve Ses" : "Video & Audio", n: groups.video, tone: "border-cyan-400/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20" },
+              ].map((g) => (
+                <li key={g.href}>
+                  <a href={g.href} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-semibold transition ${g.tone}`}>
+                    {g.label}
+                    <strong className="font-extrabold text-white">{g.n}</strong>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
 
         {/* Hızlı araç seçici + ÇALIŞAN araç — ANA SAYFADA, login YOK, sayfadan
             AYRILMADAN. Butona bas → araç alanı o araca dönüşür, işlemi orada yap. */}
