@@ -9,12 +9,13 @@ import { ValueMomentNudge } from "./ValueMomentNudge";
 import { IdCropDialog } from "./IdCropDialog";
 import { DropMenu } from "./photo/fields";
 import { OptionCard } from "../common/OptionCard";
-import { alignmentsConflict, buildIdSheetPdf, CARD_MM, CUSTOM_LIMITS, defaultAligns, drawWatermark, layoutSheet, sameAlign, sizeOf, type AlignH, type AlignV, type CardKind, type CardSize, type SheetAlign, type SheetAligns, type SheetMode } from "../../lib/idCardSheet";
+import { alignmentsConflict, applyLook, buildIdSheetPdf, CARD_MM, CUSTOM_LIMITS, defaultAligns, drawWatermark, layoutSheet, sameAlign, sizeOf, type AlignH, type AlignV, type CardKind, type CardLook, type CardSize, type SheetAlign, type SheetAligns, type SheetMode } from "../../lib/idCardSheet";
 import { isTiffFile } from "../../lib/tiffPages";
 import { isHeic } from "../../lib/imageEdit";
 import { OPEN_PHOTO_TOOL_EVENT, setPhotoHandoff } from "../../lib/photoNext";
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { isPdfFile, pdfPagesToImages } from "../../lib/pdfPageImages";
+import { stampPreview } from "../../lib/previewStamp";
 
 /** `original`: kullanıcının yüklediği dosya (yeniden kırpmak için), `cropped`: kırpılmış hali. */
 type Slot = { original: File; cropped: Blob; url: string; ratio: number } | null;
@@ -107,6 +108,11 @@ const BackFaceIcon = createLucideIcon("IdBack", [
   ["path", { d: "M5.5 17.7h13", strokeWidth: "1.4", key: "line" }],
 ]);
 
+const LOOKS: { id: CardLook; tr: string; en: string; hintTr: string; hintEn: string }[] = [
+  { id: "color", tr: "Renkli", en: "Colour", hintTr: "Belgenin renkleri kalır", hintEn: "Colours stay" },
+  { id: "copy", tr: "Fotokopi", en: "Photocopy", hintTr: "Gri, zemini açık", hintEn: "Grey, light background" },
+];
+
 /** Filigran için tek tıkla hazır metinler. */
 const WM_PRESETS = [
   { tr: "Banka başvurusu", en: "Bank application" },
@@ -114,6 +120,19 @@ const WM_PRESETS = [
   { tr: "İş başvurusu", en: "Job application" },
   { tr: "Abonelik işlemi", en: "Subscription" },
 ];
+
+/** Çıktı görünümünün küçük örneği: renkli belge ile aynı belgenin fotokopisi. */
+function LookGlyph({ look }: { look: CardLook }) {
+  const copy = look === "copy";
+  return (
+    <svg width={44} height={30} viewBox="0 0 44 30" aria-hidden>
+      {/* Renkler sabit onaltılık: açık tema paleti örneği soldurmasın. */}
+      <rect x={1} y={1} width={42} height={28} rx={4} fill={copy ? "#ffffff" : "#bae6fd"} stroke={copy ? "#6b7280" : "#0284c7"} strokeWidth={1.5} />
+      <rect x={6} y={8} width={11} height={15} rx={2} fill={copy ? "#4b5563" : "#f59e0b"} />
+      <path d="M22 10H37 M22 16H37 M22 22H31" fill="none" stroke={copy ? "#111827" : "#0369a1"} strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  );
+}
 
 /** Belgenin küçük çizimi, gerçek en/boy oranında. Ölçüsü belli olmayanlarda kesik çizgili. */
 function DocGlyph({ doc }: { doc: Doc }) {
@@ -155,7 +174,7 @@ function SidesGlyph({ two }: { two: boolean }) {
 }
 
 /** Kart yüzünün ekrandaki hali: filigran yazıldıkça üzerinde görünür. `url` yoksa boş örnek kart. */
-function CardFace({ url, size, mark, empty }: { url?: string; size: CardSize; mark: string; empty?: string }) {
+function CardFace({ url, size, mark, look, empty }: { url?: string; size: CardSize; mark: string; look: CardLook; empty?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
@@ -182,8 +201,9 @@ function CardFace({ url, size, mark, empty }: { url?: string; size: CardSize; ma
       ctx.textBaseline = "middle";
       ctx.fillText(empty, W / 2, H / 2);
     }
+    if (img) applyLook(ctx, W, H, look);
     drawWatermark(ctx, W, H, mark ? { text: mark } : undefined);
-  }, [img, mark, H, empty]);
+  }, [img, mark, look, H, empty]);
   return <canvas ref={ref} width={W} height={H} className="mx-auto block max-h-[300px] w-auto max-w-full" />;
 }
 
@@ -201,6 +221,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   const kind = useMemo(() => doc.size ?? fitSize(firstRatio), [doc, firstRatio]);
   const [crop, setCrop] = useState<{ i: 0 | 1; file: File } | null>(null);
   const [aligns, setAligns] = useState<SheetAligns>(() => defaultAligns("id1"));
+  const [look, setLook] = useState<CardLook>("color");
   const [wm, setWm] = useState(false);
   const [wmText, setWmText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -240,7 +261,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
   // Girdiler değişince eski önizleme geçersiz olur.
   useEffect(() => {
     closePreview();
-  }, [slots, kind, mode, aligns, wm, wmText]);
+  }, [slots, kind, mode, aligns, look, wm, wmText]);
   useEffect(() => () => { previewRef.current?.forEach((u) => URL.revokeObjectURL(u)); }, []);
 
   // Önizleme adresleri bellekten serbest bırakılır.
@@ -335,7 +356,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
 
   const buildPdf = async () => {
     const inputs = slots.slice(0, count).map((s) => ({ file: s!.cropped, rotation: 0 as const }));
-    const bytes = await buildIdSheetPdf(kind, mode, inputs, wm ? { text: wmText.trim() } : undefined, aligns);
+    const bytes = await buildIdSheetPdf(kind, mode, inputs, wm ? { text: wmText.trim() } : undefined, aligns, look);
     return new Blob([bytes as BlobPart], { type: "application/pdf" });
   };
 
@@ -345,8 +366,9 @@ export function IdCardSheetTool({ language }: { language: Language }) {
     try {
       const blob = await buildPdf();
       const pages = await pdfPagesToImages(new File([blob], "onizleme.pdf", { type: "application/pdf" }), 4);
+      const stamped = await Promise.all(pages.map((f) => stampPreview(f, tr ? "ÖNİZLEMEDİR" : "PREVIEW ONLY")));
       previewRef.current?.forEach((u) => URL.revokeObjectURL(u));
-      setPreviewPages(pages.map((f) => URL.createObjectURL(f)));
+      setPreviewPages(stamped.map((b) => URL.createObjectURL(b)));
     } catch {
       setError(tr ? "Önizleme oluşturulamadı. Fotoğraflar bozuk olabilir." : "Could not build the preview. The photos may be corrupt.");
     } finally {
@@ -491,7 +513,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
           {slots[i] ? (
             <div className="ph-card !p-0 overflow-hidden">
               <div className="bg-slate-900">
-                <CardFace url={slots[i]!.url} size={kind} mark={wm ? wmText.trim() : ""} />
+                <CardFace url={slots[i]!.url} size={kind} mark={wm ? wmText.trim() : ""} look={look} />
               </div>
               <div className="flex items-center gap-2 p-2.5">
                 <p className="min-w-0 flex-1 truncate text-[13px] text-slate-200">{slots[i]!.original.name}</p>
@@ -521,6 +543,19 @@ export function IdCardSheetTool({ language }: { language: Language }) {
           )}
         </div>
       ))}
+      </div>
+
+      <div className="field--full grid grid-cols-2 gap-3" role="radiogroup" aria-label={tr ? "Çıktı görünümü" : "Output look"}>
+        {LOOKS.map((l) => {
+          const active = look === l.id;
+          return (
+            <button key={l.id} type="button" role="radio" aria-checked={active} onClick={() => setLook(l.id)} className={`ph-tile ${active ? "ph-tile--on" : ""}`}>
+              <LookGlyph look={l.id} />
+              <span className={`text-[14px] font-bold leading-tight ${active ? "text-cyan-100" : "text-slate-200"}`}>{tr ? l.tr : l.en}</span>
+              <span className="text-center text-[12px] leading-snug text-slate-400">{tr ? l.hintTr : l.hintEn}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className={`field--full overflow-hidden rounded-3xl border bg-gradient-to-br transition-colors ${wm ? "border-cyan-400/60 from-cyan-500/15 via-violet-500/5 to-transparent" : "border-white/10 from-white/[0.06] to-white/[0.02] hover:border-cyan-400/40"}`}>
@@ -567,7 +602,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
             {/* Fotoğraf eklenmeden de filigranın nasıl duracağı görünür. */}
             {!slots.slice(0, count).some(Boolean) && wmText.trim() && (
               <div className="mx-auto w-full max-w-xs overflow-hidden rounded-xl shadow-lg">
-                <CardFace size={kind} mark={wmText.trim()} empty={tr ? "ÖRNEK GÖRÜNÜM" : "SAMPLE"} />
+                <CardFace size={kind} mark={wmText.trim()} look={look} empty={tr ? "ÖRNEK GÖRÜNÜM" : "SAMPLE"} />
               </div>
             )}
             <p className="flex items-center gap-2.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[12px] font-semibold leading-snug text-amber-200">

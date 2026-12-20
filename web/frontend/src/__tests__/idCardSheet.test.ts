@@ -1,6 +1,7 @@
 import { initialCropRect } from "../components/tools/IdCropDialog";
 import { describe, expect, it } from "vitest";
 import { A4_MM, CARD_MM, CUSTOM_LIMITS, alignmentsConflict, defaultAligns, layoutSheet, sideBySideAligns } from "../lib/idCardSheet";
+import { photocopyPixels } from "../lib/idCardSheet";
 
 const mm = (pt: number) => (pt * 25.4) / 72;
 
@@ -89,5 +90,42 @@ describe("kırpma başlangıç kutusu", () => {
     const r = initialCropRect(3000, 4000, A);
     expect(r.w).toBeCloseTo(2700);
     expect(r.x).toBeCloseTo(150);
+  });
+});
+
+describe("fotokopi görünümü", () => {
+  const px = (rows: [number, number, number][]) => new Uint8ClampedArray(rows.flatMap((c) => [...c, 255]));
+
+  it("renkleri griye çevirir, açık zemini beyaza ve koyu yazıyı siyaha çeker", () => {
+    const d = px([[20, 20, 40], ...Array.from({ length: 8 }, () => [190, 215, 225] as [number, number, number]), [120, 90, 70]]);
+    photocopyPixels(d, 10, 1);
+    for (let i = 0; i < d.length; i += 4) expect([d[i + 1], d[i + 2], d[i + 3]]).toEqual([d[i], d[i], 255]);
+    expect(d[0]).toBe(0);
+    expect(d[4]).toBe(255);
+    // Ara ton (vesikalık) tam siyah ya da beyaz olmaz.
+    expect(d[36]).toBeGreaterThan(40);
+    expect(d[36]).toBeLessThan(215);
+  });
+
+  it("tek tonlu görüntüyü siyaha çevirmez", () => {
+    const d = px([[200, 200, 200], [200, 200, 200]]);
+    photocopyPixels(d, 2, 1);
+    expect(d[0]).toBe(0 + d[4]!);
+  });
+
+  it("yandan gelen ışığı düzler, vesikalığı ağartmaz", () => {
+    const w = 120, h = 80;
+    const d = new Uint8ClampedArray(w * h * 4);
+    const inPhoto = (x: number, y: number) => x >= 10 && x < 50 && y >= 20 && y < 70;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const v = Math.round((inPhoto(x, y) ? 110 : 220) * (1 - (0.35 * x) / w));
+        d.set([v, v, v, 255], (y * w + x) * 4);
+      }
+    photocopyPixels(d, w, h);
+    const at = (x: number, y: number) => d[(y * w + x) * 4]!;
+    expect(at(2, 5)).toBeGreaterThan(245);
+    expect(at(117, 75)).toBeGreaterThan(245);
+    expect(at(30, 45)).toBeLessThan(150);
   });
 });
