@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, X } from "lucide-react";
+import { OptionButton } from "../ui/optionButton";
 
 /**
  * Seçenek düğmesi: seçili olanın küçük resmi ve adı; kartın tamamı kabarık bir düğmedir. Basınca seçenekler küçük bir pencerede açılır;
  * sayfadaki hiçbir şey yerinden oynamaz. Pencere dışına basmak, çarpı ya da Esc kapatır.
  */
-export function OptionCard({ id, visual, title, summary, open, onToggle, onClose, closeLabel, children }: { id?: string; visual: ReactNode; title: string; summary: string; open: boolean; onToggle: () => void; onClose: () => void; closeLabel: string; children: ReactNode }) {
+export function OptionCard({ standard, id, visual, title, summary, open, onToggle, onClose, closeLabel, children }: { standard?: boolean; id?: string; visual: ReactNode; title: string; summary: string; open: boolean; onToggle: () => void; onClose: () => void; closeLabel: string; children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -17,6 +18,9 @@ export function OptionCard({ id, visual, title, summary, open, onToggle, onClose
   });
   return (
     <>
+      {standard ? (
+        <OptionButton id={id} className="nbs-option--art" visual={visual} title={title} summary={summary} aria-expanded={open} onClick={onToggle} />
+      ) : (
       <button
         id={id}
         type="button"
@@ -36,6 +40,7 @@ export function OptionCard({ id, visual, title, summary, open, onToggle, onClose
           <ChevronDown className="h-4 w-4" strokeWidth={3} />
         </span>
       </button>
+      )}
       {open && createPortal(
         <div className="photo-skin fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3" onClick={onClose}>
           <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>

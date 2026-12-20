@@ -148,10 +148,183 @@ export const HAMLE_POSTS = [
       ],
     },
   ),
+  post(
+    {
+      slug: "pdf-udf-cevirme-uyap",
+      date: "2026-12-20",
+      updated: "2026-12-20",
+      readMinutes: 4,
+      tags: { tr: ["UDF", "UYAP", "PDF"], en: ["UDF", "UYAP", "PDF"] },
+      accent: "cyan",
+      tool: "/tools/pdf-to-udf",
+    },
+    {
+      title: "PDF'i UDF'ye Çevirme (UYAP): Adımlar ve Sınırlar",
+      description:
+        "PDF'i UDF'ye nasıl çevirirsiniz? Metin içeren PDF, taranmış belge ve TIFF için ayrı yollar; neyin aktarılıp neyin aktarılmadığı.",
+      excerpt:
+        "PDF'i UDF yapmadan önce tek soru yeter: içindeki yazı seçilebiliyor mu? Cevaba göre izleyeceğiniz yol değişir.",
+      blocks: [
+        { t: "lead", x: "PDF'i UDF'ye çevirmenin yolu, PDF'in içinde ne olduğuna bağlıdır. Sayfadaki bir kelimeyi fareyle seçebiliyorsanız metin içeren bir PDF'tir. Seçemiyorsanız sayfa aslında bir resimdir: taranmış ya da fotoğraflanmış belge." },
+        { t: "h2", x: "Metin içeren PDF için adımlar" },
+        { t: "steps", items: [
+          { title: "PDF'i ekleyin", x: "PDF'ten UDF'ye aracını açıp dosyayı bırakın." },
+          { title: "UDF'ye çevir'e basın", x: "Metin ve paragraflar okunup .udf belgesine yazılır. İşlem cihazınızda yapılır." },
+          { title: "İndirip kontrol edin", x: "Dosyayı UYAP Doküman Editörü'nde açın, paragrafları ve tabloları gözden geçirin." },
+        ] },
+        { t: "cta", title: "PDF'ten UDF'ye", x: "Metin içeren PDF'inizi üyeliksiz ve ücretsiz çevirin.", btn: "Aracı aç", tool: "/tools/pdf-to-udf" },
+        { t: "h2", x: "Ne aktarılır, ne aktarılmaz?" },
+        { t: "ul", items: [
+          "Aktarılan: metin ve paragraf yapısı.",
+          "Aktarılmayan: yazı tipi, boyut, kalın ve italik gibi biçimler. Bunları editörde yeniden verirsiniz.",
+          "Elektronik imza dönüştürülen kopyaya taşınmaz. Resmi gönderimde orijinal imzalı belgeyi kullanın.",
+        ] },
+        { t: "h2", x: "Taranmış PDF ve TIFF için" },
+        { t: "p", x: "Taranmış bir PDF doğrudan çevrilemez, çünkü içinde okunacak yazı yoktur. Yazıya ihtiyacınız varsa önce OCR aracıyla metne çevirin ve sonucu mutlaka kontrol edin. Elinizde TIFF, JPG ya da PNG tarama varsa ve görüntüsü yeterliyse Görselden UDF'ye aracı her görseli ayrı sayfa olarak UDF'nin içine koyar; çok sayfalı TIFF de kabul edilir." },
+        { t: "cta", title: "Görselden UDF'ye", x: "TIFF, JPG ve PNG taramaları sayfa sayfa UDF yapın.", btn: "Aracı aç", tool: "/tools/image-to-udf" },
+        { t: "h2", x: "Göndermeden önce" },
+        { t: "p", x: "Üretilen dosyayı bir kez açıp baştan sona okuyun: eksik satır, kayan tablo ya da yanlış sıra var mı? UDF Görüntüleyici ile program kurmadan da bakabilirsiniz. Bu araçlar resmi bir UYAP hizmeti değildir; kabul edilen dosya türü ve boyutu için işlem yaptığınız ekrandaki uyarıyı esas alın." },
+      ],
+      faq: [
+        { q: "PDF'i UDF'ye ücretsiz çevirebilir miyim?", a: "Evet. PDF'ten UDF'ye aracı üyelik istemez ve ücretsizdir." },
+        { q: "Dosyam bir sunucuya yükleniyor mu?", a: "Hayır. Dönüştürme tarayıcınızda, kendi cihazınızda yapılır." },
+        { q: "Taranmış PDF neden çevrilmiyor?", a: "Sayfa resim olduğu için okunacak metin yoktur. Önce OCR ile metne çevirmeniz gerekir." },
+        { q: "Word belgesini de UDF yapabilir miyim?", a: "Evet, Word'den UDF'ye aracı .docx dosyasını dönüştürür." },
+      ],
+    },
+    {
+      title: "Convert PDF to UDF (UYAP): Steps and Limits",
+      description:
+        "How to turn a PDF into a .udf document: separate routes for text PDFs, scans and TIFF files, and what carries over.",
+      excerpt:
+        "Before making a UDF, ask one question: can you select the words in the PDF? The answer decides the route.",
+      blocks: [
+        { t: "lead", x: "UDF is the document format of the UYAP Document Editor used in the Turkish judiciary system. How you get there depends on your PDF: if you can select a word with the mouse it holds real text; if you cannot, the page is a picture." },
+        { t: "h2", x: "Steps for a text PDF" },
+        { t: "steps", items: [
+          { title: "Add the PDF", x: "Open PDF to UDF and drop the file in." },
+          { title: "Press Convert to UDF", x: "Text and paragraphs are read and written into a .udf file on your own device." },
+          { title: "Download and check", x: "Open it in the UYAP Document Editor and review paragraphs and tables." },
+        ] },
+        { t: "cta", title: "PDF to UDF", x: "Convert a text PDF free, without signing up.", btn: "Open the tool", tool: "/tools/pdf-to-udf" },
+        { t: "h2", x: "What carries over" },
+        { t: "ul", items: [
+          "Kept: the text and its paragraph structure.",
+          "Not kept: fonts, sizes, bold and italic. Apply them again in the editor.",
+          "An electronic signature does not move to the converted copy. Use the signed original for official submissions.",
+        ] },
+        { t: "h2", x: "Scans and TIFF files" },
+        { t: "p", x: "A scanned PDF cannot be converted directly because there is no text to read. If you need the words, run OCR first and proofread the result. If you have TIFF, JPG or PNG scans and the picture itself is enough, Image to UDF places each one on its own page, including multi-page TIFF." },
+        { t: "cta", title: "Image to UDF", x: "Turn TIFF, JPG and PNG scans into a UDF, page by page.", btn: "Open the tool", tool: "/tools/image-to-udf" },
+        { t: "h2", x: "Before you send it" },
+        { t: "p", x: "Open the file once and read it through: missing lines, shifted tables, wrong order? The UDF viewer shows it without installing anything. These tools are not an official UYAP service; follow the file type and size notes on the screen you are submitting to." },
+      ],
+      faq: [
+        { q: "Is PDF to UDF free?", a: "Yes. The PDF to UDF tool is free and needs no account." },
+        { q: "Is my file uploaded?", a: "No. Conversion happens in your browser on your device." },
+        { q: "Why will my scanned PDF not convert?", a: "The page is an image, so there is no text to read. Run OCR first." },
+        { q: "Can I convert a Word file too?", a: "Yes, Word to UDF converts .docx files." },
+      ],
+    },
+  ),
+  post(
+    {
+      slug: "pdf-siyah-beyaz-yapma-gri-tonlama",
+      date: "2026-12-20",
+      updated: "2026-12-20",
+      readMinutes: 4,
+      tags: { tr: ["PDF", "Siyah Beyaz", "Baskı"], en: ["PDF", "Black and White", "Printing"] },
+      accent: "violet",
+      tool: "/tools/grayscale-pdf",
+    },
+    {
+      title: "PDF Siyah Beyaz Yapma: Dosyayı mı, Çıktıyı mı?",
+      description:
+        "PDF'i siyah beyaz yapmanın iki yolu: yalnız yazdırırken ayarlamak ya da dosyanın kendisini gri tonlamaya çevirmek. Hangisi ne zaman?",
+      excerpt:
+        "Yalnız kâğıda siyah beyaz basacaksanız dosyayı değiştirmeniz gerekmez. Dosyayı gönderecekseniz işler değişir.",
+      blocks: [
+        { t: "lead", x: "Önce neye ihtiyacınız olduğuna karar verin. Sadece kâğıda siyah beyaz basmak istiyorsanız yazıcı ayarı yeter. Gönderdiğiniz ya da arşivlediğiniz dosyanın da renksiz olmasını istiyorsanız PDF'in kendisini çevirmeniz gerekir." },
+        { t: "h2", x: "Yol 1: Yazdırırken ayarlamak" },
+        { t: "p", x: "PDF'i açıp Yazdır'ı seçin ve renk ayarında «siyah beyaz» ya da «gri tonlama» seçeneğini işaretleyin. Ayarın adı ve yeri yazıcıya ve programa göre değişir. Dosyanız renkli kalır." },
+        { t: "h2", x: "Yol 2: Dosyayı gri yapmak" },
+        { t: "steps", items: [
+          { title: "PDF'i ekleyin", x: "PDF Siyah-Beyaz Yap aracını açıp dosyayı bırakın." },
+          { title: "Siyah-Beyaz Yap'a basın", x: "Sayfadaki renkler griye döner. Yazılar resme çevrilmez, seçilebilir kalır." },
+          { title: "Sonucu kontrol edip indirin", x: "Desen, gölgeleme ya da özel renk profili kullanan bazı çizimlerde renk kalabilir." },
+        ] },
+        { t: "cta", title: "PDF Siyah-Beyaz Yap", x: "Renkli PDF'i gri tonlamaya çevirin.", btn: "Aracı aç", tool: "/tools/grayscale-pdf" },
+        { t: "h2", x: "Gri tonlama ile saf siyah beyaz aynı şey değil" },
+        { t: "p", x: "Gri tonlamada fotoğraflar ve gölgeler grinin tonlarıyla görünür. Fotokopi gibi yalnız siyah ve beyazdan oluşan bir sonuç bekliyorsanız farkı bilin: bu araç renkleri griye çevirir, griyi siyaha ya da beyaza zorlamaz." },
+        { t: "h2", x: "Göndermeden önce" },
+        { t: "ul", items: [
+          "Renge dayanan bilgi (kırmızı işaret, renkli grafik) hâlâ anlaşılıyor mu?",
+          "Açık renkli yazılar gri hâlde okunuyor mu?",
+          "Özgün renkli dosyayı silmeyin.",
+        ] },
+      ],
+      faq: [
+        { q: "Siyah beyaz yapınca yazılar bozulur mu?", a: "Hayır. Metin resme çevrilmez, seçilebilir ve aranabilir kalır." },
+        { q: "Dosya küçülür mü?", a: "Renkli görsel içeren belgelerde genellikle küçülür; oran belgeye göre değişir." },
+        { q: "Araç ücretsiz mi?", a: "Ücretli paketlerde yer alır; ayda bir deneme hakkı vardır. Yalnız basacaksanız yazıcı ayarı ücretsiz bir yoldur." },
+      ],
+    },
+    {
+      title: "Make a PDF Black and White: the File or the Printout?",
+      description:
+        "Two ways to get a black-and-white PDF: change the print setting, or convert the file itself to grayscale. When to use which.",
+      excerpt:
+        "If you only need paper in black and white, leave the file alone. If you are sending the file, that changes.",
+      blocks: [
+        { t: "lead", x: "Decide what you need first. For a black-and-white printout the printer setting is enough. If the file you send or archive should have no colour, the PDF itself has to be converted." },
+        { t: "h2", x: "Route 1: set it when printing" },
+        { t: "p", x: "Open the PDF, choose Print and pick the black-and-white or grayscale option. Its name and place differ between printers and programs. Your file stays in colour." },
+        { t: "h2", x: "Route 2: make the file grey" },
+        { t: "steps", items: [
+          { title: "Add the PDF", x: "Open Grayscale PDF and drop the file in." },
+          { title: "Press Grayscale", x: "Colours turn grey. Text is not turned into a picture and stays selectable." },
+          { title: "Check and download", x: "Some patterns, shadings or special colour profiles may keep their colour." },
+        ] },
+        { t: "cta", title: "Grayscale PDF", x: "Turn a colour PDF into grayscale.", btn: "Open the tool", tool: "/tools/grayscale-pdf" },
+        { t: "h2", x: "Grayscale is not pure black and white" },
+        { t: "p", x: "Photos and shadows remain as shades of grey. This tool turns colours into grey; it does not force grey into solid black or white the way a photocopier setting might." },
+        { t: "h2", x: "Before sending" },
+        { t: "ul", items: [
+          "Is information that relied on colour (red marks, coloured charts) still clear?",
+          "Is light-coloured text still readable in grey?",
+          "Keep your colour original.",
+        ] },
+      ],
+      faq: [
+        { q: "Will the text get blurry?", a: "No. Text is not turned into an image and stays selectable and searchable." },
+        { q: "Does the file get smaller?", a: "Usually, when it contains colour images; how much depends on the document." },
+        { q: "Is the tool free?", a: "It is part of the paid plans, with one trial a month. For a printout only, the printer setting costs nothing." },
+      ],
+    },
+  ),
 ];
 
 /** Elle yazılmış Instagram slaytları (carouselCopy.mjs'e katılır). */
 export const HAMLE_CAROUSELS = {
+  "pdf-udf-cevirme-uyap": {
+    hook: "PDF'i UDF yapman mı gerekiyor?",
+    slides: [
+      ["Önce yazıyı seç", "PDF'te bir kelimeyi seçebiliyorsan metin içerir. Seçemiyorsan sayfa bir resimdir."],
+      ["Metinli PDF", "PDF'ten UDF'ye aracına bırak, çevir ve indir. Üyelik istemez."],
+      ["Tarama ya da TIFF", "Görselden UDF'ye her görseli ayrı sayfa olarak UDF'nin içine koyar."],
+      ["Biçim aktarılmaz", "Metin ve paragraflar gelir; yazı tipi ve kalın yazı editörde yeniden verilir."],
+      ["Göndermeden oku", "Resmi bir UYAP hizmeti değildir; e-imza kopyaya taşınmaz. Dosyayı kontrol et."],
+    ],
+  },
+  "pdf-siyah-beyaz-yapma-gri-tonlama": {
+    hook: "PDF'i siyah beyaz mı yapacaksın?",
+    slides: [
+      ["Sadece basacaksan", "Yazdırma ekranında siyah beyaz seçmek yeter; dosya renkli kalır."],
+      ["Dosyayı göndereceksen", "PDF Siyah-Beyaz Yap aracı renkleri griye çevirir."],
+      ["Yazı seçilebilir kalır", "Metin resme çevrilmez; arama ve kopyalama çalışmaya devam eder."],
+      ["Renge bağlı bilgi", "Kırmızı işaret ya da renkli grafik varsa gri hâlde okunduğunu kontrol et."],
+    ],
+  },
   "okula-universiteye-dilekce-nasil-yazilir": {
     hook: "Okula dilekçe yazacaksın ama nereden başlayacağını bilmiyor musun?",
     slides: [

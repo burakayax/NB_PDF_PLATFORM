@@ -54,12 +54,12 @@ const ONE_PRESETS: Preset[] = [
 ];
 
 /** A4 sayfanın küçük çizimi: ön yüz turkuaz, arka yüz yeşil. Konumlar gerçek yerleşim hesabından gelir. */
-function PageThumb({ kind, mode, front, back }: { kind: CardKind; mode: SheetMode; front: SheetAlign; back: SheetAlign }) {
+function PageThumb({ kind, mode, front, back, width: W = 44 }: { kind: CardKind; mode: SheetMode; front: SheetAlign; back: SheetAlign; width?: number }) {
   const { page, cards } = layoutSheet(kind, mode, { front, back });
-  const W = 44;
   const k = W / page.w;
+  /* Kâğıt her temada beyaz: açık tema paleti çizimi koyulaştırmasın. */
   return (
-    <span className="relative block rounded-[3px] bg-white/90 shadow-inner" style={{ width: W, height: page.h * k }} aria-hidden>
+    <span className="relative block rounded-[3px] shadow-inner" style={{ width: W, height: page.h * k, background: "#fff", outline: "1px solid #94a3b8" }} aria-hidden>
       {cards.map((c, i) => (
         <span
           key={i}
@@ -418,7 +418,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
     <div className="tool-form photo-skin">
       <div className="field--full grid gap-3 sm:grid-cols-3">
         <OptionCard
-          {...section("kind")}
+          {...section("kind")} standard
           visual={<DocGlyph doc={doc} />}
           title={tr ? "Belge türü" : "Document type"}
           summary={tr ? doc.tr : doc.en}
@@ -439,7 +439,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
           />
         </OptionCard>
         <OptionCard
-          {...section("mode")}
+          {...section("mode")} standard
           visual={<SidesGlyph two={mode === "two" && !passport} />}
           title={tr ? "Basılacak yüz" : "Sides to print"}
           summary={passport ? (tr ? "Tek sayfa" : "Single page") : mode === "two" ? (tr ? "Ön + arka" : "Front + back") : tr ? "Tek yüz" : "One side"}
@@ -464,8 +464,8 @@ export function IdCardSheetTool({ language }: { language: Language }) {
           )}
         </OptionCard>
         <OptionCard
-          {...section("layout")}
-          visual={<PageThumb kind={kind} mode={mode} front={aligns.front} back={aligns.back} />}
+          {...section("layout")} standard
+          visual={<PageThumb width={30} kind={kind} mode={mode} front={aligns.front} back={aligns.back} />}
           title={tr ? "Sayfa düzeni" : "Page layout"}
           summary={current ? (tr ? current.tr : current.en) : ""}
         >

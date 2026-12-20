@@ -144,6 +144,10 @@ body[data-tool-stage] [data-tool-main]:has(.nbs-split) { max-width: 66rem; }
 .nbs-option__text small { font-size: 11.5px; font-weight: 600; color: var(--btn-sub); }
 .nbs-option__arrow { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; color: #fff; background: var(--btn-primary); }
 .nbs-option__arrow > svg { width: 13px; height: 13px; }
+/* Küçük çizimli seçenek (Kimlik aracı): çizim kendi oranında kalır, düğme biraz daha yüksek. */
+.nbtn.nbs-option.nbs-option--art { width: 100%; min-width: 0; min-height: 66px; padding: 8px 12px 8px 8px; border-radius: 14px; }
+.nbs-option--art .nbs-option__visual { width: 50px; height: 50px; border-radius: 10px; }
+.nbs-option--art .nbs-option__visual > svg { width: auto; height: auto; max-width: 40px; max-height: 40px; }
 
 .nbs-run { min-width: 240px; }
 .nbs-panel .nbs-run { width: 100%; min-width: 0; margin-top: 2px; }

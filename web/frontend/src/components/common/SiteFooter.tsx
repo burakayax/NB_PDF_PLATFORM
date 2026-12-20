@@ -151,7 +151,8 @@ export function SiteFooter({
     <>
       Burak KAYA · {tr ? "Hızırbey V.D." : "Hızırbey Tax Office"} 5300847203 · Toklu Mah. Gürpınar Sk. No: 2/26
       Ortahisar/Trabzon · <a href="tel:+905417849889" className={inlineLink}>0541 784 9889</a> ·{" "}
-      <a href="mailto:info@pdfplatform.app" className={inlineLink}>info@pdfplatform.app</a>
+      <a href="mailto:info@pdfplatform.app" className={inlineLink}>info@pdfplatform.app</a> ·{" "}
+      {tr ? "KEP" : "Registered e-mail (KEP)"}: burak.kaya.061@hs01.kep.tr
     </>
   );
 
