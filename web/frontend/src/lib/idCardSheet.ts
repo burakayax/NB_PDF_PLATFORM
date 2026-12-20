@@ -110,6 +110,98 @@ export type Rotation = 0 | 90 | 180 | 270;
 
 export type WatermarkOpts = { text: string; opacity?: number };
 
+/** Çıktının görünümü: renkli ya da fotokopi makinesinden çıkmış gibi (gri, zemini ağarmış). */
+export type CardLook = "color" | "copy";
+
+/**
+ * Tek yandan gelen ışığı düzler (yerinde). Işık, yüzey boyunca doğrusal değişir kabul edilir: her karodaki
+ * zemin parlaklığına bir düzlem uydurulur, zeminden belirgin koyu karolar (vesikalık, şerit) dışarıda kalır.
+ * Yerel pencereyle bölme KULLANILMAZ (`ocrPrep.flattenBackground` yazı sayfası içindir, vesikalığı ağartır).
+ */
+function evenLight(gray: Uint8Array, w: number, h: number): void {
+  const COLS = 6;
+  const ROWS = 4;
+  if (w < COLS || h < ROWS) return;
+  let tiles: [number, number, number][] = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const vals: number[] = [];
+      for (let y = Math.floor((r * h) / ROWS); y < Math.floor(((r + 1) * h) / ROWS); y += 2)
+        for (let x = Math.floor((c * w) / COLS); x < Math.floor(((c + 1) * w) / COLS); x += 2) vals.push(gray[y * w + x]!);
+      vals.sort((a, b) => a - b);
+      tiles.push([(c + 0.5) / COLS, (r + 0.5) / ROWS, vals[Math.floor(vals.length * 0.9)] ?? 255]);
+    }
+  }
+  /** En küçük kareler: v = a + b·x + c·y */
+  const fit = (pts: [number, number, number][]) => {
+    const n = pts.length;
+    const mx = pts.reduce((s, p) => s + p[0], 0) / n;
+    const my = pts.reduce((s, p) => s + p[1], 0) / n;
+    const mv = pts.reduce((s, p) => s + p[2], 0) / n;
+    let xx = 0, yy = 0, xy = 0, xv = 0, yv = 0;
+    for (const [x, y, v] of pts) {
+      xx += (x - mx) ** 2;
+      yy += (y - my) ** 2;
+      xy += (x - mx) * (y - my);
+      xv += (x - mx) * (v - mv);
+      yv += (y - my) * (v - mv);
+    }
+    const det = xx * yy - xy * xy;
+    const b = det > 1e-9 ? (xv * yy - yv * xy) / det : 0;
+    const c = det > 1e-9 ? (yv * xx - xv * xy) / det : 0;
+    return (x: number, y: number) => mv + b * (x - mx) + c * (y - my);
+  };
+  let plane = fit(tiles);
+  for (let pass = 0; pass < 3; pass++) {
+    const kept = tiles.filter(([x, y, v]) => v >= plane(x, y) - 10);
+    if (kept.length < 6) break;
+    tiles = kept;
+    plane = fit(tiles);
+  }
+  const top = Math.max(plane(0, 0), plane(1, 0), plane(0, 1), plane(1, 1));
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const gain = Math.min(1.8, Math.max(1, top / Math.max(plane(x / w, y / h), 1)));
+      gray[y * w + x] = Math.min(255, Math.round(gray[y * w + x]! * gain));
+    }
+  }
+}
+
+/**
+ * Fotokopi görünümü (RGBA pikseller, yerinde). Griye çevirir, ışığı düzler, en koyu %1'i siyaha ve en açık
+ * %10'u beyaza çeker. Tam siyah-beyaz eşik KULLANILMAZ: kimlikteki vesikalık tanınmaz hale gelir.
+ */
+export function photocopyPixels(d: Uint8ClampedArray, w: number, h: number): void {
+  const gray = new Uint8Array(w * h);
+  for (let i = 0; i < gray.length; i++) gray[i] = Math.round(0.299 * d[i * 4]! + 0.587 * d[i * 4 + 1]! + 0.114 * d[i * 4 + 2]!);
+  evenLight(gray, w, h);
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) hist[gray[i]!]!++;
+  const level = (share: number) => {
+    let seen = 0;
+    for (let v = 0; v < 256; v++) {
+      seen += hist[v]!;
+      if (seen >= gray.length * share) return v;
+    }
+    return 255;
+  };
+  const black = level(0.01);
+  // Neredeyse tek tonlu görüntüde aralık aşırı gerilip leke üretmesin.
+  const white = Math.max(level(0.9), black + 96);
+  for (let i = 0; i < gray.length; i++) {
+    const v = ((gray[i]! - black) * 255) / (white - black);
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+  }
+}
+
+/** Tuvaldeki belgeyi seçilen görünüme getirir; filigrandan ÖNCE çağrılır (filigran renkli kalır). */
+export function applyLook(ctx: CanvasRenderingContext2D, W: number, H: number, look: CardLook): void {
+  if (look === "color") return;
+  const img = ctx.getImageData(0, 0, W, H);
+  photocopyPixels(img.data, W, H);
+  ctx.putImageData(img, 0, 0);
+}
+
 /** Filigranı kart yüzüne basar. Ekrandaki canlı görünüm de PDF de bunu kullanır: ikisi aynı çıkar. */
 export function drawWatermark(ctx: CanvasRenderingContext2D, W: number, H: number, watermark?: WatermarkOpts): void {
   if (watermark?.text.trim()) {
@@ -138,6 +230,7 @@ export async function renderCardJpeg(
   kind: CardKind,
   rotation: Rotation,
   watermark?: WatermarkOpts,
+  look: CardLook = "color",
 ): Promise<Uint8Array> {
   const dpi = 300;
   const c = sizeOf(kind);
@@ -159,6 +252,7 @@ export async function renderCardJpeg(
   ctx.rotate((rotation * Math.PI) / 180);
   ctx.drawImage(bmp, (-bmp.width * k) / 2, (-bmp.height * k) / 2, bmp.width * k, bmp.height * k);
   ctx.restore();
+  applyLook(ctx, W, H, look);
   drawWatermark(ctx, W, H, watermark);
   const blob: Blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("jpeg"))), "image/jpeg", 0.92));
   return new Uint8Array(await blob.arrayBuffer());
@@ -173,6 +267,7 @@ export async function buildIdSheetPdf(
   inputs: SheetInput[],
   watermark?: WatermarkOpts,
   aligns: SheetAligns = DEFAULT_ALIGNS,
+  look: CardLook = "color",
 ): Promise<Uint8Array> {
   const { PDFDocument, PrintScaling, rgb } = await import("pdf-lib");
   const { page, cards } = layoutSheet(kind, mode, aligns);
@@ -183,7 +278,7 @@ export async function buildIdSheetPdf(
   for (let i = 0; i < cards.length; i++) {
     const inp = inputs[i];
     if (!inp) continue;
-    const jpg = await pdf.embedJpg(await renderCardJpeg(inp.file, kind, inp.rotation, watermark));
+    const jpg = await pdf.embedJpg(await renderCardJpeg(inp.file, kind, inp.rotation, watermark, look));
     const r = cards[i]!;
     pg.drawImage(jpg, { x: r.x, y: page.h - r.y - r.h, width: r.w, height: r.h });
     pg.drawRectangle({ x: r.x, y: page.h - r.y - r.h, width: r.w, height: r.h, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.5 });

@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { fillPlanTokens } from "../lib/planCopy";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import {
-  FREE_ACCOUNT_UNLOCKS,
-  SIGNIN_ONLY_UNLOCKS,
+  SIGNUP_OFFERS,
+  offerFor,
 } from "../components/tools/ValueMomentNudge";
 
 /**
@@ -43,25 +44,24 @@ describe("kayıt daveti vaadi", () => {
     expect(araclar).toContain("merge");
   });
 
-  it("vaat edilen her araç ücretsiz hesapla gerçekten açık", () => {
+  it("araca özel kutuların dayandığı her araç ücretsiz planda", () => {
     const ucretsiz = new Set(ucretsizPlanAraclari());
-    const yanlisVaat = FREE_ACCOUNT_UNLOCKS.filter(
-      (u) => !ucretsiz.has(u.feature) && !SIGNIN_ONLY_UNLOCKS.has(u.feature),
-    ).map((u) => u.feature);
-    expect(yanlisVaat).toEqual([]);
+    const yanlis = Object.values(SIGNUP_OFFERS).flatMap((o) => o.features.filter((f) => !ucretsiz.has(f)));
+    expect(yanlis).toEqual([]);
   });
 
-  it("ücretli araçlar ücretsiz diye vaat edilmiyor", () => {
-    // Bunlar ücretli planlara aittir; davette geçerlerse test düşer.
-    // (2026-10-14: PDF→Word, Word→PDF ve PDF→JPG ücretsiz üyeye açıldı → artık bu listede DEĞİL.)
-    const ucretliler = ["pdf-to-excel", "pdf-to-ppt", "ppt-to-pdf", "excel-to-pdf", "html-to-pdf", "watermark", "encrypt"];
-    const sizmis = FREE_ACCOUNT_UNLOCKS.map((u) => u.feature).filter((f) =>
-      ucretliler.includes(f),
-    );
-    expect(sizmis).toEqual([]);
+  it("metinlerdeki sayılar plan tablosundan dolar", () => {
+    for (const o of Object.values(SIGNUP_OFFERS)) {
+      expect(fillPlanTokens(o.tr[1], "tr")).not.toMatch(/[{}]/);
+      expect(fillPlanTokens(o.en[1], "en")).not.toMatch(/[{}]/);
+    }
+    expect(fillPlanTokens(SIGNUP_OFFERS.merge.tr[1], "tr")).toContain("25 dosya (üyeliksiz 10)");
   });
 
-  it("davet boş değil", () => {
-    expect(FREE_ACCOUNT_UNLOCKS.length).toBeGreaterThanOrEqual(3);
+  it("araca göre doğru kutu seçilir", () => {
+    expect(offerFor("merge_success")).toBe("merge");
+    expect(offerFor("sign_success")).toBe("sign");
+    expect(offerFor("resize_success")).toBe("image");
+    expect(offerFor("rotate_pdf_success")).toBe("pdf");
   });
 });

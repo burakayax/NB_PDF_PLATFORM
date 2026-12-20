@@ -752,7 +752,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf24-alternatifi-mac-linux",
       date: "2026-09-19",
-      updated: "2026-09-19",
+      updated: "2026-12-19",
       readMinutes: 6,
       tags: { tr: ["Karşılaştırma", "Gizlilik", "PDF Araçları"], en: ["Comparison", "Privacy", "PDF Tools"] },
       accent: "sky",
@@ -822,9 +822,9 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "PDF24 on Mac or Linux: Private Alternatives",
+      title: "PDF24 for Mac or Linux? Private Alternatives",
       description:
-        "PDF24's offline Creator is Windows-only, so Mac and Linux users end up uploading files. See what each product does and how to keep PDFs local.",
+        "Does PDF24 work on Mac or Linux? The offline PDF24 Creator is Windows-only. See what each product does and how to keep your PDFs local.",
       excerpt:
         "PDF24 Creator keeps your files on your computer, but only if that computer runs Windows. On Mac or Linux the online tools are the only option, and they upload.",
       blocks: [
@@ -2582,7 +2582,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf-dondurme-kaydetme",
       date: "2026-07-06",
-      updated: "2026-07-06",
+      updated: "2026-12-19",
       readMinutes: 5,
       tags: { tr: ["PDF Düzenle", "Döndürme", "Ücretsiz"], en: ["Edit PDF", "Rotate", "Free"] },
       accent: "emerald",
@@ -2643,9 +2643,9 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Why Your PDF Opens Sideways, and How to Fix It",
+      title: "Upside-Down or Sideways PDF? Rotate It and Save",
       description:
-        "Rotate sideways or upside-down pages and save the new orientation for good, in your browser without signing up. Covers view versus saved rotation.",
+        "Fix an upside-down or sideways PDF: rotate the pages, save them that way and see why the viewer's rotate button does not stick. No signup.",
       excerpt:
         "The rotate button in a PDF viewer only turns your screen. Here is how to change the pages themselves, so they look right for everyone who opens the file.",
       blocks: [
@@ -2677,6 +2677,7 @@ export const BLOG_POSTS = [
         { t: "p", x: "The easiest fix is not needing one. Choose the correct paper orientation on the scanner, load the feeder with the stack facing the same way, and hold the phone parallel to the page. That removes most of the work that would otherwise follow." },
       ],
       faq: [
+        { q: "I scanned a document upside down. How do I fix it?", a: "Open the file in the Rotate PDF tool, turn the upside-down page twice (180 degrees) and download the result. There is no need to scan it again." },
         { q: "Does rotating reduce image quality?", a: "No. The page is not redrawn; only its orientation changes. Text and images stay exactly as they were." },
         { q: "Can I rotate all pages at once?", a: "Yes. You can turn the whole document the same way or choose page by page. The second option suits documents with mixed orientations." },
         { q: "Does file size change after rotating?", a: "There is no meaningful change; only the pages' orientation information differs." },
@@ -3394,7 +3395,7 @@ export const BLOG_POSTS = [
     {
       slug: "belge-fotografini-kaliteli-pdf-yapma",
       date: "2026-07-13",
-      updated: "2026-07-13",
+      updated: "2026-12-19",
       readMinutes: 5,
       tags: { tr: ["Belge Tarama", "Kalite", "PDF"], en: ["Scanning", "Quality", "PDF"] },
       accent: "emerald",
@@ -3436,7 +3437,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Document Photo to Clean PDF: Straighten and Filter",
+      title: "Remove Shadows From a Document Photo and Make a PDF",
       description:
         "How a scanner app turns a skewed, shadowed phone photo into a flat, clean PDF: perspective correction, shadow removal and choosing the right filter.",
       excerpt:
@@ -6213,16 +6214,16 @@ export const BLOG_POSTS = [
     {
       slug: "uyap-belge-yukleme-boyut-hatasi",
       date: "2026-09-22",
-      updated: "2026-09-22",
+      updated: "2026-12-19",
       readMinutes: 7,
       tags: { tr: ["UYAP", "Resmî Evrak", "Sıkıştırma"], en: ["UYAP", "Official Documents", "Compression"] },
       accent: "amber",
       tool: "/tools/compress",
     },
     {
-      title: "UYAP'a Belge Yüklenmiyor: Boyut Hatasını Çözme",
+      title: "Evrakın Boyutu Çok Büyük: UYAP Hatası ve Çözümü",
       description:
-        "UYAP'a evrak yüklerken hata mı alıyorsunuz? Sorun çoğunlukla dosya boyutu. Sebebini bulmanın ve dosyayı sınırın altına indirmenin pratik yolu.",
+        "«Görüntülemek istediğiniz evrakın boyutu çok büyük» uyarısı ne demek, ne yapılır? UYAP'a yüklenmeyen dosyayı küçültmenin pratik yolu.",
       excerpt:
         "UYAP'ın en can sıkıcı tarafı, dosyayı neden kabul etmediğini çoğu zaman söylememesi. Ekranda genel bir hata belirir, siz de dilekçeyi tekrar tekrar yüklemeyi denersiniz. Sebep genellikle tek bir şeydir: dosya fazla büyüktür.",
       blocks: [
@@ -6478,7 +6479,7 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-12-11",
+      updated: "2026-12-19",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
@@ -6527,6 +6528,17 @@ export const BLOG_POSTS = [
         { t: "p", x: "Ama belge bir emlakçıya, bir işverene ya da bir internet sitesine gidiyorsa durum farklıdır. O zaman kurumun gerçekten ihtiyaç duymadığı alanları kapatmak makul bir korunmadır." },
         { t: "tip", x: "Gizleme işlemini üzerine siyah kutu çizerek yapmayın. PDF'te çizilen kutu yalnızca görüntüdür; altındaki yazı kopyalanabilir durumda kalır. Veriyi gerçekten kaldıran bir araç kullanın." },
 
+        { t: "h2", x: "Sistem e-Devlet PDF'ini kabul etmiyor ya da yüklemiyorsa" },
+        { t: "p", x: "Önce yükleme ekranındaki açıklamayı ve hata mesajını okuyun; sınırlar kurumdan kuruma değişir. Sonra şunları sırayla kontrol edin:" },
+        { t: "ul", items: [
+          "Dosya türü: ekran PDF istiyorsa ekran görüntüsü ya da fotoğraf değil, e-Devlet'ten indirdiğiniz PDF'i yükleyin.",
+          "Dosya boyutu: ekranda yazan sınırı aşıyorsa büyüklüğe yol açan taranmış sayfaları PDF Sıkıştır aracıyla küçültün.",
+          "Tek dosya şartı: ekran tek dosya istiyorsa belgeleri PDF Birleştir ile bir araya getirin.",
+          "Parola: eklediğiniz belgelerden biri parolalıysa, parolasını biliyorsanız PDF Şifre Kaldır aracıyla açın.",
+          "Bozuk indirme: dosya sizde de açılmıyorsa e-Devlet'ten yeniden indirin.",
+        ] },
+        { t: "p", x: "Bunların hiçbiri sorunu çözmüyorsa sorun yükleme yapılan sistemde olabilir; ilgili kurumun destek hattına hata mesajıyla birlikte başvurun." },
+
         { t: "h2", x: "Gönderirken son kontrol" },
         { t: "ul", items: [
           "Tüm belgeler dosyanın içinde mi? Sayfa sayısını tek tek indirdiklerinizle karşılaştırın.",
@@ -6548,7 +6560,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Merging e-Government Documents Without Breaking Barcodes",
+      title: "e-Devlet Documents: Merge Them Into One PDF",
       description:
         "Combine documents from Turkey's e-Government portal into one PDF with the verification barcode readable, the order correct and the size under the limit.",
       excerpt:
@@ -6574,6 +6586,17 @@ export const BLOG_POSTS = [
         { t: "p", x: "Official documents carry identity numbers, addresses and dates of birth. If the document goes to a government body, those details are required and should not be hidden." },
         { t: "p", x: "If it goes to an estate agent, a prospective employer or a website, the situation differs, and covering the fields the recipient does not need is a reasonable precaution." },
         { t: "tip", x: "Do not redact by drawing a black box over the text. A box drawn on a PDF is only a picture, and the text beneath it stays selectable and copyable. Use a tool that truly removes the data." },
+        { t: "h2", x: "When a system will not accept your e-Government PDF" },
+        { t: "p", x: "Start with the instructions and the error message on the upload screen, because limits differ between institutions. Then check these in order:" },
+        { t: "ul", items: [
+          "File type: if the form asks for a PDF, upload the PDF downloaded from the portal, not a screenshot or a photo.",
+          "File size: if it is over the limit shown, shrink the scanned pages that make it large with Compress PDF.",
+          "Single file rule: if the form wants one file, combine the documents with Merge PDF.",
+          "Password: if one of your attachments is password protected and you know the password, remove it with Unlock PDF.",
+          "Broken download: if the file does not open for you either, download it again from the portal.",
+        ] },
+        { t: "p", x: "If none of this helps, the problem may be on the receiving system; contact that institution with the exact error message." },
+
         { t: "h2", x: "A final check" },
         { t: "ul", items: [
           "Is every document inside the file? Compare the page count against what you downloaded.",
@@ -6701,7 +6724,7 @@ export const BLOG_POSTS = [
     {
       slug: "vize-basvurusu-evrak-hazirlama",
       date: "2026-09-22",
-      updated: "2026-09-22",
+      updated: "2026-12-19",
       readMinutes: 7,
       tags: { tr: ["Vize", "Başvuru", "Resmî Evrak"], en: ["Visa", "Applications", "Official Documents"] },
       accent: "cyan",
@@ -6764,7 +6787,7 @@ export const BLOG_POSTS = [
       ],
     },
     {
-      title: "Visa Application Documents: A File an Officer Can Read",
+      title: "Visa Application Documents: How to Build One Clean PDF",
       description:
         "Build a visa application file digitally: work from the current list, get each document in the right form, size the photo, merge in order, check it as a reader.",
       excerpt:

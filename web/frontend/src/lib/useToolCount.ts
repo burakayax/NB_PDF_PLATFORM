@@ -40,6 +40,13 @@ export function usePdfToolCount(): number {
   return disabled ? countSlugs(disabled, true) : ARAC_SAYISI;
 }
 
+/** Ana sayfadaki grup etiketleri: PDF ve belge / fotoğraf / video ve ses. Üçünün toplamı `useToolCount`. */
+export function useToolGroupCounts(): { pdf: number; photo: number; video: number } {
+  const disabled = useDisabled();
+  const open = (slugs: readonly string[]) => slugs.filter((s) => !disabled?.has(s)).length;
+  return { pdf: usePdfToolCount(), photo: open(PHOTO_TOOL_SLUGS), video: open(VIDEO_TOOL_SLUGS) };
+}
+
 /**
  * Üyeliksiz (misafirin kullanabildiği) araç sayısı — katalogdaki `free` işaretinden, panelden
  * kapatılanlar düşülerek çalışma anında hesaplanır. Ayar gelmediyse kapatılan yok sayılır.

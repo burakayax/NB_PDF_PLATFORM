@@ -1,7 +1,7 @@
 import { touchifyDropText } from "../../lib/touchCopy";
 import { DropMenu } from "./photo/fields";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilePlus2, Loader2, Lock, ShieldCheck, Sparkles, Trash2, Zap } from "lucide-react";
+import { FilePlus2, Loader2, Lock, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { Button } from "../ui/button";
 import { FilePickButton } from "../ui/toolStage";
 import { PhotoStageLayout } from "./photo/photoStage";
@@ -16,9 +16,9 @@ import {
 } from "../../api";
 import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
+import { ValueMomentNudge } from "./ValueMomentNudge";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { useToolPageContext } from "../common/toolPageContext";
-import { fillPlanTokens } from "../../lib/planCopy";
 
 /**
  * MİSAFİR PDF SIKIŞTIR — üye olmayan ziyaretçiye günde 1 ücretsiz deneme.
@@ -99,8 +99,6 @@ const L = {
       `Üye olmadan günde ${n} PDF sıkıştırma hakkı var ve yarın yenilenir. Hemen devam etmek için ücretsiz üye ol: günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez.`,
     capTitle: "Bugünkü misafir kapasitesi doldu",
     capBody: `Çok sayıda ziyaretçi aynı anda kullandı. Ücretsiz üye olursan beklemeden devam edebilirsin (günde ${MEMBER_DAILY_OPS} işlem), ya da yarın tekrar dene.`,
-    inviteTitle: "Beğendin mi? Üye olunca günde {daily.FREE} işlem seninle",
-    inviteBody: `Ücretsiz üyelikle PDF sıkıştırma dahil günde ${MEMBER_DAILY_OPS} işlem, kart gerekmez. Paket alırsan daha yüksek günlük hak ve daha büyük dosyalar.`,
     deviceTitle: "Üyeliksiz, sınırsız ve cihazında",
     deviceBody: "Birleştir, böl, döndür gibi araçlar tarayıcında çalışır: dosyan sunucuya gitmez.",
     deviceLink: "PDF Birleştir",
@@ -150,8 +148,6 @@ const L = {
       `Without an account you get ${n} PDF compression per day, renewed tomorrow. To continue right away, create a free account: ${MEMBER_DAILY_OPS} a day, no card needed.`,
     capTitle: "Today's guest capacity is full",
     capBody: `Many visitors used it at once. A free account lets you continue right away (${MEMBER_DAILY_OPS} a day), or try again tomorrow.`,
-    inviteTitle: "Liked it? A free account gives you {daily.FREE} a day",
-    inviteBody: `A free account includes PDF compression — ${MEMBER_DAILY_OPS} operations a day, no card. A paid plan adds a higher daily allowance and larger files.`,
     deviceTitle: "No account, unlimited, on your device",
     deviceBody: "Merge, split and rotate run in your browser: your file never reaches our server.",
     deviceLink: "Merge PDF",
@@ -288,15 +284,6 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
     }
   }, [file, phase, quality, t]);
 
-  // Sonuç ekranı gösterildi → davet GÖSTERİMİ ölçülür (tıklama tek başına yetmez).
-  const inviteShownRef = useRef(false);
-  useEffect(() => {
-    if (phase === "done" && !inviteShownRef.current) {
-      inviteShownRef.current = true;
-      trackFunnelEvent("sign_up_cta_shown", { source: "compress_success" });
-    }
-  }, [phase]);
-
   const registerClick = (source: string) => {
     trackFunnelEvent("sign_up_cta_click", { source });
     onRegister();
@@ -367,27 +354,9 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
         ) : null}
         {result.rasterized ? <p className="mt-2 text-[12.5px] text-amber-300/90">{t.rasterNote}</p> : null}
 
-        <div className="mt-5 rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/[0.12] to-fuchsia-500/[0.06] p-4 text-left">
-          <p className="flex items-center gap-2 text-[14px] font-bold text-white">
-            <Sparkles className="h-4 w-4 text-indigo-300" />
-            {fillPlanTokens(t.inviteTitle, tr ? "tr" : "en")}
-          </p>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-300">{t.inviteBody}</p>
-          <p className="mt-1.5 text-[12px] text-slate-400">{t.usedUp}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => registerClick("compress_success")}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2 text-[13.5px] font-bold text-white"
-            >
-              <Zap className="h-4 w-4" />
-              {t.free}
-            </button>
-            <a href="/pricing" className="text-[12.5px] text-sky-300 underline-offset-2 hover:underline">
-              {t.plans}
-            </a>
-          </div>
-        </div>
+        <p className="mt-3 text-[12.5px] text-slate-400">{t.usedUp}</p>
+        {/* Sonuç görünür görünmez çıkar (indirme beklenmez): sonradan açılıp sayfayı oynatmaz. */}
+        <ValueMomentNudge language={language} source="compress_success" fileTaken />
         <DeviceToolsHint t={t} />
       </ToolResultPanel>
     );
