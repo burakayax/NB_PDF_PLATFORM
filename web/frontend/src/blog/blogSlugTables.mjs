@@ -50,4 +50,6 @@ export const TABLO_EN_SLUGS = {
 export const HAMLE_EN_SLUGS = {
   "okula-universiteye-dilekce-nasil-yazilir": "how-to-write-petition-school-university",
   "mp4-video-kucultme-mb-dusurme": "make-mp4-smaller-reduce-video-size-mb",
+  "pdf-udf-cevirme-uyap": "convert-pdf-to-udf-uyap",
+  "pdf-siyah-beyaz-yapma-gri-tonlama": "make-pdf-black-and-white-grayscale",
 };
