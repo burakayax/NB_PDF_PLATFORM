@@ -299,6 +299,7 @@ export const legalDocuments = {
             "Tax office / number: Hızırbey Tax Office (Ortahisar/Trabzon) — 5300847203",
             "Phone: +90 541 784 9889",
             "Email: info@pdfplatform.app",
+            "Registered e-mail (KEP): burak.kaya.061@hs01.kep.tr",
             "Website: pdfplatform.app",
             "Service: PDF Platform — cloud-based PDF processing services",
           ],
@@ -349,7 +350,7 @@ export const legalDocuments = {
         {
           title: "1. Parties",
           paragraphs: [
-            "SELLER: Burak KAYA (NB Global Studio), Hızırbey Tax Office (Ortahisar/Trabzon), Tax No: 5300847203, Address: Toklu Mahallesi, Gürpınar Sk. No: 2 A İç Kapı No: 26, Ortahisar/Trabzon, Phone: +90 541 784 9889, Email: info@pdfplatform.app, Website: pdfplatform.app",
+            "SELLER: Burak KAYA (NB Global Studio), Hızırbey Tax Office (Ortahisar/Trabzon), Tax No: 5300847203, Address: Toklu Mahallesi, Gürpınar Sk. No: 2 A İç Kapı No: 26, Ortahisar/Trabzon, Phone: +90 541 784 9889, Email: info@pdfplatform.app, Registered e-mail (KEP): burak.kaya.061@hs01.kep.tr, Website: pdfplatform.app",
             "BUYER: The user identified by the name (or title), billing address, phone and email provided at the payment step; for taxpayers, the tax number and tax office are also part of this information.",
             "In this agreement the BUYER and the SELLER are each a “Party” and together the “Parties”. The BUYER confirms that the information given at the payment step is accurate and current and that the invoice details are complete. If the order is placed on behalf of another person, the person placing the order is responsible for the accuracy of that person's information and for obligations under personal data protection law.",
             "The BUYER declares at the payment step that they are at least 18 years old or, if under 18, that their legal guardian (parent/guardian) has approved this purchase. Orders placed by a minor without the legal guardian's approval may be invalid under mandatory law.",
@@ -904,6 +905,7 @@ export const legalDocuments = {
             "Vergi dairesi / numarası: Hızırbey Vergi Dairesi Müdürlüğü (Ortahisar/Trabzon) — 5300847203",
             "Telefon: 0541 784 9889",
             "E-posta: info@pdfplatform.app",
+            "KEP adresi: burak.kaya.061@hs01.kep.tr",
             "Web sitesi: pdfplatform.app",
             "Hizmet: PDF Platform — bulut tabanlı PDF işleme hizmetleri",
           ],
@@ -955,7 +957,7 @@ export const legalDocuments = {
         {
           title: "1. Taraflar",
           paragraphs: [
-            "SATICI: Burak KAYA (NB Global Studio), Hızırbey Vergi Dairesi Müd. (Ortahisar/Trabzon), Vergi No: 5300847203, Adres: Toklu Mahallesi, Gürpınar Sk. No: 2 A İç Kapı No: 26, Ortahisar/Trabzon, Telefon: 0541 784 9889, E-posta: info@pdfplatform.app, Web sitesi: pdfplatform.app",
+            "SATICI: Burak KAYA (NB Global Studio), Hızırbey Vergi Dairesi Müd. (Ortahisar/Trabzon), Vergi No: 5300847203, Adres: Toklu Mahallesi, Gürpınar Sk. No: 2 A İç Kapı No: 26, Ortahisar/Trabzon, Telefon: 0541 784 9889, E-posta: info@pdfplatform.app, KEP: burak.kaya.061@hs01.kep.tr, Web sitesi: pdfplatform.app",
             "ALICI: Ödeme adımında beyan edilen ad-soyad (veya unvan), fatura adresi, telefon ve e-posta bilgileriyle tanımlanan kullanıcıdır; vergi mükellefiyse vergi numarası ve vergi dairesi de bu bilgilere dahildir.",
             "İşbu sözleşmede ALICI ve SATICI ayrı ayrı “Taraf”, birlikte “Taraflar” olarak anılır. ALICI, ödeme adımında verdiği bilgilerin doğru ve güncel olduğunu, fatura bilgilerinin eksiksiz olduğunu kabul eder. Siparişi başka bir kişi adına veriyorsa, o kişinin bilgilerinin doğruluğundan ve kişisel verilerin korunması mevzuatı kapsamındaki yükümlülüklerden siparişi veren sorumludur.",
             "ALICI, ödeme adımında 18 yaşını doldurduğunu veya 18 yaşından küçükse bu satın alma için yasal temsilcisinin (anne/baba/vasi) onayının bulunduğunu beyan eder. Yasal temsilcinin onayı olmaksızın reşit olmayan bir kişi tarafından verilen siparişler, emredici mevzuat uyarınca geçerli olmayabilir.",
