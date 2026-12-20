@@ -10,7 +10,7 @@
 import { useToolSizeLimit } from "../../lib/toolSizeLimit";
 import { useToolStage } from "../ui/toolStage";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { Check, FolderOpen, ChevronLeft, ChevronRight, Loader2, Pencil, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { useToolPageContext } from "../common/toolPageContext";
@@ -24,19 +24,51 @@ import {
 
 const PREVIEW_PX = 1500;
 
-type Preset = { id: string; tr: string; en: string; header: Slot3; footer: Slot3 };
+type Texts = { header: Slot3; footer: Slot3 };
+/** Sütun biçimi: [punto, renk, kalın]. `rule`: ayırıcı çizginin rengi. */
+type Look = { left?: [string, string, boolean]; center?: [string, string, boolean]; right?: [string, string, boolean]; rule?: string };
+type Preset = Texts & { id: string; tr: string; en: string; enTexts?: Texts; headerLook?: Look; footerLook?: Look };
+
+const NAVY = "#1e3a8a";
+const GREY = "#555555";
+const s3 = (left: string, center: string, right: string): Slot3 => ({ left, center, right });
+const PAGE_TR = "Sayfa {sayfa} / {toplam}";
+const PAGE_EN = "Page {sayfa} of {toplam}";
+
 const PRESETS: Preset[] = [
-  { id: "num", tr: "Sayfa Numarası", en: "Page Number", header: EMPTY_SLOT, footer: { left: "", center: "{sayfa}", right: "" } },
-  { id: "pt", tr: "Sayfa / Toplam", en: "Page / Total", header: EMPTY_SLOT, footer: { left: "", center: "{sayfa} / {toplam}", right: "" } },
-  { id: "sayfa", tr: "Sayfa 1 / 5", en: "Page 1 of 5", header: EMPTY_SLOT, footer: { left: "", center: "Sayfa {sayfa} / {toplam}", right: "" } },
-  { id: "right", tr: "Sağ Altta Numara", en: "Number, Bottom Right", header: EMPTY_SLOT, footer: { left: "", center: "", right: "{sayfa}" } },
-  { id: "name1", tr: "Dosya Adı", en: "File Name", header: { left: "{dosya}", center: "", right: "" }, footer: EMPTY_SLOT },
-  { id: "name", tr: "Dosya Adı + Numara", en: "File Name + Number", header: { left: "{dosya}", center: "", right: "" }, footer: { left: "", center: "", right: "Sayfa {sayfa} / {toplam}" } },
-  { id: "date1", tr: "Tarih", en: "Date", header: { left: "", center: "", right: "{tarih}" }, footer: EMPTY_SLOT },
-  { id: "date", tr: "Tarih + Numara", en: "Date + Number", header: { left: "", center: "", right: "{tarih}" }, footer: { left: "", center: "", right: "{sayfa}" } },
-  { id: "full", tr: "Dosya Adı + Tarih + Numara", en: "File Name + Date + Number", header: { left: "{dosya}", center: "", right: "{tarih}" }, footer: { left: "", center: "{sayfa} / {toplam}", right: "" } },
-  { id: "conf", tr: "Gizlilik Notu", en: "Confidentiality Note", header: { left: "", center: "GİZLİDİR", right: "" }, footer: { left: "{dosya}", center: "", right: "{sayfa} / {toplam}" } },
-  { id: "draft", tr: "Taslak", en: "Draft", header: { left: "", center: "TASLAK", right: "" }, footer: { left: "", center: "{sayfa}", right: "" } },
+  { id: "num", tr: "Sayfa Numarası", en: "Page Number", header: EMPTY_SLOT, footer: s3("", "{sayfa}", "") },
+  { id: "pt", tr: "Sayfa / Toplam", en: "Page / Total", header: EMPTY_SLOT, footer: s3("", "{sayfa} / {toplam}", "") },
+  { id: "sayfa", tr: "Sayfa 1 / 5", en: "Page 1 of 5", header: EMPTY_SLOT, footer: s3("", PAGE_TR, ""), enTexts: { header: EMPTY_SLOT, footer: s3("", PAGE_EN, "") }, footerLook: { rule: "#cbd5e1" } },
+  { id: "right", tr: "Sağ Altta Numara", en: "Number, Bottom Right", header: EMPTY_SLOT, footer: s3("", "", "{sayfa}"), footerLook: { right: ["11", NAVY, true] } },
+  { id: "name1", tr: "Dosya Adı", en: "File Name", header: s3("{dosya}", "", ""), footer: EMPTY_SLOT, headerLook: { left: ["10", NAVY, true], rule: NAVY } },
+  {
+    id: "name", tr: "Dosya Adı + Numara", en: "File Name + Number",
+    header: s3("{dosya}", "", ""), footer: s3("", "", PAGE_TR), enTexts: { header: s3("{dosya}", "", ""), footer: s3("", "", PAGE_EN) },
+    headerLook: { left: ["10", NAVY, true], rule: NAVY }, footerLook: { right: ["9", GREY, false], rule: NAVY },
+  },
+  { id: "date1", tr: "Tarih", en: "Date", header: s3("", "", "{tarih}"), footer: EMPTY_SLOT, headerLook: { right: ["10", GREY, false] } },
+  {
+    id: "date", tr: "Tarih + Numara", en: "Date + Number",
+    header: s3("", "", "{tarih}"), footer: s3("", "", PAGE_TR), enTexts: { header: s3("", "", "{tarih}"), footer: s3("", "", PAGE_EN) },
+    headerLook: { right: ["9", GREY, false], rule: "#cbd5e1" }, footerLook: { right: ["9", GREY, false], rule: "#cbd5e1" },
+  },
+  {
+    id: "full", tr: "Kurumsal Rapor", en: "Corporate Report",
+    header: s3("{dosya}", "", "{tarih}"), footer: s3("", PAGE_TR, ""), enTexts: { header: s3("{dosya}", "", "{tarih}"), footer: s3("", PAGE_EN, "") },
+    headerLook: { left: ["11", NAVY, true], right: ["9", GREY, false], rule: NAVY }, footerLook: { center: ["9", NAVY, false], rule: NAVY },
+  },
+  {
+    id: "conf", tr: "Gizlilik Notu", en: "Confidentiality Note",
+    header: s3("", "", "GİZLİ BELGE"), footer: s3("Bu belge gizlidir; izinsiz çoğaltılamaz ve paylaşılamaz.", "", PAGE_TR),
+    enTexts: { header: s3("", "", "CONFIDENTIAL"), footer: s3("This document is confidential. Do not copy or share.", "", PAGE_EN) },
+    headerLook: { right: ["11", "#b91c1c", true], rule: "#b91c1c" }, footerLook: { left: ["8", GREY, false], right: ["8", GREY, false], rule: "#b91c1c" },
+  },
+  {
+    id: "draft", tr: "Taslak", en: "Draft",
+    header: s3("TASLAK SÜRÜM", "", "{tarih}"), footer: s3("Onaylanmamıştır; yalnızca inceleme içindir.", "", PAGE_TR),
+    enTexts: { header: s3("DRAFT", "", "{tarih}"), footer: s3("Not approved. For review only.", "", PAGE_EN) },
+    headerLook: { left: ["11", "#c2410c", true], right: ["9", GREY, false], rule: "#c2410c" }, footerLook: { left: ["8", GREY, false], right: ["8", GREY, false], rule: "#c2410c" },
+  },
 ];
 
 const T = {
@@ -163,6 +195,20 @@ const toPartStyle = (s: StyleState): PartStyle => {
   };
 };
 
+/** Hazır düzenin biçimini uygular; kullanıcının kenar uzaklıkları korunur. */
+function withLook(prev: StyleState, look: Look = {}): StyleState {
+  const base = defaultStyle();
+  const col = (c?: [string, string, boolean]): ColState => (c ? { size: c[0], color: c[1], bold: c[2] } : base.cols.left);
+  return {
+    ...base,
+    edge: prev.edge,
+    side: prev.side,
+    cols: { left: col(look.left), center: col(look.center), right: col(look.right) },
+    rule: !!look.rule,
+    ruleColor: look.rule ?? base.ruleColor,
+  };
+}
+
 /**
  * Kutuda KOD değil, o an önizlenen sayfanın GERÇEK değeri görünür (ör. «3 / 30»).
  * Arka planda sayfa numarası gibi alanlar kod ({sayfa}) olarak saklanır ki her sayfada kendi numarası yazılsın;
@@ -219,7 +265,33 @@ function editRaw(raw: string, v: Vars, next: string): string {
   return pre + mid + suf;
 }
 
-function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }: {
+/** Renk kutusuna ek hazır renkler (tek tıkla). */
+const SWATCHES: [string, string, string][] = [
+  ["#000000", "Siyah", "Black"], ["#555555", "Gri", "Grey"], ["#1e3a8a", "Lacivert", "Navy"], ["#2563eb", "Mavi", "Blue"],
+  ["#dc2626", "Kırmızı", "Red"], ["#ea580c", "Turuncu", "Orange"], ["#16a34a", "Yeşil", "Green"], ["#7c3aed", "Mor", "Purple"],
+];
+
+function Swatches({ label, value, onPick, tr }: { label: string; value: string; onPick: (c: string) => void; tr: boolean }) {
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {SWATCHES.map(([hex, trName, enName]) => (
+        <button
+          key={hex}
+          type="button"
+          aria-label={`${label} ${tr ? trName : enName}`}
+          aria-pressed={value.toLowerCase() === hex}
+          title={tr ? trName : enName}
+          onClick={() => onPick(hex)}
+          style={{ backgroundColor: hex }}
+          className={`h-6 w-6 rounded-full border transition hover:scale-110 ${value.toLowerCase() === hex ? "border-white ring-2 ring-cyan-400" : "border-white/30"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle, tr }: {
+  tr: boolean;
   label: string; slot: Slot3; onChange: (s: Slot3) => void; t: TT; part: "header" | "footer"; onFocus: (f: FocusRef) => void;
   vars: Vars; st: StyleState; onStyle: (c: Col, patch: Partial<ColState>) => void;
 }) {
@@ -268,6 +340,7 @@ function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }:
                 B
               </button>
             </div>
+            <Swatches label={`${label} ${name} ${t.color}`} value={st.cols[k].color} onPick={(color) => onStyle(k, { color })} tr={tr} />
           </div>
         ))}
       </div>
@@ -275,7 +348,8 @@ function SlotRow({ label, slot, onChange, t, part, onFocus, vars, st, onStyle }:
   );
 }
 
-function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t }: {
+function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t, tr }: {
+  tr: boolean;
   title: string; st: StyleState; onChange: (s: StyleState) => void; edgeLabel: string; ruleLabel: string; t: TT;
 }) {
   const set = <K extends keyof StyleState>(k: K, v: StyleState[K]) => onChange({ ...st, [k]: v });
@@ -295,6 +369,7 @@ function StyleCard({ title, st, onChange, edgeLabel, ruleLabel, t }: {
         <div className="mt-2 flex flex-wrap items-end gap-3 text-[12px] text-slate-400">
           <label>{t.ruleColor}<input type="color" className="mt-1 block h-[34px] w-14 cursor-pointer rounded border border-white/15 bg-transparent" value={st.ruleColor} onChange={(e) => set("ruleColor", e.target.value)} /></label>
           <label>{t.ruleWidth}<input className={`${inputSm} mt-1 w-20`} inputMode="decimal" value={st.ruleWidth} onChange={(e) => set("ruleWidth", e.target.value)} /></label>
+          <div className="w-full"><Swatches label={t.ruleColor} value={st.ruleColor} onPick={(c) => set("ruleColor", c)} tr={tr} /></div>
         </div>
       )}
     </div>
@@ -332,6 +407,7 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
   const [zoom, setZoom] = useState(1);
   const [grabbing, setGrabbing] = useState(false);
   const seq = useRef(0);
+  const drawing = useRef<Promise<unknown>>(Promise.resolve()); // aynı anda tek önizleme çizimi
   const viewRef = useRef<HTMLDivElement | null>(null);
   const pan = useRef<{ x: number; y: number; sl: number; st: number } | null>(null);
   // Sayfa geçişini hızlandırmak için: kaynak belge bir kez ayrıştırılır, aynı ayar+sayfa önizlemesi önbellekten gelir.
@@ -432,19 +508,25 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
       const idle = setTimeout(() => void prefetchNext(), 150);
       return () => clearTimeout(idle);
     }
-    // Yalnız sayfa değiştiyse bekleme yok; metin yazılırken kısa bekleme (her tuşta yeniden çizmesin).
-    const wait = lastSettingsKey.current === settingsKey ? 0 : 450;
+    // Yalnız sayfa değiştiyse bekleme yok; yazarken çok kısa bekleme (uzun bekleme önizlemeyi geciktiriyordu).
+    const onlyPage = lastSettingsKey.current === settingsKey;
+    const wait = onlyPage ? 0 : 60;
     lastSettingsKey.current = settingsKey;
     const timer = setTimeout(async () => {
       setPreviewing(true);
       try {
-        const e = await build(previewPage);
+        // Hızlı yazarken çizimler birikmesin: önceki bitsin, arada eskiyen istek hiç çizilmesin.
+        const turn = drawing.current.then(() => (my === seq.current ? build(previewPage) : null));
+        drawing.current = turn.catch(() => null);
+        const e = await turn;
+        if (!e) return;
         if (my === seq.current) {
           setPreviewUrl(e.url);
           setNotStamped(e.notStamped);
           setPreviewing(false);
         }
-        await prefetchNext();
+        // Yazarken sıradaki sayfa hazırlanmaz: aynı iş parçacığında sonraki tuşun çizimini bekletir.
+        if (onlyPage && my === seq.current) await prefetchNext();
       } catch {
         /* önizleme hatası işlemi engellemez */
       } finally {
@@ -604,7 +686,8 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
         <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-100">{fileName}</span>
         <span className="text-[12px] text-slate-400">{pageCount} {tr ? "sayfa" : "pages"}</span>
-        <button type="button" className="text-[13px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline" onClick={resetAll}>
+        <button type="button" className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-3.5 text-[13px] font-bold text-cyan-100 shadow-[0_2px_0_rgba(0,0,0,0.35)] transition hover:bg-cyan-400/25 active:translate-y-px active:shadow-none" onClick={resetAll}>
+          <FolderOpen className="h-4 w-4" aria-hidden />
           {t.change}
         </button>
       </div>
@@ -696,18 +779,23 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
 
           <section aria-label={t.presets}>
             <p className={heading}>{t.presets}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {PRESETS.map((p) => {
-                const on = samePair(cur, p);
+                const texts = !tr && p.enTexts ? p.enTexts : p;
+                const on = samePair(cur, texts);
                 return (
                   <button
                     key={p.id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setCur({ header: p.header, footer: p.footer })}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[13px] font-bold shadow-[0_2px_0_rgba(0,0,0,0.35)] transition active:translate-y-px active:shadow-none ${on ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-white/12 bg-gradient-to-b from-white/[0.09] to-white/[0.03] text-slate-100 hover:border-cyan-400/50 hover:from-cyan-400/20 hover:to-cyan-400/[0.06]"}`}
+                    onClick={() => {
+                      setCur({ header: texts.header, footer: texts.footer });
+                      setHeaderStyle((st) => withLook(st, p.headerLook));
+                      setFooterStyle((st) => withLook(st, p.footerLook));
+                    }}
+                    className={`inline-flex min-h-[44px] w-full last:col-span-2 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center text-[12.5px] font-bold leading-tight shadow-[0_2px_0_rgba(0,0,0,0.35)] transition active:translate-y-px active:shadow-none ${on ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-white/12 bg-gradient-to-b from-white/[0.09] to-white/[0.03] text-slate-100 hover:border-cyan-400/50 hover:from-cyan-400/20 hover:to-cyan-400/[0.06]"}`}
                   >
-                    {on && <Check className="h-3.5 w-3.5" aria-hidden />}
+                    {on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                     {tr ? p.tr : p.en}
                   </button>
                 );
@@ -729,15 +817,15 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
                 </button>
               )}
             </div>
-            <SlotRow label={t.header} slot={cur.header} onChange={(sl) => setCur({ header: sl })} t={t} part="header" onFocus={setFocus} vars={vars} st={headerStyle} onStyle={setCols(setHeaderStyle)} />
-            <SlotRow label={t.footer} slot={cur.footer} onChange={(sl) => setCur({ footer: sl })} t={t} part="footer" onFocus={setFocus} vars={vars} st={footerStyle} onStyle={setCols(setFooterStyle)} />
+            <SlotRow tr={tr} label={t.header} slot={cur.header} onChange={(sl) => setCur({ header: sl })} t={t} part="header" onFocus={setFocus} vars={vars} st={headerStyle} onStyle={setCols(setHeaderStyle)} />
+            <SlotRow tr={tr} label={t.footer} slot={cur.footer} onChange={(sl) => setCur({ footer: sl })} t={t} part="footer" onFocus={setFocus} vars={vars} st={footerStyle} onStyle={setCols(setFooterStyle)} />
           </section>
 
           <section aria-label={t.appearance} className="space-y-3">
             <p className={heading}>{t.appearance}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <StyleCard title={t.headerLook} st={headerStyle} onChange={setHeaderStyle} edgeLabel={t.edgeTop} ruleLabel={t.ruleHeader} t={t} />
-              <StyleCard title={t.footerLook} st={footerStyle} onChange={setFooterStyle} edgeLabel={t.edgeBottom} ruleLabel={t.ruleFooter} t={t} />
+              <StyleCard tr={tr} title={t.headerLook} st={headerStyle} onChange={setHeaderStyle} edgeLabel={t.edgeTop} ruleLabel={t.ruleHeader} t={t} />
+              <StyleCard tr={tr} title={t.footerLook} st={footerStyle} onChange={setFooterStyle} edgeLabel={t.edgeBottom} ruleLabel={t.ruleFooter} t={t} />
             </div>
           </section>
 
