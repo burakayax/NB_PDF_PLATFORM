@@ -19,6 +19,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# En az yetki: bu iş akışı depoya yazmaz; GITHUB_TOKEN yalnız okuma yapar.
+permissions:
+  contents: read
+
 jobs:
   # ─── Değişen dosya denetimi ──────────────────────────────────────────────────
   # Yalnız belge/not değişen PR'larda ağır kontroller atlanır (dakika tasarrufu).
@@ -795,7 +799,7 @@ jobs:
 
       - name: Sentry deploy kaydı (nb-auth-api)
         if: env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: nb-global-studio-cv
@@ -808,7 +812,7 @@ jobs:
 
       - name: Sentry deploy kaydı (nb-pdf-api)
         if: env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: nb-global-studio-cv

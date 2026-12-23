@@ -7,6 +7,10 @@ on:
     - cron: "0 6 * * 1"   # Her pazartesi 06:00 UTC
   workflow_dispatch:
 
+# En az yetki: bu iş akışı depoya yazmaz; GITHUB_TOKEN yalnız okuma yapar.
+permissions:
+  contents: read
+
 jobs:
   python-audit:
     name: Python bağımlılık taraması
