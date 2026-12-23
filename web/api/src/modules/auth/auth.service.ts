@@ -24,6 +24,8 @@ import {
 } from "../../lib/jwt.js";
 import { sendMail } from "../../lib/mailer.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
+/** Var olmayan hesapta da bcrypt çalıştırmak için sahte (kullanılmayan) özet; maliyet 12 = gerçek özetlerle aynı. */
+const TIMING_EQUALIZER_HASH = "$2b$12$zHQL83qwK4Ci6sQLTVbV.u5B0BmdigeeQgGoG8KHbYrfx.a8.F4.m";
 import { prisma } from "../../lib/prisma.js";
 import { resolveRoleFromEmail } from "../../lib/role-policy.js";
 import { isAdminUser } from "../../lib/user-role.js";
@@ -859,6 +861,8 @@ export async function loginUser(
   });
 
   if (!user) {
+    // Zamanlama farkı e-posta var/yok bilgisini sızdırmasın: kayıtlı kullanıcıdaki bcrypt süresi kadar bekle.
+    await verifyPassword(input.password, TIMING_EQUALIZER_HASH);
     authLog.warn("login failed: unknown email", { email: input.email });
     throw new HttpError(401, "Invalid email or password.");
   }
