@@ -1,5 +1,5 @@
 fastapi
-starlette>=1.0.1  # CVE-2026-48710 (BadHost, Host başlığı ile yetki atlatma) düzeltmesi
+starlette>=1.11.2  # CVE-2026-48710 (BadHost, yetki atlatma) + 2026-12 DoS/yol eşleme açıkları (CVE-2026-155725 / 155940 / 156195) düzeltmesi
 uvicorn
 gunicorn  # üretim WSGI/ASGI sunucusu (gunicorn.conf.py + UvicornWorker ile başlatılır)
 sqlalchemy>=2.0
