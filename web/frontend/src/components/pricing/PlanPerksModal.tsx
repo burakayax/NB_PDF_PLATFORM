@@ -302,7 +302,6 @@ export function getPerks(planId: PlanId, language: Language, el: EditorLimits, p
   categories.push({ icon: "🖼️", title: tr ? "Fotoğraf Araçları" : "Photo Tools", perks: photoPerks });
 
   // Yapay zekâ araçları: tüm ücretli planlar kullanır, fark aylık hak sayısındadır.
-  // Geliştirici API erişimi yalnız Pro ve Business'ta.
   if (planId === "STARTER" || planId === "PLUS" || planId === "PRO" || planId === "BUSINESS") {
     const aiMonthly = AI_MONTHLY_CREDITS_BY_PLAN[planId];
     categories.push({
@@ -322,9 +321,6 @@ export function getPerks(planId: PlanId, language: Language, el: EditorLimits, p
         { label: tr ? "Veri Çıkar (fatura → Excel)" : "Extract Data (invoice → Excel)", detail: tr ? "Fatura ve tablolardan Excel'e hazır, düzenli tablo." : "Structured data from invoices and tables, ready for Excel." },
         { label: tr ? "Çeviri & Karşılaştırma" : "Translate & Compare", detail: tr ? "Belgeleri çevir; iki sürüm arasındaki farkı bul." : "Translate documents; diff two versions." },
         { label: tr ? "Hassas Veri Gizle + AI Toplu İşlem" : "Redact + AI Batch", detail: tr ? "Kişisel verileri otomatik gizle; onlarca belgeyi toplu işle." : "Auto-redact personal data; process dozens of documents in bulk." },
-        ...(planId === "PLUS" || planId === "STARTER"
-          ? []
-          : [{ label: tr ? "Geliştirici API erişimi (yapay zekâ uçları)" : "Developer API access (AI endpoints)", detail: tr ? "Özet, veri çıkarma ve çeviriyi kendi yazılımından çağır (istek başına en çok 20 MB)." : "Call summarize, data extraction and translation from your own software (up to 20 MB per request)." }]),
       ],
     });
   }

@@ -34,7 +34,6 @@ import {
   PHOTO_HOME_SEO,
   VIDEO_HOME_SEO,
   PRICING_SEO,
-  API_SEO, API_DOCS_SEO,
   LEGAL_SEO,
   SOFTWARE_FEATURE_LIST,
   RELATED_TOOLS as TOOL_RELATED_TOOLS,
@@ -113,8 +112,6 @@ const UI = {
       ["/", "Ana Sayfa — Tüm PDF Araçları"],
       ["/blog", "Blog — PDF Rehberleri"],
       ["/pricing", "Fiyatlandırma ve Planlar"],
-      ["/pdf-api", "PDF ve Yapay Zekâ API"],
-      ["/pdf-api/docs", "API Dokümantasyonu"],
       ["/about", "Hakkımızda"],
       ["/terms", "Hizmet Şartları"],
       ["/privacy", "Gizlilik Politikası"],
@@ -168,8 +165,6 @@ const UI = {
       ["/", "Home — All PDF Tools"],
       ["/blog", "Blog — PDF Guides"],
       ["/pricing", "Pricing and Plans"],
-      ["/pdf-api", "PDF & AI API"],
-      ["/pdf-api/docs", "API Documentation"],
       ["/about", "About"],
       ["/terms", "Terms of Service"],
       ["/privacy", "Privacy Policy"],
@@ -384,15 +379,8 @@ function pageMetaForRoute(routePath, lang) {
     return { ...ABOUT_SEO[lang], kind: "about", index: true, follow: true };
   }
 
-  if (routePath === "/pdf-api") {
-    const c = API_SEO[lang];
-    return { ...c, kind: "apilanding", index: true, follow: true, includeFaq: true };
-  }
-
-  if (routePath === "/pdf-api/docs") {
-    const c = API_DOCS_SEO[lang];
-    return { ...c, kind: "apidocs", index: true, follow: true, includeFaq: true };
-  }
+  // Geliştirici API sayfaları (/pdf-api, /pdf-api/docs) KAPALI (2026-12-24): ön-render yok, sitemap'te yok.
+  // Metinler seoLight.mjs'te (API_SEO, API_DOCS_SEO) duruyor; geri açarken bu rotaları buraya ekle.
 
   if (routePath === "/blog") {
     const c = UI[lang].blogIndex;
@@ -703,7 +691,6 @@ function breadcrumbTrail(meta, lang) {
   const kok = { name: BRAND, url: "/" };
   const blogAdi = lang === "tr" ? "Blog" : "Blog";
   const araclarAdi = lang === "tr" ? "PDF Araçları" : "PDF Tools";
-  const apiAdi = lang === "tr" ? "PDF ve Yapay Zekâ API" : "PDF & AI API";
   const yasalAdi = lang === "tr" ? "Yasal" : "Legal";
 
   switch (meta.kind) {
@@ -716,10 +703,6 @@ function breadcrumbTrail(meta, lang) {
     case "pricing":
     case "about":
       return [kok, { name: meta.h1, url: null }];
-    case "apilanding":
-      return [kok, { name: apiAdi, url: null }];
-    case "apidocs":
-      return [kok, { name: apiAdi, url: "/pdf-api" }, { name: meta.h1, url: null }];
     case "legal":
       return [kok, { name: yasalAdi, url: "/terms" }, { name: meta.h1, url: null }];
     default:
@@ -1125,8 +1108,6 @@ const LOGICAL_ROUTES = [
   { path: "/kvkk", changefreq: "monthly", priority: "0.4" },
   ...YASAL_ALT_SAYFALAR.map((k) => ({ path: `/${k}`, changefreq: "monthly", priority: "0.3" })),
   ...TOOL_SLUGS.map((slug) => ({ path: `/tools/${slug}`, changefreq: "weekly", priority: "0.9" })),
-  { path: "/pdf-api", changefreq: "monthly", priority: "0.7" },
-  { path: "/pdf-api/docs", changefreq: "monthly", priority: "0.7" },
   { path: "/blog", changefreq: "weekly", priority: "0.7" },
   ...BLOG_POSTS.map((p) => ({ path: `/blog/${p.slug}`, changefreq: "monthly", priority: "0.7" })),
 ];
@@ -1183,8 +1164,6 @@ const prerenderRoutes = [
   "/kvkk",
   ...YASAL_ALT_SAYFALAR.map((k) => `/${k}`),
   ...TOOL_SLUGS.map((slug) => `/tools/${slug}`),
-  "/pdf-api",
-  "/pdf-api/docs",
   "/blog",
   ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
 ];

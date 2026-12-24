@@ -30,6 +30,11 @@ describe("AI açılana kadar vaatler", () => {
 describe("hesap ekranı adresleri", () => {
   it("her ekranın kendi adresi vardır ve geri çözülür", () => {
     for (const [id, yol] of Object.entries(ACCOUNT_PANEL_PATHS)) {
+      // API ekranı kapalı (apiProduct.ts): adresi artık hesap ekranı sayılmaz.
+      if (id === "api") {
+        expect(accountPanelFromPath(yol)).toBeNull();
+        continue;
+      }
       expect(accountPanelFromPath(yol)).toBe(id);
       expect(accountPanelFromPath(`/en${yol}/`)).toBe(id);
     }

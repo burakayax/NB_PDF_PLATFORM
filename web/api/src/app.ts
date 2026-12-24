@@ -24,6 +24,7 @@ import { paymentCallbackController, paymentCallbackUrlencoded } from "./modules/
 import { apiRouter } from "./routes/index.js";
 import { Sentry } from "./lib/sentry.js";
 import { v1Router } from "./modules/v1/v1.routes.js";
+import { requireApiEnabled } from "./modules/v1/api-gate.middleware.js";
 import { registerTeamJobs } from "./jobs/teamJobs.js";
 import { registerDataRetentionJobs } from "./jobs/dataRetentionJobs.js";
 import { registerHealthMonitorJobs } from "./jobs/healthMonitorJobs.js";
@@ -203,7 +204,7 @@ app.use("/api", apiRouter);
 
 // B2B programatik API — API anahtarıyla doğrulanır (JWT'den bağımsız). Kendi per-anahtar
 // rate-limiter'ı var; yalnız IP-bazlı abuse bloğu eklenir (defense-in-depth).
-app.use("/v1", abuseBlockMiddleware, v1Router);
+app.use("/v1", requireApiEnabled, abuseBlockMiddleware, v1Router);
 
 // Yalnız kendi veritabanını düzenleyen, zararsız görevler her ortamda çalışır.
 registerDataRetentionJobs();

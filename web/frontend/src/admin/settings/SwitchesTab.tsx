@@ -5,6 +5,7 @@ import { adminInputClass, AdminSection } from "../mosaic/adminPrimitives";
 import { asRecord, plainError, readFlagsFresh } from "./settingsApi";
 import { GoLinkCard, SaveBar, SwitchRow, TabIntro, WarnBox, type GoTab } from "./ui";
 import { useUnsavedGuard } from "./unsavedGuard";
+import { PaymentSwitches } from "../payments/PaymentSwitches";
 
 /** Sunucudaki sınırla aynı (ai-tool-switch.ts). */
 export const AI_NOTE_MAX = 200;
@@ -126,6 +127,10 @@ export function SwitchesTab({ accessToken, isAdmin, onGo }: { accessToken: strin
         <GoLinkCard title="Bakım modu (siteyi tümden kapatma)" text="Siteyi ziyaretçilere kapatan acil durum anahtarı Site ayarları sayfasındadır." action="Site ayarları" onGo={() => onGo("settings")} />
         <GoLinkCard title="Ziyaretçilerin sıkıştırma hakkını acil durdurma" text="Üyeliksiz ziyaretçi PDF Sıkıştır kullanımını tek tıkla kapatan düğme Haklar ve sınırlar sayfasındadır." action="Haklar ve sınırlar" onGo={() => onGo("settings-limits")} />
       </div>
+
+      <AdminSection title="Geliştirici API'si" description="Sitede hiçbir yerde gösterilmeyen, dışarıdan anahtarla çağrılan API. Kapalıyken adres hiç yanıt vermez. Bu anahtar anında kaydedilir.">
+        <PaymentSwitches accessToken={accessToken} keys={["apiDisabled"]} />
+      </AdminSection>
 
       {msg && !meta ? <p className="text-sm font-semibold text-[var(--pv-kirmizi)]">{msg.text}</p> : null}
       {!meta && !msg ? <p className="text-sm text-[var(--pv-soluk)]">Yükleniyor…</p> : null}

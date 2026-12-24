@@ -49,6 +49,7 @@ import {
 import { AUTH_ACCESS_TOKEN_STORAGE_KEY, type AuthUser } from "./api/auth";
 import { submitContactForm } from "./api/contact";
 import { ApiKeysPanel } from "./components/dashboard/ApiKeysPanel";
+import { API_PRODUCT_VISIBLE } from "./lib/apiProduct";
 import { AppToast, AUTO_DISMISS_MS } from "./components/common/AppToast";
 import { SESSION_CLOSED_NOTICE_KEY } from "./api/auth";
 import { ShareResultDialog } from "./components/common/ShareResultDialog";
@@ -2827,8 +2828,7 @@ function App() {
     // /pdf-api/docs, /blog VEYA özel SEO araç sayfalarına (belge-tara, pdf-duzenle…)
     // gittiğinde sayfa açılıp hemen dashboard'a atılıyordu.
     if (
-      path === "/pdf-api" ||
-      path.startsWith("/pdf-api/") ||
+      (API_PRODUCT_VISIBLE && (path === "/pdf-api" || path.startsWith("/pdf-api/"))) ||
       path === "/blog" ||
       path.startsWith("/blog/") ||
       path === "/pricing" ||
@@ -3474,8 +3474,7 @@ function App() {
         p === "/tools/pdf-ust-alt-bilgi" ||
         p === "/tools/tiff-to-pdf" ||
         isDocToolSlug(p.replace("/tools/", "")) ||
-        p === "/pdf-api" ||
-        p.startsWith("/pdf-api/") ||
+        (API_PRODUCT_VISIBLE && (p === "/pdf-api" || p.startsWith("/pdf-api/"))) ||
         p === "/blog" ||
         p.startsWith("/blog/")
       ) {
@@ -6086,7 +6085,7 @@ function App() {
     : null;
 
   // Geliştirici API dokümantasyonu (detaylı kullanım kılavuzu).
-  if (pathname === "/pdf-api/docs") {
+  if (API_PRODUCT_VISIBLE && pathname === "/pdf-api/docs") {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <ApiDocsPage
@@ -6101,7 +6100,7 @@ function App() {
   }
 
   // Geliştirici API landing (SEO).
-  if (pathname === "/pdf-api") {
+  if (API_PRODUCT_VISIBLE && pathname === "/pdf-api") {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <DeveloperApiPage
@@ -7545,7 +7544,7 @@ function App() {
           onLogoClick={handleDashboardLogoClick}
           onProfile={handleNavProfile}
           onPassword={handleNavPassword}
-          onApi={demo && !demo.security.canApiKeys ? undefined : () => { openWorkspace(); setContentPanel("api"); }}
+          onApi={!API_PRODUCT_VISIBLE || (demo && !demo.security.canApiKeys) ? undefined : () => { openWorkspace(); setContentPanel("api"); }}
           onLogout={() => void handleLogout()}
           onUpgradeClick={
             !demo && (isTeamMember || limitsizProActive)
@@ -8016,7 +8015,7 @@ function App() {
               </section>
             ) : null}
 
-            {contentPanel === "api" ? (
+            {API_PRODUCT_VISIBLE && contentPanel === "api" ? (
               <ApiKeysPanel
                 language={language}
                 accessToken={accessToken}

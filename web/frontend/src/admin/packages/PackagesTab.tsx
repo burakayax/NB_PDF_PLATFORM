@@ -101,7 +101,7 @@ const DEFAULT_TAGLINES: Record<string, { tr: string; en: string }> = {
   FREE: { tr: "Başla, kart gerekmez.", en: "Get started, no card required." },
   STARTER: { tr: "Ara sıra dönüştürme yapanlar için.", en: "For occasional converters." },
   PLUS: { tr: "Düzenli PDF işi olanlar için.", en: "For regular PDF work." },
-  PRO: { tr: "Yapay zekâ ve API isteyenler için.", en: "For AI tools and API access." },
+  PRO: { tr: "Yapay zekâ ve toplu işlem isteyenler için.", en: "For AI tools and batch processing." },
   BUSINESS: { tr: "Ekipler ve kurumlar için.", en: "For teams and organizations." },
 };
 function planCardDefault(id: string): PlanCardEdit {

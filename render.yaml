@@ -450,9 +450,6 @@ services:
         source: "/kvkk"
         destination: "/kvkk/index.html"
       - type: rewrite
-        source: "/pdf-api"
-        destination: "/pdf-api/index.html"
-      - type: rewrite
         source: "/blog"
         destination: "/blog/index.html"
       # Duz prerender sayfalari (EN)
@@ -474,9 +471,6 @@ services:
       - type: rewrite
         source: "/en/kvkk"
         destination: "/en/kvkk/index.html"
-      - type: rewrite
-        source: "/en/pdf-api"
-        destination: "/en/pdf-api/index.html"
       - type: rewrite
         source: "/en/blog"
         destination: "/en/blog/index.html"
