@@ -35,7 +35,18 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 
     <!-- PWA -->
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Yönetim paneli (/nbadmin) AYRI bir uygulama olarak yüklenir: kendi adı, simgesi ve kapsamı.
+         Tarayıcı manifest'i ilk ayrıştırmada okuduğu için seçim burada, en başta yapılır. -->
+    <script>
+      (function () {
+        var admin = /^\/nbadmin(\/|$)/.test(location.pathname);
+        var l = document.createElement("link");
+        l.rel = "manifest";
+        l.href = admin ? "/admin.webmanifest" : "/manifest.webmanifest";
+        document.head.appendChild(l);
+        window.__nbAdminPwa = admin;
+      })();
+    </script>
     <meta name="application-name" content="PDF PLATFORM" />
     <meta name="mobile-web-app-capable" content="yes" />
 
@@ -44,6 +55,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="PDF PLATFORM" />
+    <script>
+      if (window.__nbAdminPwa) {
+        var t = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        if (t) t.setAttribute("content", "PDF Yönetim");
+        var n = document.querySelector('meta[name="application-name"]');
+        if (n) n.setAttribute("content", "PDF Platform Yönetim");
+        var a = document.querySelector('link[rel="apple-touch-icon"]');
+        if (a) a.setAttribute("href", "/icons/admin-apple-touch-icon.png");
+      }
+    </script>
 
     <!-- Windows -->
     <meta name="msapplication-TileColor" content="#0f172a" />

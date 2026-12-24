@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_PUBLIC_SITE_URL?: string;
   readonly NEXT_PUBLIC_SITE_URL?: string;
   readonly VITE_API_BASE?: string;
+  /** HEIC çevirme kulübesinin adresi (yerelde http://127.0.0.1:5190). Boşsa https://heic.pdfplatform.app */
+  readonly VITE_HEIC_ORIGIN?: string;
   readonly VITE_SAAS_API_BASE?: string;
   readonly NEXT_PUBLIC_API_URL?: string;
   /**
@@ -28,4 +30,9 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+}
+
+/** index.html başındaki betik: sayfa yönetim paneli (/nbadmin) ise true (ayrı yönetim uygulaması). */
+interface Window {
+  __nbAdminPwa?: boolean;
 }

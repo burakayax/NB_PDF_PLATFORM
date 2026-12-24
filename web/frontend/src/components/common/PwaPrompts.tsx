@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Download,
   RefreshCw,
@@ -107,26 +107,56 @@ function InstallBanner({ lang }: { lang: "tr" | "en" }) {
   const { canShow, iosManual, promptInstall, dismiss } = usePwaInstall();
   const consentReady = useInstallBannerGate();
   const t = COPY[lang];
+  // Yönetim paneli (/nbadmin) ayrı bir uygulama olarak yüklenir: metin ona göre.
+  const adminApp = typeof window !== "undefined" && window.__nbAdminPwa === true;
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const visible = canShow && consentReady;
+  // Şerit sabit konumda olduğundan sayfanın en altındaki içeriği (ör. "Böl" düğmesi)
+  // örter: şerit yüksekliği kadar alt boşluk bırak (yalnız dar ekran; geniş ekranda sol alt köşede küçük).
+  useEffect(() => {
+    if (!visible) return;
+    const el = bannerRef.current;
+    if (!el) return;
+    const body = document.body;
+    const prev = body.style.paddingBottom;
+    const apply = () => {
+      const narrow = window.matchMedia("(max-width: 639px)").matches;
+      body.style.paddingBottom = narrow ? `${el.offsetHeight + 24}px` : prev;
+      // Alta yapışan düğmeler (ör. «PDF'i Böl») şeridin üstünde dursun.
+      document.documentElement.style.setProperty("--pwa-banner-h", narrow ? `${el.offsetHeight + 12}px` : "0px");
+    };
+    apply();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(apply) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", apply);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+      body.style.paddingBottom = prev;
+      document.documentElement.style.removeProperty("--pwa-banner-h");
+    };
+  }, [visible]);
   // Çerez onayı verilene (ve kısa gecikme geçene) kadar gösterme — çakışmayı önler.
-  if (!canShow || !consentReady) {
+  if (!visible) {
     return null;
   }
   return (
     <div
+      ref={bannerRef}
       role="dialog"
-      aria-label={iosManual ? t.iosTitle : t.installTitle}
+      aria-label={adminApp ? "Yönetim uygulamasını yükle" : iosManual ? t.iosTitle : t.installTitle}
       // Sol alt: sağ alt köşe araç asistanı ile "yukarı çık" düğmesinindir.
-      className="pwa-install-banner fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[340px]"
+      className="pwa-install-banner fixed [@media(max-height:480px)]:hidden inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[340px]"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-nb-primary/25 bg-gradient-to-br from-nb-panel/97 to-nb-bg/97 p-3 shadow-[0_18px_44px_-14px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-2xl border border-nb-primary/25 bg-nb-panel p-2.5 shadow-[0_18px_44px_-14px_rgba(0,0,0,0.6)] sm:p-3">
         <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500" aria-hidden />
         <div className="flex items-center gap-3">
-          <img src="/emblem.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
+          <img src={adminApp ? "/icons/admin-icon-192.png" : "/emblem.png"} alt="" className="h-9 w-9 shrink-0 object-contain" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-bold leading-tight text-white">
-              {iosManual ? t.iosTitle : t.installTitle}
+              {adminApp ? (lang === "en" ? "Install the admin app" : "Yönetim uygulamasını yükle") : iosManual ? t.iosTitle : t.installTitle}
             </p>
-            <p className="mt-0.5 text-[12px] leading-snug text-nb-muted">
+            <p className={`mt-0.5 text-[12px] leading-snug text-nb-muted ${iosManual ? "max-sm:hidden" : ""}`}>
               {iosManual ? t.iosBody : t.installBody}
             </p>
           </div>
@@ -143,7 +173,7 @@ function InstallBanner({ lang }: { lang: "tr" | "en" }) {
             type="button"
             onClick={dismiss}
             aria-label={t.close}
-            className="nb-transition -mr-1 flex h-9 w-7 shrink-0 items-center justify-center rounded-lg text-nb-muted hover:bg-white/[0.06] hover:text-nb-text"
+            className="nb-transition -mr-1 flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-nb-muted hover:bg-white/[0.06] hover:text-nb-text"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -152,7 +182,11 @@ function InstallBanner({ lang }: { lang: "tr" | "en" }) {
         {iosManual ? (
           /* iOS Safari programatik kurulumu desteklemez → net, adım adım yönerge.
              (Sahte "buton" yerine ne yapılacağını açıkça gösterir.) */
-          <ol className="mt-3 space-y-1.5">
+          <details className="group mt-2">
+          <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-semibold text-nb-accent [&::-webkit-details-marker]:hidden">
+            {lang === "en" ? "How to add?" : "Nasıl eklenir?"}
+          </summary>
+          <ol className="mt-1 space-y-1.5">
             {[t.iosStep1, t.iosStep2, t.iosStep3].map((label, i) => (
               <li key={label} className="flex items-center gap-2.5">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-nb-primary/15 text-[12px] font-bold text-nb-accent">
@@ -165,6 +199,7 @@ function InstallBanner({ lang }: { lang: "tr" | "en" }) {
               </li>
             ))}
           </ol>
+          </details>
         ) : null}
       </div>
     </div>

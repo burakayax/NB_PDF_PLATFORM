@@ -338,7 +338,7 @@ export const NOT_OFFERED: Record<NotOfferedId, { phrases: string[]; tr: string; 
 };
 
 /** Araçla ilgili olmayan sık sorular. */
-export type TopicId = "greeting" | "thanks" | "price" | "membership" | "privacy" | "contact";
+export type TopicId = "greeting" | "thanks" | "price" | "membership" | "privacy" | "contact" | "social";
 
 export const TOPICS: Record<TopicId, string[]> = {
   greeting: ["=merhaba", "=selam", "=slm", "=mrb", "gunaydin", "iyi gunler|aksamlar", "=hello", "=hi", "=hey", "nasilsin"],
@@ -347,6 +347,7 @@ export const TOPICS: Record<TopicId, string[]> = {
   membership: ["uye ol|olmak|olmadan|olunur|girisi", "uyelik", "kayit ol|olmak|olmadan", "hesap ac|olustur", "sign up", "register", "need account"],
   privacy: ["guvenli mi", "gizlilik", "dosya|dosyam|dosyalarim|belgem|belgelerim saklaniyor|siliniyor|guvende|goruyor|kaydediliyor", "kvkk", "privacy", "is it safe"],
   contact: ["iletisim", "destek", "iade", "iptal etmek|abonelik", "sikayet", "yetkili", "contact", "support", "refund"],
+  social: ["sosyal medya", "sosyal hesap|hesaplar|hesaplariniz|hesabiniz", "takip etmek|edeyim|edebilirim", "=instagram|youtube|tiktok|facebook|linkedin adresiniz|hesabiniz", "social media", "social accounts", "follow you"],
 };
 
 /** Yazım hatası düzeltmesine kapalı, anlam taşımayan kelimeler. */

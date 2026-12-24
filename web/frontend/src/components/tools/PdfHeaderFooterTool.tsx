@@ -684,8 +684,8 @@ export function PdfHeaderFooterTool({ language }: { language: Language }) {
   return (
     <div className="nbs w-full" ref={stageRef}>
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
-        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-100">{fileName}</span>
-        <span className="text-[12px] text-slate-400">{pageCount} {tr ? "sayfa" : "pages"}</span>
+        <span className="nb-file-name min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-100">{fileName}</span>
+        <span className="nb-file-meta text-[12px] text-slate-400">{pageCount} {tr ? "sayfa" : "pages"}</span>
         <button type="button" className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-3.5 text-[13px] font-bold text-cyan-100 shadow-[0_2px_0_rgba(0,0,0,0.35)] transition hover:bg-cyan-400/25 active:translate-y-px active:shadow-none" onClick={resetAll}>
           <FolderOpen className="h-4 w-4" aria-hidden />
           {t.change}

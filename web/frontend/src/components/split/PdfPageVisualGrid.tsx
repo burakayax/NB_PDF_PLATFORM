@@ -1,3 +1,7 @@
+import type { ReactNode } from "react";
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   useCallback,
   useEffect,
@@ -351,50 +355,54 @@ export const PdfPageVisualGrid = forwardRef<PdfPageVisualGridHandle, PdfPageVisu
     );
 
     // ── Organize mode drag-and-drop state ─────────────────────────────────────
-    const [dragSrcFlat, setDragSrcFlat] = useState<number | null>(null);
-    const dragSrcRef = useRef<number | null>(null);
-    const lastSwapTargetRef = useRef<number | null>(null);
-    // Swap animasyonu: son swap olan flat indekslerini kısa süre işaretle
-    const [swappedFlats, setSwappedFlats] = useState<Set<number>>(new Set());
-    const swapAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    // Tarayıcı ghost image'ını gizlemek için 1×1 şeffaf GIF
-    const transparentDragImageRef = useRef<HTMLImageElement | null>(null);
+    // Sürükle-bırak: dnd-kit (sıra bırakınca değişir; sürüklerken kartlar kayarak yer açar, titremez)
+    const [activeDragPage, setActiveDragPage] = useState<number | null>(null);
+    const dndSensors = useSensors(
+      useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+      useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+    );
 
     // Pozisyon girişi için per-card state (flat index → geçici string)
     const [posInputs, setPosInputs] = useState<Record<number, string>>({});
 
+    // Kayma animasyonu (FLIP): sıra değişmeden önce kartların yerini kaydet, sonra eski yerinden yeni yerine kaydır
+    const flipRectsRef = useRef<Map<number, DOMRect> | null>(null);
+    useLayoutEffect(() => {
+      const before = flipRectsRef.current;
+      if (!before) return;
+      flipRectsRef.current = null;
+      if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      document.querySelectorAll<HTMLElement>("[data-pdf-thumb-page]").forEach((el) => {
+        const page = Number(el.dataset.pdfThumbPage);
+        const old = before.get(page);
+        if (!old || typeof el.animate !== "function") return;
+        const now = el.getBoundingClientRect();
+        const dx = old.left - now.left;
+        const dy = old.top - now.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        el.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+          { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      });
+    }, [pageOrder]);
+
     const applyOrganizeDrop = useCallback(
-      (fromFlat: number, toFlat: number) => {
+      (fromFlat: number, toFlat: number, animate = true) => {
         if (fromFlat === toFlat) return;
+        if (animate) {
+          const rects = new Map<number, DOMRect>();
+          document.querySelectorAll<HTMLElement>("[data-pdf-thumb-page]").forEach((el) => {
+            rects.set(Number(el.dataset.pdfThumbPage), el.getBoundingClientRect());
+          });
+          flipRectsRef.current = rects;
+        }
         const arr = [...pageOrder];
         const [item] = arr.splice(fromFlat, 1);
         arr.splice(toFlat, 0, item!);
         onPageOrderChange(arr);
         onPagesTextChange(arr.join(","));
         onPagesErrorClear();
-      },
-      [pageOrder, onPageOrderChange, onPagesTextChange, onPagesErrorClear],
-    );
-
-    // Canlı swap: sürüklerken hedef karta gelindiğinde hemen yer değiştir
-    const applyLiveSwap = useCallback(
-      (toFlat: number) => {
-        const src = dragSrcRef.current;
-        if (src === null || src === toFlat) return;
-        if (lastSwapTargetRef.current === toFlat) return;
-        lastSwapTargetRef.current = toFlat;
-        const arr = [...pageOrder];
-        const [item] = arr.splice(src, 1);
-        arr.splice(toFlat, 0, item!);
-        onPageOrderChange(arr);
-        onPagesTextChange(arr.join(","));
-        onPagesErrorClear();
-        dragSrcRef.current = toFlat;
-        setDragSrcFlat(toFlat);
-        // Swap animasyonu: her iki kartı kısa süre işaretle
-        if (swapAnimTimerRef.current) clearTimeout(swapAnimTimerRef.current);
-        setSwappedFlats(new Set([src, toFlat]));
-        swapAnimTimerRef.current = setTimeout(() => setSwappedFlats(new Set()), 180);
       },
       [pageOrder, onPageOrderChange, onPagesTextChange, onPagesErrorClear],
     );
@@ -1717,6 +1725,85 @@ export const PdfPageVisualGrid = forwardRef<PdfPageVisualGridHandle, PdfPageVisu
       onRubberMouseDown(e);
     };
 
+    /** Sayfa Sırala kartı: çerçeve sayfa genişliğine daralır; ok + sıra numarası altta tek satırda. */
+    const renderOrganizeCard = (page1: number, flat: number) => {
+      const sid = thumbSessionIdRef.current;
+      const ck = sid ? thumbCacheKey(sid, page1) : null;
+      const ent = ck ? thumbLru.peek(ck) : undefined;
+      const url = thumbs[page1 - 1] ?? ent?.dataUrl ?? null;
+      const total = pageOrder.length;
+      const btn =
+        "flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-slate-950/80 text-slate-300 transition-colors hover:bg-blue-600/80 hover:text-white disabled:cursor-not-allowed disabled:opacity-20";
+      return (
+        <div
+          className="mx-auto flex flex-col overflow-hidden rounded-md border border-white/10 bg-slate-900/95 shadow-[0_4px_18px_-8px_rgba(0,0,0,0.75)]"
+          style={{ width: "fit-content", maxWidth: "100%" }}
+        >
+          <div className="relative">
+            {url ? (
+              <img src={url} alt="" draggable={false} className="block w-auto max-w-full" style={{ height: cardHeight - 28 }} onError={() => onThumbImageDecodeFailed(page1)} />
+            ) : (
+              <div className="flex items-center justify-center" style={{ width: Math.round((cardHeight - 28) * 0.75), height: cardHeight - 28 }}>
+                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-cyan-400/30 border-t-cyan-300" aria-hidden />
+              </div>
+            )}
+            <div className="pointer-events-none absolute left-1 top-1 rounded border border-white/10 bg-slate-950/80 p-0.5 text-slate-400">
+              <GripVertical className="h-3 w-3" aria-hidden />
+            </div>
+          </div>
+          <div className="flex h-7 shrink-0 items-center justify-center gap-1 bg-slate-950/90 px-1">
+            <button
+              type="button"
+              disabled={flat === 0}
+              className={`${btn} [@media(pointer:coarse)]:hidden`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); applyOrganizeDrop(flat, flat - 1); }}
+              title={language === "tr" ? "Sola taşı" : "Move left"}
+            >
+              <ChevronLeft className="h-3 w-3" />
+            </button>
+            <input
+              type="number"
+              min={1}
+              max={total}
+              value={posInputs[flat] ?? (flat + 1)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onChange={(e) => { setPosInputs((prev) => ({ ...prev, [flat]: e.target.value })); }}
+              onBlur={(e) => {
+                const val = parseInt(e.target.value, 10);
+                setPosInputs((prev) => { const n = { ...prev }; delete n[flat]; return n; });
+                if (!isNaN(val) && val >= 1 && val <= total && val - 1 !== flat) moveOrderToPosition(flat, val);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                if (e.key === "Escape") {
+                  setPosInputs((prev) => { const n = { ...prev }; delete n[flat]; return n; });
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              className="!h-5 !min-h-0 !w-7 [@media(pointer:coarse)]:!h-7 [@media(pointer:coarse)]:!w-10 [@media(pointer:coarse)]:!text-[13px] !rounded !bg-slate-900 !px-0.5 !py-0 text-center !text-[11px] font-semibold text-slate-300 outline-none ring-0 focus:ring-1 focus:ring-blue-500 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <button
+              type="button"
+              disabled={flat === total - 1}
+              className={`${btn} [@media(pointer:coarse)]:hidden`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); applyOrganizeDrop(flat, flat + 1); }}
+              title={language === "tr" ? "Sağa taşı" : "Move right"}
+            >
+              <ChevronRight className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      );
+    };
+
     const renderPremiumCard = (page1: number) => {
       const sid = thumbSessionIdRef.current;
       const ck = sid ? thumbCacheKey(sid, page1) : null;
@@ -1996,6 +2083,20 @@ export const PdfPageVisualGrid = forwardRef<PdfPageVisualGridHandle, PdfPageVisu
                 className="pointer-events-none absolute z-[25] rounded-md border border-cyan-400/55 bg-cyan-400/20 shadow-[0_0_22px_-8px_rgba(34,211,238,0.45)]"
                 style={{ display: "none" }}
               />
+              <DndContext
+                sensors={dndSensors}
+                collisionDetection={closestCenter}
+                onDragStart={(e) => setActiveDragPage(Number(e.active.id))}
+                onDragCancel={() => setActiveDragPage(null)}
+                onDragEnd={(e) => {
+                  setActiveDragPage(null);
+                  if (!e.over || e.active.id === e.over.id) return;
+                  const from = pageOrder.indexOf(Number(e.active.id));
+                  const to = pageOrder.indexOf(Number(e.over.id));
+                  if (from >= 0 && to >= 0) applyOrganizeDrop(from, to, false);
+                }}
+              >
+              <SortableContext items={pageOrder.map(String)} strategy={rectSortingStrategy} disabled={!organizeMode}>
               {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                 const rowIdx = virtualRow.index;
                 const rowTop = virtualRow.start + GRID_PAD_Y;
@@ -2024,146 +2125,39 @@ export const PdfPageVisualGrid = forwardRef<PdfPageVisualGridHandle, PdfPageVisu
                       if (page1 < 1 || page1 > numPages) {
                         return null;
                       }
-                      const isDragSrc = organizeMode && dragSrcFlat === flat;
-                      const isSwapAnim = organizeMode && swappedFlats.has(flat) && !isDragSrc;
                       const totalCards = pageOrder.length;
                       return (
-                        <div
+                        <SortableCell
                           key={`page-${thumbSessionTag || "pending"}-${page1}`}
-                          data-pdf-thumb-page={page1}
-                          data-flat-index={flat}
-                          style={{
-                            transition: "opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease",
-                            transform: isSwapAnim ? "scale(1.04)" : isDragSrc ? "scale(0.93)" : "scale(1)",
-                            opacity: isDragSrc ? 0.25 : 1,
-                            boxShadow: isSwapAnim ? "0 0 0 2px #38bdf8, 0 4px 16px rgba(56,189,248,0.25)" : undefined,
-                            borderRadius: 8,
-                          }}
-                          className={`relative min-w-0 ${organizeMode ? "cursor-grab active:cursor-grabbing" : ""}`}
-                          draggable={organizeMode}
-                          onDragStart={organizeMode ? (e) => {
-                            e.stopPropagation();
-                            dragSrcRef.current = flat;
-                            lastSwapTargetRef.current = null;
-                            setDragSrcFlat(flat);
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData("text/plain", String(flat));
-                            // Tarayıcı ghost image'ını tamamen gizle
-                            if (!transparentDragImageRef.current) {
-                              const img = new Image();
-                              img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-                              transparentDragImageRef.current = img;
-                            }
-                            e.dataTransfer.setDragImage(transparentDragImageRef.current, 0, 0);
-                          } : undefined}
-                          onDragOver={organizeMode ? (e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            e.dataTransfer.dropEffect = "move";
-                            // Canlı swap: hedef değiştiğinde hemen yer değiştir
-                            if (dragSrcRef.current !== null && dragSrcRef.current !== flat) {
-                              applyLiveSwap(flat);
-                            }
-                          } : undefined}
-                          onDrop={organizeMode ? (e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            dragSrcRef.current = null;
-                            lastSwapTargetRef.current = null;
-                            setDragSrcFlat(null);
-                          } : undefined}
-                          onDragEnd={organizeMode ? () => {
-                            dragSrcRef.current = null;
-                            lastSwapTargetRef.current = null;
-                            setDragSrcFlat(null);
-                          } : undefined}
+                          id={String(page1)}
+                          enabled={organizeMode}
+                          page={page1}
+                          flat={flat}
                         >
-                          {organizeMode ? (
-                            <>
-                              {/* Grip ikonu */}
-                              <div className="absolute left-1 top-1 z-[15] flex items-center justify-center rounded border border-white/10 bg-slate-950/80 p-0.5 text-slate-400 shadow-sm">
-                                <GripVertical className="h-3.5 w-3.5" aria-hidden />
-                              </div>
-
-                              {/* Ok butonları — sol/sağ */}
-                              <div className="absolute top-1 right-1 z-[15] flex gap-0.5">
-                                <button
-                                  type="button"
-                                  disabled={flat === 0}
-                                  className="flex h-8 w-8 items-center sm:h-5 sm:w-5 justify-center rounded border border-white/10 bg-slate-950/80 text-slate-300 shadow-sm transition-colors hover:bg-blue-600/80 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed"
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  onClick={(e) => { e.stopPropagation(); applyOrganizeDrop(flat, flat - 1); }}
-                                  title={language === "tr" ? "Sola taşı" : "Move left"}
-                                >
-                                  <ChevronLeft className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={flat === totalCards - 1}
-                                  className="flex h-8 w-8 items-center sm:h-5 sm:w-5 justify-center rounded border border-white/10 bg-slate-950/80 text-slate-300 shadow-sm transition-colors hover:bg-blue-600/80 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed"
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  onClick={(e) => { e.stopPropagation(); applyOrganizeDrop(flat, flat + 1); }}
-                                  title={language === "tr" ? "Sağa taşı" : "Move right"}
-                                >
-                                  <ChevronRight className="h-3 w-3" />
-                                </button>
-                              </div>
-
-                              {/* ÖZGÜN SAYFA NUMARASI — sol üst.
-                                  Alt kutudaki sayı YENİ SIRAYI gösteriyor; küçük
-                                  yakınlaştırmada küçük resimler okunmadığı için
-                                  kullanıcı hangi sayfayı taşıdığını göremiyordu.
-                                  Belgedeki asıl numara burada sabit durur. */}
-                              <div className="pointer-events-none absolute left-1 top-1 z-[15]">
-                                <span className="rounded bg-slate-950/85 px-1.5 py-0.5 text-[11px] font-medium text-slate-300 ring-1 ring-white/10">
-                                  {language === "tr" ? `s.${page1}` : `p.${page1}`}
-                                </span>
-                              </div>
-
-                              {/* Pozisyon girişi — alt */}
-                              <div className="absolute bottom-1 left-0 right-0 z-[15] flex items-center justify-center">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={totalCards}
-                                  value={posInputs[flat] ?? (flat + 1)}
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  onDragStart={(e) => e.stopPropagation()}
-                                  onChange={(e) => {
-                                    setPosInputs((prev) => ({ ...prev, [flat]: e.target.value }));
-                                  }}
-                                  onBlur={(e) => {
-                                    const val = parseInt(e.target.value, 10);
-                                    setPosInputs((prev) => { const n = { ...prev }; delete n[flat]; return n; });
-                                    if (!isNaN(val) && val >= 1 && val <= totalCards && val - 1 !== flat) {
-                                      moveOrderToPosition(flat, val);
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                                    if (e.key === "Escape") {
-                                      setPosInputs((prev) => { const n = { ...prev }; delete n[flat]; return n; });
-                                      (e.target as HTMLInputElement).blur();
-                                    }
-                                  }}
-                                  className="w-10 rounded bg-slate-950/90 px-1 py-0.5 text-center text-[11px] font-semibold text-slate-300 shadow-sm outline-none ring-0 focus:ring-1 focus:ring-blue-500 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                />
-                              </div>
-                            </>
-                          ) : null}
                           <PageThumbMountTrigger
                             pageIndex={page1}
                             rasterCssW={thumbRasterCssW}
                             requestThumb={requestSinglePageThumb}
                             onCellMounted={onThumbCellMounted}
                           />
-                          {renderPremiumCard(page1)}
-                        </div>
+                          {organizeMode ? renderOrganizeCard(page1, flat) : renderPremiumCard(page1)}
+                        </SortableCell>
                       );
                     })}
                   </div>
                 );
               })}
+              </SortableContext>
+              <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                {organizeMode && activeDragPage !== null ? (
+                  <div className="flex h-full w-full cursor-grabbing justify-center">
+                    <div className="h-fit rounded-md shadow-2xl ring-2 ring-sky-400">
+                      {renderOrganizeCard(activeDragPage, pageOrder.indexOf(activeDragPage))}
+                    </div>
+                  </div>
+                ) : null}
+              </DragOverlay>
+              </DndContext>
             </div>
             </div>
           </div>
@@ -2172,5 +2166,28 @@ export const PdfPageVisualGrid = forwardRef<PdfPageVisualGridHandle, PdfPageVisu
     );
   },
 );
+
+/** Sayfa Sırala kartı: dnd-kit ile sürüklenebilir; yer açarken komşular kayar. */
+function SortableCell({ id, enabled, page, flat, children }: { id: string; enabled: boolean; page: number; flat: number; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !enabled });
+  return (
+    <div
+      ref={setNodeRef}
+      data-pdf-thumb-page={page}
+      data-flat-index={flat}
+      style={{
+        transform: enabled ? CSS.Translate.toString(transform) : undefined,
+        transition: enabled ? transition : undefined,
+        opacity: isDragging ? 0.3 : 1,
+        borderRadius: 8,
+      }}
+      className={`relative min-w-0 ${enabled ? "cursor-grab" : ""}`}
+      {...(enabled ? attributes : {})}
+      {...(enabled ? listeners : {})}
+    >
+      {children}
+    </div>
+  );
+}
 
 PdfPageVisualGrid.displayName = "PdfPageVisualGrid";

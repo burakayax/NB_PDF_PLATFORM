@@ -934,13 +934,13 @@ export function AiPdfTool({ mode, language, accessToken, onLogin, onUpgrade, com
       ) : (
         <div>
           {/* Dosya bilgi çubuğu */}
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/12 text-fuchsia-300">
+          <div className="nb-file-card mb-4 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <span className="nb-file-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/12 text-fuchsia-300">
               <FileText className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-100">{fileName}</p>
-              <p className="text-[12px] text-slate-400">
+              <p className="nb-file-name truncate text-sm font-semibold text-slate-100">{fileName}</p>
+              <p className="nb-file-meta text-[12px] text-slate-400">
                 {tr
                   ? `~${(charCount / 1000).toFixed(1)}K karakter · ~${readTime} dk okuma`
                   : `~${(charCount / 1000).toFixed(1)}K chars · ~${readTime} min read`}

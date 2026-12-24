@@ -144,6 +144,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Yönetim paneli (/nbadmin): her zaman ağdan, önbelleğe/çevrimdışı kabuğa DÜŞMEZ
+  // (yönetici eski sayfa/sayı görmesin; panel zaten çevrimiçi veri ister).
+  if (request.mode === "navigate" && /^\/nbadmin(\/|$)/.test(url.pathname)) {
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(networkFirstNavigation(event));
     return;

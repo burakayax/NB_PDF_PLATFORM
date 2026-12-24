@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FileListHead } from "../common/FileListHead";
 import { FileText, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
@@ -313,20 +314,19 @@ export function UdfToPdfTool({ language }: { language: Language }) {
 
         {files.length > 0 && (
           <div className="field field--full">
-            <span>
-              {tr ? "Seçilen dosyalar" : "Selected files"} — {files.length}{" "}
-              {tr ? "dosya" : "files"} · {humanSize(totalIn)}
-            </span>
+            <FileListHead count={files.length} language={language}>
+              <span className="text-[13px] text-slate-300">{humanSize(totalIn)}</span>
+            </FileListHead>
             <ul ref={listRef} className="space-y-2">
               {files.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5"
+                  className="nb-file-card flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5"
                 >
-                  <FileText className="h-5 w-5 shrink-0 text-nb-accent" />
+                  <FileText className="nb-file-icon h-5 w-5 shrink-0 text-nb-accent" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium text-slate-100">{p.file.name}</p>
-                    <p className="text-[12px] text-slate-400">{humanSize(p.file.size)}</p>
+                    <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{p.file.name}</p>
+                    <p className="nb-file-meta text-[12px] text-slate-400">{humanSize(p.file.size)}</p>
                   </div>
                   <button
                     type="button"

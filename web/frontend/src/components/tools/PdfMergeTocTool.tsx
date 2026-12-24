@@ -623,7 +623,7 @@ export function PdfMergeTocTool({
       <div className="mt-1 mb-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-            <span className="font-bold text-white">{items.length} {dil === "tr" ? "dosya" : "files"}</span>
+            <span className="flex items-center gap-2 text-[17px] font-bold text-white"><span className="nb-count">{items.length}</span>{dil === "tr" ? "Dosya Eklendi" : "Files Added"}</span>
             {toplamSayfa > 0 && <span className="text-slate-400">{toplamSayfa} {t.pages}</span>}
             {groups.length > 0 && <span className="text-slate-400">{groups.length} {t.groupsWord}</span>}
             <span className="text-slate-500">{items.length}/{TOC_MAX_FILES}</span>

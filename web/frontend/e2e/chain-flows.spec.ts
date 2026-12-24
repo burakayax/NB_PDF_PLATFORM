@@ -74,9 +74,9 @@ test("metin → PDF → UDF", async ({ page }) => {
 test("bölme (ZIP) → birleştirme → resme/PDF devam", async ({ page }) => {
   await start(page, "split-pdf", [{ name: "rapor.pdf", ext: "pdf", mimeType: "application/pdf" }]);
   // Dosya yüklenince sayfa seçici kendiliğinden açılır (aracın kendi davranışı).
+  for (const n of [1, 2]) await page.locator(`[data-page-thumb][title$=" ${n}"]`).click();
   await run(page, "Tamam");
-  await run(page, "Eşit parçalar");
-  await page.getByRole("spinbutton", { name: /kaç sayfa/ }).fill("1");
+  await run(page, "Ayrı dosyalar");
   await run(page, /PDF'i Böl/);
   await next(page, "merge");
   await expect(page.getByRole("button", { name: /PDF'i Birleştir/ })).toBeEnabled({ timeout: 20_000 });

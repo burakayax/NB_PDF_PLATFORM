@@ -259,7 +259,7 @@ export function PdfMetadataTool({
       ) : (
         <div className="mb-3 flex items-center gap-2 text-[13px] text-slate-400">
           <FileText className="h-4 w-4 shrink-0 text-cyan-300" />
-          <span className="truncate">{fileName}</span>
+          <span className="nb-file-name truncate">{fileName}</span>
         </div>
       )}
 

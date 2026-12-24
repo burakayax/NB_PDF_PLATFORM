@@ -417,6 +417,10 @@ export function findTools(text: string): FinderResult {
   const topic = (Object.entries(TOPICS) as [TopicId, string[]][]).find(([, phrases]) =>
     phrases.some((p) => phraseScore(tokens, p) >= 1),
   )?.[0];
+  // «Instagram adresiniz / hesabınız» bizi sorar; ağın adı araç sanılmasın.
+  if (topic === "social" && tokens.some((t) => /^(adresiniz|adresleriniz|hesabiniz|hesaplariniz)/.test(t))) {
+    return { kind: "topic", id: topic };
+  }
   // Araç anlatan cümle önceliklidir; yalnız gizlilik sorusu zayıf bir araç eşleşmesinin önüne geçer.
   if (topic && (top < MIN_SCORE || (topic === "privacy" && top < 2))) {
     return { kind: "topic", id: topic };

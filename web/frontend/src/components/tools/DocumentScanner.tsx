@@ -1418,7 +1418,7 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                         className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/[0.04] px-2 py-3 text-[clamp(12px,3.6vw,14px)] font-semibold text-slate-200 transition hover:bg-white/[0.08]"
                       >
                         <RotateCcw className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{tr ? "Köşeleri sıfırla" : "Reset corners"}</span>
+                        <span className="min-w-0 text-center leading-tight">{tr ? "Köşeleri sıfırla" : "Reset corners"}</span>
                       </button>
                       <button
                         type="button"
@@ -1429,7 +1429,7 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                         className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-2 py-3 text-[clamp(12px,3.6vw,14px)] font-bold text-white transition hover:from-cyan-500 hover:to-blue-500"
                       >
                         <Check className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{tr ? "Bitti" : "Done"}</span>
+                        <span className="min-w-0 text-center leading-tight">{tr ? "Bitti" : "Done"}</span>
                       </button>
                     </>
                   ) : (
@@ -1437,10 +1437,10 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                   <button
                     type="button"
                     onClick={retake}
-                    className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/[0.04] px-1.5 py-3 text-[clamp(11px,3.4vw,13px)] sm:gap-2 sm:px-4 sm:py-3.5 font-semibold text-slate-200 transition hover:bg-white/[0.08]"
+                    className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/[0.04] px-1 py-3 text-[clamp(11px,3.4vw,13px)] sm:gap-2 sm:px-4 sm:py-3.5 font-semibold text-slate-200 transition hover:bg-white/[0.08]"
                   >
                     <RotateCcw className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                    <span className="truncate">{tr ? "Yeniden çek" : "Retake"}</span>
+                    <span className="min-w-0 text-center leading-tight">{tr ? "Yeniden çek" : "Retake"}</span>
                   </button>
                   <button
                     type="button"
@@ -1449,14 +1449,14 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                       setEditOpen(next);
                       setManualEdit(next);
                     }}
-                    className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border px-1.5 py-3 text-[clamp(11px,3.4vw,13px)] sm:gap-2 sm:px-4 sm:py-3.5 font-semibold transition ${
+                    className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border px-1 py-3 text-[clamp(11px,3.4vw,13px)] sm:gap-2 sm:px-4 sm:py-3.5 font-semibold transition ${
                       editOpen
                         ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-100"
                         : "border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08]"
                     }`}
                   >
                     <Crop className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                    <span className="truncate">{tr ? "Düzenle" : "Edit"}</span>
+                    <span className="min-w-0 text-center leading-tight">{tr ? "Düzenle" : "Edit"}</span>
                   </button>
                   <button
                     type="button"
@@ -1465,7 +1465,7 @@ export function DocumentScanner({ open, language, onClose, onUseInTools, isPro, 
                     className="flex min-w-0 flex-[1.4] items-center justify-center gap-1 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 px-1.5 py-3 text-[clamp(12px,3.6vw,14px)] font-bold sm:gap-2 sm:px-4 sm:py-3.5 text-white transition hover:from-cyan-500 hover:to-blue-500 disabled:pointer-events-none disabled:opacity-40"
                   >
                     {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Check className="h-4 w-4 shrink-0" />}
-                    <span className="truncate">{tr ? "Sayfayı ekle" : "Add page"}</span>
+                    <span className="min-w-0 text-center leading-tight">{tr ? "Sayfayı ekle" : "Add page"}</span>
                   </button>
                 </>
                   )}

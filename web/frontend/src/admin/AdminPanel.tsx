@@ -107,6 +107,7 @@ import { PackagesTab } from "./packages/PackagesTab";
 import { AdminToaster } from "./AdminToaster";
 import { DemoAccountsTab } from "./demo/DemoAccountsTab";
 import { readAccessToken } from "../lib/accessTokenStore";
+import { LiveVisitorsPanel } from "./journey/LiveVisitorsPanel";
 
 const ADMIN_UI_MODE_STORAGE_KEY = "nb-admin-ui-mode";
 
@@ -1305,6 +1306,7 @@ function AnalyticsTab({
 
         <Katlanir
           baslik="Şu an sitede"
+          varsayilanAcik
           aciklama={`Son ${overview?.presenceWindowMinutes ?? 5} dakikada etkin oturumlar`}
         >
           <div className="grid gap-3 sm:grid-cols-3">
@@ -1312,6 +1314,7 @@ function AnalyticsTab({
             <OlcuKarti etiket="Üye" deger={overview?.registeredUsersActiveNow ?? 0} />
             <OlcuKarti etiket="Misafir" deger={overview?.anonymousSessionsActiveNow ?? 0} />
           </div>
+          <LiveVisitorsPanel accessToken={accessToken} />
         </Katlanir>
 
         {advanced && pvHour.length > 0 && (

@@ -1,4 +1,5 @@
 import { ToolText } from "../common/ToolName";
+import { FileListHead } from "../common/FileListHead";
 import { useState } from "react";
 import { AlertTriangle, Copy, FileText, Loader2, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -267,13 +268,15 @@ export function UdfConvertTool({ language, mode }: { language: Language; mode: U
         />
 
         {files.length > 0 && (
+          <>
+          <FileListHead count={files.length} language={language} className="field--full" />
           <ul className="field field--full space-y-2">
             {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-                <FileText className="h-5 w-5 shrink-0 text-nb-accent" />
+              <li key={`${f.name}-${i}`} className="nb-file-card flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+                <FileText className="nb-file-icon h-5 w-5 shrink-0 text-nb-accent" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-slate-100">{f.name}</p>
-                  <p className="text-[12px] text-slate-400">{humanSize(f.size)}</p>
+                  <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{f.name}</p>
+                  <p className="nb-file-meta text-[12px] text-slate-400">{humanSize(f.size)}</p>
                 </div>
                 <button
                   type="button"
@@ -287,6 +290,7 @@ export function UdfConvertTool({ language, mode }: { language: Language; mode: U
               </li>
             ))}
           </ul>
+          </>
         )}
 
         {error && (

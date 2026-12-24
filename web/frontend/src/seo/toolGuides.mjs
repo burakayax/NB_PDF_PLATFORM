@@ -57,14 +57,14 @@ const TOOL_GUIDE_CORE = {
     tr: {
       steps: [
         { title: "PDF'i yükleyin", x: "«Dosya Seç» ile PDF'inizi seçin. Sayfalar küçük resimler hâlinde ekrana gelir." },
-        { title: "Bölme biçimini seçin", x: "Sayfa seçerek, «Her N sayfada bir», «Boyuta göre (MB)» ya da (üye girişiyle) «Yer imine göre» kipinden birini seçin." },
+        { title: "Bölme biçimini seçin", x: "«Tek PDF» (seçtiklerinizi birleştirir), «Ayrı ayrı» (her sayfa ayrı dosya) ya da (üye girişiyle) «Yer imine göre» kipinden birini seçin." },
         { title: "Ayırın", x: "İstediğiniz sayfaları işaretleyip ayırma düğmesine basın. Seçilenler tek PDF'te toplanabilir ya da ayrı ayrı kaydedilebilir." },
         { title: "İndirin", x: "Sonuç tek dosya olarak ya da birden çok parça için ZIP hâlinde iner." },
       ],
       useCases: [
-        { title: "Yükleme sınırına uymak", x: "Büyük bir PDF'i «Boyuta göre (MB)» kipiyle parçalara bölerek e-Devlet ve ihale sistemlerinin dosya boyutu sınırının altında kalın." },
+        { title: "Yükleme sınırına uymak", x: "Büyük bir PDF'ten yalnızca gereken sayfaları seçip ayrı bir dosya yaparak e-Devlet ve ihale sistemlerinin dosya boyutu sınırının altında kalın." },
         { title: "Tek sayfayı çıkarmak", x: "Yüzlerce sayfalık bir belgeden yalnızca ihtiyacınız olan sayfayı alıp ayrı PDF yapın." },
-        { title: "Toplu taramayı bölmek", x: "Tek seferde taranan birden çok belgeyi «Her N sayfada bir» kipiyle ayrı dosyalara dağıtın." },
+        { title: "Toplu taramayı bölmek", x: "Tek seferde taranan birden çok belgeyi, her belgenin sayfalarını seçip «Ayrı ayrı» ya da «Tek PDF» kipiyle ayrı dosyalara dağıtın." },
         { title: "Kitap ve rapor bölümleri", x: "Yer imi olan bir raporu bölümlerine ayırın; her dosya yer imi başlığını ad olarak alır." },
       ],
       faq: [],
@@ -72,14 +72,14 @@ const TOOL_GUIDE_CORE = {
     en: {
       steps: [
         { title: "Upload the PDF", x: "Choose your PDF with «Choose file». The pages appear as thumbnails." },
-        { title: "Pick a split mode", x: "Choose selected pages, «Every N pages», «By size (MB)» or, when signed in, «By bookmarks»." },
+        { title: "Pick a split mode", x: "Choose «Single PDF» (combines your selection), «Separate files» (one file per page) or, when signed in, «By bookmarks»." },
         { title: "Split", x: "Mark the pages you want and click split. The selection can be combined into one PDF or saved separately." },
         { title: "Download", x: "You get one file, or a ZIP when there are several parts." },
       ],
       useCases: [
-        { title: "Meeting upload limits", x: "Split a large PDF with «By size (MB)» so every part stays under a portal's file-size limit." },
+        { title: "Meeting upload limits", x: "Pick only the pages you need from a large PDF and save them as a separate file so it stays under a portal's file-size limit." },
         { title: "Pulling out a single page", x: "Take just the page you need from a document of hundreds of pages and save it as its own PDF." },
-        { title: "Separating a batch scan", x: "Use «Every N pages» to divide several documents scanned in one go into separate files." },
+        { title: "Separating a batch scan", x: "Select each document's pages and save them with «Separate files» or «Single PDF» to divide a batch scan into separate files." },
         { title: "Chapters of a report or book", x: "Split a PDF that has bookmarks into its sections; each file is named after its bookmark." },
       ],
       faq: [],

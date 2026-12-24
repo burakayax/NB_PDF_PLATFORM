@@ -205,7 +205,7 @@ export function ws(lang: Language) {
     down: tr ? "Aşağı" : "Down",
     pagesLabel: tr ? "Sayfa numaraları" : "Page numbers",
     pagesPlaceholder: tr ? "Örn: 1,2,3 veya 1-4,7" : "e.g. 1,2,3 or 1-4,7",
-    splitModeLabel: tr ? "Ayırma modu" : "Split mode",
+    splitModeLabel: tr ? "Seçtiğiniz sayfaları nasıl almak istersiniz?" : "How would you like to get your selected pages?",
     splitModeSingle: tr ? "Tek PDF'de birleştir" : "Single merged PDF",
     splitModeSeparate: tr ? "Ayrı ayrı kaydet (ZIP)" : "Separate files (ZIP)",
     splitPickerOpen: tr ? "Düzenle" : "Edit",

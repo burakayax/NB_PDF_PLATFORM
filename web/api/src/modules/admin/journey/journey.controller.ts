@@ -3,6 +3,7 @@ import { HttpError } from "../../../lib/http-error.js";
 import { adminJourneyQuerySchema, adminJourneySummaryQuerySchema } from "./journey.schema.js";
 import { getJourneyFunnelSummary, listJourneySessions } from "./journey.service.js";
 import { getJourneyInsights } from "./insights.service.js";
+import { getLiveVisitors } from "./live.service.js";
 
 export async function adminJourneySessionsController(request: Request, response: Response) {
   const parsed = adminJourneyQuerySchema.safeParse(request.query);
@@ -36,4 +37,11 @@ export async function adminJourneySummaryController(request: Request, response: 
   }
   const summary = await getJourneyFunnelSummary(parsed.data.days);
   response.json(summary);
+}
+
+export async function adminLiveVisitorsController(request: Request, response: Response) {
+  const raw = Number(request.query.minutes);
+  const minutes = Number.isFinite(raw) ? Math.min(30, Math.max(1, Math.round(raw))) : 5;
+  response.set("Cache-Control", "no-store");
+  response.json(await getLiveVisitors(minutes));
 }

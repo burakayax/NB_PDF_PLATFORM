@@ -214,8 +214,8 @@ export function TtsReadTool({ language }: { language: Language }) {
           />
           {pages && (
             <div className="field field--full flex flex-wrap items-center gap-2 text-[13px] text-slate-200">
-              <span className="truncate">{fileName}</span>
-              <span className="text-slate-400">· {pages.length} {tr ? "sayfa" : "pages"}</span>
+              <span className="nb-file-name truncate">{fileName}</span>
+              <span className="nb-file-meta text-slate-400">· {pages.length} {tr ? "sayfa" : "pages"}</span>
               <label className="ml-auto flex items-center gap-1.5">
                 {tr ? "Sayfa" : "Pages"}
                 <input type="number" min={1} max={pages.length} value={from} disabled={running} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value) || 1, to)))} className="w-16 rounded-md border border-white/10 bg-transparent px-2 py-1" />

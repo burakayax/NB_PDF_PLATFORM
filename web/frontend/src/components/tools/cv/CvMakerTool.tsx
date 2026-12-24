@@ -209,13 +209,19 @@ function CvMakerInner({ language, accessToken, onLogin, onRegister, onUpgrade, i
   const fitFailed = fitOn && !!fitRes && fitRes.pages > 1 && fitRes.step >= MAX_FIT_STEP && (fitRes.trim >= MAX_TRIM || fitRes.hidden === 0);
   const fitTrimmed = fitOn && !!fitRes && fitRes.trim > 0 && fitRes.hidden > 0;
 
+  /** Boş CV indirilmez: kullanıcıya (sarı uyarı) önce bilgi girmesi söylenir. */
+  const [emptyNote, setEmptyNote] = useState(false);
+  const emptyNoteText = tr ? "Boş CV indirilemez. Önce adınızı ve birkaç bilgi girin." : "An empty CV can’t be downloaded. Enter your name and a few details first.";
+
   async function makePdf(mode: "export" | "blank") {
     setError(null);
     setDone(null);
+    setEmptyNote(false);
+    if (mode === "export" && isCvEmpty(data)) { setEmptyNote(true); return; }
     setBusy(mode === "export" ? "pdf" : "blank");
     try {
       const { bytes, pages: n } = await buildCvPdf(data, templateId, mode);
-      const base = mode === "blank" ? `cv-sablon-${tpl.id}` : `${slugify(data.name) || "cv"}-cv`;
+      const base = mode === "blank" ? `cv-sablon-${tpl.id}` : `${slugify(data.name) ? `${slugify(data.name)}-cv` : "cv"}`;
       download(new Blob([bytes as BlobPart], { type: "application/pdf" }), `${base}.pdf`);
       if (mode === "export") savedRef.current = JSON.stringify(data);
       setDone(
@@ -233,8 +239,10 @@ function CvMakerInner({ language, accessToken, onLogin, onRegister, onUpgrade, i
   async function makeOther(kind: "docx" | "txt") {
     setError(null);
     setDone(null);
+    setEmptyNote(false);
+    if (isCvEmpty(data)) { setEmptyNote(true); return; }
     try {
-      const base = `${slugify(data.name) || "cv"}-cv`;
+      const base = slugify(data.name) ? `${slugify(data.name)}-cv` : "cv";
       if (kind === "docx") {
         download(await buildCvDocx(data, templateId), `${base}.docx`);
         setDone(tr ? "Word dosyası indirildi. Word çıktısı sade ve tek sütunludur (başvuru sistemleri için en güvenli biçim); görsel tasarım için PDF'i kullanın." : "Word file downloaded. The Word output is plain and single-column (the safest format for hiring systems); use the PDF for the visual design.");
@@ -480,6 +488,7 @@ function CvMakerInner({ language, accessToken, onLogin, onRegister, onUpgrade, i
                   </div>
                 ) : null}
                 {emptyCv && !locked ? <p className="mt-2 text-[12px] text-amber-300/90">{tr ? "CV'niz henüz boş. Aşağıdaki alanları doldurun; CV'niz canlı oluşur." : "Your CV is still empty. Fill in the fields below; it builds live."}</p> : null}
+                {emptyNote ? <p role="alert" className="mt-2 rounded-lg border border-amber-400/30 bg-amber-500/[0.08] px-3 py-2 text-[12.5px] text-amber-200">{emptyNoteText}</p> : null}
                 {error ? <p className="mt-2 rounded-lg border border-red-500/25 bg-red-500/[0.07] px-3 py-2 text-[12.5px] text-red-300"><ToolText text={error} /></p> : null}
                 {done ? <p className="mt-2 rounded-lg border border-emerald-400/25 bg-emerald-500/[0.07] px-3 py-2 text-[12.5px] text-emerald-200">{done}</p> : null}
                 {done && !aiComingSoon && rightTab !== "ai" ? <div className="mt-2"><CvAiNudge compact title={tr ? "CV'niz hazır. Peki ilana özel mi?" : "Your CV is ready. Tailored to the job?"} text={tr ? "İlanı yapıştırın; yapay zekâ CV'nizi o ilana göre uyarlasın ve ön yazıyı da yazsın." : "Paste the job ad: AI tailors your CV to it and writes the cover letter too."} cta={tr ? "Dene" : "Try it"} onClick={() => setRightTab("ai")} /></div> : null}

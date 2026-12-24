@@ -5,6 +5,7 @@
  * PDF'te ayrı sayfa olur, sıra korunur. Birden çok TIFF seçilirse dosya sırasıyla tek PDF'te birleşir.
  * Motor "Görselden PDF'e" ile aynıdır (`filesToImageInputs` + `imagesToPdf`).
  */
+import { FileListHead } from "../common/FileListHead";
 import { ToolText } from "../common/ToolName";
 import { useToolStage } from "../ui/toolStage";
 import { useState } from "react";
@@ -142,16 +143,14 @@ export function TiffToPdfTool({ language }: { language: Language }) {
 
       {items.length > 0 && (
         <>
-        <p className="field--full mt-4 text-[13px] font-semibold uppercase tracking-wide text-cyan-200">
-          {tr ? `Eklenen dosya${items.length > 1 ? "lar" : ""} (${items.length})` : `Added file${items.length > 1 ? "s" : ""} (${items.length})`}
-        </p>
+        <FileListHead count={items.length} language={language} className="field--full" />
         <ul className="field--full mt-2 space-y-2.5" aria-label={tr ? "Seçilen dosyalar" : "Selected files"}>
           {items.map((it, i) => (
-            <li key={it.id} className="flex items-center gap-4 rounded-2xl border-2 border-cyan-400/50 bg-cyan-400/[0.10] px-5 py-5 shadow-[0_0_24px_-8px_rgba(34,211,238,0.45)]">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-400/20 text-cyan-200"><FileType2 className="h-6 w-6" aria-hidden /></span>
+            <li key={it.id} className="nb-file-card flex items-center gap-4 rounded-2xl border-2 border-cyan-400/50 bg-cyan-400/[0.10] px-5 py-5 shadow-[0_0_24px_-8px_rgba(34,211,238,0.45)]">
+              <span className="nb-file-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-400/20 text-cyan-200"><FileType2 className="h-6 w-6" aria-hidden /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold text-white">{it.file.name}</span>
-                <span className="mt-0.5 block text-[13px] text-slate-300">TIFF · {mb(it.file.size)}</span>
+                <span className="nb-file-name block truncate text-[16px] font-semibold text-white">{it.file.name}</span>
+                <span className="nb-file-meta mt-0.5 block text-[13px] text-slate-300">TIFF · {mb(it.file.size)}</span>
               </span>
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={tr ? "Yukarı al" : "Move up"} className="rounded-md p-1.5 text-slate-300 hover:bg-white/5 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
               <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={tr ? "Aşağı al" : "Move down"} className="rounded-md p-1.5 text-slate-300 hover:bg-white/5 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>

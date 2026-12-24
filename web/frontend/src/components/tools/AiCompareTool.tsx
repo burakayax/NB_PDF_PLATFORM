@@ -18,6 +18,8 @@ import { extractPdfText } from "../../lib/pdfText";
 import { ocrPdfToText, MAX_TEXT_OCR_PAGES } from "../../lib/ocr";
 import { aiCompare, fetchAiQuota, type AiError, type AiQuota, type CompareResult } from "../../api/ai";
 import { ToolRating } from "../common/ToolRating";
+import { ToolResultPanel } from "../common/ToolResultPanel";
+import { summaryToPdf, pdfBytesToBlob } from "../../lib/summaryPdf";
 import { AiCreditBadge } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
@@ -56,6 +58,8 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
   const [error, setError] = useState<string | null>(null);
   const [gate, setGate] = useState<null | "login" | "upgrade">(null);
   const [copied, setCopied] = useState(false);
+  const [reportBlob, setReportBlob] = useState<Blob | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
   const refA = useRef<HTMLInputElement>(null);
   const refB = useRef<HTMLInputElement>(null);
 
@@ -63,6 +67,28 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
     if (comingSoon) return;
     void fetchAiQuota(accessToken).then((q) => q && setQuota(q));
   }, [accessToken, comingSoon]);
+
+  // Sonuç gelince indirilebilir rapor PDF'i cihazda hazırlanır (Türkçe karakterli gömülü font).
+  useEffect(() => {
+    if (!result) { setReportBlob(null); return; }
+    let alive = true;
+    const label = { added: tr ? "Eklendi" : "Added", removed: tr ? "Çıkarıldı" : "Removed", changed: tr ? "Değişti" : "Changed" } as const;
+    const md = [
+      `# ${tr ? "PDF Karşılaştırma Raporu" : "PDF Comparison Report"}`,
+      `**A:** ${a.name}`,
+      `**B:** ${b.name}`,
+      "---",
+      result.summary ? `## ${tr ? "Özet" : "Summary"}\n${result.summary}` : "",
+      result.changes.length === 0
+        ? (tr ? "Anlamlı bir fark bulunamadı." : "No meaningful differences found.")
+        : `## ${tr ? "Farklar" : "Differences"}\n` + result.changes.map((c) => `**[${label[c.type]}] ${c.title}**\n${c.detail}`).join("\n"),
+    ].filter(Boolean).join("\n");
+    void summaryToPdf(md, tr ? "PDF Karşılaştırma Raporu" : "PDF Comparison Report")
+      .then((bytes) => { if (alive) { setReportBlob(pdfBytesToBlob(bytes)); setPanelOpen(true); } })
+      .catch(() => { if (alive) setReportBlob(null); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   async function pick(which: "a" | "b", file: File | undefined) {
     if (!file) return;
@@ -132,9 +158,9 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
           {slot.status === "reading" ? <Loader2 className="h-5 w-5 animate-spin" /> : slot.status === "ready" ? <FileText className="h-5 w-5" /> : <UploadCloud className="h-5 w-5" />}
         </div>
         {slot.status === "ready" ? (
-          <p className="mt-2 truncate text-[13px] font-semibold text-white">{slot.name}</p>
+          <p className="nb-file-name mt-2 truncate text-[13px] font-semibold text-white">{slot.name}</p>
         ) : slot.status === "reading" ? (
-          <p className="nb-dropzone__hint mt-2 text-[13px]">{tr ? "okunuyor…" : "reading…"}</p>
+          <p className="nb-file-meta nb-dropzone__hint mt-2 text-[13px]">{tr ? "okunuyor…" : "reading…"}</p>
         ) : (
           <p className="nb-dropzone__title mt-2 text-[14px]">{tr ? "PDF sürükle ya da seç" : "Drag or choose a PDF"}</p>
         )}
@@ -196,6 +222,20 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
             <div className="mt-3"><AiScopeWarning language={language} kind="cost" units={docCreditUnits(a.text.length + b.text.length)} /></div>
           ) : null}
 
+          {result && reportBlob && panelOpen && (
+            <div className="mt-5">
+              <ToolResultPanel
+                blob={reportBlob}
+                filename={tr ? "pdf-karsilastirma-raporu.pdf" : "pdf-comparison-report.pdf"}
+                language={language}
+                heading={tr ? "Rapor Hazır" : "Report Ready"}
+                subtitle={tr ? "Farklar aşağıda; rapor PDF'ini indirebilirsin." : "Differences are listed below; you can download the report PDF."}
+                confirmClose={false}
+                ratingToolSlug="pdf-karsilastir"
+                onClose={() => setPanelOpen(false)}
+              />
+            </div>
+          )}
           {result && <AiResultNotice language={language} />}
           {result && (
             <div className="mt-5 overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-transparent">
@@ -229,7 +269,7 @@ export function AiCompareTool({ language, accessToken, onLogin, onUpgrade, comin
             </div>
           )}
 
-          {result && <ToolRating toolSlug="pdf-karsilastir" language={language} />}
+          {result && !(reportBlob && panelOpen) && <ToolRating toolSlug="pdf-karsilastir" language={language} />}
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5" />{tr ? "Metin cihazınızda çıkarılır; yalnız metin AI'a gider." : "Text is extracted on your device; only text is sent to the AI."}

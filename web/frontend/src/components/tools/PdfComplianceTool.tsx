@@ -157,10 +157,10 @@ export function PdfComplianceTool({ language }: { language: Language }) {
       />
 
       {file && (
-        <div className="field field--full flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-          <FileText className="h-5 w-5 shrink-0 text-nb-accent" />
-          <p className="min-w-0 flex-1 truncate text-[13px] text-slate-100">{file.name}</p>
-          <span className="text-[12px] text-slate-400">{formatBytes(file.size)}</span>
+        <div className="nb-file-card field field--full flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+          <FileText className="nb-file-icon h-5 w-5 shrink-0 text-nb-accent" />
+          <p className="nb-file-name min-w-0 flex-1 truncate text-[13px] text-slate-100">{file.name}</p>
+          <span className="nb-file-meta text-[12px] text-slate-400">{formatBytes(file.size)}</span>
         </div>
       )}
 
