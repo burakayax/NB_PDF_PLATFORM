@@ -60,6 +60,7 @@
     "framer-motion": "^12.38.0",
     "gifenc": "^1.0.3",
     "gifuct-js": "^2.1.2",
+    "heic-to": "1.6.7",
     "libphonenumber-js": "^1.13.13",
     "lucide-react": "^0.460.0",
     "mediabunny": "^1.66.6",

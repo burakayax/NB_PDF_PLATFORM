@@ -31,6 +31,7 @@ export async function inspectPdfLocally(
       password: password?.trim() || undefined,
       disableAutoFetch: true,
       disableStream: false,
+      isEvalSupported: false,
     });
     loadingTask = task;
     const doc = await Promise.race([

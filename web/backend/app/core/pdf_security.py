@@ -39,6 +39,15 @@ MIN_SUSPICIOUS_RATIO_BYTES_PER_PAGE: int = 100
 
 _PDF_MAGIC = b"%PDF-"
 
+MAX_IMAGE_DECODED_BYTES: int = 400 * 1024 * 1024
+"""Tek bir görselin AÇILMIŞ (sıkıştırması çözülmüş) boyutu bu sınırı aşarsa PDF reddedilir.
+
+Neden: PDF'teki görsel akışları sıkıştırılmıştır; 3,5 MB'lık bir dosya "60000×60000 piksel gri" bir görseli
+(3,6 GB) tanımlayabilir. Sunucu bunu işlerken tek istekte ~20 GB bellek ayırıyordu (ölçüldü) → süreç öldürülür,
+tüm kullanıcılar etkilenir. Boyutlar dosyada AÇIKÇA yazılıdır; görsel çözülmeden okunur (ucuz)."""
+IMAGE_SCAN_MAX_OBJECTS: int = 400_000
+IMAGE_SCAN_MAX_SECONDS: float = 4.0
+
 R = TypeVar("R")
 
 
@@ -111,6 +120,9 @@ def validate_pdf_before_processing(
         logger.warning("pdf_validate damaged actual_bytes=%d %s", actual_bytes, _tag)
         raise HTTPException(status_code=400, detail=DAMAGED_PDF_TR)
 
+    # Sıkıştırma bombası: küçük dosya, açılınca onlarca GB'lık görsel (bkz. MAX_IMAGE_DECODED_BYTES).
+    check_image_bombs(path, filename=filename, client_ip=client_ip)
+
     # Sayfa sayısı kontrolü — PyMuPDF kullanılabiliyorsa.
     page_count: int | None = _fast_page_count(path, filename=filename, client_ip=client_ip)
 
@@ -145,6 +157,72 @@ def validate_pdf_before_processing(
                     "actual_bytes=%d %s",
                     ratio, page_count, actual_bytes, _tag,
                 )
+
+
+IMAGE_BOMB_TR = (
+    "Bu PDF'in içinde aşırı büyük bir görsel var ({w}×{h} piksel); sunucuyu korumak için işlenemiyor. "
+    "Görseli küçülterek belgeyi yeniden kaydedin ve tekrar deneyin."
+)
+
+
+def _image_components(img: Any) -> int:
+    """Görselin renk kanalı sayısı (belirsizse 4: en kötü durum). Maske/bit düzeyi tek kanaldır."""
+    try:
+        if bool(img.get("/ImageMask", False)):
+            return 1
+        cs = img.get("/ColorSpace")
+        if cs is None:
+            return 4
+        name = str(cs[0]) if hasattr(cs, "__len__") and not isinstance(cs, (str, bytes)) and len(cs) else str(cs)
+        if name in ("/DeviceGray", "/CalGray", "/G", "/Indexed", "/I"):
+            return 1
+        if name in ("/DeviceRGB", "/CalRGB", "/RGB", "/Lab"):
+            return 3
+    except Exception:  # noqa: BLE001 — bozuk renk uzayı: en kötü varsayım
+        return 4
+    return 4
+
+
+def check_image_bombs(path: Path, *, filename: str = "<bilinmiyor>", client_ip: str = "<bilinmiyor>") -> None:
+    """Açıldığında aşırı bellek tutacak görseller (sıkıştırma bombası) varsa HTTPException(400).
+
+    Görselin içeriği AÇILMAZ; yalnız sözlükteki Width/Height/BitsPerComponent okunur. Parola isteyen
+    dosyada (açılamayan) ve kitaplık yoksa atlanır; tarama süre/nesne sınırlıdır (çok büyük dosya yavaşlatmaz).
+    """
+    try:
+        import pikepdf
+    except ImportError:
+        return
+    import time
+
+    try:
+        pdf = pikepdf.open(str(path), suppress_warnings=True)
+    except Exception:  # noqa: BLE001 — parolalı/bozuk: ayrı kontroller ilgilenir
+        return
+    try:
+        t0 = time.monotonic()
+        for n, obj in enumerate(pdf.objects):
+            if n >= IMAGE_SCAN_MAX_OBJECTS or (n % 512 == 0 and time.monotonic() - t0 > IMAGE_SCAN_MAX_SECONDS):
+                break
+            try:
+                if not isinstance(obj, pikepdf.Stream) or obj.get("/Subtype") != "/Image":
+                    continue
+                w = int(obj.get("/Width", 0))
+                h = int(obj.get("/Height", 0))
+                bpc = int(obj.get("/BitsPerComponent", 8) or 8)
+            except Exception:  # noqa: BLE001 — okunamayan sözlük: atla
+                continue
+            if w <= 0 or h <= 0:
+                continue
+            decoded = w * h * _image_components(obj) * max(bpc, 1) // 8
+            if decoded > MAX_IMAGE_DECODED_BYTES:
+                logger.warning(
+                    "pdf_validate image_bomb width=%d height=%d decoded_mb=%d filename=%r ip=%s",
+                    w, h, decoded // 1048576, filename, client_ip,
+                )
+                raise HTTPException(status_code=400, detail=IMAGE_BOMB_TR.format(w=w, h=h))
+    finally:
+        pdf.close()
 
 
 DAMAGED_PDF_TR = (

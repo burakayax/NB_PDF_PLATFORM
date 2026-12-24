@@ -473,11 +473,20 @@ def create_zip_archive(output_zip: Path, files: list[Path]) -> Path:
     return output_zip
 
 
+_GIZLI_AD_KARAKTERLERI = frozenset(
+    "\u061c\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2066\u2067\u2068\u2069\ufeff"
+)
+
+
 def get_safe_stem(filename: str) -> str:
     """Kullanici dosya adini indirilebilir cikti adlarinda kullanmak icin sadeleştirir."""
     stem = Path(filename or "dosya").stem.strip() or "dosya"
     invalid = '<>:"/\\|?*'
-    return "".join("_" if ch in invalid else ch for ch in stem).strip()
+    temiz = "".join("_" if ch in invalid else ch for ch in stem)
+    # Görünmez/yön değiştiren karakterler dosya adını sahteleştirir ("\u202egnp.fdp" → ekranda "pdf.png"
+    # görünür): denetim karakterleri ve çift yönlü yazı denetimleri atılır; ad makul uzunlukta tutulur.
+    temiz = "".join(ch for ch in temiz if ch not in _GIZLI_AD_KARAKTERLERI and ord(ch) >= 0x20 and not 0x7F <= ord(ch) <= 0x9F)
+    return (temiz.strip().strip(".") or "dosya")[:120]
 
 
 def format_split_single_filename(source_name: str, pages: list[int]) -> str:

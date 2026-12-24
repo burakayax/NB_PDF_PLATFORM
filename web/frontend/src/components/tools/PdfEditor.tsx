@@ -52,6 +52,7 @@ import { ProductTour, type TourStep } from "../onboarding/ProductTour";
 import { renderHidingText, type HiddenLine } from "../../lib/pdfHideText";
 import { SignaturePadDialog } from "./SignaturePadDialog";
 import { detectScanTurns, fillPageTextColors, mergeInvisibleWords, ocrScannedPagesLocal, scannedPageIndexes } from "../../lib/pdfAnalyzeClient";
+import { sanitizeRichHtmlSafe } from "../../lib/safeHtml";
 import {
   analyzePdf,
   fetchEditQuota,
@@ -302,11 +303,8 @@ const _measureCanvas = typeof document !== "undefined" ? document.createElement(
 // Script/style/olay-işleyici ve gömme etiketlerini sıyır; contentEditable'ın ürettiği
 // span/b/i/u/font gibi güvenli biçim etiketlerini korur.
 function sanitizeRichHtml(html: string): string {
-  return html
-    .replace(/<\/?(script|style|iframe|object|embed|link|meta|img|svg)[^>]*>/gi, "")
-    .replace(/\son\w+\s*=\s*"[^"]*"/gi, "")
-    .replace(/\son\w+\s*=\s*'[^']*'/gi, "")
-    .replace(/\son\w+\s*=\s*[^\s>]+/gi, "");
+  // Düzenli ifade yerine tarayıcı ayrıştırıcısı + izin listesi (bkz. lib/safeHtml.ts).
+  return sanitizeRichHtmlSafe(html);
 }
 
 type Spacing = { hs: number; cs: number; ws: number };
@@ -463,7 +461,7 @@ function AutoText({ id, initial, initialHtml, className, style, onInput, onClick
     const el = ref.current;
     if (!el) return;
     // Zengin biçim varsa (kelime bazlı) innerHTML; yoksa düz metin.
-    if (initialHtml && /<[a-z]/i.test(initialHtml)) el.innerHTML = initialHtml;
+    if (initialHtml && /<[a-z]/i.test(initialHtml)) el.innerHTML = sanitizeRichHtmlSafe(initialHtml);
     else el.textContent = initial;
     if (autoFocus) {
       el.focus();

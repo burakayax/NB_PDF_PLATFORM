@@ -97,7 +97,7 @@ export function ChartDialog({ initial, onSave, onClose }: { initial?: ChartSpec;
           </div>
         </div>
         <div>
-          <div className="rounded-xl bg-white p-2" dangerouslySetInnerHTML={{ __html: renderChartSvg(spec, 520, 300).replace(/width="520" height="300"/, 'width="100%" height="auto"') }} />
+          <div className="rounded-xl bg-white p-2" dangerouslySetInnerHTML={{ __html: renderChartSvg(sanitizeChart(spec), 520, 300).replace(/width="520" height="300"/, 'width="100%" height="auto"') }} />
           <button type="button" onClick={() => onSave(sanitizeChart(spec))} className="mt-3 w-full rounded-lg bg-violet-600 py-2 text-sm font-semibold text-white hover:bg-violet-500">Kaydet</button>
         </div>
       </div>

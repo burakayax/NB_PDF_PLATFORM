@@ -169,7 +169,7 @@ export function PdfSign({ language, accessToken, initialFile }: { language: Lang
       const bytes = new Uint8Array(await f.arrayBuffer());
       setSrcBytes(bytes);
       setFile(f);
-      const d = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const d = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
       setDoc(d);
       setPageCount(d.numPages);
       setCurrent(0);

@@ -110,7 +110,7 @@ export function annotationText(list: Annotation[]): string[] {
 }
 
 export async function inspectRedactExtras(file: File): Promise<RedactExtras> {
-  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
   const ops = pdfjsLib.OPS as unknown as OpCodes;
   const imageOps = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject]);
   const extras: RedactExtras = { hasImages: false, hasAttachments: false, hasFormsOrNotes: false, fieldText: "" };
