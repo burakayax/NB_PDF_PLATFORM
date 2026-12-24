@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { guvenliJpeg } from "../lib/heicSandbox";
+import { guvenliJpeg } from "../lib/heicSafe";
 
 const jpegBaytlari = (n = 8) => {
   const u = new Uint8Array(n);
@@ -9,7 +9,7 @@ const jpegBaytlari = (n = 8) => {
   return u.buffer;
 };
 
-describe("kulübeden gelen veri kontrolü", () => {
+describe("HEIC çıktı kontrolü", () => {
   it("boş veriyi reddeder", async () => {
     await expect(guvenliJpeg(new ArrayBuffer(0), 0.9)).rejects.toThrow("HEIC_CIKTI_BOYUT");
   });

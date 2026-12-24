@@ -8,10 +8,11 @@ export function isHeic(file: { name: string; type: string }): boolean {
 
 /**
  * Önce tarayıcının KENDİ HEIC çözücüsü denenir (Safari/iPhone/Mac'te var; ek kod yüklenmez).
- * Çözemezse çeviri ayrı adresteki izole "kulübede" (heic.pdfplatform.app) yapılır: HEIC kütüphanesi
- * "yazıdan kod çalıştır" (new Function) kullandığı için ana sitenin güvenlik kuralı (unsafe-eval YOK) onu
- * engeller; o yüzden ana sitede ÇALIŞTIRILMAZ. Kulübeden dönen JPEG eve girmeden doğrulanıp yeniden kodlanır
- * (bkz. heicSandbox.ts). Dosya internete çıkmaz.
+ * Çözemezse HEIC kütüphanesinin "CSP" derlemesi (`heic-to/csp`) yüklenir: normal derleme "yazıdan kod
+ * çalıştır" (new Function) kullanır ve sitenin güvenlik kuralı (unsafe-eval YOK) onu engeller; "csp"
+ * derlemesi aynı çözücünün o çağrılardan arındırılmış halidir (kütüphane yazarının önerdiği yol).
+ * Çıkan JPEG ana sitede doğrudan kullanılmaz: imza + boyut + piksel sınırı kontrol edilip tuvale
+ * yeniden çizilerek yeniden kodlanır (bkz. heicSafe.ts guvenliJpeg). Dosya internete çıkmaz.
  */
 async function tarayiciylaJpeg(file: Blob, quality: number): Promise<Blob | null> {
   try {
@@ -40,8 +41,9 @@ export async function heicToJpeg(file: Blob, quality = 0.95): Promise<Blob> {
   const yerel = await tarayiciylaJpeg(file, quality);
   if (yerel) return yerel;
   try {
-    const { heicKulubedeCevir } = await import("./heicSandbox");
-    return await heicKulubedeCevir(file, quality);
+    const [{ heicTo }, { guvenliJpeg }] = await Promise.all([import("heic-to/csp"), import("./heicSafe")]);
+    const ham = await heicTo({ blob: file, type: "image/jpeg", quality });
+    return await guvenliJpeg(await ham.arrayBuffer(), quality);
   } catch {
     throw new Error(HEIC_ACILAMADI_TR);
   }

@@ -179,7 +179,7 @@ async function printImage(blob: Blob, trueSize: boolean): Promise<PrintResult> {
 async function rasterPages(blob: Blob, isMobile: boolean, gen: number): Promise<{ pages: PageSpec[]; urls: string[] } | "too-many" | "cancelled"> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.mjs?url")).default;
-  const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+  const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false });
   const urls: string[] = [];
   try {
     const doc = await task.promise;

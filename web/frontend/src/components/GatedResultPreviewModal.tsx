@@ -9,6 +9,7 @@ import {
 } from "../api";
 
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { safeExternalUrl } from "../lib/safeUrl";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
@@ -133,7 +134,8 @@ function PdfPageCanvas({
           url?: string;
           rect?: [number, number, number, number];
         }>) {
-          if (ann.subtype !== "Link" || !ann.url || !ann.rect) {
+          const guvenliUrl = safeExternalUrl(ann.url);
+          if (ann.subtype !== "Link" || !guvenliUrl || !ann.rect) {
             continue;
           }
           const [vx1, vy1, vx2, vy2] = viewport.convertToViewportRectangle(
@@ -144,7 +146,7 @@ function PdfPageCanvas({
             top: Math.min(vy1, vy2),
             width: Math.abs(vx2 - vx1),
             height: Math.abs(vy2 - vy1),
-            url: ann.url,
+            url: guvenliUrl,
           });
         }
         if (!cancelled) {
@@ -221,6 +223,7 @@ function WatermarkedPdfJsPreview({
         loadingTask = pdfjsLib.getDocument({
           data: buf,
           useSystemFonts: true,
+          isEvalSupported: false,
           verbosity: 0,
         });
         const doc = await loadingTask.promise;

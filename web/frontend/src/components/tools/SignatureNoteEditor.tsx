@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from "react";
 import { Bold, Italic, Underline } from "lucide-react";
+import { htmlToPlainText } from "../../lib/safeHtml";
 
 /** Hem koyu uygulamada hem beyaz e-postada okunur sabit renkler. */
 const RENKLER: { ad: string; deger: string }[] = [
@@ -26,9 +27,7 @@ const PUNTOLAR: { ad: string; deger: string; sinif: string }[] = [
 ];
 
 export function duzMetin(html: string): string {
-  const d = document.createElement("div");
-  d.innerHTML = html;
-  return (d.textContent ?? "").trim();
+  return htmlToPlainText(html);
 }
 
 const BTN =

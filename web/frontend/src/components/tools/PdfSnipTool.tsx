@@ -260,7 +260,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
       if (sizeLimit.reject([file])) return;
       try {
         const buf = new Uint8Array(await file.arrayBuffer());
-        const doc = await pdfjsLib.getDocument({ data: buf.slice() }).promise;
+        const doc = await pdfjsLib.getDocument({ data: buf.slice(), isEvalSupported: false }).promise;
         docRef.current = doc;
         setBytes(buf);
         setFileName(file.name.replace(/\.pdf$/i, "") + ".pdf");
