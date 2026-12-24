@@ -147,11 +147,18 @@ jobs:
           with open("audit-report.json") as f:
               report = json.load(f)
 
+          # Bilincli kabul edilen bulgular (gerekce zorunlu; duzeltme gelince SIL):
+          # CVE-2026-137940 — pillow ImageMath tamsayi bolme hatasi. Depoda ImageMath HIC kullanilmiyor
+          # (grep ile dogrulandi, 2026-12-24) ve pillow'un yayinlanmis duzeltme surumu yok (13.0.0 en yeni).
+          ACCEPTED = {"CVE-2026-137940"}
+
           critical_high = []
           for dep in report.get("dependencies", []):
               for vuln in dep.get("vulns", []):
                   severity = vuln.get("fix_versions") and ""
                   aliases = vuln.get("aliases", [])
+                  if vuln.get("id") in ACCEPTED or ACCEPTED.intersection(aliases):
+                      continue
                   # pip-audit doesn't always include severity; check via id prefix or description
                   vid = vuln.get("id", "")
                   # Treat all findings as potential HIGH/CRITICAL since pip-audit flags exploitable vulns
