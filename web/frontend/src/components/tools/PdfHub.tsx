@@ -418,7 +418,7 @@ export function PdfHub({ file, language, isPro, lockedFeatures, onClose, onPickT
                     </span>
                   )}
                 </p>
-                <p className="truncate text-[12px] text-slate-400">{file.name || (tr ? "Belge.pdf" : "Document.pdf")}</p>
+                <p className="nb-file-name truncate text-[12px] text-slate-400">{file.name || (tr ? "Belge.pdf" : "Document.pdf")}</p>
               </div>
             </div>
 

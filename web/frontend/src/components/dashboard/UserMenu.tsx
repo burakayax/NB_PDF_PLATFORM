@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AuthUser } from "../../api/auth";
 import type { Language } from "../../i18n/landing";
 import { userGreetingLine } from "./userDisplayName";
+import { ThemeToggle } from "../common/ThemeToggle";
 
 type UserMenuProps = {
   user: AuthUser;
@@ -149,6 +150,11 @@ export function UserMenu({
               {tr ? "API Erişimi" : "API Access"}
             </button>
           ) : null}
+          {/* Dar telefonda üst çubukta tema düğmesi yok (yer yok): buradan değişir. */}
+          <div className="flex items-center justify-between px-4 py-2 min-[480px]:hidden">
+            <span className="text-sm text-nb-text">{tr ? "Tema" : "Theme"}</span>
+            <ThemeToggle tr={tr} className="h-11 w-11" />
+          </div>
           <div className="my-1 h-px bg-white/[0.08]" />
           <button
             type="button"

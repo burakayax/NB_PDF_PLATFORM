@@ -388,7 +388,7 @@ export const AI_TOOL_MODES: Record<
  * Kenar çubuğundan özel bir panele geçerken ADRES DE değişmeli: adres eski araçta
  * kalınca sayfayı yenileyen ya da bağlantıyı paylaşan kişi başka bir araca düşüyor,
  * ve dosya teslim mantığı adresten okuduğu için bekleyen belge yanlış araca
- * bağlanıyordu (bkz. App.tsx → openPanelWithOpenPdf).
+ * bağlanıyordu (bkz. App.tsx → openPanelClean).
  *
  * Bir panele birden çok slug bağlıysa (aranabilir-pdf / taranmis-pdf-ocr) ilki
  * kanonik sayılır.

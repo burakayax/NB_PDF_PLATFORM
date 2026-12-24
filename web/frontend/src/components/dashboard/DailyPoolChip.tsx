@@ -76,7 +76,7 @@ export function DailyPoolChip({
     : null;
 
   return (
-    <div ref={wrapRef} className="relative inline-flex" data-testid="daily-pool-chip">
+    <div ref={wrapRef} className="relative inline-flex min-w-0 shrink" data-testid="daily-pool-chip">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -90,10 +90,10 @@ export function DailyPoolChip({
               ? `Bugünkü işlem hakkı: ${left} / ${limit} kaldı`
               : `Today's operations: ${left} of ${limit} left`
         }
-        className={`nb-transition inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-2 text-[12px] font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 sm:px-3 sm:text-[13px] ${tone}`}
+        className={`nb-transition inline-flex min-h-[40px] min-w-0 max-w-full items-center gap-1.5 rounded-full border px-1.5 text-[12px] font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 sm:px-3 sm:text-[13px] ${tone}`}
       >
         <Gauge className="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden />
-        <span className="whitespace-nowrap">
+        <span className="min-w-0 truncate whitespace-nowrap">
           <span className="hidden md:inline">
             {monthlyMode ? (tr ? "Bu ay " : "This month ") : tr ? "Bugün " : "Today "}
           </span>
@@ -101,11 +101,11 @@ export function DailyPoolChip({
           {/* Telefonda üst çubuk dar: "kaldı" yalnız geniş ekranda görünür. */}
           {tr ? (
             <>
-              <span className="hidden sm:inline"> sunucu</span> {"hak"}
-              <span className="hidden sm:inline">kı kaldı</span>
+              <span className="hidden md:inline"> sunucu</span><span className="max-[359px]:hidden"> hak</span>
+              <span className="hidden md:inline">kı kaldı</span>
             </>
           ) : (
-            " left"
+            <span className="max-[359px]:hidden"> left</span>
           )}
         </span>
       </button>

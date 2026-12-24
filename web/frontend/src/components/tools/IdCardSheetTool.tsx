@@ -516,7 +516,7 @@ export function IdCardSheetTool({ language }: { language: Language }) {
                 <CardFace url={slots[i]!.url} size={kind} mark={wm ? wmText.trim() : ""} look={look} />
               </div>
               <div className="flex items-center gap-2 p-2.5">
-                <p className="min-w-0 flex-1 truncate text-[13px] text-slate-200">{slots[i]!.original.name}</p>
+                <p className="nb-file-name min-w-0 flex-1 truncate text-[13px] text-slate-200">{slots[i]!.original.name}</p>
                 <button type="button" onClick={() => setCrop({ i, file: slots[i]!.original })} className="ph-btn">
                   <Crop className="h-4 w-4" />
                   {tr ? "Yeniden kırp" : "Re-crop"}

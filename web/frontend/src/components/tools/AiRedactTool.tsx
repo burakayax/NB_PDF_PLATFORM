@@ -1,9 +1,7 @@
 import { touchifyDropText } from "../../lib/touchCopy";
-import { ChainResult } from "../chain/ChainResult";
+import { ToolResultPanel } from "../common/ToolResultPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check,
-  Download,
   EyeOff,
   FileText,
   Loader2,
@@ -17,9 +15,8 @@ import { extractPdfText } from "../../lib/pdfText";
 import { findScannedPages, inspectRedactExtras, redactLimitWarnings, scannedRejectMessage } from "../../lib/scannedPdf";
 import { fileSha256 } from "../../lib/fileSha256";
 import { TotalSizeWarning } from "../common/TotalSizeWarning";
-import { redactPdf, saveBlobToUser } from "../../api";
+import { redactPdf } from "../../api";
 import { aiDetectSensitive, fetchAiQuota, type AiError, type AiQuota } from "../../api/ai";
-import { ToolRating } from "../common/ToolRating";
 import { AiCreditBadge } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { AiResultNotice } from "./AiResultNotice";
@@ -173,13 +170,6 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
     finally { setBusy(false); }
   }
 
-  function download() {
-    if (!result || !file) return;
-    const name = `${file.name.replace(/\.pdf$/i, "")}-gizlenmis.pdf`;
-    // İndirme konumunu sorar (destekleyen tarayıcıda); değilse klasik indirmeye düşer.
-    void saveBlobToUser(result, name).catch(() => {});
-  }
-
   const selectedCount = items.filter((i) => i.checked).length;
   const limitWarnings = redactLimitWarnings(limits, tr ? "tr" : "en");
   /** Bu belgede isim/adres aramanın bedeli (uzun belge birden çok hak harcar). */
@@ -223,21 +213,20 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
           <button type="button" onClick={gate === "login" ? onLogin : onUpgrade} className="mt-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white">{gate === "login" ? (tr ? "Giriş yap / ücretsiz üye ol" : "Log in / sign up free") : (tr ? "Planları gör" : "See plans")}</button>
         </div>
       ) : result ? (
-        <div className="overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/[0.08] to-transparent p-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30"><Check className="h-8 w-8" /></div>
-          <p className="mt-4 text-xl font-bold text-white">{tr ? "Veriler gizlendi 🎉" : "Data redacted 🎉"}</p>
-          <p className="mt-1 text-sm text-slate-400">{tr ? "Seçtiğiniz bilgiler PDF'ten kalıcı olarak kaldırıldı." : "The selected information was permanently removed from the PDF."}</p>
+        <ToolResultPanel
+          blob={result}
+          filename={`${file?.name.replace(/\.pdf$/i, "") ?? "belge"}-gizlenmis.pdf`}
+          language={language}
+          heading={tr ? "Veriler Gizlendi" : "Data Redacted"}
+          subtitle={tr ? "Seçtiğiniz bilgiler PDF'ten kalıcı olarak kaldırıldı." : "The selected information was permanently removed from the PDF."}
+          ratingToolSlug="hassas-veri-gizle"
+          onClose={() => { setResult(null); setFile(null); setItems([]); setDocText(""); setAiDone(false); }}
+        >
           <div className="mx-auto mt-4 max-w-xl text-left"><AiResultNotice language={language} variant="redact" /></div>
           {limits.hasImages ? (
             <p className="mx-auto mt-3 max-w-xl rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-left text-[13px] font-medium text-amber-200">{redactLimitWarnings({ ...limits, hasAttachments: false, hasFormsOrNotes: false }, tr ? "tr" : "en")[0]}</p>
           ) : null}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white transition hover:brightness-110"><Download className="h-4 w-4" />{tr ? "İndir" : "Download"}</button>
-            <button type="button" onClick={() => { setResult(null); setFile(null); setItems([]); setDocText(""); setAiDone(false); }} className="rounded-2xl border border-white/15 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.06]">{tr ? "Yeni belge" : "New document"}</button>
-          </div>
-          <ToolRating toolSlug="hassas-veri-gizle" language={language} />
-          <ChainResult blob={result} filename={`${file?.name.replace(/\.pdf$/i, "") ?? "belge"}-gizlenmis.pdf`} source="hassas-veri-gizle" language={language} />
-        </div>
+        </ToolResultPanel>
       ) : (
         <>
           <div className="mb-3 flex items-start gap-2.5 rounded-2xl border border-amber-400/25 bg-amber-500/[0.07] px-4 py-3 text-[13px] text-amber-200">
@@ -268,9 +257,9 @@ export function AiRedactTool({ language, accessToken, onLogin, onUpgrade, coming
             </div>
           ) : (
             <>
-              <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/12 text-fuchsia-300"><FileText className="h-5 w-5" /></span>
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-100">{file.name}</p>
+              <div className="nb-file-card mb-3 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+                <span className="nb-file-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/12 text-fuchsia-300"><FileText className="h-5 w-5" /></span>
+                <p className="nb-file-name min-w-0 flex-1 truncate text-sm font-semibold text-slate-100">{file.name}</p>
                 <button type="button" onClick={() => void runAiDetect()} disabled={aiBusy}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-1.5 text-[12px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-50">
                   {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}{aiDone ? (tr ? "AI tekrar tara" : "AI re-scan") : (tr ? "AI ile isim/adres bul" : "Find names/addresses with AI")}

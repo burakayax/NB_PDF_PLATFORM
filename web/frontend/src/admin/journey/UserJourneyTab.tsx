@@ -444,15 +444,20 @@ function VisitorsSection({ visits }: { visits: InsightVisit[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
     () =>
-      visits.filter((v) => {
-        if (stage !== "all" && visitStage(v) !== stage) return false;
-        if (kind !== "all" && sourceInfo(v).kind !== kind) return false;
-        if (q.trim()) {
-          const hay = `${who(v)} ${sourceInfo(v).name} ${v.landingPath ?? ""}`.toLowerCase();
-          if (!hay.includes(q.trim().toLowerCase())) return false;
-        }
-        return true;
-      }),
+      visits
+        .filter((v) => {
+          if (stage !== "all" && visitStage(v) !== stage) return false;
+          if (kind !== "all" && sourceInfo(v).kind !== kind) return false;
+          if (q.trim()) {
+            const hay = `${who(v)} ${sourceInfo(v).name} ${v.landingPath ?? ""}`.toLowerCase();
+            if (!hay.includes(q.trim().toLowerCase())) return false;
+          }
+          return true;
+        })
+        // "Ne zaman" sütunu İLK geliş tarihini gösterir; sıra da ona göre (en yeni en üstte).
+        // Sunucu "en son görülme"ye göre sıralar: haftalarca açık kalan bir oturum (ilk geliş 30 Kasım,
+        // son görülme 23 Aralık) en üste çıkıp tarihi karıştırıyordu.
+        .sort((a, b) => (a.firstSeenAt < b.firstSeenAt ? 1 : a.firstSeenAt > b.firstSeenAt ? -1 : 0)),
     [visits, stage, kind, q],
   );
   const columns: Array<Column<InsightVisit>> = [

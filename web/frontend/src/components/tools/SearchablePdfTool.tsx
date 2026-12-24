@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FileListHead } from "../common/FileListHead";
 import { ChainResult } from "../chain/ChainResult";
 import { Check, Download, FileCheck2, FileText, Loader2, Lock, Search, Share2, Sparkles, Trash2 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
@@ -278,13 +279,15 @@ export function SearchablePdfTool({
       />
 
       {files.length > 0 && (
-        <ul className="mt-4 space-y-2">
+        <>
+        <FileListHead count={files.length} language={language} />
+        <ul className="space-y-2">
           {files.map((f, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cyan-300">
+            <li key={i} className="nb-file-card flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+              <span className="nb-file-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cyan-300">
                 <FileText className="h-4 w-4" />
               </span>
-              <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-100">{f.name}</p>
+              <p className="nb-file-name min-w-0 flex-1 truncate text-[13px] font-medium text-slate-100">{f.name}</p>
               <button
                 type="button"
                 onClick={() => removeFile(i)}
@@ -296,6 +299,7 @@ export function SearchablePdfTool({
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {error && (

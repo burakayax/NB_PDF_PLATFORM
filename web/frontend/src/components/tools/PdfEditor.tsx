@@ -1920,7 +1920,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
       : (tr ? `«Tamam» → «PDF'i Hazırla» → «İndir/Aç/Paylaş». Düzenlemeler ücretsiz denenebilir; «PDF'i Hazırla» dediğinizde günlük ücretsiz hakkınızdan bir düşer (misafir günde ${EL.guest}, üye günde ${EL.free}, Başlangıç günde ${EL.starter}).` : `«Done» → «Prepare PDF» → «Download/Open/Share». Editing is free to try; one of your daily free edits is used when you press «Prepare PDF» (${EL.guest}/day as a guest, ${EL.free}/day with an account, ${EL.starter}/day on Starter).`) },
   ], [tr, unlimitedPlan, EL]);
 
-  const grp = "flex items-center gap-1.5 rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_20px_-12px_rgba(0,0,0,0.7)]";
+  const grp = "flex max-w-full items-center gap-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:thin] rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_20px_-12px_rgba(0,0,0,0.7)]";
   const grpLabel = "hidden select-none pl-1 pr-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 xl:inline";
   const resetT = quotaPopup ? resetInfo(quotaPopup.resetAt) : null;
 
@@ -2018,9 +2018,9 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
         </div>
       ) : (
         <div>
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/12 text-cyan-300"><FileText className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-100">{file.name}</p><p className="text-[12px] text-slate-400">{editCount > 0 ? (tr ? `${editCount} düzenleme · hazır` : `${editCount} edits · ready`) : (tr ? "Henüz düzenleme yok" : "No edits yet")}</p></div>
+          <div className="nb-file-card mb-4 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <span className="nb-file-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/12 text-cyan-300"><FileText className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1"><p className="nb-file-name truncate text-sm font-semibold text-slate-100">{file.name}</p><p className="nb-file-meta text-[12px] text-slate-400">{editCount > 0 ? (tr ? `${editCount} düzenleme · hazır` : `${editCount} edits · ready`) : (tr ? "Henüz düzenleme yok" : "No edits yet")}</p></div>
             <button type="button" onClick={() => { void reopenEditor(); }} className="shrink-0 rounded-lg border border-cyan-400/30 px-3 py-1.5 text-[12px] font-semibold text-cyan-200 transition hover:bg-cyan-500/10">{tr ? "Düzenle" : "Edit"}</button>
             <button type="button" onClick={reset} className="shrink-0 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white">{tr ? "Yeni" : "New"}</button>
           </div>
@@ -2142,7 +2142,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
       {editorOpen && doc && createPortal(
         <div className="fixed inset-0 z-[100] flex flex-col bg-[#0b1020]/97 backdrop-blur-sm">
           {/* Üst araç çubuğu — her grup kendi çerçevesinde: EKLE · BİÇİM · GÖRÜNÜM · BİTİR */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] bg-nb-bg-elevated/80 px-3 py-1.5">
+          <div className="nb-ed-tb flex flex-wrap items-center gap-2 border-b border-white/[0.08] bg-nb-bg-elevated/80 px-3 py-1.5 max-sm:max-h-[40dvh] max-sm:overflow-y-auto">
             <div className={grp}>
               <button data-tour="editor-add-text" type="button" onClick={() => { setAddMode((v) => !v); setDrawTool(null); setSelected(null); setMultiSel(new Set()); }} aria-pressed={addMode}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-bold ring-1 transition duration-200 hover:scale-[1.03] ${addMode ? "bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 shadow-[0_10px_26px_-8px_rgba(34,211,238,0.95)] ring-white/60" : "bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-[0_10px_24px_-12px_rgba(6,182,212,0.9)] ring-white/15 hover:brightness-110"}`}>
@@ -2301,7 +2301,7 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
               </span>
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex max-w-full items-center gap-2 max-sm:order-first max-sm:w-full max-sm:flex-wrap max-sm:justify-between">
             <div className={grp}>
               <div data-tour="editor-zoom" className="flex items-center gap-1">
                 <button type="button" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.2) * 100) / 100))} title={tr ? "Uzaklaştır (Alt + fare tekerleği)" : "Zoom out (Alt + mouse wheel)"} aria-label={tr ? "Uzaklaştır" : "Zoom out"} className="flex h-8 w-8 items-center sm:h-6 sm:w-6 justify-center rounded-md text-slate-300 transition hover:bg-white/10 hover:text-white"><ZoomOut className="h-3.5 w-3.5" /></button>

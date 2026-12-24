@@ -121,13 +121,20 @@ function DocWriterEditor({ language, onClose }: { language: Language; onClose: (
     const fit = () => {
       if (!autoFit.current) return;
       const avail = sc.clientWidth - 32;
-      if (avail > 0) setZoomRaw(Math.max(0.4, Math.min(1.25, Math.round((avail / (dims.w * (4 / 3))) * 100) / 100)));
+      if (avail <= 0) return;
+      // Telefonda tüm sayfayı sığdırmak yazıyı okunmaz yapar (~%45): yazı alanının (kenar boşlukları
+      // hariç) genişliğine sığdır, kenar boşlukları ekran dışında kalır.
+      const narrow = sc.clientWidth < 640;
+      const basis = narrow ? cw : dims.w;
+      const z = Math.max(0.4, Math.min(1.25, Math.round((avail / (basis * (4 / 3))) * 100) / 100));
+      setZoomRaw(z);
+      if (narrow) requestAnimationFrame(() => { sc.scrollLeft = Math.max(0, ml * (4 / 3) * z); });
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(sc);
     return () => ro.disconnect();
-  }, [dims.w]);
+  }, [dims.w, cw, ml]);
 
   const patchSettings = (p: Partial<PageSettings>) => setSettings((s) => ({ ...s, ...p }));
   const patchFloat = useCallback((id: string, p: Partial<FloatObj>) => setFloats((fs) => fs.map((f) => (f.id === id ? { ...f, ...p } : f))), []);

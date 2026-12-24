@@ -5,6 +5,7 @@
  * `.primary-action`, ortak sonuç ekranı. Kabuk dosya alma, bilgi okuma, sınır, ilerleme,
  * iptal, hata ve sonucu yönetir; araç yalnız ayarlarını ve işlemini tanımlar.
  */
+import { FileListHead } from "../../common/FileListHead";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, FileAudio, FileImage, FileVideo, Loader2, FilePlus2, FileText, Plus, Trash2, X } from "lucide-react";
 import type { Language } from "../../../i18n/landing";
@@ -421,6 +422,8 @@ export function MediaShell({
         )}
 
         {files.length > 0 && !(single && files.length === 1) && (
+          <>
+          {files.length > 1 ? <FileListHead count={files.length} language={language} className="field--full" /> : null}
           <ul className="field--full vt-files">
             {files.map((f, i) => (
               <FileRow
@@ -436,6 +439,7 @@ export function MediaShell({
               />
             ))}
           </ul>
+          </>
         )}
 
 

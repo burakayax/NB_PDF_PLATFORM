@@ -79,7 +79,7 @@ import {
   adminIssueRefundController,
   adminResetRateLimitController,
 } from "./admin.controller.js";
-import { adminJourneyInsightsController, adminJourneySessionsController, adminJourneySummaryController } from "./journey/journey.controller.js";
+import { adminJourneyInsightsController, adminJourneySessionsController, adminJourneySummaryController, adminLiveVisitorsController } from "./journey/journey.controller.js";
 // SVG is intentionally excluded: SVG files can embed JavaScript and cause stored XSS.
 const ALLOWED_MIME = /^image\/(png|jpeg|gif|webp)$|^application\/pdf$/;
 const ALLOWED_EXT = /\.(png|jpe?g|gif|webp|pdf)$/i;
@@ -217,6 +217,7 @@ adminRouter.post("/rate-limit/reset/:userId", asyncHandler(adminResetRateLimitCo
 adminRouter.get("/journeys", asyncHandler(adminJourneySessionsController));
 adminRouter.get("/journeys/summary", asyncHandler(adminJourneySummaryController));
 adminRouter.get("/journeys/insights", asyncHandler(adminJourneyInsightsController));
+adminRouter.get("/journeys/live", asyncHandler(adminLiveVisitorsController));
 
 adminRouter.get("/marketing", asyncHandler(adminGetMarketingController));
 adminRouter.put("/marketing/automation", asyncHandler(adminPutMarketingAutomationController));

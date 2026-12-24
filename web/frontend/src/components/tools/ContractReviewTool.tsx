@@ -438,8 +438,8 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
                   <p className="mt-2 text-[13px] text-slate-300">{reading}</p>
                 ) : text && file ? (
                   <>
-                    <p className="mt-2 truncate text-[14px] font-semibold text-white">{file.name}</p>
-                    <p className="mt-0.5 text-[12px] text-slate-400">{pageCount} sayfa okundu · başka belge seçmek için tıklayın</p>
+                    <p className="nb-file-name mt-2 truncate text-[14px] font-semibold text-white">{file.name}</p>
+                    <p className="nb-file-meta mt-0.5 text-[12px] text-slate-400">{pageCount} sayfa okundu · başka belge seçmek için tıklayın</p>
                   </>
                 ) : (
                   <>

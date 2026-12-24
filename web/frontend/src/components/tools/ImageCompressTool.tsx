@@ -365,10 +365,10 @@ export function ImageCompressTool({ language }: { language: Language }) {
   }
 
   const bar = (
-    <div className="nbs-bar nbs-bar--wide">
+    <div className={`nbs-bar nbs-bar--wide${files.length > 1 ? " nbs-bar--sum" : ""}`}>
       <div className="nbs-bar__thumb">{files[0]?.previewUrl ? <img src={files[0].previewUrl} alt="" className="h-full w-full object-cover" /> : null}</div>
       <div className="nbs-bar__text">
-        <p className="nbs-bar__name">{files.length === 1 ? files[0]!.file.name : `${files.length} ${tr ? "görsel" : "images"}`}</p>
+        <p className="nbs-bar__name">{files.length === 1 ? files[0]!.file.name : <><span className="nb-count">{files.length}</span> {tr ? "Dosya Eklendi" : "Files Added"}</>}</p>
         <p className="nbs-bar__meta">{humanSize(totalIn)}</p>
       </div>
       <FilePickButton accept="image/png,image/jpeg,image/jpg,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled={busy} onFiles={(fl) => void addFiles(fl)} icon={<FilePlus2 />}>
@@ -406,9 +406,6 @@ export function ImageCompressTool({ language }: { language: Language }) {
           <>
             {/* Seçilen görseller */}
             <div className={`field field--full${files.length === 1 ? " nbs-off" : ""}`}>
-              <span>
-                {tr ? "Seçilen görseller" : "Selected images"} — {files.length} {tr ? "görsel" : "images"} · {humanSize(totalIn)}
-              </span>
               <ul ref={listRef} className="space-y-2.5">
                 {files.map((f) => (
                   <li key={f.id}>

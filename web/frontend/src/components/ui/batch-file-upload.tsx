@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { FileListHead } from "../common/FileListHead";
 import {
   allowedExtensionsFromAccept,
   fileExtension,
@@ -145,6 +146,7 @@ export function BatchFileUpload({ files, onChange, accept, maxFiles = 50, langua
       </div>
 
       {/* Desktop & Tablet: List view */}
+      {files.length > 0 && <FileListHead count={files.length} language={tr ? "tr" : "en"} />}
       {files.length > 0 && (
         <div className="hidden sm:block space-y-1 max-h-60 overflow-y-auto pr-1">
           {files.map((f, i) => (
@@ -152,7 +154,7 @@ export function BatchFileUpload({ files, onChange, accept, maxFiles = 50, langua
               key={`${f.name}-${f.size}-${i}`}
               className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs hover:bg-white/[0.08] transition-colors"
             >
-              <span className="truncate text-gray-300 flex-1">{f.name}</span>
+              <span className="nb-file-name truncate text-gray-300 flex-1">{f.name}</span>
               <button
                 type="button"
                 className="shrink-0 text-gray-500 hover:text-red-400 transition-colors flex-none"

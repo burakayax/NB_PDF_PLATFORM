@@ -86,7 +86,7 @@ export const TOOL_HOW_TO: Record<string, Entry> = {
   "rotate-pdf": S(
     [
       PICK_TR(),
-      { title: "Sayfaları çevir", detail: "Yan duran sayfanın üstündeki ok düğmelerine bas. Her basışta sayfa çeyrek tur döner." },
+      { title: "Sayfaları çevir", detail: "Yönü yanlış olan sayfanın üstündeki ok düğmelerine bas. Her basışta sayfa çeyrek tur döner." },
       TR_DOWNLOAD,
     ],
     [

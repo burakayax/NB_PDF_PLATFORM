@@ -312,12 +312,12 @@ export function PhotoToolShell({
       <PhotoStageContext.Provider value={previewSlot}>
         <div className="photo-skin nbs nbp" ref={stageRef}>
           {files.length > 0 ? (
-          <div className="nbs-bar nbs-bar--wide">
+          <div className={`nbs-bar nbs-bar--wide${files.length > 1 ? " nbs-bar--sum" : ""}`}>
             <div className="nbs-bar__thumb">
               {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : <FileImage aria-hidden />}
             </div>
             <div className="nbs-bar__text">
-              <p className="nbs-bar__name">{files.length > 1 ? (tr ? `${files.length} görsel` : `${files.length} images`) : files[0]!.name}</p>
+              <p className="nbs-bar__name">{files.length > 1 ? <><span className="nb-count">{files.length}</span> {tr ? "Dosya Eklendi" : "Files Added"}</> : files[0]!.name}</p>
               <p className="nbs-bar__meta">{files.length === 1 && dims ? `${dims.w} × ${dims.h} px · ` : ""}{humanSize(totalBytes)}</p>
             </div>
             <FilePickButton accept={accept} multiple={multiple} disabled={busy} onFiles={(f) => void addFiles(f)} icon={<FilePlus2 />}>

@@ -661,7 +661,7 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 rounded-lg bg-white/[0.05] px-3 py-1.5">
           <FileText className="h-4 w-4 shrink-0 text-cyan-300" />
-          <span className="truncate text-[13px] font-medium text-slate-200">{fileName}</span>
+          <span className="nb-file-name truncate text-[13px] font-medium text-slate-200">{fileName}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -1055,8 +1055,8 @@ export function PdfSnipTool({ language, initialFile }: { language: Language; ini
       <div className="tool-form flex flex-col gap-3">
         <div className="flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2">
           <FileText className="h-4 w-4 shrink-0 text-cyan-300" />
-          <span className="truncate text-[13px] font-medium text-slate-200">{fileName}</span>
-          <span className="ml-auto shrink-0 text-[12px] text-slate-400">
+          <span className="nb-file-name truncate text-[13px] font-medium text-slate-200">{fileName}</span>
+          <span className="nb-file-meta ml-auto shrink-0 text-[12px] text-slate-400">
             {snips.length > 0 ? `${t.basket} (${snips.length})` : `${pageCount} ${t.page.toLowerCase()}`}
           </span>
         </div>

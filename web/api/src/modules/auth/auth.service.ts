@@ -272,6 +272,8 @@ async function eskiOturumlariBudaOturum(userId: string) {
   });
   const fazla = acik.slice(sinir - 1);
   if (fazla.length) {
+    // Oturum sınırı yüzünden eski oturumlar kapanıyor: "neden düştüm" sorusu loglardan yanıtlanabilsin.
+    authLog.info("oturum sınırı: en eski oturum(lar) kapatıldı", { userId, sinir, kapanan: fazla.length });
     await prisma.refreshToken.updateMany({
       where: { id: { in: fazla.map((t) => t.id) } },
       data: { revokedAt: new Date() },
@@ -980,6 +982,9 @@ export async function refreshSession(
     // iptal edilmiştir (ör. 5. cihaz girince en eski cihaz düşer). Bu bir çalıntı işareti DEĞİLDİR:
     // yalnız bu oturum kapanır, kullanıcının diğer cihazlarına ve "güvenlik" uyarısına dokunulmaz.
     if (!storedToken.replacedById) {
+      authLog.info("refresh: oturum daha önce sonlandırılmıştı (çıkış, uzaktan kapatma veya oturum sınırı)", {
+        userId: storedToken.userId,
+      });
       throw new HttpError(401, "Session was ended. Please sign in again.");
     }
     const ardil = await yerineGecenOturum(storedToken);
