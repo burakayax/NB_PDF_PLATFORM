@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CreditCard, FileText, Globe2, Loader2, Tag, Ticket } from "lucide-react";
+import { CreditCard, FileText, Globe2, Loader2, Plug, Tag, Ticket } from "lucide-react";
 
 import { fetchAdminCardListStatus, fetchAdminSettings, putAdminSettingsPatches, type AdminCardListStatus } from "../../api/admin";
 import { notifyRuntimeRefresh } from "../../lib/runtimeRefreshEvents";
@@ -133,6 +133,26 @@ const SWITCHES = [
       ],
     },
   },
+  {
+    key: "apiDisabled",
+    shortLabel: "Geliştirici API",
+    title: "Geliştirici API'si",
+    onText: "KAPALI — API adresi yanıt vermez, yeni anahtar üretilemez (kod silinmedi, kenarda bekliyor)",
+    offText: "AÇIK — anahtar sahipleri API'ye çağrı yapabilir (hakları düşer)",
+    openLabel: "API'yi aç",
+    closeLabel: "API'yi kapat",
+    Icon: Plug,
+    confirm: {
+      tone: "danger" as ConfirmTone,
+      title: "Geliştirici API'si açılsın mı?",
+      confirmLabel: "Evet, API'yi aç",
+      points: [
+        "Açtığınız anda eski ve yeni anahtar sahipleri dışarıdan çağrı yapabilir; yapay zekâ hakları ve maliyet düşer.",
+        "Herkese açık bir adres olur; saldırganlar için hedef yüzeyi büyür.",
+        "Bağımsız bir güvenlik denetimi yapılmadan ve sitedeki API metinleri geri getirilmeden açmayın.",
+      ],
+    },
+  },
 ] as const;
 
 type FlagKey = (typeof SWITCHES)[number]["key"];
@@ -145,7 +165,11 @@ function readFeatureFlags(root: unknown): Record<string, unknown> {
   return {};
 }
 
-export function PaymentSwitches({ accessToken, collapsible = false }: { accessToken: string; collapsible?: boolean }) {
+/** Ödemeler sekmesinde gösterilmeyen (başka sekmede kendi yeri olan) anahtarlar. */
+const NOT_IN_PAYMENTS: readonly FlagKey[] = ["apiDisabled"];
+
+export function PaymentSwitches({ accessToken, collapsible = false, keys }: { accessToken: string; collapsible?: boolean; keys?: readonly FlagKey[] }) {
+  const visible = SWITCHES.filter((s) => (keys ? keys.includes(s.key) : !NOT_IN_PAYMENTS.includes(s.key)));
   const [open, setOpen] = useState(!collapsible);
   const [stopped, setStopped] = useState<Record<FlagKey, boolean> | null>(null);
   const [busyKey, setBusyKey] = useState<FlagKey | null>(null);
@@ -154,6 +178,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
   const [pending, setPending] = useState<FlagKey | null>(null);
 
   useEffect(() => {
+    if (keys) return;
     let alive = true;
     void fetchAdminCardListStatus(accessToken)
       .then((r) => {
@@ -163,7 +188,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
     return () => {
       alive = false;
     };
-  }, [accessToken]);
+  }, [accessToken, keys]);
 
   const load = useCallback(async () => {
     try {
@@ -176,6 +201,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
         exportExemptionDisabled: ff.exportExemptionDisabled !== false,
         foreignPaymentsDisabled: ff.foreignPaymentsDisabled !== false,
         shortPassDisabled: ff.shortPassDisabled !== false,
+        apiDisabled: ff.apiDisabled !== false,
       });
       setErr(null);
     } catch (e) {
@@ -210,9 +236,9 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
   const pendingDef = SWITCHES.find((x) => x.key === pending) ?? null;
 
   return (
-    <section className="rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)]" aria-label="Ödeme anahtarları">
+    <section className="rounded-2xl border border-[var(--pv-cizgi)] bg-[var(--pv-yuzey)]" aria-label={keys ? "Anahtarlar" : "Ödeme anahtarları"}>
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--pv-cizgi)] px-4 py-3">
-        {SWITCHES.map((s) => {
+        {visible.map((s) => {
           const isStopped = stopped ? stopped[s.key] : null;
           return (
             <Pill key={s.key} tone={isStopped === null ? "gray" : isStopped ? "gray" : "green"}>
@@ -227,7 +253,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
         ) : null}
       </div>
       <div className={`grid md:grid-cols-2 ${open ? "" : "hidden"}`}>
-        {SWITCHES.map((s) => {
+        {visible.map((s) => {
           const isStopped = stopped ? stopped[s.key] : null;
           const busy = busyKey === s.key;
           const live = isStopped === false;
@@ -263,7 +289,7 @@ export function PaymentSwitches({ accessToken, collapsible = false }: { accessTo
         })}
       </div>
       {err && <p className="px-4 py-2 text-sm text-[var(--pv-kirmizi)]">{err}</p>}
-      {binStatus && (
+      {!keys && binStatus && (
         <p className={`border-t border-[var(--pv-cizgi)] px-4 py-3 text-xs leading-snug ${binStatus.stale ? "text-[var(--pv-sari)]" : "text-[var(--pv-soluk)]"}`} data-testid="bin-status">
           Kart (BIN) listesi: {binStatus.entries.toLocaleString("tr-TR")} kayıt
           {binStatus.generatedAt ? ` · ${binStatus.ageDays ?? "?"} gün önce güncellendi` : " · hiç güncellenmedi"}

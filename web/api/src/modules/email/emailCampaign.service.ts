@@ -176,11 +176,11 @@ export function buildDefaultCampaigns(): CampaignSeed[] {
   const plansTr =
     "[BAŞ] **Başlangıç** — Günde {daily.STARTER}, ayda {monthly.STARTER} sunucu işlemi; ayda {ai.STARTER} yapay zekâ işlemi.\n" +
     "[PLUS] **Plus** — Günlük sınır yok, ayda {monthly.PLUS} sunucu işlemi; ayda {ai.PLUS} yapay zekâ işlemi.\n" +
-    "[PRO] **Pro** — Günlük sınır yok, ayda {monthly.PRO} sunucu işlemi; ayda {ai.PRO} yapay zekâ işlemi, toplu işlem (en çok {batch.PRO} dosya) ve API erişimi.";
+    "[PRO] **Pro** — Günlük sınır yok, ayda {monthly.PRO} sunucu işlemi; ayda {ai.PRO} yapay zekâ işlemi, toplu işlem (en çok {batch.PRO} dosya).";
   const plansEn =
     "[STR] **Starter** — {daily.STARTER} a day, {monthly.STARTER} a month server operations; {ai.STARTER} AI operations a month.\n" +
     "[PLUS] **Plus** — No daily limit, {monthly.PLUS} a month server operations; {ai.PLUS} AI operations a month.\n" +
-    "[PRO] **Pro** — No daily limit, {monthly.PRO} a month server operations; {ai.PRO} AI operations a month, batch processing (up to {batch.PRO} files) and API access.";
+    "[PRO] **Pro** — No daily limit, {monthly.PRO} a month server operations; {ai.PRO} AI operations a month, batch processing (up to {batch.PRO} files).";
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
   const devTr = "Cihazınızda çalışır";
@@ -364,6 +364,15 @@ const RENAMED_CAMPAIGNS: Record<string, { oldName: string; oldDays: number }> = 
   "Geri kazanım (21. gün)": { oldName: "Geri kazanım + indirim (13. gün)", oldDays: 13 },
 };
 
+/**
+ * Geliştirici API'si kapatıldı (2026-12-24): varsayılan metinlerden "API erişimi" çıkarıldı. Veritabanında hâlâ
+ * eski (API'li) varsayılan duran ve elle değiştirilmemiş bir gövde, bu ayıklamadan sonra yeni varsayılana
+ * eşitse yenisiyle değiştirilir; elle yazılmış metne dokunulmaz.
+ */
+export function stripApiMentions(body: string): string {
+  return body.replace(/ ve API erişimi\./g, ".").replace(/ and API access\./g, ".");
+}
+
 /** Varsayılan lifecycle kampanyalarını ekler — İSME GÖRE idempotent. Elle düzenlenmiş satıra DOKUNMAZ. */
 export async function seedDefaultCampaigns(): Promise<void> {
   for (const data of buildDefaultCampaigns()) {
@@ -389,7 +398,7 @@ export async function seedDefaultCampaigns(): Promise<void> {
     // Yönetici elle düzenlemediyse (gövde eski varsayılanla birebir aynı) metni doğrulanmış yenisiyle değiştir.
     // Yer tutuculu yeni metin, eski "sayısı yazılı" varsayılanla birebir aynı olan (elle değiştirilmemiş) satırın yerini alır.
     const literalDefault = fillPlanTokens(String((data as { bodyTr?: unknown }).bodyTr ?? ""), "tr", livePlanLimitsDefaults());
-    if (exists.bodyTr === literalDefault || (LEGACY_BODY_TR[legacyName] ?? []).includes(exists.bodyTr)) {
+    if (exists.bodyTr === literalDefault || stripApiMentions(exists.bodyTr) === literalDefault || (LEGACY_BODY_TR[legacyName] ?? []).includes(exists.bodyTr)) {
       // Kupon kodu yönetici tarafından panelden girilir; metin yenilenirken ASLA silinmez.
       const { name: _n, triggerDays: _t, couponCode: _c, ...text } = data as Record<string, unknown>;
       await prisma.emailCampaign.update({ where: { id: exists.id }, data: text as never });

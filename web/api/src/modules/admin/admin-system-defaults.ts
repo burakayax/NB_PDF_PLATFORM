@@ -57,7 +57,7 @@ export const DEFAULT_GLOBAL_ELEMENTS = {
 
 /**
  * Known feature toggles in `global.flags.featureFlags` (client + server can branch on these).
- * NOT: paymentsDisabled / invoicingPaused / exportExemptionDisabled burada DEĞİL — admin 'Ödemeler ve iade'
+ * NOT: paymentsDisabled / invoicingPaused / exportExemptionDisabled / apiDisabled burada DEĞİL (apiDisabled: Açıp kapatmalar sekmesinde kendi düğmesi var) — admin 'Ödemeler ve iade'
  * sekmesinin üstündeki düğmelerden yönetilir (bkz. PaymentSwitches.tsx). Genel kayıt bu anahtarlara dokunmaz.
  */
 export const FEATURE_FLAG_CATALOG = [

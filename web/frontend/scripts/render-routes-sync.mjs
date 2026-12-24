@@ -282,11 +282,8 @@ async function main() {
     sayfaKurallari.push({ type: "rewrite", source: yol, destination: `${yol}/index.html` });
   }
 
-  // 2a) API belge sayfası: /pdf-api/docs sitemap'te slash'sız yazılı ama kuralı yoktu;
-  //     ana sayfa kopyası dönüyordu (Google'da "kopya" sinyali). 2026-10-06.
-  for (const yol of ["/pdf-api/docs", "/en/pdf-api/docs"]) {
-    sayfaKurallari.push({ type: "rewrite", source: yol, destination: `${yol}/index.html` });
-  }
+  // 2a) (Boş bırakıldı) /pdf-api ve /pdf-api/docs kuralları 2026-12-24'te KALDIRILDI: geliştirici API
+  //     sayfaları kapalı; prerender dosyaları yok, adres artık gerçek 404 (Cloudflare bekçisi) döner.
 
   // 2b) EMEKLİ ARAÇLAR — kaldırılan bir aracın adresi 404 olmamalı.
   //

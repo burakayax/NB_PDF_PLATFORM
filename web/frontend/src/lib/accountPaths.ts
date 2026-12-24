@@ -3,6 +3,8 @@
  * Her ekranın KENDİ adresi vardır: yenileme ve bağlantı paylaşımı doğru ekrana götürür,
  * sekme başlığı ekranın adını taşır. Tek kaynak: App (adres eşitleme) + routeSeoConfig (başlık).
  */
+import { API_PRODUCT_VISIBLE } from "./apiProduct";
+
 export type AccountPanelId = "profile" | "scans" | "api" | "subscription" | "team";
 
 export const ACCOUNT_PANEL_PATHS: Record<AccountPanelId, string> = {
@@ -25,6 +27,7 @@ export const ACCOUNT_PANEL_TITLES: Record<AccountPanelId, { tr: string; en: stri
 export function accountPanelFromPath(pathname: string): AccountPanelId | null {
   const p = (pathname.replace(/^\/en(?=\/|$)/, "").replace(/\/+$/, "") || "/") as string;
   for (const id of Object.keys(ACCOUNT_PANEL_PATHS) as AccountPanelId[]) {
+    if (id === "api" && !API_PRODUCT_VISIBLE) continue;
     if (ACCOUNT_PANEL_PATHS[id] === p) return id;
   }
   return null;
