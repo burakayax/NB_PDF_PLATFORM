@@ -86,10 +86,10 @@ function OrderList({ ctx, st, upd, tr }: { ctx: ShellCtx; st: St; upd: (p: Parti
       <span>{tr ? "Sıra (oklarla değiştirin)" : "Order (change with arrows)"}</span>
       <ol className="flex flex-col gap-1.5">
         {files.map((f, i) => (
-          <li key={`${keyOf(f)}-${i}`} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2">
+          <li key={`${keyOf(f)}-${i}`} className="nb-file-card flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2">
             <span className="w-5 text-center text-[12px] font-bold opacity-60">{i + 1}</span>
             <img src={urls[i]} alt="" className="h-10 w-10 rounded-lg object-cover" />
-            <span className="min-w-0 flex-1 truncate text-[13px]">{f.name}</span>
+            <span className="nb-file-name min-w-0 flex-1 truncate text-[13px]">{f.name}</span>
             <button type="button" className="ph-iconbtn" aria-label={tr ? "Yukarı al" : "Move up"} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></button>
             <button type="button" className="ph-iconbtn" aria-label={tr ? "Aşağı al" : "Move down"} disabled={i === files.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></button>
           </li>

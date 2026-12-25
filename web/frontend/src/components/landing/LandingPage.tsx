@@ -120,7 +120,7 @@ const FREE_TOOL_DESC: Record<FreeToolId, { tr: string; en: string }> = {
   split: { tr: "İstediğiniz sayfaları ayrı dosya olarak alın.", en: "Pull the pages you choose into a separate file." },
   "image-to-pdf": { tr: "Fotoğrafları sıralayıp tek PDF'te toplayın.", en: "Order photos and collect them in one PDF." },
   "gorsel-sikistir": { tr: "Fotoğrafları kaliteyi koruyarak küçültün.", en: "Make photos smaller while keeping them sharp." },
-  "rotate-pdf": { tr: "Yan duran sayfaları düz çevirin.", en: "Turn sideways pages the right way up." },
+  "rotate-pdf": { tr: "Yanlış yönde duran sayfaları doğru yöne çevirin.", en: "Turn sideways pages the right way up." },
   "delete-pages": { tr: "İstemediğiniz sayfaları çıkarın.", en: "Remove the pages you don't want." },
   "organize-pdf": { tr: "Sayfaların sırasını sürükleyerek değiştirin.", en: "Drag pages into the order you want." },
 };

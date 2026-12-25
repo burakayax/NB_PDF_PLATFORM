@@ -24,6 +24,8 @@ import {
 } from "../../lib/jwt.js";
 import { sendMail } from "../../lib/mailer.js";
 import { hashPassword, verifyPassword } from "../../lib/password.js";
+/** Var olmayan hesapta da bcrypt çalıştırmak için sahte (kullanılmayan) özet; maliyet 12 = gerçek özetlerle aynı. */
+const TIMING_EQUALIZER_HASH = "$2b$12$zHQL83qwK4Ci6sQLTVbV.u5B0BmdigeeQgGoG8KHbYrfx.a8.F4.m";
 import { prisma } from "../../lib/prisma.js";
 import { resolveRoleFromEmail } from "../../lib/role-policy.js";
 import { isAdminUser } from "../../lib/user-role.js";
@@ -270,6 +272,8 @@ async function eskiOturumlariBudaOturum(userId: string) {
   });
   const fazla = acik.slice(sinir - 1);
   if (fazla.length) {
+    // Oturum sınırı yüzünden eski oturumlar kapanıyor: "neden düştüm" sorusu loglardan yanıtlanabilsin.
+    authLog.info("oturum sınırı: en eski oturum(lar) kapatıldı", { userId, sinir, kapanan: fazla.length });
     await prisma.refreshToken.updateMany({
       where: { id: { in: fazla.map((t) => t.id) } },
       data: { revokedAt: new Date() },
@@ -859,6 +863,8 @@ export async function loginUser(
   });
 
   if (!user) {
+    // Zamanlama farkı e-posta var/yok bilgisini sızdırmasın: kayıtlı kullanıcıdaki bcrypt süresi kadar bekle.
+    await verifyPassword(input.password, TIMING_EQUALIZER_HASH);
     authLog.warn("login failed: unknown email", { email: input.email });
     throw new HttpError(401, "Invalid email or password.");
   }
@@ -976,6 +982,9 @@ export async function refreshSession(
     // iptal edilmiştir (ör. 5. cihaz girince en eski cihaz düşer). Bu bir çalıntı işareti DEĞİLDİR:
     // yalnız bu oturum kapanır, kullanıcının diğer cihazlarına ve "güvenlik" uyarısına dokunulmaz.
     if (!storedToken.replacedById) {
+      authLog.info("refresh: oturum daha önce sonlandırılmıştı (çıkış, uzaktan kapatma veya oturum sınırı)", {
+        userId: storedToken.userId,
+      });
       throw new HttpError(401, "Session was ended. Please sign in again.");
     }
     const ardil = await yerineGecenOturum(storedToken);

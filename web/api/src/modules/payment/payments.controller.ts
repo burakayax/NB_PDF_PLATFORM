@@ -5,7 +5,7 @@ import { shortPassOpen } from "../../lib/feature-switches.js";
 import { noRefundConsentOk, shortPassBlockReason, shortPassConsentOk } from "../../lib/short-pass.js";
 import { getPriceBook } from "./payment-pricing.js";
 import { HttpError } from "../../lib/http-error.js";
-import { getClientIp } from "../../middleware/api-security.middleware.js";
+import { getPaymentClientIp } from "../../middleware/api-security.middleware.js";
 import { createPaymentCheckoutSession } from "./payment.service.js";
 import { resolvePurchaser } from "../../lib/purchaser.js";
 import { isCheckoutCurrency, type CheckoutCurrency } from "./pricing-matrix.js";
@@ -394,7 +394,7 @@ export async function initializePaymentsController(request: Request, response: R
     userId,
     plan: planId,
     billing,
-    clientIp: getClientIp(request),
+    clientIp: getPaymentClientIp(request),
     priceTryOverride,
     checkoutCurrency,
     subscriptionDaysOverride,

@@ -51,6 +51,23 @@ export function registerServiceWorker(onUpdateAvailable?: UpdateCallback): void 
           }
         };
 
+        // Uygulamayı kapatmadan arka planda bekleten kullanıcı (özellikle telefondaki PWA) yeni sürümü
+        // hiç görmüyordu: tarayıcı güncelleme denetimini yalnız sayfa açılışında yapar. Kullanıcı
+        // uygulamaya geri döndüğünde (en çok 5 dakikada bir) denetle; yeni sürüm varsa bildirim çıkar.
+        // Sayfayı kendiliğinden YENİLEMEYİZ: açık sayfada dosya/iş olabilir, "Güncelle"yi kullanıcı seçer.
+        let lastCheck = Date.now();
+        const checkForUpdate = () => {
+          if (document.visibilityState !== "visible") return;
+          const now = Date.now();
+          if (now - lastCheck < 5 * 60 * 1000) return;
+          lastCheck = now;
+          registration.update().catch(() => {
+            /* çevrimdışı ya da geçici hata: sessizce geç */
+          });
+        };
+        document.addEventListener("visibilitychange", checkForUpdate);
+        window.addEventListener("focus", checkForUpdate);
+
         // Kayıt anında zaten beklemede bir SW olabilir.
         if (registration.waiting) {
           notify(registration.waiting);

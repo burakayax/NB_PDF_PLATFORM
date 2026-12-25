@@ -36,6 +36,10 @@ concurrency:
   group: tool-reels
   cancel-in-progress: false
 
+# En az yetki: bu iş akışı depoya yazmaz; GITHUB_TOKEN yalnız okuma yapar.
+permissions:
+  contents: read
+
 jobs:
   produce:
     name: Video uret ve yukle

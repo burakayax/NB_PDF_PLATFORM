@@ -450,9 +450,6 @@ services:
         source: "/kvkk"
         destination: "/kvkk/index.html"
       - type: rewrite
-        source: "/pdf-api"
-        destination: "/pdf-api/index.html"
-      - type: rewrite
         source: "/blog"
         destination: "/blog/index.html"
       # Duz prerender sayfalari (EN)
@@ -474,9 +471,6 @@ services:
       - type: rewrite
         source: "/en/kvkk"
         destination: "/en/kvkk/index.html"
-      - type: rewrite
-        source: "/en/pdf-api"
-        destination: "/en/pdf-api/index.html"
       - type: rewrite
         source: "/en/blog"
         destination: "/en/blog/index.html"
@@ -536,6 +530,14 @@ services:
         name: Cross-Origin-Embedder-Policy
         value: credentialless
       - path: "/en/tools/belge-tara"
+        name: Cross-Origin-Embedder-Policy
+        value: credentialless
+      # Çok-iş-parçacıklı ONNX motoru Web Worker olarak /scanic-ml/*.mjs dosyasından açılır.
+      # Sayfa COEP (credentialless) ile "cross-origin isolated" iken tarayıcı, COEP başlığı
+      # OLMAYAN bir worker betiğini ERR_BLOCKED_BY_RESPONSE ile engeller → kenar bulma
+      # "Kenarlar bulunuyor…" ekranında sonsuza dek takılıyordu (telefon denetiminde ölçüldü).
+      # Worker betiğinin kendi yanıtı da aynı COEP değerini taşımalı.
+      - path: "/scanic-ml/*"
         name: Cross-Origin-Embedder-Policy
         value: credentialless
       # Özel/işlevsel rotalar arama indeksinden çıkarılır. Google önerisi: bu sayfaları

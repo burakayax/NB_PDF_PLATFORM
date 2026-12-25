@@ -7,6 +7,7 @@
  * bulmayı zorlaştırıyordu.
  */
 import { accountPanelFromPath } from "./accountPaths";
+import { API_PRODUCT_VISIBLE } from "./apiProduct";
 import { PHOTO_TOOL_SLUGS } from "../seo/photoTools.mjs";
 import { VIDEO_TOOL_SLUGS } from "../seo/videoTools.mjs";
 import type { FeatureKey } from "../api/subscription";
@@ -201,8 +202,7 @@ export function getInitialViewFromLocation(): AppView {
     rawPath === "/tools/yazi-editoru" ||
     rawPath === "/tools/pdf-birlestir-icindekiler" ||
     rawPath === "/tools/imza-iste" ||
-    rawPath === "/pdf-api" ||
-    rawPath.startsWith("/pdf-api/") ||
+    (API_PRODUCT_VISIBLE && (rawPath === "/pdf-api" || rawPath.startsWith("/pdf-api/"))) ||
     rawPath === "/blog" ||
     rawPath.startsWith("/blog/")
   ) {
@@ -282,12 +282,12 @@ export function getInitialViewFromLocation(): AppView {
  */
 const KNOWN_EXACT_PATHS: ReadonlySet<string> = new Set([
   "/", "/fotograf", "/video", "/login", "/register", "/forgot-password", "/about", "/terms", "/privacy", "/kvkk",
-  "/workspace", "/nbadmin", "/admin", "/team-invite", "/pricing", "/contact", "/pdf-api",
+  "/workspace", "/nbadmin", "/admin", "/team-invite", "/pricing", "/contact",
   "/blog", "/taramalarim", "/login-success", "/login-error", "/google-signup", "/index.html",
   "/reset-password", "/verify-email",
 ]);
 const KNOWN_PREFIXES = [
-  "/legal/", "/admin/", "/invite/", "/fake-payment", "/pdf-api/", "/blog/", "/hesap/",
+  "/legal/", "/admin/", "/invite/", "/fake-payment", "/blog/", "/hesap/",
   "/imzala/", "/tools/", "/api/", "/payment", "/workspace/",
 ];
 export function isKnownAppPath(pathname: string): boolean {
@@ -388,7 +388,7 @@ export const AI_TOOL_MODES: Record<
  * Kenar çubuğundan özel bir panele geçerken ADRES DE değişmeli: adres eski araçta
  * kalınca sayfayı yenileyen ya da bağlantıyı paylaşan kişi başka bir araca düşüyor,
  * ve dosya teslim mantığı adresten okuduğu için bekleyen belge yanlış araca
- * bağlanıyordu (bkz. App.tsx → openPanelWithOpenPdf).
+ * bağlanıyordu (bkz. App.tsx → openPanelClean).
  *
  * Bir panele birden çok slug bağlıysa (aranabilir-pdf / taranmis-pdf-ocr) ilki
  * kanonik sayılır.

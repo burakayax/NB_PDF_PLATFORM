@@ -76,3 +76,40 @@ describe("PaymentSwitches (Ödemeler ve iade üst düğmeleri)", () => {
     expect(el.textContent).toMatch(/LİSTE BOŞ YA DA ESKİ/);
   });
 });
+
+describe("Geliştirici API anahtarı", () => {
+  beforeEach(() => {
+    fetchSettings.mockReset();
+    putPatches.mockReset().mockResolvedValue(undefined);
+    binStatus.mockReset().mockResolvedValue({ entries: 0, generatedAt: null, ageDays: null, stale: true, total30d: 0, unknown30d: 0, exemptionOpen: false });
+  });
+
+  it("Ödemeler sekmesinde görünmez", async () => {
+    fetchSettings.mockResolvedValue({});
+    render(<PaymentSwitches accessToken="t" />);
+    await waitFor(() => expect(screen.getByText("Ödemeleri aç")).toBeTruthy());
+    expect(screen.queryByText("API'yi aç")).toBeNull();
+  });
+
+  it("kayıt yokken KAPALI; açmak ikinci onay ister ve yalnız apiDisabled=false yazar", async () => {
+    fetchSettings.mockResolvedValue({ "global.flags": { featureFlags: { paymentsDisabled: true } } });
+    render(<PaymentSwitches accessToken="t" keys={["apiDisabled"]} />);
+    await waitFor(() => expect(screen.getByText("API'yi aç")).toBeTruthy());
+    expect(screen.queryByText("Ödemeleri aç")).toBeNull();
+    fireEvent.click(screen.getByText("API'yi aç"));
+    expect(putPatches).not.toHaveBeenCalled();
+    expect(screen.getByText("Geliştirici API'si açılsın mı?")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("confirm-ok"));
+    await waitFor(() => expect(putPatches).toHaveBeenCalled());
+    expect(putPatches.mock.calls[0][1]["global.flags"].featureFlags).toEqual({ paymentsDisabled: true, apiDisabled: false });
+  });
+
+  it("açıkken kapatmak onaysız, anında true yazar", async () => {
+    fetchSettings.mockResolvedValue({ "global.flags": { featureFlags: { apiDisabled: false } } });
+    render(<PaymentSwitches accessToken="t" keys={["apiDisabled"]} />);
+    await waitFor(() => expect(screen.getByText("API'yi kapat")).toBeTruthy());
+    fireEvent.click(screen.getByText("API'yi kapat"));
+    await waitFor(() => expect(putPatches).toHaveBeenCalled());
+    expect(putPatches.mock.calls[0][1]["global.flags"].featureFlags.apiDisabled).toBe(true);
+  });
+});

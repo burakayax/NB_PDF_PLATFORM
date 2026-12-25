@@ -1029,13 +1029,13 @@ export function PdfQrTool({
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cyan-300">
+      <div className="nb-file-card flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+        <span className="nb-file-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cyan-300">
           <FileText className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium text-slate-100">{fileName}</p>
-          <p className="text-[12px] text-slate-400">{thumb.pageCount} {t.pageWord}</p>
+          <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{fileName}</p>
+          <p className="nb-file-meta text-[12px] text-slate-400">{thumb.pageCount} {t.pageWord}</p>
         </div>
         <button
           type="button"

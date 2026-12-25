@@ -48,7 +48,7 @@ export const legalDocuments = {
         {
           title: "4. Accounts and security",
           paragraphs: [
-            "You must provide accurate registration information and keep it up to date. You are responsible for safeguarding passwords, API tokens, and any other credentials.",
+            "You must provide accurate registration information and keep it up to date. You are responsible for safeguarding passwords and any other credentials.",
             "You must notify us promptly if you suspect unauthorized use of your account. We may require additional verification before restoring access.",
             "Users under 18 should use the service with the knowledge of their parent or legal guardian. Paid subscriptions and purchases by a minor require the consent of the legal guardian; without it the transaction may be invalid under mandatory law.",
           ],
@@ -590,7 +590,7 @@ export const legalDocuments = {
         {
           title: "4. Hesaplar ve güvenlik",
           paragraphs: [
-            "Doğru kayıt bilgileri vermeli ve güncel tutmalısınız. Parolalar, API anahtarları ve diğer kimlik bilgilerinin korunması sizin sorumluluğunuzdadır.",
+            "Doğru kayıt bilgileri vermeli ve güncel tutmalısınız. Parolalar ve diğer kimlik bilgilerinin korunması sizin sorumluluğunuzdadır.",
             "Hesabınızın yetkisiz kullanıldığından şüphelenirseniz bizi gecikmeksizin bilgilendirin. Erişimi yeniden açmadan önce ek doğrulama talep edebiliriz.",
             "18 yaşından küçük kullanıcılar hizmeti anne-babasının veya yasal temsilcisinin bilgisi dahilinde kullanmalıdır. Ücretli abonelik ve satın almalarda reşit olmayanlar için yasal temsilcinin onayı gerekir; onay yoksa işlem emredici mevzuat uyarınca geçersiz olabilir.",
           ],

@@ -1,5 +1,6 @@
 import { useSettings } from "../../hooks/useSettings";
 import type { Language } from "../../i18n/landing";
+import { safeExternalUrl } from "../../lib/safeUrl";
 
 const variantClass: Record<string, string> = {
   info: "border-cyan-500/40 bg-cyan-500/15 text-cyan-50",
@@ -30,9 +31,9 @@ export function AnnouncementCard({
       className={`pointer-events-auto max-w-3xl rounded-2xl border px-4 py-3 text-center text-sm font-medium shadow-lg backdrop-blur-md ${box}`}
     >
       <p className="leading-relaxed">{message}</p>
-      {linkUrl?.trim() && linkLabel?.trim() ? (
+      {safeExternalUrl(linkUrl) && linkLabel?.trim() ? (
         <a
-          href={linkUrl.trim()}
+          href={safeExternalUrl(linkUrl)}
           className="mt-2 inline-block text-xs font-semibold underline decoration-white/40 underline-offset-2 hover:decoration-white"
         >
           {linkLabel}

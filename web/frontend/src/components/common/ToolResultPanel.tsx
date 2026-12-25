@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Printer, Share2, ShieldCheck, X } from "lucide-react";
 import { ToolRating } from "./ToolRating";
+import { FollowUsRow } from "./FollowUsRow";
 import { markToolUsed } from "../../lib/toolRatingMemory";
 import { notifyFileTaken } from "../../lib/fileTaken";
 import type { Language } from "../../i18n/landing";
@@ -506,6 +507,7 @@ export function ToolResultPanel({
       )}
       {ratingToolSlug ? <ToolRating toolSlug={ratingToolSlug} language={language} /> : null}
       {children}
+      {!hideFileActions ? <FollowUsRow language={language} /> : null}
       {chainList.length > 0 && <ChainNext files={chainList} source={chainSource} language={language} closable />}
     </div>
   );

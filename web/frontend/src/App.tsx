@@ -1,6 +1,7 @@
 // Web uygulamasının kök bileşeni: karşılama, kimlik, yasal sayfalar ve PDF araçları görünümlerini tek state ile yönetir.
 // Oturum, abonelik ve dosya yükleme durumunun modüller arasında paylaşılması için tek React ağacında toplanır.
 // Bu bileşen parçalanırsa üst düzey hook ve görünüm geçişleri yeniden kablolanmak zorunda kalır.
+import { SplitModeCards } from "./components/tools/SplitModeCards";
 import { withAiMemberGate } from "./components/tools/withAiMemberGate";
 import { ScannedWordNote } from "./components/tools/ScannedWordNote";
 import { ScannedExcelNote } from "./components/tools/ScannedExcelNote";
@@ -49,6 +50,7 @@ import {
 import { AUTH_ACCESS_TOKEN_STORAGE_KEY, type AuthUser } from "./api/auth";
 import { submitContactForm } from "./api/contact";
 import { ApiKeysPanel } from "./components/dashboard/ApiKeysPanel";
+import { API_PRODUCT_VISIBLE } from "./lib/apiProduct";
 import { AppToast, AUTO_DISMISS_MS } from "./components/common/AppToast";
 import { SESSION_CLOSED_NOTICE_KEY } from "./api/auth";
 import { ShareResultDialog } from "./components/common/ShareResultDialog";
@@ -869,8 +871,8 @@ function App() {
   const [pageNumTo, setPageNumTo] = useState("");
   const [headerFooterTexts, setHeaderFooterTexts] = useState<Record<string, string>>({});
   const [miniOptions, setMiniOptions] = useState<MiniToolOptions>(DEFAULT_MINI_OPTIONS);
-  const [splitEveryN, setSplitEveryN] = useState("2");
-  const [splitMaxMb, setSplitMaxMb] = useState("5");
+  const [splitEveryN] = useState("2");
+  const [splitMaxMb] = useState("5");
   const [compressQuality, setCompressQuality] = useState<
     "auto" | "low" | "medium" | "high"
   >("auto");
@@ -1387,7 +1389,6 @@ function App() {
     ocrCapped?: boolean;
   } | null>(null);
   const prevSelectedFeatureIdRef = useRef<FeatureId | null>(null);
-  const chainPendingRef = useRef<{ files: File[]; toolId: FeatureId } | null>(null);
   const [gatedHeroModalOpen, setGatedHeroModalOpen] = useState(false);
   const [gatedHeroResultId, setGatedHeroResultId] = useState<string | null>(
     null,
@@ -1882,22 +1883,59 @@ function App() {
       return;
     }
     const IDLE_MS = 30 * 60 * 1000;
+    // Hareketsizlik TÜM sekmeler için ortak ölçülür: bir sekmedeki etkinlik hepsinin sayacını
+    // sıfırlar. (Eskiden her sekmenin kendi sayacı vardı; yan sekmede 30 dk dokunulmazsa
+    // çalışılan sekmeden de çıkış yapılıyordu.)
+    const ACTIVITY_KEY = "nb_last_activity";
+    const readActivity = (): number => {
+      try {
+        const v = Number(window.localStorage.getItem(ACTIVITY_KEY));
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      } catch {
+        return 0;
+      }
+    };
+    let lastWrite = 0;
+    const markActivity = () => {
+      const now = Date.now();
+      if (now - lastWrite < 5000) return; // yazmayı seyrelt
+      lastWrite = now;
+      try {
+        window.localStorage.setItem(ACTIVITY_KEY, String(now));
+      } catch {
+        /* depolama kapalı: yalnız bu sekmenin sayacı çalışır */
+      }
+    };
+    let localLast = Date.now();
+    markActivity();
     let timeoutId = 0;
-    const arm = () => {
+    const schedule = (ms: number) => {
       window.clearTimeout(timeoutId);
-      timeoutId = window.setTimeout(() => {
-        clearNbResumeProcess();
-        clearSession();
-        setView("landing");
-        window.history.replaceState({}, "", "/");
-        showToastRef.current(
-          "info",
-          language === "tr" ? "Oturum sonlandı" : "Session ended",
-          language === "tr"
-            ? "Uzun süre işlem yapılmadığı için güvenlik nedeniyle çıkış yapıldı."
-            : "You were signed out after a period of inactivity.",
-        );
-      }, IDLE_MS);
+      timeoutId = window.setTimeout(check, ms);
+    };
+    const check = () => {
+      const last = Math.max(localLast, readActivity());
+      const left = last + IDLE_MS - Date.now();
+      if (left > 1000) {
+        schedule(left); // başka sekmede etkinlik var: kalan süre kadar bekle
+        return;
+      }
+      clearNbResumeProcess();
+      clearSession();
+      setView("landing");
+      window.history.replaceState({}, "", "/");
+      showToastRef.current(
+        "info",
+        language === "tr" ? "Oturum sonlandı" : "Session ended",
+        language === "tr"
+          ? "Uzun süre işlem yapılmadığı için güvenlik nedeniyle çıkış yapıldı."
+          : "You were signed out after a period of inactivity.",
+      );
+    };
+    const arm = () => {
+      localLast = Date.now();
+      markActivity();
+      schedule(IDLE_MS);
     };
     arm();
     const events = [
@@ -2008,60 +2046,7 @@ function App() {
     }
   }, []);
 
-  // Dosya(ları) tekrar yükleme OLMADAN başka bir araca taşır. Hem araç zincirleme
-  // (bir aracın çıktısı) hem de sidebar'dan araç değiştirme (açık dosyalar) bunu kullanır.
-  const carryFilesToTool = useCallback(
-    (targetId: FeatureId, files: File[]) => {
-      // Kilitli araç → dosyayı geçirme, yükseltme akışını aç (toast durur).
-      if (lockedFeatures.has(targetId)) {
-        setUpgradeModalOpen(true);
-        return;
-      }
-      chainPendingRef.current = { files, toolId: targetId };
-      setMergeShareReady(null);
-      setMergeShare(null);
-      resetForm(true); // temiz başla (araç değişmez)
-      setContentPanel("tool");
-      setActiveSidebar(targetId);
-      setSelectedFeatureId(targetId);
-    },
-    [resetForm, lockedFeatures],
-  );
 
-  // Bekleyen zincir dosyası, hedef araca geçildikten SONRA (temiz state ile) yüklenir.
-  // ÖNEMLİ: araç değişince çalışan reset effect'i (aşağıda, `resetForm(true)`)
-  // aynı commit'te uploads'ı boşaltıyor ve bu effect'ten SONRA koştuğu için
-  // dosyayı hemen silerdi. Bu yüzden yüklemeyi bir sonraki frame'e erteliyoruz;
-  // böylece tüm senkron reset effect'leri bittikten sonra dosya kalıcı eklenir.
-  useEffect(() => {
-    const pend = chainPendingRef.current;
-    if (!pend || pend.toolId !== selectedFeatureId) {
-      return;
-    }
-    chainPendingRef.current = null;
-    const raf = requestAnimationFrame(() => {
-      // Dosyayı ekle, ardından "taşındı" bilgisini göster ki kullanıcı sıfırdan
-      // yeni bir işleme yönlendirildiğini sanmasın — dosya zaten burada.
-      void handleNewFiles(pend.files).then(() => {
-        const trLang = language === "tr";
-        const label =
-          pend.files.length === 1
-            ? `“${pend.files[0]!.name}”`
-            : trLang
-              ? `${pend.files.length} dosya`
-              : `${pend.files.length} files`;
-        showToast(
-          "success",
-          trLang ? "Dosya taşındı" : "File carried over",
-          trLang
-            ? `${label} bu araca aktarıldı — tekrar yüklemene gerek yok.`
-            : `${label} brought here — no need to upload again.`,
-        );
-      });
-    });
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleNewFiles güncel closure'dan alınır; yalnız araç değişince tetiklenmeli
-  }, [selectedFeatureId]);
 
   function setUploadPassword(targetId: string, value: string) {
     setUploads((current) =>
@@ -2827,8 +2812,7 @@ function App() {
     // /pdf-api/docs, /blog VEYA özel SEO araç sayfalarına (belge-tara, pdf-duzenle…)
     // gittiğinde sayfa açılıp hemen dashboard'a atılıyordu.
     if (
-      path === "/pdf-api" ||
-      path.startsWith("/pdf-api/") ||
+      (API_PRODUCT_VISIBLE && (path === "/pdf-api" || path.startsWith("/pdf-api/"))) ||
       path === "/blog" ||
       path.startsWith("/blog/") ||
       path === "/pricing" ||
@@ -3474,8 +3458,7 @@ function App() {
         p === "/tools/pdf-ust-alt-bilgi" ||
         p === "/tools/tiff-to-pdf" ||
         isDocToolSlug(p.replace("/tools/", "")) ||
-        p === "/pdf-api" ||
-        p.startsWith("/pdf-api/") ||
+        (API_PRODUCT_VISIBLE && (p === "/pdf-api" || p.startsWith("/pdf-api/"))) ||
         p === "/blog" ||
         p.startsWith("/blog/")
       ) {
@@ -3827,27 +3810,6 @@ function App() {
    */
 
   const W = ws(language);
-  const splitModeDescription =
-    splitMode === "every"
-      ? language === "tr"
-        ? `Belgeyi eşit parçalara böler. Her dosyada kaç sayfa olsun, siz yazın. Örnek: 10 sayfalık PDF için ${Math.max(1, Number(splitEveryN) || 1)} yazarsanız ${Math.max(1, Number(splitEveryN) || 1)} sayfalık dosyalar çıkar; kalan sayfalar daha kısa son bir dosya olur. Hepsi tek ZIP olarak iner, sayfa seçmeniz gerekmez.`
-        : `Cuts the document into equal parts. Type how many pages each file should have. Example: for a 10-page PDF, ${Math.max(1, Number(splitEveryN) || 1)} gives files of ${Math.max(1, Number(splitEveryN) || 1)} pages; the leftover pages make a shorter last file. Everything downloads as one ZIP, no page selection needed.`
-      : splitMode === "size"
-        ? language === "tr"
-          ? "Her parça verdiğiniz boyutu (MB) aşmayacak şekilde bölünür; gerçek dosya boyutuna göre hesaplanır. Tek sayfası bile sınırı aşıyorsa o sayfa kendi başına bir dosya olur."
-          : "Each part stays under the size (MB) you give, measured on the real file size. A single page that is already over the limit becomes its own file."
-        : splitMode === "outline"
-          ? language === "tr"
-            ? "Belgenin en üst düzey yer imlerinde (bookmark) bölünür; her parça yer imi başlığını dosya adı olarak alır."
-            : "Splits at the document's top-level bookmarks; each part is named after its bookmark title."
-          : splitMode === "single"
-    ? language === "tr"
-        ? "Seçtiğiniz sayfalar tek bir PDF dosyası içinde birleştirilecek."
-        : "Selected pages are merged into one PDF file."
-      : language === "tr"
-        ? "Seçtiğiniz sayfalar ayrı PDF dosyaları olarak hazırlanıp ZIP ile indirilir."
-        : "Selected pages are saved as separate PDFs inside a ZIP download.";
-
   const splitPasswordToolIds = [
     "grayscale-pdf",
     "resize-pdf",
@@ -4536,54 +4498,6 @@ function App() {
   }
 
   /**
-   * Sidebar'daki ÖZEL paneller (Editör / İmza / İşaretle / Kırp) ve AI araçları
-   * `handleSidebarSelect` yolundan GEÇMEZ; kendi `onOpen*` callback'leriyle
-   * yalnızca `setContentPanel(...)` çağırıyorlardı. Bu yüzden o an açık olan PDF
-   * araca aktarılmıyor, araç boş açılıyordu ("araç açılıyor ama dosya gelmiyor").
-   * Normal araçlar aynı durumda `carryFilesToTool` ile dosyayı taşıyor.
-   *
-   * Bu paneller dosyayı `initialFile` (= `pendingToolFile`) prop'u ile alır.
-   *
-   * DOSYAYI DOĞRUDAN `setPendingToolFile` İLE VERME: `contentPanel` değişince
-   * koşan teslim effect'i IndexedDB'de bekleyen dosya bulamayınca
-   * `pendingToolFile`'ı null'lar ve tam da verdiğimiz dosyayı siler.
-   * `scanDeliveryCountRef` artırmak da İŞE YARAMAZ — effect sayacı KENDİ
-   * koşusunun başında okuyor, artış zaten olmuş oluyor, koşul hep eşit çıkıyor.
-   *
-   * Bunun yerine `handlePickFromHub`'ın kanıtlanmış yolu: dosyayı IndexedDB'ye
-   * yaz, teslimi effect'in KENDİSİ yapsın (`contentPanel !== "tool"` dalında
-   * `setPendingToolFile(f)`). Böylece silme/verme yarışı tamamen ortadan kalkar.
-   * Bu yüzden çağıranlar paneli değiştirmeden ÖNCE bunu `await` etmeli.
-   *
-   * Yalnızca form aracından (`contentPanel === "tool"`) geçişte taşır: başka bir
-   * panelden gelirken `uploads` kullanıcının GÖRMEDİĞİ eski bir dosyayı tutuyor
-   * olabilir, onu sürüklemek şaşırtıcı olurdu.
-   */
-  async function carryOpenPdfToPanel(): Promise<boolean> {
-    if (contentPanel !== "tool") return false;
-    const pdf = uploads
-      .filter((u) => !u.corrupt)
-      .map((u) => u.file)
-      .find((f) => fileExtension(f.name) === "pdf");
-    if (!pdf) return false;
-    try {
-      await saveScannedPdf(pdf);
-    } catch {
-      return false; // IndexedDB yoksa sessizce vazgeç — araç boş açılır (eski davranış)
-    }
-    const trLang = language === "tr";
-    showToast(
-      "success",
-      trLang ? "Dosya taşındı" : "File carried over",
-      trLang
-        ? `“${pdf.name}” bu araca aktarıldı — tekrar yüklemene gerek yok.`
-        : `“${pdf.name}” brought here — no need to upload again.`,
-    );
-    return true;
-  }
-
-  /** Özel panele geç — açık PDF varsa beraberinde taşı. */
-  /**
    * KENAR ÇUBUĞUNDAN ARAÇ DEĞİŞTİRİNCE ÖNCEKİ BELGE PEŞİNDEN GELMEMELİ.
    *
    * Bir araca belge aktardıktan sonra kenar çubuğundan başka bir araca geçen
@@ -4597,9 +4511,7 @@ function App() {
    * 2. `pendingToolFile` state'te duruyordu; yeni panel onu `initialFile` diye
    *    alıp önceki belgeyi açıyordu.
    *
-   * Çözüm: adresi de yeni araca taşı ve taşınacak bir belge YOKSA bekleyeni
-   * temizle. Taşıma varsa (`carryOpenPdfToPanel` true döndüyse) dosya bilerek
-   * götürülüyordur — ona dokunma.
+   * Çözüm: adresi de yeni araca taşı ve bekleyen belgeyi temizle — menüden geçişte dosya taşınmaz.
    */
   function pushToolPath(slug: string | undefined) {
     if (!slug) return;
@@ -4627,25 +4539,23 @@ function App() {
     openPhotoTool(slug);
   }
 
-  async function openPanelWithOpenPdf(panel: ContentPanel) {
-    const carried = await carryOpenPdfToPanel();
+  /** Menüden özel panele geç — önceki araçtaki dosya taşınmaz. */
+  function openPanelClean(panel: ContentPanel) {
     // Açık "PDF hazır" ekranı geride kalmasın — forma dönünce tekrar karşılamasın.
     setMergeShareReady(null);
     setMergeShare(null);
-    if (!carried) setPendingToolFile(null);
+    setPendingToolFile(null);
     pushToolPath(panelToolSlug(panel, { docTab, udfTab }));
     setContentPanel(panel);
   }
 
-  /** AI aracına geç — açık PDF varsa beraberinde taşı (batch/compare çok dosyalı, taşınmaz). */
-  async function openAiWithOpenPdf(
+  /** Menüden AI aracına geç — önceki araçtaki dosya taşınmaz. */
+  function openAiClean(
     mode: "summarize" | "chat" | "extract" | "translate" | "batch" | "compare" | "redact" | "contract" | "photo" | "quiz",
   ) {
-    const carried =
-      mode !== "batch" && mode !== "compare" && mode !== "contract" && mode !== "photo" ? await carryOpenPdfToPanel() : false;
     setMergeShareReady(null);
     setMergeShare(null);
-    if (!carried) setPendingToolFile(null);
+    setPendingToolFile(null);
     pushToolPath(AI_MODE_TO_TOOL_SLUG[mode]);
     setAiModal(mode);
     setContentPanel("ai");
@@ -4847,25 +4757,7 @@ function App() {
     }
     // Adres de seçilen araca geçer (yenileme ve geri tuşu bunu okur).
     pushToolPath(toolSlugForFeature(id as FeatureKey));
-    // Açık dosya(lar) varken başka bir araca geçiliyorsa dosyayı YENİDEN YÜKLETME:
-    // hedef araç bu türü kabul ediyorsa olduğu gibi taşı (araç değişince koşan
-    // reset effect'i dosyayı silmesin diye carryFilesToTool/rAF yolunu kullanır).
-    if (contentPanel === "tool" && id !== selectedFeatureId && !lockedFeatures.has(id)) {
-      const carry = uploads.filter((u) => !u.corrupt).map((u) => u.file);
-      const target = workspaceFeatures.find((f) => f.id === id);
-      // `requiresUpload: false` araçlar (html-to-pdf) dosya almaz; accept'leri de
-      // boş olduğu için filtre her şeyi "kabul" ediyor ve dosya taşınmış gibi
-      // bildirim çıkıyordu. Bu araçlara taşımayı hiç deneme.
-      if (carry.length > 0 && target && target.requiresUpload !== false) {
-        const allowed = allowedExtensionsFromAccept(target.accept);
-        const { rejected } = partitionByAllowedExtensions(carry, allowed);
-        // Tür uyuşmuyorsa (ör. PDF'ten Word'e'den PDF'e) taşımayı dene bile deme.
-        if (rejected.length === 0) {
-          carryFilesToTool(id as FeatureId, carry);
-          return;
-        }
-      }
-    }
+    // Dosya menüden araç değiştirince TAŞINMAZ: yalnız sonuç ekranındaki «Sıradaki işlem» düğmeleri taşır.
     // "PDF hazır" ekranı açıkken başka bir araca geçilebilmeli: sonucu kapat ve
     // hedef aracın formuyla temiz başla (kullanıcı «Kapat»a basmak zorunda kalmasın).
     if (id !== selectedFeatureId) {
@@ -6086,7 +5978,7 @@ function App() {
     : null;
 
   // Geliştirici API dokümantasyonu (detaylı kullanım kılavuzu).
-  if (pathname === "/pdf-api/docs") {
+  if (API_PRODUCT_VISIBLE && pathname === "/pdf-api/docs") {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <ApiDocsPage
@@ -6101,7 +5993,7 @@ function App() {
   }
 
   // Geliştirici API landing (SEO).
-  if (pathname === "/pdf-api") {
+  if (API_PRODUCT_VISIBLE && pathname === "/pdf-api") {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <DeveloperApiPage
@@ -7545,7 +7437,7 @@ function App() {
           onLogoClick={handleDashboardLogoClick}
           onProfile={handleNavProfile}
           onPassword={handleNavPassword}
-          onApi={demo && !demo.security.canApiKeys ? undefined : () => { openWorkspace(); setContentPanel("api"); }}
+          onApi={!API_PRODUCT_VISIBLE || (demo && !demo.security.canApiKeys) ? undefined : () => { openWorkspace(); setContentPanel("api"); }}
           onLogout={() => void handleLogout()}
           onUpgradeClick={
             !demo && (isTeamMember || limitsizProActive)
@@ -7602,16 +7494,16 @@ function App() {
           isTeamMember={isTeamMember}
           isManagerMember={user?.teamMemberRole === "MANAGER"}
           onTeamClick={() => setContentPanel("team" as ContentPanel)}
-          onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
+          onOpenAi={(mode) => { openAiClean(mode); }}
           media={workspaceMedia}
           onMediaChange={changeWorkspaceMedia}
           onOpenPhoto={openPhotoFromMenu}
           photoActiveSlug={photoActiveSlug}
           hiddenAiModes={demoHiddenAiModes}
-          onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
-          onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
-          onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
-          onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
+          onOpenEditor={demoMenu("pdf-duzenle", () => { openPanelClean("editor"); })}
+          onOpenSign={demoMenu("pdf-imzala", () => { openPanelClean("sign"); })}
+          onOpenAnnotate={demoMenu("pdf-yorumla", () => { openPanelClean("annotate"); })}
+          onOpenSnip={demoMenu("pdf-kesit-al", () => { openPanelClean("snip"); })}
           onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
           onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
           onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
@@ -7664,16 +7556,16 @@ function App() {
             resolveToolLabel={resolveToolLabel}
             contentPanel={contentPanel}
             aiMode={aiModal}
-            onOpenAi={(mode) => { void openAiWithOpenPdf(mode); }}
+            onOpenAi={(mode) => { openAiClean(mode); }}
             media={workspaceMedia}
             onMediaChange={changeWorkspaceMedia}
             onOpenPhoto={openPhotoFromMenu}
             photoActiveSlug={photoActiveSlug}
             hiddenAiModes={demoHiddenAiModes}
-          onOpenEditor={demoMenu("pdf-duzenle", () => { void openPanelWithOpenPdf("editor"); })}
-          onOpenSign={demoMenu("pdf-imzala", () => { void openPanelWithOpenPdf("sign"); })}
-          onOpenAnnotate={demoMenu("pdf-yorumla", () => { void openPanelWithOpenPdf("annotate"); })}
-          onOpenSnip={demoMenu("pdf-kesit-al", () => { void openPanelWithOpenPdf("snip"); })}
+          onOpenEditor={demoMenu("pdf-duzenle", () => { openPanelClean("editor"); })}
+          onOpenSign={demoMenu("pdf-imzala", () => { openPanelClean("sign"); })}
+          onOpenAnnotate={demoMenu("pdf-yorumla", () => { openPanelClean("annotate"); })}
+          onOpenSnip={demoMenu("pdf-kesit-al", () => { openPanelClean("snip"); })}
           onOpenCompressImage={demoMenu("gorsel-sikistir", () => openMenuPanel("compress-image"))}
           onOpenResizeImage={demoMenu("gorsel-boyutlandir", () => openMenuPanel("resize-image"))}
             onOpenApplicationPhoto={demoMenu("basvuru-fotografi-hazirla", () => openMenuPanel("application-photo-maker"))}
@@ -8016,7 +7908,7 @@ function App() {
               </section>
             ) : null}
 
-            {contentPanel === "api" ? (
+            {API_PRODUCT_VISIBLE && contentPanel === "api" ? (
               <ApiKeysPanel
                 language={language}
                 accessToken={accessToken}
@@ -8333,9 +8225,9 @@ function App() {
                           )}
 
                         {mergeStaged && uploads.length > 0 ? (
-                          <div className="field--full nbs-bar nbs-bar--wide">
+                          <div className={`field--full nbs-bar nbs-bar--wide${uploads.length > 1 ? " nbs-bar--sum" : ""}`}>
                             <div className="nbs-bar__text">
-                              <p className="nbs-bar__name">{uploads.length === 1 ? uploads[0].file.name : `${uploads.length} ${language === "tr" ? "dosya" : "files"}`}</p>
+                              <p className="nbs-bar__name">{uploads.length === 1 ? uploads[0].file.name : <><span className="nb-count">{uploads.length}</span> {language === "tr" ? "Dosya Eklendi" : "Files Added"}</>}</p>
                               <p className="nbs-bar__meta">
                                 {uploads.length === 1 ? "" : language === "tr" ? "Toplam " : "Total "}{formatFileSize(uploads.reduce((sum, u) => sum + u.file.size, 0))}
                               </p>
@@ -8373,7 +8265,7 @@ function App() {
                           <>
                         {selectedFeature.id === "split" ? (
                           <>
-                            {!["every", "size", "outline"].includes(splitMode) ? (
+                            {splitMode !== "outline" ? (
                               <>
                             {/* Sağ sütun satır 1: Sayfa numaraları */}
                             <label className="field">
@@ -8471,93 +8363,8 @@ function App() {
                                 NOT: col-span-2 / col-start KULLANMA — tek sütunlu grid'de
                                 bunlar gizli bir 2. sütun yaratıp tüm formu bozuyordu. */}
                             <div className="field">
-                              <span>{W.splitModeLabel}</span>
-                              <div className="flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setSplitMode("single")}
-                                  aria-pressed={splitMode === "single"}
-                                  className={[
-                                    "flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-all duration-150",
-                                    splitMode === "single"
-                                      ? "border-nb-primary/70 bg-nb-primary/25 text-white shadow-[0_0_0_1px_rgba(34,211,238,0.32)]"
-                                      : "border-white/15 bg-white/[0.05] text-slate-200 hover:border-white/30 hover:bg-white/[0.09] hover:text-white",
-                                  ].join(" ")}
-                                >
-                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                    <polyline points="14 2 14 8 20 8" />
-                                    <line x1="8" y1="13" x2="16" y2="13" />
-                                    <line x1="8" y1="17" x2="12" y2="17" />
-                                  </svg>
-                                  <span className="truncate">{W.splitModeSingle}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setSplitMode("separate")}
-                                  aria-pressed={splitMode === "separate"}
-                                  className={[
-                                    "flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-all duration-150",
-                                    splitMode === "separate"
-                                      ? "border-nb-primary/70 bg-nb-primary/25 text-white shadow-[0_0_0_1px_rgba(34,211,238,0.32)]"
-                                      : "border-white/15 bg-white/[0.05] text-slate-200 hover:border-white/30 hover:bg-white/[0.09] hover:text-white",
-                                  ].join(" ")}
-                                >
-                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                  </svg>
-                                  <span className="truncate">{W.splitModeSeparate}</span>
-                                </button>
-                                {(
-                                  [
-                                    ["every", language === "tr" ? "Eşit parçalara (sayfa sayısıyla)" : "Equal parts (by page count)"],
-                                    ["size", language === "tr" ? "Boyuta göre (MB)" : "By size (MB)"],
-                                    ["outline", language === "tr" ? "Yer imine göre" : "By bookmarks"],
-                                  ] as const
-                                ).map(([kip, etiket]) => (
-                                  <button
-                                    key={kip}
-                                    type="button"
-                                    onClick={() => setSplitMode(kip)}
-                                    aria-pressed={splitMode === kip}
-                                    className={[
-                                      "flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition-all duration-150",
-                                      splitMode === kip
-                                        ? "border-nb-primary/70 bg-nb-primary/25 text-white shadow-[0_0_0_1px_rgba(34,211,238,0.32)]"
-                                        : "border-white/15 bg-white/[0.05] text-slate-200 hover:border-white/30 hover:bg-white/[0.09] hover:text-white",
-                                    ].join(" ")}
-                                  >
-                                    <span className="truncate">{etiket}</span>
-                                  </button>
-                                ))}
-                              </div>
-                              <span className="field-hint">
-                                {splitModeDescription}
-                              </span>
-                              {splitMode === "every" ? (
-                                <label className="field">
-                                  <span>{language === "tr" ? "Her dosyada kaç sayfa olsun?" : "How many pages per file?"}</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    value={splitEveryN}
-                                    onChange={(e) => setSplitEveryN(e.target.value)}
-                                  />
-                                </label>
-                              ) : null}
-                              {splitMode === "size" ? (
-                                <label className="field">
-                                  <span>{language === "tr" ? "En çok kaç MB olsun" : "Maximum size per file (MB)"}</span>
-                                  <input
-                                    type="number"
-                                    min={0.1}
-                                    step={0.1}
-                                    value={splitMaxMb}
-                                    onChange={(e) => setSplitMaxMb(e.target.value)}
-                                  />
-                                </label>
-                              ) : null}
+                              <span className="block w-full text-center !text-[19px] font-extrabold tracking-tight">{W.splitModeLabel}<span className="mx-auto mt-1.5 block h-1 w-12 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500" /></span>
+                              <SplitModeCards value={splitMode} onChange={setSplitMode} language={language} withOutline />
                             </div>
                           </>
                         ) : null}

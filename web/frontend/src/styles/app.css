@@ -1135,6 +1135,10 @@ textarea {
 .merge-progress-fixed {
   left: var(--nb-sidebar-offset, 0px);
 }
+/* Telefon/küçük tablet (sol menü yok): işlem çubuğu tam genişlik; 18rem kayması çubuğu daraltıyordu */
+@media (max-width: 1023.98px) {
+  .merge-progress-fixed { left: 0; }
+}
 
 /* İŞLENİYOR ÇUBUĞU — içerik alanının altında yüzen kart (tam genişlik şerit değil) */
 .merge-progress-fixed--floating {
@@ -1243,6 +1247,17 @@ textarea {
   margin: 0 auto;
 }
 
+/* Dar telefon: başlık, İptal ve yüzde yan yana sığmıyor; alta sarılır, yazı ezilmez */
+@media (max-width: 420px) {
+  .merge-progress-fixed--floating { padding-left: 12px; padding-right: 12px; }
+  .merge-progress-fixed--floating .merge-progress-fixed__inner { padding: 16px 16px 14px; }
+  .merge-progress-fixed--floating .merge-progress-fixed__head { flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .merge-progress-fixed__spinner { width: 32px; height: 32px; border-width: 3px; }
+  .merge-progress-fixed__titles { flex: 1 1 7rem; }
+  .merge-progress-fixed--floating .merge-progress-fixed__title { font-size: 16px; }
+  .merge-progress-fixed--floating .merge-progress-fixed__pct { margin-left: auto; padding: 3px 12px; font-size: 16px; }
+}
+
 .merge-progress-fixed__head {
   display: flex;
   justify-content: space-between;
@@ -1304,6 +1319,9 @@ textarea {
   text-transform: uppercase;
   color: rgba(226, 232, 240, 0.95);
 }
+
+.merge-progress-fixed__meta > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.merge-progress-fixed__meta--generic .merge-progress-fixed__eta { flex: 1 1 100%; text-align: center; }
 
 .merge-progress-fixed__meta--generic {
   justify-content: center;
@@ -5326,7 +5344,8 @@ audio.vt-player, .vt-trim audio { width: 100%; max-height: none; background: tra
 .vt-frame canvas { display: block; max-width: 100%; max-height: 420px; }
 
 /* Dosya listesi, ilerleme, kayıt, sonuç parçaları */
-.vt-files { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; max-height: 330px; overflow-y: auto; }
+.vt-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; max-height: 330px; overflow-y: auto; }
+.vt-files > .vt-file { min-width: 0; }
 .vt-file__no { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--ph-accent-ink); background: color-mix(in srgb, var(--ph-accent) 15%, transparent); }
 .vt-file > .min-w-0 { flex: 1; }
 .vt-reading { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--nb-heading); }
@@ -5391,6 +5410,15 @@ audio.vt-player, .vt-trim audio { width: 100%; max-height: none; background: tra
   .vt-oldtoggle { display: inline-flex; align-items: center; gap: 6px; }
   .vt-work__stage .vt-player { max-height: 34vh; }
   .vt-work__panel > .primary-action, .vt-work__panel > .nbs-run { position: sticky; bottom: 8px; z-index: 21; }
+}
+/* Kısa ekran (küçük telefon, yatay): oynatıcı ekranı yutmasın, ayarlara yer kalsın */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .vt-work__stage .vt-player { max-height: 26vh; }
+  .vt-pane__box { width: min(100%, calc(26vh * var(--ar, 1.78))); }
+}
+@media (max-width: 1023px) and (max-height: 520px) {
+  .vt-work > .vt-work__stage { position: static; }
+  .vt-work__stage .vt-player { max-height: 44vh; }
 }
 
 /* Açık ayar grupları (pencere yok) */
@@ -5495,6 +5523,15 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
 .vt-work__panel .vt-file .ph-file__chips { margin-top: 2px; gap: 3px; }
 .vt-work__panel .vt-file .ph-iconbtn { width: 28px; height: 28px; flex: none; }
 
+/* Dar telefon: çok dosyalı listede (Video/Ses Birleştir...) satır sığsın, adı ezilmesin */
+@media (max-width: 420px) {
+  .vt-files > .vt-file { gap: 6px; padding: 8px; }
+  .vt-files > .vt-file .vt-file__no { width: 22px; height: 22px; font-size: 11px; }
+  .vt-files > .vt-file .ph-file__thumb { width: 44px; height: 44px; }
+  .vt-files > .vt-file .ph-file__chips { margin-top: 2px; gap: 3px; }
+  .vt-files > .vt-file .ph-iconbtn { width: 34px; height: 34px; flex: none; }
+}
+
 /* Tek dosya satırı */
 .vt-replace { flex: none; cursor: pointer; padding: 5px 10px; border-radius: 9px; border: 1px solid var(--ph-line); font-size: 12px; font-weight: 700; color: var(--nb-heading); }
 .vt-replace:hover, .vt-replace:focus-within { border-color: var(--ph-accent); }
@@ -5550,5 +5587,25 @@ input.vt-line__key:focus-visible + .vt-line__head { box-shadow: 0 0 0 4px rgba(3
   :is(.primary-action, .nbs-run, .nbs-stick):disabled:not([data-busy="true"]):not(:has(.animate-spin)) {
     position: static !important;
     box-shadow: none !important;
+  }
+}
+
+/* PDF Düzenle araç çubuğu — telefonda dokunmatik hedef en az 40px; gruplar yana kaydırılır. */
+@media (max-width: 639px) {
+  .nb-ed-tb button,
+  .nb-ed-tb select,
+  .nb-ed-tb input[type="color"],
+  .nb-ed-tb input[type="number"] {
+    min-width: 40px;
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .nb-ed-tb svg {
+    min-width: 18px;
+    min-height: 18px;
+  }
+  .nb-ed-tb button,
+  .nb-ed-tb select {
+    white-space: nowrap;
   }
 }

@@ -205,11 +205,11 @@ export function DocConvertTool({ language, mode }: { language: Language; mode: D
 
         {file && (
           <ul className="field field--full space-y-2">
-            <li className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-              <FileText className="h-5 w-5 shrink-0 text-nb-accent" />
+            <li className="nb-file-card flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+              <FileText className="nb-file-icon h-5 w-5 shrink-0 text-nb-accent" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-slate-100">{file.name}</p>
-                <p className="text-[12px] text-slate-400">{humanSize(file.size)}</p>
+                <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{file.name}</p>
+                <p className="nb-file-meta text-[12px] text-slate-400">{humanSize(file.size)}</p>
               </div>
               <button
                 type="button"

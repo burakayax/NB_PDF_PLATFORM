@@ -1,4 +1,5 @@
 import { touchifyDropText } from "../../lib/touchCopy";
+import { FileListHead } from "../common/FileListHead";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -349,16 +350,13 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
 
           {files.length > 0 && (
             <>
-              <div className="mt-4 mb-2 flex items-center justify-between px-1">
-                <span className="text-[12px] font-semibold text-slate-300">
-                  {files.length} {tr ? "dosya" : "files"}
-                  {doneFiles.length > 0 && <span className="ml-1.5 text-emerald-300">· {doneFiles.length} {tr ? "tamam" : "done"}</span>}
-                </span>
+              <FileListHead count={files.length} language={language}>
+                {doneFiles.length > 0 && <span className="ml-auto text-[13px] font-semibold text-emerald-300">{doneFiles.length} {tr ? "tamam" : "done"}</span>}
                 <button type="button" onClick={clearAll} disabled={running}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50">
                   <Trash2 className="h-3.5 w-3.5" />{tr ? "Tümünü sil" : "Clear all"}
                 </button>
-              </div>
+              </FileListHead>
               {op === "translate" && (
                 <p className="mb-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-300">
                   {tr
@@ -368,14 +366,14 @@ export function AiBatchTool({ language, accessToken, onLogin, onUpgrade, comingS
               )}
               <ul className="space-y-2">
                 {files.map((f) => (
-                  <li key={f.id} className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+                  <li key={f.id} className="nb-file-card rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-fuchsia-300">
+                      <span className="nb-file-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-fuchsia-300">
                         {f.status === "reading" || f.status === "processing" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-slate-100">{f.file.name}</p>
-                        <p className="text-[12px]">{statusChip(f)}</p>
+                        <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{f.file.name}</p>
+                        <p className="nb-file-meta text-[12px]">{statusChip(f)}</p>
                       </div>
                       {!running && (
                         <button type="button" onClick={() => remove(f.id)} className="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"><X className="h-4 w-4" /></button>

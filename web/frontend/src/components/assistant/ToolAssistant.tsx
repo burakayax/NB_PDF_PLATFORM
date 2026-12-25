@@ -19,6 +19,7 @@ import { SITE_PAGES, targetHref, targetKind, targetSectionId } from "../../lib/l
 import { NOT_OFFERED, type TopicId } from "../../lib/toolFinder/lexicon";
 import { SITUATIONS } from "../../lib/toolFinder/situations";
 import { RobotMascot } from "./RobotMascot";
+import { FollowUsRow } from "../common/FollowUsRow";
 import { useHeaderSlot } from "./useHeaderSlot";
 import { useTuckAway } from "./useTuckAway";
 import "./assistant.css";
@@ -31,7 +32,7 @@ const TEASER_MS = 12000;
 
 type Mode = "closed" | "teaser" | "open";
 type Action = { label: string; run: () => void };
-type Message = { id: number; from: "user" | "bot"; text: string; toolIds?: string[]; action?: Action };
+type Message = { id: number; from: "user" | "bot"; text: string; toolIds?: string[]; action?: Action; social?: boolean };
 
 export type ToolAssistantProps = {
   language: "tr" | "en";
@@ -102,8 +103,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
       timer = window.setTimeout(() => {
         if (readSeen()) return;
         markSeen();
-        // Telefonda tam pencere sayfayı kapatır (arama motorları da cezalandırır): küçük bir balon açılır.
-        const narrow = window.matchMedia("(max-width: 639px)").matches;
+        // Telefonda (dik ya da yatay: kısa ekran) tam pencere sayfayı kapatır (arama motorları da cezalandırır): küçük bir balon açılır.
+        const narrow = window.matchMedia("(max-width: 639px), (max-height: 520px)").matches;
         setMode((m) => (m === "closed" ? (narrow ? "teaser" : "open") : m));
       }, AUTO_OPEN_MS);
     };
@@ -184,6 +185,8 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
 
   const topicReply = (topic: TopicId): Omit<Message, "id" | "from"> => {
     switch (topic) {
+      case "social":
+        return { text: tr ? "PDF Platform sosyal medyada! Size en yakın olanı seçin:" : "PDF Platform is on social media! Pick your favourite:", social: true };
       case "greeting":
         return { text: tr ? "Merhaba! Dosyanızla ne yapmak istediğinizi bir cümleyle yazın, doğru aracı göstereyim." : "Hello! Tell me in one sentence what you want to do with your file and I'll point you to the right tool." };
       case "thanks":
@@ -303,7 +306,7 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
     );
   };
 
-  const title = tr ? "Araç Asistanı" : "Tool Assistant";
+  const title = tr ? "PDF Platform Araç Asistanı" : "PDF Platform Tool Assistant";
 
   const teaser = (className: string) => (
     <div className={`nb-assistant-in flex w-[220px] items-start gap-1 rounded-2xl border border-white/15 bg-slate-900 py-2 pl-3 pr-1 shadow-xl ${className}`}>
@@ -357,9 +360,15 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
           </header>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3" aria-live="polite">
-            <p className="w-fit max-w-[92%] rounded-2xl rounded-tl-sm bg-white/[0.07] px-3 py-2 text-[13.5px] leading-snug">
-              {tr ? "Merhaba, hoş geldiniz! 👋 Dosyanızla ne yapmak istiyorsunuz?" : "Hi, welcome! 👋 What would you like to do with your file?"}
-            </p>
+            <div className="rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-fuchsia-500/20 px-4 py-4 text-center">
+              <p className="text-[19px] font-black leading-tight text-white">{tr ? "Hoş geldiniz! ✨" : "Welcome! ✨"}</p>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-slate-200">
+                {tr
+                  ? "Ne yapmak istediğinizi bir cümleyle söyleyin, doğru aracı saniyeler içinde önünüze getireyim."
+                  : "Just tell me what you want to do with your file, and I'll bring you the right tool in seconds."}
+              </p>
+              <p className="mt-2.5 text-[13px] font-bold text-cyan-200">{tr ? "Bugün ne yapalım?" : "What shall we do today?"}</p>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {QUICK.map((q) => (
                 <button key={q.id} type="button" onClick={() => pickQuick(q.id, q[language])} className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-[12.5px] font-semibold text-cyan-100 transition hover:bg-cyan-400/20">
@@ -375,6 +384,7 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
               ) : (
                 <div key={m.id} className="space-y-2">
                   <p className="w-fit max-w-[92%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-white/[0.07] px-3 py-2 text-[13.5px] leading-snug">{m.text}</p>
+                  {m.social ? <FollowUsRow language={language} showAll /> : null}
                   {m.toolIds?.map(card)}
                   {m.action ? (
                     <button type="button" onClick={m.action.run} className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-[12.5px] font-bold text-cyan-300 hover:bg-white/10">
@@ -400,9 +410,9 @@ export function ToolAssistant({ language, onOpenTool, onContact, onOpenPrivacy, 
               <SendHorizontal className="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
-          <p className="px-3 pb-2 text-[11px] leading-snug text-slate-500">
+          <p className="px-4 pb-2.5 text-center text-[11.5px] leading-snug text-amber-300">
             {tr
-              ? "Anlayamadığım sorular, robotu geliştirmek için isimsiz kaydedilir. Lütfen kişisel bilgi yazmayın."
+              ? "Yanıtlayamadığım soruları, kendimi geliştirmek için adınız olmadan kaydediyorum. Lütfen kişisel bilgilerinizi yazmayın."
               : "Questions I can't answer are saved anonymously to improve the assistant. Please don't type personal information."}
           </p>
         </section>

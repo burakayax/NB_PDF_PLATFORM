@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Language } from "../../i18n/landing";
 import { ToolUploadPanel } from "../common/ToolUploadPanel";
+import { SplitModeCards } from "./SplitModeCards";
 import { ToolHowTo } from "../common/ToolHowTo";
 import { ToolResultPanel } from "../common/ToolResultPanel";
 import { getToolSeo, useToolSeoReady } from "../../seo/toolSeoRuntime";
@@ -25,8 +26,6 @@ import {
   deletePages,
   reorderPages,
   splitPagesToZip,
-  splitEveryNToZip,
-  splitBySizeToZip,
   getPdfPageCount,
   pdfBytesToBlob,
   zipBytesToBlob,
@@ -81,11 +80,7 @@ export function GuestPageToolCore({
   const [pageRotations, setPageRotations] = useState<Record<number, number>>({});
   const [pageOrder, setPageOrder] = useState<number[]>([]);
   // AYIR modu: "single" = seçili sayfalar tek PDF; "separate" = her sayfa ayrı, ZIP.
-  const [splitMode, setSplitMode] = useState<"single" | "separate" | "every" | "size">("single");
-  // «Her N sayfada bir» ve «Boyuta göre» kipleri sayfa seçimi gerektirmez.
-  const [everyN, setEveryN] = useState("2");
-  const [maxMb, setMaxMb] = useState("5");
-  const splitSecimsiz = mode === "split" && (splitMode === "every" || splitMode === "size");
+  const [splitMode, setSplitMode] = useState<"single" | "separate">("single");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Bilgilendirici (hata değil) bildirim — ör. "PDF zaten tek sayfa".
@@ -102,9 +97,7 @@ export function GuestPageToolCore({
         : mode === "split"
           ? splitMode === "separate"
             ? "sayfalar.zip"
-            : splitSecimsiz
-              ? "bolunmus.zip"
-              : "secili-sayfalar.pdf"
+            : "secili-sayfalar.pdf"
           : "duzenlenmis.pdf";
   const resultIsZip = result?.filename.endsWith(".zip") ?? false;
 
@@ -211,16 +204,6 @@ export function GuestPageToolCore({
         return;
       }
       del0 = pages1.map((p) => p - 1);
-    } else if (mode === "split" && splitSecimsiz) {
-      // Sayfa seçimi gerekmez; sayı alanı doğrulanır.
-      if (splitMode === "every" && !(Math.floor(Number(everyN)) >= 1)) {
-        setError(tr ? "Kaç sayfada bir bölüneceğini yazın (en az 1)." : "Enter how many pages per file (at least 1).");
-        return;
-      }
-      if (splitMode === "size" && !(Number(maxMb.replace(",", ".")) >= 0.02)) {
-        setError(tr ? "En çok kaç MB olacağını yazın (en az 0,02)." : "Enter the maximum size in MB (at least 0.02).");
-        return;
-      }
     } else if (mode === "split") {
       const pages1 = expandPagesString(pagesText, pageCount, language) ?? [];
       if (pages1.length === 0) {
@@ -238,12 +221,6 @@ export function GuestPageToolCore({
       let blob: Blob;
       if (mode === "rotate") blob = pdfBytesToBlob(await rotatePdf(src, rot0));
       else if (mode === "delete") blob = pdfBytesToBlob(await deletePages(src, del0));
-      else if (mode === "split" && splitMode === "every")
-        blob = zipBytesToBlob(await splitEveryNToZip(src, Math.floor(Number(everyN)), "parca"));
-      else if (mode === "split" && splitMode === "size")
-        blob = zipBytesToBlob(
-          await splitBySizeToZip(src, Math.round(Number(maxMb.replace(",", ".")) * 1024 * 1024), "parca"),
-        );
       else if (mode === "split")
         blob =
           splitMode === "separate"
@@ -308,8 +285,6 @@ export function GuestPageToolCore({
   const hasSelection =
     mode === "rotate"
       ? Object.values(pageRotations).some((d) => d % 360 !== 0)
-      : mode === "split" && splitSecimsiz
-        ? pageCount > 0
         : mode === "delete" || mode === "split"
         ? (expandPagesString(pagesText, pageCount, language) ?? []).length > 0
         : pageOrder.length === pageCount && pageOrder.some((p, i) => p !== i + 1);
@@ -347,22 +322,22 @@ export function GuestPageToolCore({
 
       {/* Seçili dosya satırı (merge'deki dosya listesi gibi) */}
       {file && (
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cyan-300">
-            <FileText className="h-4 w-4" />
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-cyan-400/30 bg-cyan-500/[0.07] px-4 py-4">
+          <span className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg">
+            <FileText className="h-7 w-7" />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-slate-100">{file.name}</p>
-            <p className="text-[12px] text-slate-400">
+          <div className="min-w-[200px] flex-1">
+            <p className="line-clamp-2 break-words text-[17px] font-bold leading-snug text-white">{file.name}</p>
+            <p className="mt-1 text-[14px] font-semibold text-cyan-200">
               {pageCount} {tr ? "sayfa" : "pages"}
               {hasSelection ? (tr ? " · düzenlendi ✓" : " · edited ✓") : ""}
             </p>
           </div>
-          {pageCount > 0 && !splitSecimsiz && (
+          {pageCount > 0 && (
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl sm:flex-none px-4 py-2.5 text-[15px] font-bold transition ${
                 hasSelection
                   ? "border border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09]"
                   : "bg-cyan-500/20 text-cyan-100 ring-1 ring-cyan-400/50 hover:bg-cyan-500/30"
@@ -375,10 +350,10 @@ export function GuestPageToolCore({
           <button
             type="button"
             onClick={reset}
-            className="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
+            className="shrink-0 rounded-lg p-2.5 text-slate-300 transition hover:bg-red-500/10 hover:text-red-400"
             aria-label={tr ? "Kaldır" : "Remove"}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-5 w-5" />
           </button>
         </div>
       )}
@@ -407,61 +382,12 @@ export function GuestPageToolCore({
           Dört kısa düğme + altında YALNIZ seçili kipin açıklaması: az yer kaplar. */}
       {mode === "split" && file && pageCount > 0 && (
         <div className="mt-4" data-testid="split-mode-picker">
-          <p className="mb-2 text-[12.5px] font-semibold text-slate-300">{tr ? "Nasıl bölünsün?" : "How should it be split?"}</p>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-white/[0.02] p-1 sm:grid-cols-4">
-            {(
-              [
-                ["single", tr ? "Tek PDF" : "Single PDF"],
-                ["separate", tr ? "Ayrı dosyalar" : "Separate files"],
-                ["every", tr ? "Eşit parçalar" : "Equal parts"],
-                ["size", tr ? "Boyuta göre" : "By size"],
-              ] as const
-            ).map(([kip, etiket]) => (
-              <button
-                key={kip}
-                type="button"
-                onClick={() => setSplitMode(kip)}
-                aria-pressed={splitMode === kip}
-                className={`rounded-lg px-2 py-2 text-[12.5px] font-semibold leading-tight transition ${
-                  splitMode === kip
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white ring-1 ring-white/20"
-                    : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                }`}
-              >
-                {etiket}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[12px] leading-snug text-slate-400">
-            {splitMode === "single"
-              ? tr ? "Seçtiğiniz sayfalar tek bir PDF dosyasında birleşir." : "Selected pages are merged into one PDF file."
-              : splitMode === "separate"
-                ? tr ? "Seçtiğiniz her sayfa ayrı bir PDF olur; hepsi tek ZIP olarak iner." : "Each selected page becomes its own PDF, all delivered in one ZIP."
-                : splitMode === "every"
-                  ? tr ? "Tüm PDF, yazdığınız sayfa sayısına göre bölünür; artan sayfalar son dosyaya kalır. Hepsi tek ZIP olarak iner." : "The whole PDF is split by the page count you type; leftover pages go into the last file. Everything downloads as one ZIP."
-                  : tr ? "Tüm PDF, her parça yazdığınız MB sınırını aşmayacak şekilde bölünür. Parçalar ZIP olarak iner." : "The whole PDF is split so each part stays under the MB limit you type. Parts download as a ZIP."}
-          </p>
-          {splitSecimsiz && (
-            <label className="mt-2 flex items-center gap-2 text-[13px] text-slate-200">
-              <span>
-                {splitMode === "every"
-                  ? tr ? "Her dosyada kaç sayfa olsun?" : "How many pages per file?"
-                  : tr ? "En çok kaç MB:" : "Maximum MB:"}
-              </span>
-              <input
-                type="number"
-                min={splitMode === "every" ? 1 : 0.02}
-                step={splitMode === "every" ? 1 : 0.1}
-                value={splitMode === "every" ? everyN : maxMb}
-                onChange={(e) => (splitMode === "every" ? setEveryN(e.target.value) : setMaxMb(e.target.value))}
-                className="w-24 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-[13px] text-white"
-              />
-            </label>
-          )}
+          <p className="mb-3 text-center text-[19px] font-extrabold tracking-tight text-white">{tr ? "Seçtiğiniz sayfaları nasıl almak istersiniz?" : "How would you like to get your selected pages?"}<span className="mx-auto mt-1.5 block h-1 w-12 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500" /></p>
+          <SplitModeCards value={splitMode} onChange={setSplitMode} language={language} />
         </div>
       )}
 
-      {file && pageCount > 0 && !hasSelection && !splitSecimsiz && (
+      {file && pageCount > 0 && !hasSelection && (
         <p className="mt-3 text-[12.5px] leading-snug text-amber-300">{selectorHint}</p>
       )}
 

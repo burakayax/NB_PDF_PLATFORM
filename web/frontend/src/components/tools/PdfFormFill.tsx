@@ -238,8 +238,8 @@ export function PdfFormFill({
     <div className="w-full">
       <div className="mb-3 flex items-center gap-2 text-[13px] text-slate-400">
         <FileText className="h-4 w-4 shrink-0 text-cyan-300" />
-        <span className="truncate">{fileName}</span>
-        <span className="shrink-0 text-slate-400">
+        <span className="nb-file-name truncate">{fileName}</span>
+        <span className="nb-file-meta shrink-0 text-slate-400">
           · {doldurulabilir.length} {t.fields}
         </span>
       </div>

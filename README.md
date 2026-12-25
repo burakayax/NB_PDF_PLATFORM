@@ -138,5 +138,5 @@ Migration history lives in `web/api/prisma/migrations/`. Always commit migration
 
 ## Lisans / License
 
-Bu proje **MIT License** ile lisanslanmıştır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.  
-This project is licensed under the **MIT License** — see [LICENSE](LICENSE).
+Bu proje **tüm hakları saklıdır** (all rights reserved) kapsamındadır; izinsiz kullanılamaz. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.  
+This project is **all rights reserved**; it may not be used without permission — see [LICENSE](LICENSE).

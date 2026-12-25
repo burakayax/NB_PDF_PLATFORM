@@ -10,7 +10,7 @@ const LONG_SIDE = 3508;
 export async function pdfPagesToImages(file: File, max: number): Promise<File[]> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.mjs?url")).default;
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
   try {
     const doc = await task.promise;
     const out: File[] = [];

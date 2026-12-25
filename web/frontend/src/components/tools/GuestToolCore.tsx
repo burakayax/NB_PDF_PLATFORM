@@ -135,7 +135,7 @@ function FileRow({
         boxShadow: "0 10px 30px -12px rgba(34,211,238,0.6)",
         cursor: "grabbing",
       }}
-      className={`flex items-center gap-2 rounded-xl border bg-white/[0.03] px-3 py-2.5 ${bad ? "border-amber-400/30 bg-amber-500/[0.06]" : "border-white/[0.08]"}`}
+      className={`nb-file-card flex items-center gap-2 rounded-xl border bg-white/[0.03] px-3 py-2.5 ${bad ? "border-amber-400/30 bg-amber-500/[0.06]" : "border-white/[0.08]"}`}
     >
       {!isImages && filesLength > 1 && (
         <button
@@ -148,12 +148,12 @@ function FileRow({
           <GripVertical className="h-4 w-4" />
         </button>
       )}
-      <span className={`h-9 w-9 shrink-0 items-center justify-center rounded-lg ${bad ? "flex" : "flex max-sm:hidden"} ${f.status === "locked" ? "bg-amber-500/10 text-amber-300" : bad ? "bg-red-500/10 text-red-300" : "bg-white/[0.06] text-cyan-300"}`}>
+      <span className={`nb-file-icon h-9 w-9 shrink-0 items-center justify-center rounded-lg ${bad ? "flex" : "flex max-sm:hidden"} ${f.status === "locked" ? "bg-amber-500/10 text-amber-300" : bad ? "bg-red-500/10 text-red-300" : "bg-white/[0.06] text-cyan-300"}`}>
         {f.status === "checking" ? <Loader2 className="h-4 w-4 animate-spin" /> : f.status === "locked" ? <Lock className="h-4 w-4" /> : bad ? <AlertTriangle className="h-4 w-4" /> : isImages ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-slate-100">{f.file.name}</p>
-        <p className={`text-[12px] ${bad ? "text-amber-300 font-medium" : "text-slate-400"}`}>
+        <p className="nb-file-name truncate text-[13px] font-medium text-slate-100">{f.file.name}</p>
+        <p className={`nb-file-meta text-[12px] ${bad ? "text-amber-300 font-medium" : "text-slate-400"}`}>
           {f.status === "locked" ? (
             <>
               {tr ? "Şifre korumalı — " : "Password-protected — "}
@@ -418,10 +418,10 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
     const ready = okList.length >= minFiles && !totalSizeError;
     return (
       <div ref={stageRef} className="nbs space-y-2.5" {...fileDrop(addFiles, busy)}>
-        <div className="nbs-bar nbs-bar--wide">
+        <div className="nbs-bar nbs-bar--wide nbs-bar--sum">
           <div className="nbs-bar__text">
             <p className="nbs-bar__name">
-              {files.length} {tr ? "dosya" : "files"}
+              <span className="nb-count">{files.length}</span> {tr ? "Dosya Eklendi" : "Files Added"}
               {badCount > 0 && <span className="text-amber-300"> · {badCount} {tr ? "sorunlu" : "with issues"}</span>}
               {checkingCount > 0 && <span className="nbs-bar__meta"> · {tr ? "denetleniyor…" : "checking…"}</span>}
             </p>
@@ -504,7 +504,7 @@ export function GuestToolCore({ tool, language, autoDetect, onRegister, filesSta
         <div className="mt-4 mb-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5">
           <div className="grid grid-cols-1 items-center justify-items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] sm:justify-start sm:justify-self-start">
-              <span className="font-bold text-white">{files.length} {tr ? "dosya" : "files"}</span>
+              <span className="flex items-center gap-2 text-[17px] font-bold text-white"><span className="nb-count">{files.length}</span>{language === "tr" ? "Dosya Eklendi" : "Files Added"}</span>
               {okList.length > 0 && (
                 <span className="inline-flex items-center gap-1 text-emerald-300"><Check className="h-3.5 w-3.5" />{okList.length} {tr ? "geçerli" : "valid"}</span>
               )}

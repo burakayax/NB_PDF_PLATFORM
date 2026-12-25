@@ -20,8 +20,8 @@
  */
 
 /*ROTALAR:BASLA*/
-const BILINEN_TAM = ["/","/fotograf","/video","/login","/register","/forgot-password","/about","/terms","/privacy","/kvkk","/workspace","/nbadmin","/admin","/team-invite","/pricing","/contact","/pdf-api","/blog","/taramalarim","/login-success","/login-error","/google-signup","/index.html","/reset-password","/verify-email","/hesap/profil","/hesap/api","/hesap/abonelik","/hesap/ekip"];
-const BILINEN_ONEK = ["/legal/","/admin/","/invite/","/fake-payment","/pdf-api/","/blog/","/hesap/","/imzala/","/tools/","/api/","/payment","/workspace/"];
+const BILINEN_TAM = ["/","/fotograf","/video","/login","/register","/forgot-password","/about","/terms","/privacy","/kvkk","/workspace","/nbadmin","/admin","/team-invite","/pricing","/contact","/blog","/taramalarim","/login-success","/login-error","/google-signup","/index.html","/reset-password","/verify-email","/hesap/profil","/hesap/api","/hesap/abonelik","/hesap/ekip"];
+const BILINEN_ONEK = ["/legal/","/admin/","/invite/","/fake-payment","/blog/","/hesap/","/imzala/","/tools/","/api/","/payment","/workspace/"];
 /*ROTALAR:BITIS*/
 
 /**

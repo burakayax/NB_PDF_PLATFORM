@@ -87,7 +87,6 @@ export async function sendTeamInviteEmail(params: {
     "Tüm PDF araçlarına tam erişim",
     "Yapay zekâ araçları — özetle, veri çıkar, çeviri, karşılaştır",
     "Toplu işlem (batch) ve büyük dosya desteği",
-    "Geliştirici API erişimi",
     "Ekip yönetimi ve merkezi faturalama",
     "Kurumsal güvenlik standartları",
   ];
@@ -220,7 +219,7 @@ export async function sendSubscriptionExpiryWarningEmail(params: {
 
   const consequences = [
     "Tüm ekip üyeleri yapay zekâ araçlarına (özetle, veri çıkar, çeviri) erişimini kaybeder",
-    "Toplu işlem, büyük dosya ve geliştirici API erişimi devre dışı kalır",
+    "Toplu işlem ve büyük dosya desteği devre dışı kalır",
     "Ekip ücretsiz plana döner — temel PDF araçları çalışmaya devam eder",
   ];
 

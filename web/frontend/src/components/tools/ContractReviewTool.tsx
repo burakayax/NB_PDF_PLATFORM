@@ -53,6 +53,7 @@ import { CONTRACT_CONSENT_VERSION } from "../../lib/aiCredits";
 import { AiCreditBadge, creditBalance, monthlyLeft } from "./AiCreditBadge";
 import { TopUpModal } from "./TopUpModal";
 import { DropMenu } from "./photo/fields";
+import { safeExternalUrl } from "../../lib/safeUrl";
 
 /** Detaylı denetimde kullanılabilen kredi: satın alınan kredi ya da (demo hesabında) demo için ayrılan hak. */
 const deepBalance = (q: AiQuota): number => Math.max(creditBalance(q), q.demo?.deepRemaining ?? 0);
@@ -438,8 +439,8 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
                   <p className="mt-2 text-[13px] text-slate-300">{reading}</p>
                 ) : text && file ? (
                   <>
-                    <p className="mt-2 truncate text-[14px] font-semibold text-white">{file.name}</p>
-                    <p className="mt-0.5 text-[12px] text-slate-400">{pageCount} sayfa okundu · başka belge seçmek için tıklayın</p>
+                    <p className="nb-file-name mt-2 truncate text-[14px] font-semibold text-white">{file.name}</p>
+                    <p className="nb-file-meta mt-0.5 text-[12px] text-slate-400">{pageCount} sayfa okundu · başka belge seçmek için tıklayın</p>
                   </>
                 ) : (
                   <>
@@ -823,7 +824,7 @@ function ReportView(props: {
         {r.meta.lawCheck.sources.length > 0 && (
           <details className="mt-2">
             <summary className="cursor-pointer text-[12px] font-semibold text-fuchsia-300">Taranan resmî kaynaklar ({r.meta.lawCheck.sources.length})</summary>
-            <ul className="mt-2 space-y-1">{r.meta.lawCheck.sources.slice(0, 20).map((s, i) => <li key={i}><a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-slate-400 underline-offset-2 hover:text-white hover:underline">{s.title || s.url}</a></li>)}</ul>
+            <ul className="mt-2 space-y-1">{r.meta.lawCheck.sources.slice(0, 20).map((s, i) => <li key={i}><a href={safeExternalUrl(s.url)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-slate-400 underline-offset-2 hover:text-white hover:underline">{s.title || s.url}</a></li>)}</ul>
           </details>
         )}
         {r.assumptions.length > 0 && (

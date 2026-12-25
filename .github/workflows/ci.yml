@@ -11,6 +11,7 @@ on:
       - "_screenshots/**"
   pull_request:
     branches: [main, master, calismaAlani]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Aynı dalda üst üste push gelince eski (artık önemsiz) çalışma iptal edilir → dakika tasarrufu.
 # `main` HARİÇ: deploy'u taşıyan çalışma yarıda kesilmesin.
@@ -18,6 +19,10 @@ concurrency:
   # main'de her çalışma kendi grubunda: takılı kalan bir çalışma sonrakileri engellemesin (iptal yine yok).
   group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# En az yetki: bu iş akışı depoya yazmaz; GITHUB_TOKEN yalnız okuma yapar.
+permissions:
+  contents: read
 
 jobs:
   # ─── Değişen dosya denetimi ──────────────────────────────────────────────────
@@ -29,31 +34,63 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.f.outputs.code }}
+      fe: ${{ steps.f.outputs.fe }}
+      api: ${{ steps.f.outputs.api }}
+      py: ${{ steps.f.outputs.py }}
+      pw: ${{ steps.pw.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      # Dakika tasarrufu: PR'da yalnız DEĞİŞEN alanın (arayüz / sunucu / Python) kontrolleri koşar.
+      # main'e push'ta (yayın kapısı) HER ZAMAN hepsi koşar; deploy hepsinin yeşil olmasını ister.
+      # Emin olunamazsa (bilinmeyen/ortak dosya, iş akışı değişikliği, hata) hepsi koşar.
       - id: f
         env:
           EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
+          all() { echo "code=true" >> "$GITHUB_OUTPUT"; echo "fe=true" >> "$GITHUB_OUTPUT"; echo "api=true" >> "$GITHUB_OUTPUT"; echo "py=true" >> "$GITHUB_OUTPUT"; }
+          none() { echo "code=false" >> "$GITHUB_OUTPUT"; echo "fe=false" >> "$GITHUB_OUTPUT"; echo "api=false" >> "$GITHUB_OUTPUT"; echo "py=false" >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" != "pull_request" ]; then all; exit 0; fi
+          # Taslak PR birleştirilemez: "Hazır" yapılana kadar ağır kontroller beklesin.
+          if [ "$DRAFT" = "true" ]; then echo "Taslak PR; kontroller Hazır yapılınca koşacak."; none; exit 0; fi
+          files=$(git diff --name-only HEAD^1 HEAD) || { all; exit 0; }
+          [ -n "$files" ] || { all; exit 0; }
+          fe=false; api=false; py=false; other=false; code=false
+          while IFS= read -r f; do
+            case "$f" in
+              *.md|docs/*|"sosyal medya/"*|_screenshots/*) ;;
+              web/frontend/*) fe=true; code=true ;;
+              web/api/*) api=true; code=true ;;
+              web/backend/*|src/*|requirements*.txt|pyproject.toml) py=true; code=true ;;
+              *) other=true; code=true ;;
+            esac
+          done <<< "$files"
+          if [ "$other" = "true" ]; then all; exit 0; fi
+          if [ "$code" = "false" ]; then echo "Yalnız belge değişti; ağır kontroller atlanıyor."; none; exit 0; fi
           echo "code=true" >> "$GITHUB_OUTPUT"
-          [ "$EVENT" = "pull_request" ] || exit 0
-          files=$(git diff --name-only HEAD^1 HEAD) || exit 0
-          [ -n "$files" ] || exit 0
-          # Belge dışında en az bir dosya varsa kod değişmiş sayılır.
-          if echo "$files" | grep -v -E '\.md$|^docs/|^sosyal medya/|^_screenshots/' | grep -q .; then
-            exit 0
+          echo "fe=$fe" >> "$GITHUB_OUTPUT"; echo "api=$api" >> "$GITHUB_OUTPUT"; echo "py=$py" >> "$GITHUB_OUTPUT"
+          echo "Değişen alanlar -> arayüz:$fe sunucu:$api python:$py"
+
+      # Playwright imaj etiketi kilit dosyasından okunur (tek kaynak). Eskiden ayrı bir işti;
+      # her iş dakikayı yukarı yuvarladığı için buraya katıldı.
+      - id: pw
+        run: |
+          version=$(node -p "require('./web/frontend/package-lock.json').packages['node_modules/@playwright/test'].version")
+          if [ -z "$version" ]; then
+            echo "package-lock.json icinde @playwright/test surumu bulunamadi." >&2
+            exit 1
           fi
-          echo "Yalnız belge değişti; ağır kontroller atlanıyor."
-          echo "code=false" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Playwright $version -> mcr.microsoft.com/playwright:v$version-noble"
 
   # ─── Python Güvenlik Taraması ────────────────────────────────────────────────
   python-security:
     name: Python Security Scan
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.py == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -110,11 +147,18 @@ jobs:
           with open("audit-report.json") as f:
               report = json.load(f)
 
+          # Bilincli kabul edilen bulgular (gerekce zorunlu; duzeltme gelince SIL):
+          # CVE-2026-137940 — pillow ImageMath tamsayi bolme hatasi. Depoda ImageMath HIC kullanilmiyor
+          # (grep ile dogrulandi, 2026-12-24) ve pillow'un yayinlanmis duzeltme surumu yok (13.0.0 en yeni).
+          ACCEPTED = {"CVE-2026-137940"}
+
           critical_high = []
           for dep in report.get("dependencies", []):
               for vuln in dep.get("vulns", []):
                   severity = vuln.get("fix_versions") and ""
                   aliases = vuln.get("aliases", [])
+                  if vuln.get("id") in ACCEPTED or ACCEPTED.intersection(aliases):
+                      continue
                   # pip-audit doesn't always include severity; check via id prefix or description
                   vid = vuln.get("id", "")
                   # Treat all findings as potential HIGH/CRITICAL since pip-audit flags exploitable vulns
@@ -130,13 +174,22 @@ jobs:
               print("No vulnerabilities found.")
           EOF
 
+      # Eskiden ayrı "Lint (Python)" işiydi (1 dk'lık iş ama dakika yukarı yuvarlanıyor); buraya katıldı.
+      # Tanımsız isim / sözdizimi hataları GERÇEK çalışma zamanı hatasıdır ve bloklar.
+      - name: Ruff - blocking checks (undefined names, syntax)
+        run: |
+          pip install ruff
+          ruff check web/backend/app src --select F821,E9
+      - name: Ruff - full report (advisory)
+        run: ruff check web/backend/app src || true
+
   # ─── Python Unit Testleri ─────────────────────────────────────────────────
   python-tests:
     name: Python Unit Tests
     # ubuntu-latest 26.04'e geçti ve o sürümde wkhtmltopdf paketi yok; testler tanıdık 24.04 ortamında koşar.
     runs-on: ubuntu-24.04
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.py == 'true'
     # Takılan test (ör. fork kilitlenmesi) deploy'u 40 dk bekletmesin — net hata ile dur.
     timeout-minutes: 35
     steps:
@@ -280,7 +333,7 @@ jobs:
     name: Node Security Scan (web/api)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.api == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -309,7 +362,7 @@ jobs:
     name: TypeScript Unit Tests (web/api)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.api == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -345,7 +398,7 @@ jobs:
     name: Node Security Scan (web/frontend)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.fe == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -377,7 +430,8 @@ jobs:
     name: Lint (web/api + web/frontend)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Yalnız tavsiye niteliğinde (continue-on-error): PR'larda koşmaz, main'de koşar.
+    if: needs.changes.outputs.code == 'true' && github.event_name == 'push'
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -403,31 +457,6 @@ jobs:
         working-directory: web/frontend
         run: npm run lint
 
-  lint-python:
-    name: Lint (Python)
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install ruff
-        run: pip install ruff
-
-      # Tanimsiz isim / sozdizimi hatalari GERCEK caliśma zamani hatasidir ve
-      # bloklar; diger bulgular yalnizca raporlanir.
-      - name: Blocking checks (undefined names, syntax)
-        run: ruff check web/backend/app src --select F821,E9
-
-      - name: Full report (advisory)
-        run: ruff check web/backend/app src || true
-
   # ─── PostgreSQL migration denetimi (üretim defteri) ──────────────────────
   # Üretim PostgreSQL'dir; SQLite testleri onu yakalamaz. Burada gerçek bir Postgres'te:
   #  A) defter boş veritabanına sorunsuz uygulanıyor mu,
@@ -437,7 +466,7 @@ jobs:
     name: PostgreSQL Migration Check (web/api)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.api == 'true'
     timeout-minutes: 10
     services:
       postgres:
@@ -503,7 +532,7 @@ jobs:
     name: TypeScript Type Check (web/api)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.api == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -531,7 +560,7 @@ jobs:
     name: Frontend Component Tests (web/frontend)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.fe == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -567,7 +596,7 @@ jobs:
     name: TypeScript Type Check (web/frontend)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.fe == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -604,41 +633,19 @@ jobs:
   #
   # Artık sürüm kilit dosyasından okunuyor: tek kaynak proje bağımlılığı, elle
   # eşitlenecek ikinci bir yer yok.
-  playwright-version:
-    name: Playwright sürümünü belirle
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    outputs:
-      version: ${{ steps.read.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Read Playwright version from lockfile
-        id: read
-        working-directory: web/frontend
-        run: |
-          version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
-          if [ -z "$version" ]; then
-            echo "package-lock.json icinde @playwright/test surumu bulunamadi." >&2
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Playwright $version -> mcr.microsoft.com/playwright:v$version-noble"
-
   # ─── Playwright E2E Testleri (UI davranış) ───────────────────────────────
   frontend-e2e:
     name: Frontend E2E Tests (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [changes, playwright-version]
-    if: needs.changes.outputs.code == 'true'
+    needs: changes
+    if: needs.changes.outputs.fe == 'true'
     # Resmi Playwright imajı: Chromium + tüm sistem bağımlılıkları HAZIR gelir.
     # Böylece her çalıştırmada ~170MB tarayıcı indirme/install adımı (ve onun
     # takılması) tamamen ortadan kalkar. Etiket artık elle yazılmıyor; yukarıdaki
     # iş onu kilit dosyasından okuyor, yani sürüm ikilemi bir daha yaşanmaz.
     container:
-      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.pw }}-noble
     steps:
       - uses: actions/checkout@v4
 
@@ -795,7 +802,7 @@ jobs:
 
       - name: Sentry deploy kaydı (nb-auth-api)
         if: env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: nb-global-studio-cv
@@ -808,7 +815,7 @@ jobs:
 
       - name: Sentry deploy kaydı (nb-pdf-api)
         if: env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: nb-global-studio-cv

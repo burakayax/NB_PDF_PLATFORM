@@ -10,7 +10,9 @@
  */
 import type { CornerPoints, Scanner as ScannerType } from "scanic";
 import { quadGecerli, cekimSonucuGuvenilir } from "./quadGecerlilik";
-import { warpPerspective, type WarpEnhance, type WarpQuad } from "./perspectiveWarp";
+import { warpPerspective, type WarpQuad } from "./perspectiveWarp";
+import { dortgenIncelt, type RQuad } from "./quadRefine";
+import { iyilestirCanvas } from "./documentEnhance";
 
 export type Pt = { x: number; y: number };
 /** Dört köşe SIRALI: sol-üst, sağ-üst, sağ-alt, sol-alt. */
@@ -210,15 +212,31 @@ export async function olcumAl(canvas: HTMLCanvasElement): Promise<Olcum | null> 
   return { quad: q, guven: o.guven };
 }
 
+/**
+ * Sinir ağı yanıt vermezse (ör. worker betiği engellendi, model inmedi) sonsuza dek
+ * beklemek yerine süre dolunca hata fırlatır; çağıranlar klasik dedektöre düşer.
+ * (Telefon denetiminde "Kenarlar bulunuyor…" ekranı dakikalarca takılı kalmıştı.)
+ */
+export const ML_ZAMAN_ASIMI_MS = 10_000;
+export function zamanAsimli<T>(is: Promise<T>, ms = ML_ZAMAN_ASIMI_MS): Promise<T> {
+  return new Promise<T>((coz, red) => {
+    const t = setTimeout(() => red(new Error("ml-zaman-asimi")), ms);
+    is.then(
+      (v) => { clearTimeout(t); coz(v); },
+      (e) => { clearTimeout(t); red(e); },
+    );
+  });
+}
+
 async function mlOlcum(s: ScannerType, canvas: HTMLCanvasElement): Promise<Olcum | null> {
   try {
-    const r = await s.scan(canvas, {
+    const r = await zamanAsimli(s.scan(canvas, {
       mode: "detect",
       detector: "ml",
       // Canlı TAKİP için eşik düşük tutulur (çerçeveyi kaybetmemek için);
       // otomatik ÇEKİM kararı ayrıca skora bakar, zayıf ölçümle çekim yapılmaz.
       ml: { ...ML_AYAR, minScore: 0.3, threaded: true },
-    });
+    }));
     if (r.success && r.corners) {
       return { quad: cornersToQuad(r.corners), guven: typeof r.score === "number" ? r.score : 0.5 };
     }
@@ -243,7 +261,7 @@ export async function isitScanner(): Promise<void> {
     const bos = document.createElement("canvas");
     bos.width = 256;
     bos.height = 256;
-    await s.scan(bos, { mode: "detect", detector: "ml", ml: { ...ML_AYAR, threaded: true } });
+    await zamanAsimli(s.scan(bos, { mode: "detect", detector: "ml", ml: { ...ML_AYAR, threaded: true } }), 20_000);
     mlHazir = true;
   } catch {
     mlHazir = false; // ısıtma başarısızsa klasik dedektörle devam edilir
@@ -261,11 +279,11 @@ async function detectDocumentQuadHam(
   // Canlıda kullanılmaz (yavaş); yalnız çekimde.
   if (useMl) {
     try {
-      const r = await s.scan(canvas, {
+      const r = await zamanAsimli(s.scan(canvas, {
         mode: "detect",
         detector: "ml",
         ml: { ...ML_AYAR, threaded: true },
-      });
+      }));
       if (r.success && r.corners) {
         const q = cornersToQuad(r.corners);
         const mlGuvenilir = cekimSonucuGuvenilir(q, canvas.width, canvas.height);
@@ -285,6 +303,62 @@ async function detectDocumentQuadHam(
   return classicalQuad(s, canvas);
 }
 
+/** Köşe inceltme için görüntüyü ≤800 px gri diziye çevirir. */
+function griKucuk(canvas: HTMLCanvasElement): { gri: Float32Array; w: number; h: number; olcek: number } | null {
+  const olcek = Math.min(1, 800 / Math.max(canvas.width, canvas.height));
+  const w = Math.max(8, Math.round(canvas.width * olcek));
+  const h = Math.max(8, Math.round(canvas.height * olcek));
+  const t = document.createElement("canvas");
+  t.width = w;
+  t.height = h;
+  const g = t.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(canvas, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  const gri = new Float32Array(w * h);
+  for (let i = 0; i < gri.length; i++) gri[i] = 0.299 * d[i * 4]! + 0.587 * d[i * 4 + 1]! + 0.114 * d[i * 4 + 2]!;
+  return { gri, w, h, olcek: w / canvas.width };
+}
+
+/**
+ * Bulunan köşeleri görüntüdeki GERÇEK kenarlara oturtur (sinir ağı köşeleri 50-150 px
+ * kaçırabiliyordu). Kenar desteği zayıfsa klasik dedektörün dörtgeni de denenir ve
+ * kenarlara daha iyi oturan seçilir (ör. kâğıt masayla aynı renkteyken sinir ağı şaşar).
+ * Herhangi bir hata/geçersiz sonuçta özgün dörtgen aynen döner.
+ */
+async function kenarlaraOturt(canvas: HTMLCanvasElement, q: Quad): Promise<Quad> {
+  try {
+    const k = griKucuk(canvas);
+    if (!k) return q;
+    const kucult = (x: Quad): RQuad => x.map((p) => ({ x: p.x * k.olcek, y: p.y * k.olcek })) as RQuad;
+    const buyut = (x: RQuad): Quad => x.map((p) => ({ x: p.x / k.olcek, y: p.y / k.olcek })) as Quad;
+    const ilk = dortgenIncelt(k.gri, k.w, k.h, kucult(q));
+    let secilen: Quad = buyut(ilk.quad);
+    let destek = ilk.ortalamaDestek;
+    if (ilk.ortalamaDestek < 0.8) {
+      const s = await getScanner();
+      const { kare, dx, dy } = dolguluKare(canvas);
+      const qc0 = await classicalQuad(s, kare);
+      if (qc0) {
+        const qc = dolguyuGeriAl(qc0, dx, dy, canvas.width, canvas.height);
+        const ikinci = dortgenIncelt(k.gri, k.w, k.h, kucult(qc));
+        if (ikinci.ortalamaDestek > ilk.ortalamaDestek + KLASIK_USTUNLUK) {
+          secilen = buyut(ikinci.quad);
+          destek = ikinci.ortalamaDestek;
+        }
+      }
+    }
+    // Sonuç makul bir belge değilse (çökmüş/kendini kesen) özgün sonuç korunur.
+    if (!cekimSonucuGuvenilir(secilen, canvas.width, canvas.height) && destek < 0.5) return q;
+    if (!quadGecerli(secilen, canvas.width, canvas.height)) return q;
+    return secilen;
+  } catch {
+    return q;
+  }
+}
+/** Klasik dedektörün dörtgeni, sinir ağınınkinden en az bu kadar daha iyi kenara oturuyorsa seçilir. */
+const KLASIK_USTUNLUK = 0.15;
+
 /** Çekim anında belge köşeleri; kadrajı dolduran sayfada kararlı olsun diye dolgulu karede çalışır. */
 export async function detectDocumentQuad(
   canvas: HTMLCanvasElement,
@@ -292,7 +366,8 @@ export async function detectDocumentQuad(
 ): Promise<Quad | null> {
   const { kare, dx, dy } = dolguluKare(canvas);
   const q = await detectDocumentQuadHam(kare, useMl);
-  return q ? dolguyuGeriAl(q, dx, dy, canvas.width, canvas.height) : null;
+  if (!q) return null;
+  return kenarlaraOturt(canvas, dolguyuGeriAl(q, dx, dy, canvas.width, canvas.height));
 }
 
 /**
@@ -311,43 +386,15 @@ export async function warpDocument(
       output: "canvas",
     });
     if (r.success && r.output instanceof HTMLCanvasElement) {
-      enhanceCanvasInPlace(r.output, enhance);
+      iyilestirCanvas(r.output, enhance);
       return r.output;
     }
   } catch {
     /* WASM yoksa/başarısızsa aşağıdaki CPU warp'a düş */
   }
-  return warpPerspective(canvas, quad as unknown as WarpQuad, enhance as WarpEnhance);
-}
-
-/** Warp edilmiş canvas'a gri / siyah-beyaz / otomatik (kontrast) iyileştirmeyi
- *  cihazda uygular (Scanic yalnız geometri yapar). `color` ise dokunmaz.
- *
- *  PERF: Eskiden ANA THREAD'de piksel-piksel JS döngüsüydü (12MP görüntüde ~48M
- *  işlem → belirgin donma, özellikle telefonda). Artık GPU-hızlandırmalı canvas
- *  `filter` kullanır (cropQuadFallback ile AYNI değerler → tutarlı görünüm) —
- *  ana thread'i bloklamaz. Filtre mevcut içeriğe geçici canvas üzerinden uygulanır
- *  (ctx.filter yalnız YENİ çizimlere etki eder). */
-function enhanceCanvasInPlace(canvas: HTMLCanvasElement, enhance: EnhanceMode): void {
-  if (enhance === "color") return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const filter =
-    enhance === "gray"
-      ? "grayscale(1)"
-      : enhance === "bw"
-        ? "grayscale(1) contrast(1.7) brightness(1.05)"
-        : "grayscale(0.15) contrast(1.25) brightness(1.12)"; // auto
-  const tmp = document.createElement("canvas");
-  tmp.width = canvas.width;
-  tmp.height = canvas.height;
-  const tctx = tmp.getContext("2d");
-  if (!tctx) return;
-  tctx.filter = filter;
-  tctx.drawImage(canvas, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.filter = "none";
-  ctx.drawImage(tmp, 0, 0);
+  const cpu = warpPerspective(canvas, quad as unknown as WarpQuad, "color");
+  iyilestirCanvas(cpu, enhance);
+  return cpu;
 }
 
 /**
@@ -371,12 +418,8 @@ export function cropQuadFallback(
   out.width = w;
   out.height = h;
   const ctx = out.getContext("2d");
-  if (ctx) {
-    if (enhance === "gray") ctx.filter = "grayscale(1)";
-    else if (enhance === "bw") ctx.filter = "grayscale(1) contrast(1.7) brightness(1.05)";
-    else if (enhance === "auto") ctx.filter = "grayscale(0.15) contrast(1.25) brightness(1.12)";
-    ctx.drawImage(canvas, minX, minY, w, h, 0, 0, w, h);
-  }
+  if (ctx) ctx.drawImage(canvas, minX, minY, w, h, 0, 0, w, h);
+  iyilestirCanvas(out, enhance);
   return out;
 }
 

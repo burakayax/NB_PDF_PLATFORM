@@ -29,3 +29,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** index.html başındaki betik: sayfa yönetim paneli (/nbadmin) ise true (ayrı yönetim uygulaması). */
+interface Window {
+  __nbAdminPwa?: boolean;
+}

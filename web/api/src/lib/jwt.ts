@@ -86,6 +86,7 @@ export function verifyAccessToken(token: string) {
   const payload = jwt.verify(
     token,
     env.JWT_ACCESS_SECRET,
+    { algorithms: ["HS256"] }, // algoritma sabit: 'none' / başka algoritma ile sahte token kabul edilmez
   ) as UserTokenPayload;
   if (payload.type !== "access") {
     throw new Error("Invalid access token.");
@@ -97,6 +98,7 @@ export function verifyRefreshToken(token: string) {
   const payload = jwt.verify(
     token,
     env.JWT_REFRESH_SECRET,
+    { algorithms: ["HS256"] }, // algoritma sabit: 'none' / başka algoritma ile sahte token kabul edilmez
   ) as UserTokenPayload;
   if (payload.type !== "refresh") {
     throw new Error("Invalid refresh token.");

@@ -122,7 +122,14 @@ async def _app_lifespan(app: FastAPI):
     shutdown_pdf_thread_pool(wait=True, cancel_futures=False)
 
 
+# GÜVENLİK: Üretimde otomatik API belgesi (/docs, /redoc, /openapi.json) kapalı — tüm uç
+# noktaların haritasını herkese açmamak için. Yerelde/testte açık kalır.
+_IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
+
 app = FastAPI(
+    docs_url=None if _IS_PRODUCTION else "/docs",
+    redoc_url=None if _IS_PRODUCTION else "/redoc",
+    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
     title="PDF PLATFORM Web API",
     version="1.0.0",
     description=(

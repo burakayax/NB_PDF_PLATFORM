@@ -299,8 +299,8 @@ export function buildLimitReachedEmail(vars: {
       badge: "PRO",
       title: "Pro",
       text: tr
-        ? `Ayda ${nf(R.monthlyOperationLimit)} sunucu işlemi, günlük sınır yok; toplu işlem ve API erişimi.`
-        : `${nf(R.monthlyOperationLimit)} server operations a month, no daily limit; batch processing and API access.`,
+        ? `Ayda ${nf(R.monthlyOperationLimit)} sunucu işlemi, günlük sınır yok; toplu işlem.`
+        : `${nf(R.monthlyOperationLimit)} server operations a month, no daily limit; batch processing.`,
     },
   ]);
   const cta = tr ? "Planları görün" : "View plans";

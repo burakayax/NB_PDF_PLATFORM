@@ -6,6 +6,7 @@ import { localizedPath } from "../../seo/enSlugs.mjs";
 import { CrawlableLink } from "../seo/CrawlableLink";
 import { ThemeToggle } from "./ThemeToggle";
 import { PaytrBadge } from "./PaytrBadge";
+import { API_PRODUCT_VISIBLE } from "../../lib/apiProduct";
 import { SocialIcon, socialLabelFromUrl, socialPlatformFromUrl } from "./socialIcons";
 
 /**
@@ -122,7 +123,7 @@ export function SiteFooter({
   const contact: FooterLink = { label: tr ? "İletişim" : "Contact", href: yol("/contact"), action: onContact };
   const company: FooterLink[] = [
     { label: tr ? "Fiyatlandırma" : "Pricing", href: yol("/pricing") },
-    { label: tr ? "Geliştirici API" : "Developer API", href: yol("/pdf-api") },
+    ...(API_PRODUCT_VISIBLE ? [{ label: tr ? "Geliştirici API" : "Developer API", href: yol("/pdf-api") }] : []),
     { label: "Blog", href: yol("/blog") },
     { label: tr ? "Hakkımızda" : "About", href: yol("/about"), action: onOpenAbout },
     contact,

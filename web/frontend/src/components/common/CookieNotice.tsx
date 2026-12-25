@@ -189,32 +189,31 @@ export function CookieNotice({
       ref={boxRef}
       className="fixed inset-x-0 bottom-0 z-[45] px-3 pb-3 sm:px-6"
     >
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 rounded-[20px] border border-white/[0.08] bg-nb-bg/95 p-3 sm:gap-3 shadow-[0_32px_80px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] backdrop-blur-xl sm:max-w-4xl sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:rounded-[24px] sm:p-6">
-        <div className="flex-1 flex flex-col">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-nb-accent sm:text-sm">{copy.title}</p>
-          <div id="cookie-notice-description" className="mt-1 max-h-[38px] overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] sm:mt-2 sm:max-h-none sm:overflow-y-visible sm:[mask-image:none]">
-            <p className="text-xs leading-relaxed text-nb-muted sm:text-sm sm:leading-7">{copy.description}</p>
-          </div>
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 rounded-2xl border border-white/[0.08] bg-nb-bg/95 p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] backdrop-blur-xl sm:max-w-3xl sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-3 max-sm:p-2.5">
+        <div className="flex-1" id="cookie-notice-description">
+          <p className="text-[12px] leading-snug text-nb-muted sm:text-[13px]">
+            <span className="font-bold text-nb-text">{copy.title}</span>{" — "}
+            <span>{copy.summary ?? copy.description}</span>{" "}
+            <button type="button" onClick={() => setShowCustomize(true)}
+              className="px-1 py-3.5 text-[12px] font-medium text-nb-text underline underline-offset-2 sm:px-0 sm:py-0 sm:text-[13px]">
+              {t.customize}
+            </button>
+            <span aria-hidden> · </span>
+            <button type="button" onClick={onOpenPrivacy} aria-label={copy.learnMore}
+              className="px-1 py-3.5 text-[12px] font-medium text-nb-text underline underline-offset-2 sm:px-0 sm:py-0 sm:text-[13px]">
+              {copy.learnMore}
+            </button>
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:min-w-[260px] sm:flex-col sm:items-end sm:gap-3">
+        <div className="grid shrink-0 grid-cols-2 gap-2 sm:w-[340px]">
           <button ref={primaryBtnRef} type="button" onClick={handleAcceptAll} aria-label={t.acceptAll}
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-gradient-to-b from-nb-primary-mid to-nb-primary px-4 text-xs font-semibold text-slate-950 shadow-[0_12px_32px_-8px_rgba(34,211,238,0.4)] transition duration-200 ease-out hover:brightness-110 sm:min-h-11 sm:rounded-xl sm:px-5 sm:text-sm">
+            className="inline-flex min-h-10 w-full items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-gradient-to-b from-nb-primary-mid to-nb-primary px-3 text-[12px] font-bold text-slate-950 transition hover:brightness-110 sm:text-[13px]">
             {t.acceptAll}
           </button>
           <button type="button" onClick={onAcceptNecessaryOnly} aria-label={t.acceptNecessary}
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-white/[0.1] bg-nb-panel/70 px-4 text-xs font-semibold text-nb-muted transition hover:text-nb-text sm:min-h-10 sm:rounded-xl sm:px-5 sm:text-sm">
+            className="inline-flex min-h-10 w-full items-center justify-center whitespace-nowrap rounded-lg border border-cyan-300/50 bg-cyan-400/[0.08] px-3 text-[12px] font-bold text-nb-text transition hover:bg-cyan-400/[0.16] sm:text-[13px]">
             {t.acceptNecessary}
           </button>
-          <div className="col-span-2 flex justify-center gap-4 sm:justify-end">
-            <button type="button" onClick={() => setShowCustomize(true)}
-              className="text-xs font-medium text-nb-muted transition hover:text-nb-text sm:text-sm">
-              {t.customize}
-            </button>
-            <button type="button" onClick={onOpenPrivacy} aria-label={copy.learnMore}
-              className="text-xs font-medium text-nb-muted transition hover:text-nb-text sm:text-sm">
-              {copy.learnMore}
-            </button>
-          </div>
         </div>
       </div>
     </div>
