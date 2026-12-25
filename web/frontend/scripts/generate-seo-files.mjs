@@ -1014,10 +1014,27 @@ function renderPrerenderHtml(baseUrl, routePath, lang) {
     </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Yönetim paneli (/nbadmin) AYRI uygulama olarak yüklenir: kendi manifest'i ve simgesi (index.html ile aynı mantık). -->
+    <script>
+      (function () {
+        var p = location.pathname;
+        var admin = p === "/nbadmin" || p.indexOf("/nbadmin/") === 0;
+        var l = document.createElement("link");
+        l.rel = "manifest";
+        l.href = admin ? "/admin.webmanifest" : "/manifest.webmanifest";
+        document.head.appendChild(l);
+        window.__nbAdminPwa = admin;
+      })();
+    </script>
     <meta name="application-name" content="${BRAND}" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      if (window.__nbAdminPwa) {
+        var a = document.querySelector('link[rel="apple-touch-icon"]');
+        if (a) a.setAttribute("href", "/icons/admin-apple-touch-icon.png");
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="${BRAND}" />
