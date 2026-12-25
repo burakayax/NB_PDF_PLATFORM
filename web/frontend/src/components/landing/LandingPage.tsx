@@ -5,6 +5,7 @@
   Galeri bileşeni: components/landing/ProductGallery.tsx
 */
 import { PromoStrip, PromoSpacer } from "./PromoStrip";
+import { useWowLayer } from "../common/motionBits";
 import { withAiMemberGate } from "../tools/withAiMemberGate";
 import { fillPlanTokens } from "../../lib/planCopy";
 import { isDocToolSlug } from "../../lib/docToolSlugs";
@@ -2594,6 +2595,7 @@ export function LandingPage({
   onScannerLogin,
   aiAllowed,
 }: LandingPageProps) {
+  useWowLayer();
   const { cms: cmsContent } = useSettings();
   const windowsDownloadUrl = getWindowsDownloadUrlFromCms(cmsContent);
 

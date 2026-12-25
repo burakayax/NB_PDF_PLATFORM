@@ -13,6 +13,7 @@ import { addOutput, trackPanel } from "../../lib/chain/store";
 import { normalizeToolSlug, slugFromPath } from "../../lib/chain/navigate";
 import { decidePrint, deviceClass, detectPrintEnv, type PrintDecision } from "../../lib/printPolicy";
 import { cancelPrint, printBlob } from "../../lib/printBlob";
+import { CountUp, CelebrationBurst, formatBytes } from "./motionBits";
 
 /**
  * TÜM araçların ortak "işlem bitti" ekranı.
@@ -56,6 +57,8 @@ export type ToolResultPanelProps = {
   extraActions?: ReactNode;
   /** true: «Yazdır» düğmesi hiçbir koşulda çıkmaz (video/ses kabuğu gibi). */
   hidePrint?: boolean;
+  /** true: gelişmiş açılış hareketi (kutlama, sayaç, sıralı giriş). Şimdilik yalnız deneme araçlarında. */
+  motionPlus?: boolean;
 };
 
 const L = {
@@ -184,6 +187,7 @@ export function ToolResultPanel({
   hideFileActions = false,
   extraActions,
   hidePrint = false,
+  motionPlus = false,
 }: ToolResultPanelProps) {
   const t = L[language] ?? L.tr;
   const reduceMotion = useReducedMotion();
@@ -392,9 +396,10 @@ export function ToolResultPanel({
   const btnOpen = `${btnGhost} border-sky-400/40 bg-sky-500/10 text-sky-100 hover:bg-sky-500/20`;
 
   return (
-    <div ref={panelRef} className="nb-result-panel overflow-hidden rounded-3xl border-2 border-emerald-400/60 shadow-[0_0_40px_-12px_rgba(16,185,129,0.55)] bg-gradient-to-b from-emerald-500/[0.08] to-transparent p-5 text-center sm:p-8">
+    <div ref={panelRef} className={`nb-result-panel ${motionPlus ? "nb-rp-plus" : ""} overflow-hidden rounded-3xl border-2 border-emerald-400/60 shadow-[0_0_40px_-12px_rgba(16,185,129,0.55)] bg-gradient-to-b from-emerald-500/[0.08] to-transparent p-5 text-center sm:p-8`}>
       <div className="nb-result-tick mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
         <Check className="h-8 w-8" />
+        {motionPlus ? <CelebrationBurst /> : null}
       </div>
       <p className="mt-4 flex items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-white">
         {typeof (heading ?? "") === "string" ? <WaveText text={String(heading ?? (isPdf ? t.ready : t.readyGeneric))} /> : heading}
@@ -404,6 +409,11 @@ export function ToolResultPanel({
         <span className="inline-flex max-w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-1.5" title={filename}>
           <FileText className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
           <span className="truncate text-[14px] font-semibold text-slate-200">{filename}</span>
+          {motionPlus ? (
+            <span className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-emerald-300">
+              <CountUp value={blob.size} format={formatBytes} />
+            </span>
+          ) : null}
         </span>
       </div>
       {(subtitle || !processedOnDevice) && (

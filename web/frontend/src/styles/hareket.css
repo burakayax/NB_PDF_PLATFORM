@@ -1,0 +1,152 @@
+/* HAREKET TURU (deneme) — şimdilik YALNIZ "PDF'den Word'e" aracı.
+   Kapsam: <html data-nb-motion="word"> (App.tsx) ve .nb-rp-plus (ToolResultPanel motionPlus).
+   Değerler src/lib/motion.ts ile aynıdır. Yalnız transform/opacity. Hepsi "hareketi azalt"ta kapalı.
+   Geri almak: main.tsx'teki import satırını sil. */
+:root {
+  --nb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --nb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --nb-dur-base: 0.3s;
+  --nb-dur-slow: 0.55s;
+}
+
+.nb-burst { position: absolute; inset: 0; pointer-events: none; }
+.nb-burst i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 999px; background: #34d399; opacity: 0; }
+.nb-burst i:nth-child(3n) { background: #22d3ee; }
+.nb-burst i:nth-child(3n + 1) { background: #818cf8; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1) Birakma alani: sakin nefes + simge suzulmesi */
+  html[data-nb-motion="word"] .nb-dropzone:not([data-over="true"]) { animation: nbm-breathe 4.2s ease-in-out infinite; }
+  html[data-nb-motion="word"] .nb-dropzone:not([data-over="true"]) .nb-dropzone__icon { animation: nbm-float 3.4s ease-in-out infinite; }
+  html[data-nb-motion="word"] .nb-dropzone[data-over="true"] { transform: scale(1.015); transition: transform var(--nb-dur-base) var(--nb-ease-spring); }
+
+  /* 2) Dosya karti "iner"; icindeki parcalar sirayla gelir */
+  html[data-nb-motion="word"] .selected-file-card { animation: nbm-land 0.6s var(--nb-ease-spring) backwards; }
+  html[data-nb-motion="word"] .selected-file-card > * { animation: nbm-fade-up 0.45s var(--nb-ease-out) 0.18s backwards; }
+  html[data-nb-motion="word"] .selected-file-card > *:nth-child(2) { animation-delay: 0.26s; }
+  html[data-nb-motion="word"] .selected-file-card > *:nth-child(n + 3) { animation-delay: 0.34s; }
+
+  /* 3) Islem seridi: asagidan suzulerek gelir, ilerleme dolgusunda isik gezer, asama yazisi yumusak degisir */
+  html[data-nb-motion="word"] .merge-progress-fixed--floating { animation: nbm-sheet-in 0.5s var(--nb-ease-out) backwards; }
+  html[data-nb-motion="word"] .merge-progress-fixed__spinner { animation-duration: 0.9s; }
+  html[data-nb-motion="word"] .progress-bar__fill { position: relative; overflow: hidden; }
+  html[data-nb-motion="word"] .progress-bar__fill::after {
+    content: ""; position: absolute; inset: 0; width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    animation: nbm-sweep 1.6s ease-in-out infinite;
+  }
+  html[data-nb-motion="word"] .nb-phase-swap { animation: nbm-phase 0.4s var(--nb-ease-out) backwards; }
+
+  /* 4) Sonuc: kartlar sirayla, indir dugmesinde ince isik, parcaciklar */
+  .nb-rp-plus > .nb-result-tick ~ * { animation: nbm-fade-up 0.5s var(--nb-ease-out) 0.35s backwards; }
+  .nb-rp-plus > .nb-result-tick ~ *:nth-child(3) { animation-delay: 0.45s; }
+  .nb-rp-plus > .nb-result-tick ~ *:nth-child(4) { animation-delay: 0.55s; }
+  .nb-rp-plus > .nb-result-tick ~ *:nth-child(5) { animation-delay: 0.65s; }
+  .nb-rp-plus > .nb-result-tick ~ *:nth-child(n + 6) { animation-delay: 0.8s; }
+  .nb-rp-plus .nb-result-actions > *:first-child { position: relative; overflow: hidden; }
+  .nb-rp-plus .nb-result-actions > *:first-child::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: nbm-sheen 3.6s ease-in-out 1.6s infinite;
+  }
+  .nb-rp-plus .nb-burst i { animation: nbm-burst 1s var(--nb-ease-out) 0.55s backwards; }
+
+  /* 5) Genel cila: basinca hafif cokme */
+  html[data-nb-motion="word"] button:not(:disabled):active,
+  .nb-rp-plus button:not(:disabled):active { scale: 0.97; }
+}
+
+@keyframes nbm-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }
+@keyframes nbm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes nbm-land { from { opacity: 0; transform: translateY(-26px) scale(0.94); } 60% { opacity: 1; } }
+@keyframes nbm-fade-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes nbm-sheet-in { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
+@keyframes nbm-sweep { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+@keyframes nbm-phase { from { opacity: 0; transform: translateY(6px); } }
+@keyframes nbm-sheen { 0% { transform: translateX(-130%); } 35%, 100% { transform: translateX(380%); } }
+@keyframes nbm-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.3); }
+}
+
+.nb-ripple { position: absolute; border-radius: 999px; background: rgba(255,255,255,0.35); pointer-events: none; transform: scale(0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Ana dugme: etiket donusumu (Donustur ->  [halka] Donusturuluyor), ok kaymasi, imlec isigi, kalkma */
+  html[data-nb-motion="word"] .primary-action { transition: transform var(--nb-dur-base) var(--nb-ease-out), box-shadow var(--nb-dur-base) var(--nb-ease-out); }
+  html[data-nb-motion="word"] .primary-action:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(99, 102, 241, 0.65); }
+  html[data-nb-motion="word"] .primary-action:not(:disabled):hover::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 70%);
+  }
+  html[data-nb-motion="word"] .nb-label-swap { display: inline-flex; align-items: center; gap: 0.5em; animation: nbm-label-in 0.38s var(--nb-ease-spring) backwards; }
+  html[data-nb-motion="word"] .nb-label-swap[data-busy="0"]::after { content: "\2192"; display: inline-block; transition: transform var(--nb-dur-base) var(--nb-ease-out); }
+  html[data-nb-motion="word"] .primary-action:hover .nb-label-swap[data-busy="0"]::after { transform: translateX(5px); }
+  html[data-nb-motion="word"] .nb-label-swap[data-busy="1"]::before {
+    content: ""; width: 1em; height: 1em; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+    animation: nbm-spin 0.8s linear infinite;
+  }
+  .nb-ripple { animation: nbm-ripple 0.65s var(--nb-ease-out) forwards; }
+}
+@keyframes nbm-label-in { from { opacity: 0; transform: translateY(8px) scale(0.92); } }
+@keyframes nbm-spin { to { transform: rotate(360deg); } }
+@keyframes nbm-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* ── Tema dugmesi + daire gecisi (View Transitions) ───────────────────────── */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+.nb-theme-toggle > svg { position: absolute; transition: transform 0.55s var(--nb-ease-spring), opacity 0.3s ease; }
+/* "to-light": simdi koyu, gosterilen simge gunes (tiklayinca acik); "to-dark": ay */
+.nb-theme-toggle[data-theme-toggle="to-light"] .nb-theme-toggle__sun,
+.nb-theme-toggle[data-theme-toggle="to-dark"] .nb-theme-toggle__moon { opacity: 1; transform: rotate(0) scale(1); }
+.nb-theme-toggle[data-theme-toggle="to-light"] .nb-theme-toggle__moon { opacity: 0; transform: rotate(-90deg) scale(0.3); }
+.nb-theme-toggle[data-theme-toggle="to-dark"] .nb-theme-toggle__sun { opacity: 0; transform: rotate(90deg) scale(0.3); }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-theme-toggle { transition: transform 0.25s var(--nb-ease-spring), background-color 0.2s, box-shadow 0.3s; }
+  .nb-theme-toggle:hover { transform: rotate(14deg) scale(1.08); box-shadow: 0 0 14px -2px rgba(250, 204, 21, 0.45); }
+  .nb-theme-toggle:active { transform: scale(0.88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-theme-toggle > svg { transition: none; }
+}
+
+/* ── Gorsel etki katmani: fiyat kartlari + ana sayfa dugmeleri ─────────────── */
+@property --nb-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.nb-plan-card--hot::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--nb-ang), #22d3ee, #6366f1, #d946ef, #f59e0b, #22d3ee);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nb-plan-card--hot::after { animation: nbm-ang 5s linear infinite; }
+  .nb-plan-card { transition: translate 0.35s var(--nb-ease-out), box-shadow 0.35s var(--nb-ease-out), border-color 0.3s !important; }
+  .nb-plan-card:hover {
+    translate: 0 -8px;
+    box-shadow: 0 24px 50px -18px rgba(99, 102, 241, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.45);
+    background-image: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(129, 140, 248, 0.20), transparent 65%);
+  }
+  .nb-plan-card li { animation: nbm-fade-up 0.5s var(--nb-ease-out) backwards; }
+  .nb-plan-card li:nth-child(1) { animation-delay: 0.10s; } .nb-plan-card li:nth-child(2) { animation-delay: 0.16s; }
+  .nb-plan-card li:nth-child(3) { animation-delay: 0.22s; } .nb-plan-card li:nth-child(4) { animation-delay: 0.28s; }
+  .nb-plan-card li:nth-child(5) { animation-delay: 0.34s; } .nb-plan-card li:nth-child(n + 6) { animation-delay: 0.40s; }
+  .nb-plan-card .nb-plan-cta, [data-nb-wow] .from-blue-600 { position: relative; overflow: hidden; transition: translate 0.25s var(--nb-ease-out), box-shadow 0.3s, filter 0.3s; }
+  .nb-plan-card .nb-plan-cta:hover, [data-nb-wow] a.from-blue-600:hover, [data-nb-wow] button.from-blue-600:hover { translate: 0 -2px; filter: brightness(1.1); box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.8); }
+  .nb-plan-card .nb-plan-cta:active, [data-nb-wow] .from-blue-600:active { translate: 0 1px; scale: 0.97; }
+  .nb-plan-card .nb-plan-cta::after, [data-nb-wow] .from-blue-600::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  .nb-plan-card .nb-plan-cta:hover::after, [data-nb-wow] .from-blue-600:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
+  [data-nb-wow] .from-blue-600::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+    background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.3), transparent 70%);
+  }
+  [data-nb-wow] .from-blue-600:hover::before { opacity: 1; }
+}
+@keyframes nbm-ang { to { --nb-ang: 360deg; } }
+@keyframes nbm-sheen2 { to { transform: translateX(420%) skewX(-18deg); } }

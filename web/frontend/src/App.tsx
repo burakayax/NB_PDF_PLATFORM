@@ -1,4 +1,5 @@
 // Web uygulamasının kök bileşeni: karşılama, kimlik, yasal sayfalar ve PDF araçları görünümlerini tek state ile yönetir.
+import { installMotionPointer } from "./components/common/motionBits";
 // Oturum, abonelik ve dosya yükleme durumunun modüller arasında paylaşılması için tek React ağacında toplanır.
 // Bu bileşen parçalanırsa üst düzey hook ve görünüm geçişleri yeniden kablolanmak zorunda kalır.
 import { SplitModeCards } from "./components/tools/SplitModeCards";
@@ -4106,6 +4107,20 @@ function App() {
   // araçlar için, ilgili (ters/anlamsız olmayan) ve o an GÖRÜNÜR araçlardan 3 tanesi.
   /** Sonuç paneli açık mı (paylaşım diyaloğu öndeyken gizlenir). */
   const resultReady = mergeShareReady && !mergeShare ? mergeShareReady : null;
+  // Hareket turu (deneme): yalnız "PDF'den Word'e" aracında açılır; diğer araçlar etkilenmez.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (selectedFeature.id !== "pdf-to-word") {
+      delete root.dataset.nbMotion;
+      return;
+    }
+    root.dataset.nbMotion = "word";
+    const stopPointer = installMotionPointer();
+    return () => {
+      stopPointer();
+      delete root.dataset.nbMotion;
+    };
+  }, [selectedFeature.id]);
   /**
    * Sıkıştırma sonucunda GERÇEKTE ne kazanıldığı. Kullanıcı sonuç ekranında
    * yalnızca "hazır" görüyordu; kazancı görmeden aracın işe yarayıp
@@ -8039,6 +8054,7 @@ function App() {
                         resultReady.toolId ? toolSlugForFeature(resultReady.toolId) : undefined
                       }
                       processedOnDevice={!!resultReady.onDevice}
+                      motionPlus={resultReady.toolId === "pdf-to-word"}
                       subtitle={compressResultSubtitle}
                       onClose={() => setMergeShareReady(null)}
                     >
@@ -9803,11 +9819,13 @@ function App() {
                           disabled={submitDisabled}
                         >
                           {mergeStaged && selectedFeature.id === "merge" ? <span className="nbtn__icon" aria-hidden><StageCombine /></span> : null}
-                          {submitting
-                            ? premiumProcessingLane
-                              ? W.processingPremium
-                              : W.processing
-                            : selectedFeature.buttonText}
+                          <span key={submitting ? "busy" : "idle"} className="nb-label-swap" data-busy={submitting ? "1" : "0"}>
+                            {submitting
+                              ? premiumProcessingLane
+                                ? W.processingPremium
+                                : W.processing
+                              : selectedFeature.buttonText}
+                          </span>
                           {mergeStaged ? <span className="nbtn__icon" aria-hidden><StageArrow /></span> : null}
                         </button>
                       </form>

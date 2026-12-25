@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useToolCount } from "../../lib/useToolCount";
 import { motion, AnimatePresence } from "framer-motion";
 import NumberFlow from "@number-flow/react";
+import { useWowLayer } from "../common/motionBits";
 import type { Language } from "../../i18n/landing";
 import { pricingSectionCopy } from "../../i18n/pricingSection";
 import { PLANS, STARTER_TOOL_IDS, TOTAL_TOOL_COUNT } from "../../lib/planConfig";
@@ -234,7 +235,7 @@ function FreeCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px 240px 0px" }}
       transition={{ duration: 0.45, delay: 0 }}
-      className="relative rounded-2xl border border-white/10 bg-white/[0.03] p-5 lg:p-7 flex flex-col h-full hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300"
+      className="nb-plan-card relative rounded-2xl border border-white/10 bg-white/[0.03] p-5 lg:p-7 flex flex-col h-full hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300"
     >
       <div className="text-2xl mb-3">🆓</div>
       <h3 className="text-xl font-bold text-white mb-1">{tr ? plan.nameTr : plan.nameEn}</h3>
@@ -314,7 +315,7 @@ function MonthlyOnlyCard({
       viewport={{ once: true, margin: "0px 0px 240px 0px" }}
       transition={{ duration: 0.45, delay }}
       style={isPlus ? { scale: 1.02 } : undefined}
-      className={`relative rounded-2xl p-5 lg:p-7 flex flex-col h-full transition-all duration-300 ${
+      className={`nb-plan-card ${isPlus ? "nb-plan-card--hot" : ""} relative rounded-2xl p-5 lg:p-7 flex flex-col h-full transition-all duration-300 ${
         isPlus
           ? "border border-blue-500/50 bg-gradient-to-b from-blue-950/60 to-slate-950/60 shadow-2xl shadow-blue-500/15 ring-1 ring-blue-500/20"
           : "border border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]"
@@ -413,7 +414,7 @@ function MonthlyOnlyCard({
       <button
         onClick={comingSoon ? onNotify : onCta}
         disabled={comingSoon && !onNotify}
-        className={`w-full py-3 rounded-xl text-sm font-bold transition-all ${
+        className={`nb-plan-cta w-full py-3 rounded-xl text-sm font-bold transition-all ${
           comingSoon
             ? "border border-white/25 text-gray-100 hover:bg-white/10"
             : isPlus
@@ -503,7 +504,7 @@ function CycleAwareCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px 240px 0px" }}
       transition={{ duration: 0.45, delay }}
-      className={`relative rounded-2xl p-5 lg:p-7 flex flex-col h-full transition-all duration-300 ${
+      className={`nb-plan-card ${isPlus ? "nb-plan-card--hot" : ""} relative rounded-2xl p-5 lg:p-7 flex flex-col h-full transition-all duration-300 ${
         isPlus
           ? "border border-blue-500/50 bg-gradient-to-b from-blue-950/60 to-slate-950/60 shadow-2xl shadow-blue-500/15 ring-1 ring-blue-500/20"
           : isPro
@@ -768,6 +769,7 @@ interface PricingSectionProps {
 }
 
 export default function PricingSection({ language, onUseWebApp, onSelectPlan, onSelectShortPass, onNotify, currentPlan, adminTestCheckout = false }: PricingSectionProps) {
+  useWowLayer();
   const tr = language === "tr";
   const pricesHidden = PRICES_HIDDEN && !adminTestCheckout;
   const copy = pricingSectionCopy(language);
