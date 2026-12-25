@@ -150,7 +150,7 @@ def _analyze(pdf: pikepdf.Pdf, scans: dict, *, want_ocr: bool, turns: dict[int, 
             logger.debug("analiz: sayfa %d taranamadı", pi, exc_info=True)
             sc = _ct.Scan()
         glyphs = [g for g in sc.glyphs if g.font is not None and not g.clipped and (g.ch.strip() or g.ch == " " or not g.ch)]
-        groups = [(ang, _lay.build_blocks(gl)) for ang, gl in _er.split_by_angle(glyphs, pw / 2, ph / 2)]
+        groups = [(ang, _lay.build_blocks(gl, merge_same_name_fonts=True)) for ang, gl in _er.split_by_angle(glyphs, pw / 2, ph / 2)]
         has_text = any("".join(g.ch for g in sp).strip() for _, bls in groups for bl in bls for ln in bl for sp in ln)
 
         if want_ocr and not has_text:
