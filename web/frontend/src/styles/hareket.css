@@ -80,8 +80,8 @@
     background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 70%);
   }
   html[data-nb-motion="word"] .nb-label-swap { display: inline-flex; align-items: center; gap: 0.5em; animation: nbm-label-in 0.38s var(--nb-ease-spring) backwards; }
-  html[data-nb-motion="word"] .nb-label-swap[data-busy="0"]::after { content: "\2192"; display: inline-block; transition: transform var(--nb-dur-base) var(--nb-ease-out); }
-  html[data-nb-motion="word"] .primary-action:hover .nb-label-swap[data-busy="0"]::after { transform: translateX(5px); }
+  html[data-nb-motion="word"] .nb-label-swap { transition: translate var(--nb-dur-base) var(--nb-ease-out); }
+  html[data-nb-motion="word"] .primary-action:hover .nb-label-swap[data-busy="0"] { translate: 4px 0; }
   html[data-nb-motion="word"] .nb-label-swap[data-busy="1"]::before {
     content: ""; width: 1em; height: 1em; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
     animation: nbm-spin 0.8s linear infinite;
