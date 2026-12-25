@@ -47,17 +47,29 @@ export function CelebrationBurst() {
  */
 export function installMotionPointer(): () => void {
   if (prefersReducedMotion()) return () => {};
-  const sel = ".primary-action, .nb-result-actions > *, .nb-plan-card, [data-nb-wow] .from-blue-600";
+  const sel = ".primary-action, .nb-result-actions > *, .nb-plan-card, .nb-tool-card, [data-nb-wow] .from-blue-600, [data-nb-wow] button[type=submit]";
   const move = (e: PointerEvent) => {
     const el = (e.target as Element | null)?.closest?.(sel) as HTMLElement | null;
     if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty("--mx", `${e.clientX - r.left}px`);
     el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    if (el.classList.contains("nb-plan-card") || el.classList.contains("nb-tool-card")) {
+      // 3B eğilme: imlecin kart merkezine göre konumu (en çok 7 derece)
+      el.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`);
+      el.style.setProperty("--rx", `${-((e.clientY - r.top) / r.height - 0.5) * 14}deg`);
+    }
+  };
+  const leave = (e: PointerEvent) => {
+    const el = e.target as HTMLElement | null;
+    if (el?.style && (el.classList?.contains("nb-plan-card") || el.classList?.contains("nb-tool-card"))) {
+      el.style.removeProperty("--rx");
+      el.style.removeProperty("--ry");
+    }
   };
   const down = (e: PointerEvent) => {
     const el = (e.target as Element | null)?.closest?.(sel) as HTMLElement | null;
-    if (!el || (el as HTMLButtonElement).disabled || el.classList.contains("nb-plan-card")) return;
+    if (!el || (el as HTMLButtonElement).disabled || el.classList.contains("nb-plan-card") || el.classList.contains("nb-tool-card")) return;
     const r = el.getBoundingClientRect();
     const d = Math.max(r.width, r.height) * 2;
     const rip = document.createElement("span");
@@ -70,9 +82,11 @@ export function installMotionPointer(): () => void {
   };
   document.addEventListener("pointermove", move, { passive: true });
   document.addEventListener("pointerdown", down, { passive: true });
+  document.addEventListener("pointerout", leave, { passive: true });
   return () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerdown", down);
+    document.removeEventListener("pointerout", leave);
   };
 }
 

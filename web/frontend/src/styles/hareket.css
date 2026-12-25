@@ -150,3 +150,26 @@
 }
 @keyframes nbm-ang { to { --nb-ang: 360deg; } }
 @keyframes nbm-sheen2 { to { transform: translateX(420%) skewX(-18deg); } }
+
+/* ── 3B egilme, akan baslik gradyani, giris ekrani ───────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .nb-plan-card:hover, .nb-tool-card:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) !important;
+    transition: transform 0.12s linear, box-shadow 0.35s var(--nb-ease-out) !important;
+  }
+  /* Ana sayfa basligindaki renkli kelimeler akar */
+  [data-nb-wow] h1 .bg-clip-text { background-size: 220% 100%; animation: nbm-flow 6s linear infinite; }
+  /* Giris/kayit: kart yukselerek girer, alanlar odaklaninca isir, gonder dugmesi parlar */
+  [data-nb-wow] .nb-auth-card { animation: nbm-card-in 0.7s var(--nb-ease-spring) backwards; }
+  [data-nb-wow] .nb-auth-card input { transition: box-shadow 0.25s var(--nb-ease-out), transform 0.25s var(--nb-ease-out); }
+  [data-nb-wow] .nb-auth-card input:focus { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35), 0 8px 24px -10px rgba(99, 102, 241, 0.6); transform: translateY(-1px); }
+  [data-nb-wow] .nb-auth-card button[type=submit] { position: relative; overflow: hidden; transition: translate 0.25s var(--nb-ease-out), box-shadow 0.3s, filter 0.3s; }
+  [data-nb-wow] .nb-auth-card button[type=submit]:hover:not(:disabled) { translate: 0 -2px; filter: brightness(1.08); box-shadow: 0 14px 30px -12px rgba(34, 211, 238, 0.7); }
+  [data-nb-wow] .nb-auth-card button[type=submit]::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent); transform: translateX(-140%) skewX(-18deg);
+  }
+  [data-nb-wow] .nb-auth-card button[type=submit]:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
+}
+@keyframes nbm-flow { to { background-position: 220% 0; } }
+@keyframes nbm-card-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
