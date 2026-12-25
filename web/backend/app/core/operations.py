@@ -486,6 +486,8 @@ def get_safe_stem(filename: str) -> str:
     # Görünmez/yön değiştiren karakterler dosya adını sahteleştirir ("\u202egnp.fdp" → ekranda "pdf.png"
     # görünür): denetim karakterleri ve çift yönlü yazı denetimleri atılır; ad makul uzunlukta tutulur.
     temiz = "".join(ch for ch in temiz if ch not in _GIZLI_AD_KARAKTERLERI and ord(ch) >= 0x20 and not 0x7F <= ord(ch) <= 0x9F)
+    while ".." in temiz:  # ardışık noktalar ("../" kalıntısı) tek noktaya indirilir
+        temiz = temiz.replace("..", ".")
     return (temiz.strip().strip(".") or "dosya")[:120]
 
 
