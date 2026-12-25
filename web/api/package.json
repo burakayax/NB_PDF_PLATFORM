@@ -21,7 +21,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.758.0",
+    "@aws-sdk/client-s3": "^3.1195.0",
     "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/adapter-pg": "^7.10.1",
@@ -46,9 +46,9 @@
     "express": "^4.21.2",
     "express-rate-limit": "^8.3.1",
     "helmet": "^8.1.0",
-    "iyzipay": "^2.0.65",
+    "iyzipay": "^2.0.72",
     "jsonwebtoken": "^9.0.2",
-    "libphonenumber-js": "^1.12.42",
+    "libphonenumber-js": "^1.13.19",
     "multer": "^2.1.1",
     "node-cron": "^4.2.1",
     "nodemailer": "^10.2.1",
@@ -66,7 +66,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "cross-env": "^10.1.0",
     "eslint": "^10.10.0",
-    "typescript-eslint": "^8.70.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^4.1.12"
   },
   "overrides": {
