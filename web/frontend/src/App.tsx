@@ -8275,7 +8275,6 @@ function App() {
                               disabled={submitting}
                               busy={submitting}
                               compact={uploads.length > 0}
-                              showBenefits={selectedFeature.id !== "pdf-to-word"}
                               onFiles={(picked: File[]) => { void handleNewFiles(picked); }}
                             />
                           </div>
