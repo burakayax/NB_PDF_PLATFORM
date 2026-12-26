@@ -12,6 +12,8 @@ export const MOTION = {
   },
   spring: { soft: { type: "spring", stiffness: 220, damping: 24 } as const, snappy: { type: "spring", stiffness: 380, damping: 28 } as const },
   stagger: 0.07,
+  /** Kart çevirme (PDF'den Word): toplam süre ms. Ters dönüş de aynı. Tek yerden ayarlanır. */
+  flipMs: 1500,
 } as const;
 
 export function prefersReducedMotion(): boolean {

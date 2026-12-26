@@ -111,7 +111,7 @@ export function useWowLayer() {
  */
 export function installCardFlip(): () => void {
   if (prefersReducedMotion()) return () => {};
-  const DUR = 750;
+  const DUR = MOTION.flipMs;
   let snap: { card: HTMLElement; clone: HTMLElement; had: boolean; h: number; at: number } | null = null;
   let busy = false;
 
@@ -168,13 +168,16 @@ export function installCardFlip(): () => void {
     card.style.overflow = "visible";
     card.style.transformStyle = "preserve-3d";
     card.appendChild(s.clone);
+    const rest = "0 10px 30px -12px rgba(0,0,0,0.4)";
+    // Yumuşak ease-in-out; ortada (yan duruş) kısa bir duraksama: 40%-60% arasında açı yalnız 20 derece değişir.
     const anim = card.animate(
       [
-        { transform: `rotateY(${180 * dir}deg) translateY(0) scale(1)`, height: `${s.h}px`, boxShadow: "0 10px 30px -12px rgba(0,0,0,0.4)" },
-        { transform: `rotateY(${90 * dir}deg) translateY(-22px) scale(1.03)`, boxShadow: "0 50px 90px -20px rgba(99,102,241,0.65)", offset: 0.5 },
-        { transform: "rotateY(0deg) translateY(0) scale(1)", height: `${newH}px`, boxShadow: "0 10px 30px -12px rgba(0,0,0,0.4)" },
+        { transform: `rotateY(${180 * dir}deg) translateY(0) scale(1)`, height: `${s.h}px`, boxShadow: rest, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+        { transform: `rotateY(${100 * dir}deg) translateY(-18px) scale(1.02)`, boxShadow: "0 40px 80px -24px rgba(99,102,241,0.6)", offset: 0.4, easing: "linear" },
+        { transform: `rotateY(${80 * dir}deg) translateY(-18px) scale(1.02)`, boxShadow: "0 40px 80px -24px rgba(99,102,241,0.6)", offset: 0.6, easing: "cubic-bezier(0.25, 0.6, 0.3, 1)" },
+        { transform: "rotateY(0deg) translateY(0) scale(1)", height: `${newH}px`, boxShadow: rest },
       ],
-      { duration: DUR, easing: "cubic-bezier(0.34, 1.25, 0.64, 1)" },
+      { duration: DUR, easing: "linear" },
     );
     const done = () => {
       s.clone.remove();
