@@ -8081,11 +8081,13 @@ function App() {
                       {/* Kalıcı puan satırı — işi biten kişiye bir kez sorulan
                           soruya EK olarak, fikrini değiştirmek isteyenin geri
                           dönebileceği yer. */}
+                      {selectedFeature.id === "pdf-to-word" ? null : (
                       <ToolScore
                         slug={toolSlugForFeature(selectedFeature.id)}
                         language={language}
                         className="nbs-hide mt-2.5"
                       />
+                      )}
                       <h2 className="nbs-hide mt-2 text-base font-normal leading-relaxed text-nb-muted md:text-lg">
                         {selectedFeature.description}
                       </h2>
@@ -8093,7 +8095,7 @@ function App() {
                   </div>
 
                   {/* Nasıl çalışır? — her araçta aynı yerde, formun hemen üstünde. */}
-                  {!/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && (
+                  {!/-kaydi$/.test(toolSlugForFeature(selectedFeature.id)) && selectedFeature.id !== "pdf-to-word" && (
                     <ToolHowTo slug={toolSlugForFeature(selectedFeature.id)} language={language} className="mb-5" />
                   )}
 
@@ -8112,7 +8114,7 @@ function App() {
                       {/* Cihazda çalışan araçlar günlük hakka SAYILMAZ (bkz. runClientPdfTool);
                           "0/3 kullanıldı" göstermek yanıltıcıydı ve Fotoğraf Sıkıştır/Boyutlandır
                           ile tutarsızdı. */}
-                      {userBalance && !isWorkspaceClientTool(selectedFeature.id) && (
+                      {userBalance && !isWorkspaceClientTool(selectedFeature.id) && selectedFeature.id !== "pdf-to-word" && (
                         <QuotaMeter
                           language={language}
                           used={userBalance.daily?.used ?? 0}
@@ -8273,6 +8275,7 @@ function App() {
                               disabled={submitting}
                               busy={submitting}
                               compact={uploads.length > 0}
+                              showBenefits={selectedFeature.id !== "pdf-to-word"}
                               onFiles={(picked: File[]) => { void handleNewFiles(picked); }}
                             />
                           </div>
@@ -9373,7 +9376,7 @@ function App() {
                           </>
                         ) : null}
 
-                        {toolNeedsUpload ? (
+                        {toolNeedsUpload && !(selectedFeature.id === "pdf-to-word" && uploads.length === 0) ? (
                           <div className="selected-files">
                             {mergeStaged ? null : <div className="selected-files__header">
                               <div className="selected-files__title-row">
