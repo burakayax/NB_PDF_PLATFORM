@@ -112,14 +112,17 @@ export function useWowLayer() {
 export function installCardFlip(): () => void {
   if (prefersReducedMotion()) return () => {};
   const DUR = MOTION.flipMs;
-  let snap: { card: HTMLElement; clone: HTMLElement; had: boolean; h: number; at: number } | null = null;
+  let snap: { card: HTMLElement; clone: HTMLElement; had: string; h: number; at: number } | null = null;
   let busy = false;
 
   const findCard = (): HTMLElement | null => {
     const probe = document.querySelector(".nb-dropzone, .selected-file-card");
     return (probe?.closest(".workspace-card") as HTMLElement | null) ?? null;
   };
-  const hasFile = (c: HTMLElement) => !!c.querySelector(".selected-file-card");
+  // Kartın "yüzü": yükleme alanı / dosya listesi / dosya kartı var mı? Kopyadaki (inert) parçalar sayılmaz.
+  const live = (c: HTMLElement, q: string) => [...c.querySelectorAll(q)].some((e) => !e.closest("[inert]"));
+  const face = (c: HTMLElement) => [".nb-dropzone", ".selected-files", ".selected-file-card"].map((q) => (live(c, q) ? 1 : 0)).join("");
+  const hasFile = (c: HTMLElement) => live(c, ".selected-file-card, .selected-files");
 
   const take = () => {
     if (busy) return;
@@ -128,7 +131,7 @@ export function installCardFlip(): () => void {
     const clone = card.cloneNode(true) as HTMLElement;
     clone.setAttribute("aria-hidden", "true");
     clone.setAttribute("inert", "");
-    snap = { card, clone, had: hasFile(card), h: card.getBoundingClientRect().height, at: performance.now() };
+    snap = { card, clone, had: face(card), h: card.getBoundingClientRect().height, at: performance.now() };
   };
 
   const onChange = (e: Event) => {
@@ -149,26 +152,34 @@ export function installCardFlip(): () => void {
     }
     const card = findCard();
     if (!card || card !== snap.card) return;
+    const sig = face(card);
+    if (sig === snap.had) return;
     const now = hasFile(card);
-    if (now === snap.had) return;
     const s = snap;
     snap = null;
     busy = true;
     const dir = now ? -1 : 1; // yüklenince bir yöne, kaldırılınca ters yöne
     const parent = card.parentElement as HTMLElement;
     const prevPersp = parent.style.perspective;
-    const prevOv = card.style.overflow;
-    const cs = getComputedStyle(card);
+        const cs = getComputedStyle(card);
     s.clone.style.cssText += `;position:absolute;left:0;top:0;width:100%;height:${s.h}px;margin:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);z-index:5;background:${cs.backgroundColor === "rgba(0, 0, 0, 0)" ? "inherit" : cs.backgroundColor};border-radius:inherit`;
     card.querySelectorAll(":scope > *").forEach((c) => {
+      // Dönüşümsüz (static) çocuklar arka yüz gizlemesine katılmaz; hafif Z kaydırma onları kendi düzlemine alır.
       (c as HTMLElement).style.backfaceVisibility = "hidden";
+      (c as HTMLElement).style.transform = "translateZ(0.1px)";
     });
     parent.style.perspective = "1800px";
-    card.style.overflow = "visible";
+    // Stil dosyasında "overflow-x: clip !important" var; o 3B bağlamı düzleştirir, dönüş boyunca !important ile ezilir.
+    card.style.setProperty("overflow-x", "visible", "important");
+    card.style.setProperty("overflow-y", "visible", "important");
     card.style.transformStyle = "preserve-3d";
     card.appendChild(s.clone);
     // Tek akıcı ease-in-out dönüş (duraksama yok). Yalnız transform çalışır: yükseklik/gölge animasyonu YOK (her karede düzen/boyama maliyeti).
     // Yükseklik anında yeni değerine geçer; eski yüz kendi boyunda (kopya) döner.
+    // Kart cam efektli (backdrop-filter): 3B bağlamı düzleştirir, yeni yüz arkadan görünürdü. Dönüş boyunca kapatılır.
+    const prevBf = card.style.backdropFilter;
+    card.style.backdropFilter = "none";
+    (card.style as CSSStyleDeclaration & { webkitBackdropFilter: string }).webkitBackdropFilter = "none";
     card.style.willChange = "transform";
     card.style.boxShadow = "0 40px 80px -28px rgba(99,102,241,0.55)";
     s.clone.classList.add("nb-flip-clone");
@@ -186,10 +197,13 @@ export function installCardFlip(): () => void {
       s.clone.remove();
       card.style.transformStyle = "";
       card.style.willChange = "";
+      card.style.backdropFilter = prevBf;
+      (card.style as CSSStyleDeclaration & { webkitBackdropFilter: string }).webkitBackdropFilter = "";
       card.style.boxShadow = "";
-      card.style.overflow = prevOv;
+      card.style.removeProperty("overflow-x");
+      card.style.removeProperty("overflow-y");
       parent.style.perspective = prevPersp;
-      card.querySelectorAll(":scope > *").forEach((c) => ((c as HTMLElement).style.backfaceVisibility = ""));
+      card.querySelectorAll(":scope > *").forEach((c) => { (c as HTMLElement).style.backfaceVisibility = ""; (c as HTMLElement).style.transform = ""; });
       busy = false;
     };
     anim.onfinish = done;
