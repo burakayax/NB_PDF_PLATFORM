@@ -102,3 +102,100 @@ export function useWowLayer() {
     };
   }, []);
 }
+
+/**
+ * KART ÇEVİRME (yalnız PDF'den Word çalışma alanı): dosya yüklenince ya da kaldırılınca araç kartının TAMAMI
+ * 3B olarak döner; eski yüz (yükleme alanı / dosya ekranı) karttan çıkar, yeni yüz açılır.
+ * Mantığa dokunmaz: olaydan önce kartın görüntüsü kopyalanır, değişim DOM'a yansıyınca kopya yüzle birlikte döndürülür.
+ * "Hareketi azalt" açıksa hiçbir şey yapmaz (geçiş anlık).
+ */
+export function installCardFlip(): () => void {
+  if (prefersReducedMotion()) return () => {};
+  const DUR = 750;
+  let snap: { card: HTMLElement; clone: HTMLElement; had: boolean; h: number; at: number } | null = null;
+  let busy = false;
+
+  const findCard = (): HTMLElement | null => {
+    const probe = document.querySelector(".nb-dropzone, .selected-file-card");
+    return (probe?.closest(".workspace-card") as HTMLElement | null) ?? null;
+  };
+  const hasFile = (c: HTMLElement) => !!c.querySelector(".selected-file-card");
+
+  const take = () => {
+    if (busy) return;
+    const card = findCard();
+    if (!card) return;
+    const clone = card.cloneNode(true) as HTMLElement;
+    clone.setAttribute("aria-hidden", "true");
+    clone.setAttribute("inert", "");
+    snap = { card, clone, had: hasFile(card), h: card.getBoundingClientRect().height, at: performance.now() };
+  };
+
+  const onChange = (e: Event) => {
+    const t = e.target as HTMLElement | null;
+    if (t instanceof HTMLInputElement && t.type === "file") take();
+  };
+  const onDrop = () => take();
+  const onClick = (e: MouseEvent) => {
+    const card = findCard();
+    if (card && hasFile(card) && card.contains(e.target as Node) && (e.target as HTMLElement).closest("button")) take();
+  };
+
+  const mo = new MutationObserver(() => {
+    if (!snap || busy) return;
+    if (performance.now() - snap.at > 2500) {
+      snap = null;
+      return;
+    }
+    const card = findCard();
+    if (!card || card !== snap.card) return;
+    const now = hasFile(card);
+    if (now === snap.had) return;
+    const s = snap;
+    snap = null;
+    busy = true;
+    const dir = now ? -1 : 1; // yüklenince bir yöne, kaldırılınca ters yöne
+    const newH = card.getBoundingClientRect().height;
+    const parent = card.parentElement as HTMLElement;
+    const prevPersp = parent.style.perspective;
+    const prevOv = card.style.overflow;
+    const cs = getComputedStyle(card);
+    s.clone.style.cssText += `;position:absolute;left:0;top:0;width:100%;height:${s.h}px;margin:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);z-index:5;background:${cs.backgroundColor === "rgba(0, 0, 0, 0)" ? "inherit" : cs.backgroundColor};border-radius:inherit`;
+    card.querySelectorAll(":scope > *").forEach((c) => {
+      (c as HTMLElement).style.backfaceVisibility = "hidden";
+    });
+    parent.style.perspective = "1800px";
+    card.style.overflow = "visible";
+    card.style.transformStyle = "preserve-3d";
+    card.appendChild(s.clone);
+    const anim = card.animate(
+      [
+        { transform: `rotateY(${180 * dir}deg) translateY(0) scale(1)`, height: `${s.h}px`, boxShadow: "0 10px 30px -12px rgba(0,0,0,0.4)" },
+        { transform: `rotateY(${90 * dir}deg) translateY(-22px) scale(1.03)`, boxShadow: "0 50px 90px -20px rgba(99,102,241,0.65)", offset: 0.5 },
+        { transform: "rotateY(0deg) translateY(0) scale(1)", height: `${newH}px`, boxShadow: "0 10px 30px -12px rgba(0,0,0,0.4)" },
+      ],
+      { duration: DUR, easing: "cubic-bezier(0.34, 1.25, 0.64, 1)" },
+    );
+    const done = () => {
+      s.clone.remove();
+      card.style.transformStyle = "";
+      card.style.overflow = prevOv;
+      parent.style.perspective = prevPersp;
+      card.querySelectorAll(":scope > *").forEach((c) => ((c as HTMLElement).style.backfaceVisibility = ""));
+      busy = false;
+    };
+    anim.onfinish = done;
+    anim.oncancel = done;
+  });
+
+  document.addEventListener("change", onChange, true);
+  document.addEventListener("drop", onDrop, true);
+  document.addEventListener("click", onClick, true);
+  mo.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    document.removeEventListener("change", onChange, true);
+    document.removeEventListener("drop", onDrop, true);
+    document.removeEventListener("click", onClick, true);
+    mo.disconnect();
+  };
+}

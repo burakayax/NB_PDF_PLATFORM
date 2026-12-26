@@ -1,5 +1,5 @@
 // Web uygulamasının kök bileşeni: karşılama, kimlik, yasal sayfalar ve PDF araçları görünümlerini tek state ile yönetir.
-import { installMotionPointer } from "./components/common/motionBits";
+import { installCardFlip, installMotionPointer } from "./components/common/motionBits";
 // Oturum, abonelik ve dosya yükleme durumunun modüller arasında paylaşılması için tek React ağacında toplanır.
 // Bu bileşen parçalanırsa üst düzey hook ve görünüm geçişleri yeniden kablolanmak zorunda kalır.
 import { SplitModeCards } from "./components/tools/SplitModeCards";
@@ -4116,8 +4116,10 @@ function App() {
     }
     root.dataset.nbMotion = "word";
     const stopPointer = installMotionPointer();
+    const stopFlip = installCardFlip();
     return () => {
       stopPointer();
+      stopFlip();
       delete root.dataset.nbMotion;
     };
   }, [selectedFeature.id]);
