@@ -154,19 +154,20 @@ export function installCardFlip(): () => void {
     if (!card || card !== snap.card) return;
     const sig = face(card);
     if (sig === snap.had) return;
-    const now = hasFile(card);
+    const now = live(card, ".selected-file-card");
     const s = snap;
     snap = null;
     busy = true;
-    const dir = now ? -1 : 1; // yüklenince bir yöne, kaldırılınca ters yöne
+    // Yükleme: kart -180°→0° (eski yüz arkada, sağ kenar geriye gider). Silme: BİREBİR TERSİ 0°→-180° (aynı eksen, aynı süre, ters yön).
+    const reverse = !now;
     const parent = card.parentElement as HTMLElement;
     const prevPersp = parent.style.perspective;
         const cs = getComputedStyle(card);
-    s.clone.style.cssText += `;position:absolute;left:0;top:0;width:100%;height:${s.h}px;margin:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);z-index:5;background:${cs.backgroundColor === "rgba(0, 0, 0, 0)" ? "inherit" : cs.backgroundColor};border-radius:inherit`;
+    s.clone.style.cssText += `;position:absolute;left:0;top:0;width:100%;height:${s.h}px;margin:0;overflow:hidden;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:${reverse ? "rotateY(0deg)" : "rotateY(180deg)"};z-index:5;background:${cs.backgroundColor === "rgba(0, 0, 0, 0)" ? "inherit" : cs.backgroundColor};border-radius:inherit`;
     card.querySelectorAll(":scope > *").forEach((c) => {
       // Dönüşümsüz (static) çocuklar arka yüz gizlemesine katılmaz; hafif Z kaydırma onları kendi düzlemine alır.
       (c as HTMLElement).style.backfaceVisibility = "hidden";
-      (c as HTMLElement).style.transform = "translateZ(0.1px)";
+      (c as HTMLElement).style.transform = reverse ? "rotateY(180deg) translateZ(0.1px)" : "translateZ(0.1px)";
     });
     parent.style.perspective = "1800px";
     // Stil dosyasında "overflow-x: clip !important" var; o 3B bağlamı düzleştirir, dönüş boyunca !important ile ezilir.
@@ -186,14 +187,17 @@ export function installCardFlip(): () => void {
     s.clone.style.willChange = "transform";
     const ease = "cubic-bezier(0.45, 0, 0.55, 1)";
     const anim = card.animate(
-      [{ transform: `rotateY(${180 * dir}deg)` }, { transform: "rotateY(0deg)" }],
-      { duration: DUR, easing: ease },
+      reverse ? [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-180deg)" }] : [{ transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }],
+      { duration: DUR, easing: ease, fill: "forwards" },
     );
     card.animate(
       [{ translate: "0 0", scale: "1" }, { translate: "0 -16px", scale: "1.02", offset: 0.5 }, { translate: "0 0", scale: "1" }],
       { duration: DUR, easing: ease },
     );
+    let finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true;
       s.clone.remove();
       card.style.transformStyle = "";
       card.style.willChange = "";
@@ -204,6 +208,7 @@ export function installCardFlip(): () => void {
       card.style.removeProperty("overflow-y");
       parent.style.perspective = prevPersp;
       card.querySelectorAll(":scope > *").forEach((c) => { (c as HTMLElement).style.backfaceVisibility = ""; (c as HTMLElement).style.transform = ""; });
+      anim.cancel(); // dolgu (fill) tutuluyordu: stiller sıfırlanır sıfırlanmaz aynı anda bırakılır, ara kare yok
       busy = false;
     };
     anim.onfinish = done;
