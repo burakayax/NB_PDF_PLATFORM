@@ -243,3 +243,6 @@
 @keyframes nbm-result-boom { from { opacity: 0; transform: scale(0.8) translateY(40px); } 60% { transform: scale(1.03); } }
 @keyframes nbm-tick-big { from { transform: scale(0) rotate(-120deg); } 60% { transform: scale(1.35); } to { transform: scale(1); } }
 @keyframes nbm-dl-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 10px 26px -10px rgba(79, 70, 229, 0.8); } 50% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(99, 102, 241, 0.25), 0 14px 34px -8px rgba(99, 102, 241, 1); } }
+
+/* Kart cevirme kopya yuzu: icerideki sonsuz animasyonlari ve bulaniklik/filtreleri durdur (donus akici kalsin) */
+.nb-flip-clone, .nb-flip-clone * { animation: none !important; transition: none !important; backdrop-filter: none !important; filter: none !important; }

@@ -155,7 +155,6 @@ export function installCardFlip(): () => void {
     snap = null;
     busy = true;
     const dir = now ? -1 : 1; // yüklenince bir yöne, kaldırılınca ters yöne
-    const newH = card.getBoundingClientRect().height;
     const parent = card.parentElement as HTMLElement;
     const prevPersp = parent.style.perspective;
     const prevOv = card.style.overflow;
@@ -168,20 +167,26 @@ export function installCardFlip(): () => void {
     card.style.overflow = "visible";
     card.style.transformStyle = "preserve-3d";
     card.appendChild(s.clone);
-    const rest = "0 10px 30px -12px rgba(0,0,0,0.4)";
-    // Yumuşak ease-in-out; ortada (yan duruş) kısa bir duraksama: 40%-60% arasında açı yalnız 20 derece değişir.
+    // Tek akıcı ease-in-out dönüş (duraksama yok). Yalnız transform çalışır: yükseklik/gölge animasyonu YOK (her karede düzen/boyama maliyeti).
+    // Yükseklik anında yeni değerine geçer; eski yüz kendi boyunda (kopya) döner.
+    card.style.willChange = "transform";
+    card.style.boxShadow = "0 40px 80px -28px rgba(99,102,241,0.55)";
+    s.clone.classList.add("nb-flip-clone");
+    s.clone.style.willChange = "transform";
+    const ease = "cubic-bezier(0.45, 0, 0.55, 1)";
     const anim = card.animate(
-      [
-        { transform: `rotateY(${180 * dir}deg) translateY(0) scale(1)`, height: `${s.h}px`, boxShadow: rest, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
-        { transform: `rotateY(${100 * dir}deg) translateY(-18px) scale(1.02)`, boxShadow: "0 40px 80px -24px rgba(99,102,241,0.6)", offset: 0.4, easing: "linear" },
-        { transform: `rotateY(${80 * dir}deg) translateY(-18px) scale(1.02)`, boxShadow: "0 40px 80px -24px rgba(99,102,241,0.6)", offset: 0.6, easing: "cubic-bezier(0.25, 0.6, 0.3, 1)" },
-        { transform: "rotateY(0deg) translateY(0) scale(1)", height: `${newH}px`, boxShadow: rest },
-      ],
-      { duration: DUR, easing: "linear" },
+      [{ transform: `rotateY(${180 * dir}deg)` }, { transform: "rotateY(0deg)" }],
+      { duration: DUR, easing: ease },
+    );
+    card.animate(
+      [{ translate: "0 0", scale: "1" }, { translate: "0 -16px", scale: "1.02", offset: 0.5 }, { translate: "0 0", scale: "1" }],
+      { duration: DUR, easing: ease },
     );
     const done = () => {
       s.clone.remove();
       card.style.transformStyle = "";
+      card.style.willChange = "";
+      card.style.boxShadow = "";
       card.style.overflow = prevOv;
       parent.style.perspective = prevPersp;
       card.querySelectorAll(":scope > *").forEach((c) => ((c as HTMLElement).style.backfaceVisibility = ""));
