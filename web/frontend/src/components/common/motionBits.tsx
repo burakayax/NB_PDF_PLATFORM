@@ -195,6 +195,13 @@ export function installCardFlip(): () => void {
       { duration: DUR, easing: ease },
     );
     let finished = false;
+    // Kart yüksekliği dönen yüzle uyumlu: ilk yarıda eski yüzün boyunda kalır, kart yana bakarken (yarıda) yeni boya geçer.
+    const newH = card.getBoundingClientRect().height;
+    const hAnim = card.animate(
+      [{ height: `${s.h}px` }, { height: `${s.h}px`, offset: 0.5 }, { height: `${newH}px`, offset: 0.5001 }, { height: `${newH}px` }],
+      { duration: DUR, easing: "linear" },
+    );
+    void hAnim;
     const done = () => {
       if (finished) return;
       finished = true;
