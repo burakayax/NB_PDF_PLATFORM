@@ -307,8 +307,14 @@ def apply_edit_ops(
             ins = min(0.3, max(0.0, (x1 - x0) / 4))
             strips.append((x0 + ins, by_ - 0.35 * osz, x1 - ins, by_ - 0.15 * osz))
         if strips:
+            # Harf, ancak ORTASI şeridin içindeyse silinir: komşu parçanın şerite 0,5 pt değen ilk harfi
+            # (ör. tırnak işareti) yanlışlıkla silinmesin.
+            def _mid_in_strip(g: Any) -> bool:
+                cx_ = (g.x0 + g.x1) / 2
+                return any(st[0] <= cx_ <= st[2] and st[1] < g.y1 and st[3] > g.y0 for st in strips)
+
             _ct.remove_in_rects(pdf, page, strips, text=True,
-                                glyph_filter=lambda g: not g.clipped and not _er.norm_angle(g.slope))
+                                glyph_filter=lambda g: not g.clipped and not _er.norm_angle(g.slope) and _mid_in_strip(g))
             # Altı çizili yazının ayrı ince çizgisi: yazı genişliğine oturan çizgi kaldırılır.
             try:
                 sc = _ct.scan_page(pdf, page)

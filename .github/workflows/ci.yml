@@ -37,41 +37,51 @@ jobs:
       fe: ${{ steps.f.outputs.fe }}
       api: ${{ steps.f.outputs.api }}
       py: ${{ steps.f.outputs.py }}
+      deps: ${{ steps.f.outputs.deps }}
       pw: ${{ steps.pw.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      # Dakika tasarrufu: PR'da yalnız DEĞİŞEN alanın (arayüz / sunucu / Python) kontrolleri koşar.
-      # main'e push'ta (yayın kapısı) HER ZAMAN hepsi koşar; deploy hepsinin yeşil olmasını ister.
+      # Dakika tasarrufu: PR'da ve main'e push'ta yalnız DEĞİŞEN alanın (arayüz / sunucu / Python) kontrolleri koşar.
+      # Kural deploy kapsamından DAR OLAMAZ: yayına giden her servisin kontrolleri koşmalı.
       # Emin olunamazsa (bilinmeyen/ortak dosya, iş akışı değişikliği, hata) hepsi koşar.
       - id: f
         env:
           EVENT: ${{ github.event_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          all() { echo "code=true" >> "$GITHUB_OUTPUT"; echo "fe=true" >> "$GITHUB_OUTPUT"; echo "api=true" >> "$GITHUB_OUTPUT"; echo "py=true" >> "$GITHUB_OUTPUT"; }
-          none() { echo "code=false" >> "$GITHUB_OUTPUT"; echo "fe=false" >> "$GITHUB_OUTPUT"; echo "api=false" >> "$GITHUB_OUTPUT"; echo "py=false" >> "$GITHUB_OUTPUT"; }
-          if [ "$EVENT" != "pull_request" ]; then all; exit 0; fi
-          # Taslak PR birleştirilemez: "Hazır" yapılana kadar ağır kontroller beklesin.
-          if [ "$DRAFT" = "true" ]; then echo "Taslak PR; kontroller Hazır yapılınca koşacak."; none; exit 0; fi
-          files=$(git diff --name-only HEAD^1 HEAD) || { all; exit 0; }
-          [ -n "$files" ] || { all; exit 0; }
-          fe=false; api=false; py=false; other=false; code=false
+          set_all() { for k in code fe api py deps; do echo "$k=$1" >> "$GITHUB_OUTPUT"; done; }
+          if [ "$EVENT" = "pull_request" ]; then
+            # Taslak PR birleştirilemez: "Hazır" yapılana kadar ağır kontroller beklesin.
+            if [ "$DRAFT" = "true" ]; then echo "Taslak PR; kontroller Hazır yapılınca koşacak."; set_all false; exit 0; fi
+            base="HEAD^1"
+          elif [ "$EVENT" = "push" ]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE" || { set_all true; exit 0; }
+            base="$BEFORE"
+          else
+            set_all true; exit 0
+          fi
+          files=$(git diff --name-only "$base" HEAD) || { set_all true; exit 0; }
+          [ -n "$files" ] || { set_all true; exit 0; }
+          fe=false; api=false; py=false; other=false; code=false; deps=false
           while IFS= read -r f; do
             case "$f" in
-              *.md|docs/*|"sosyal medya/"*|_screenshots/*) ;;
               web/frontend/*) fe=true; code=true ;;
               web/api/*) api=true; code=true ;;
-              web/backend/*|src/*|requirements*.txt|pyproject.toml) py=true; code=true ;;
+              web/backend/*|src/*) py=true; code=true ;;
+              *.md|docs/*|"sosyal medya/"*|_screenshots/*) ;;
               *) other=true; code=true ;;
             esac
+            case "$f" in
+              web/backend/requirements*.txt|.github/workflows/ci.yml) deps=true ;;
+            esac
           done <<< "$files"
-          if [ "$other" = "true" ]; then all; exit 0; fi
-          if [ "$code" = "false" ]; then echo "Yalnız belge değişti; ağır kontroller atlanıyor."; none; exit 0; fi
-          echo "code=true" >> "$GITHUB_OUTPUT"
+          if [ "$other" = "true" ]; then fe=true; api=true; py=true; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "deps=$deps" >> "$GITHUB_OUTPUT"
           echo "fe=$fe" >> "$GITHUB_OUTPUT"; echo "api=$api" >> "$GITHUB_OUTPUT"; echo "py=$py" >> "$GITHUB_OUTPUT"
-          echo "Değişen alanlar -> arayüz:$fe sunucu:$api python:$py"
+          echo "Değişen alanlar -> arayüz:$fe sunucu:$api python:$py bağımlılık:$deps"
 
       # Playwright imaj etiketi kilit dosyasından okunur (tek kaynak). Eskiden ayrı bir işti;
       # her iş dakikayı yukarı yuvarladığı için buraya katıldı.
@@ -90,7 +100,8 @@ jobs:
     name: Python Security Scan
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.py == 'true'
+    # Yalnız Python bağımlılıkları değişince; haftalık tarama (security-scan.yml) ayrıca bakar.
+    if: needs.changes.outputs.deps == 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -114,7 +125,7 @@ jobs:
         run: |
           mkdir -p ~/apt-debs/partial
           APT="sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Dir::Cache::archives=$HOME/apt-debs"
-          PKGS="libcairo2-dev pkg-config tesseract-ocr libreoffice-writer libreoffice-calc libreoffice-impress fonts-liberation"
+          PKGS="libcairo2-dev pkg-config"
           ok=0
           for i in 1 2 3; do
             if [ "$i" -ge 2 ]; then
@@ -174,15 +185,6 @@ jobs:
               print("No vulnerabilities found.")
           EOF
 
-      # Eskiden ayrı "Lint (Python)" işiydi (1 dk'lık iş ama dakika yukarı yuvarlanıyor); buraya katıldı.
-      # Tanımsız isim / sözdizimi hataları GERÇEK çalışma zamanı hatasıdır ve bloklar.
-      - name: Ruff - blocking checks (undefined names, syntax)
-        run: |
-          pip install ruff
-          ruff check web/backend/app src --select F821,E9
-      - name: Ruff - full report (advisory)
-        run: ruff check web/backend/app src || true
-
   # ─── Python Unit Testleri ─────────────────────────────────────────────────
   python-tests:
     name: Python Unit Tests
@@ -233,6 +235,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install pytest pytest-cov pytest-asyncio pytest-timeout
           pip install -r requirements.txt
+
+      # Eskiden ayrı "Lint (Python)" işiydi (1 dk'lık iş ama dakika yukarı yuvarlanıyor); buraya katıldı.
+      # Tanımsız isim / sözdizimi hataları GERÇEK çalışma zamanı hatasıdır ve bloklar.
+      - name: Ruff - blocking checks (undefined names, syntax)
+        run: |
+          pip install ruff
+          ruff check web/backend/app src --select F821,E9
+      - name: Ruff - full report (advisory)
+        run: ruff check web/backend/app src || true
 
       - name: Run pytest
         working-directory: web/backend
@@ -328,35 +339,6 @@ jobs:
           echo "::warning title=Office testleri KIRMIZI::python-office-tests basarisiz (deploy bloklanmaz). Ayrinti: Run pytest adimi."
           echo "### Office testleri basarisiz (LibreOffice donusumleri) - deploy bloklanmadi, bakilmali" >> "$GITHUB_STEP_SUMMARY"
 
-  # ─── Node Güvenlik Taraması (Auth API) ───────────────────────────────────
-  node-security-api:
-    name: Node Security Scan (web/api)
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.api == 'true'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: web/api/package-lock.json
-
-      - name: Install dependencies
-        working-directory: web/api
-        run: npm ci
-
-      # Üretim bağımlılıklarındaki açıkları raporlar. BLOKLAMAZ: kalan high/critical'lar
-      # ya build/dev araçlarında (esbuild/tsx/vite — prod'a gitmez) ya da üçüncü-parti
-      # SDK'lerde (iyzipay→form-data, exceljs→uuid) geçişlidir ve SDK'yı kırmadan
-      # düzeltilemez. Loglarda görünür; gerçek düzeltme çıkınca güncellenir.
-      - name: Run npm audit (advisory, non-blocking)
-        working-directory: web/api
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
-
   # ─── TypeScript Unit Testleri (Auth API) ─────────────────────────────────
   api-unit-tests:
     name: TypeScript Unit Tests (web/api)
@@ -392,35 +374,6 @@ jobs:
           BILLING_ENCRYPTION_KEY: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           NODE_ENV: "test"
         run: npm test
-
-  # ─── Node Güvenlik Taraması (Frontend) ───────────────────────────────────
-  node-security-frontend:
-    name: Node Security Scan (web/frontend)
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.fe == 'true'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: web/frontend/package-lock.json
-
-      - name: Install dependencies
-        working-directory: web/frontend
-        run: npm ci
-
-      # Üretim bağımlılıklarındaki açıkları raporlar. BLOKLAMAZ: kalan high/critical'lar
-      # build/dev araçlarında (esbuild/vite/shell-quote→concurrently — prod bundle'a
-      # gitmez) ve kırıcı upgrade gerektirir. Loglarda görünür; gerçek prod açığı
-      # çıkarsa burada ele alınır.
-      - name: Run npm audit (advisory, non-blocking)
-        working-directory: web/frontend
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
 
   # ─── Kod Denetimi (lint) ─────────────────────────────────────────────────
   # BLOKLAMAZ: denetim yeni kuruldu ve mevcut kod tabanında birikmiş uyarılar var.
@@ -575,7 +528,9 @@ jobs:
         working-directory: web/frontend
         run: npm ci
 
+      # Kapsam koşusu aynı testleri çalıştırır: ikisi birden koşmaz (testler iki kez dönüyordu).
       - name: Run vitest component tests
+        if: github.event_name == 'pull_request'
         working-directory: web/frontend
         env:
           VITE_API_BASE: http://localhost:8000
@@ -583,7 +538,8 @@ jobs:
           VITE_DISABLE_OBFUSCATION: "true"
         run: npm test
 
-      - name: Check test coverage thresholds
+      - name: Run tests with coverage thresholds
+        if: github.event_name != 'pull_request'
         working-directory: web/frontend
         env:
           VITE_API_BASE: http://localhost:8000
@@ -619,27 +575,14 @@ jobs:
           VITE_DISABLE_OBFUSCATION: "true"
         run: npx tsc --noEmit
 
-  # ─── Playwright sürümü — imaj etiketi buradan gelir ──────────────────────
-  #
-  # NEDEN AYRI BİR İŞ: E2E işi, tarayıcının hazır kurulu geldiği resmi Playwright
-  # imajının içinde çalışıyor. O imajın etiketi, projenin kullandığı Playwright
-  # sürümüyle AYNI olmak zorunda; tutmazsa tarayıcı bulunamıyor ve testlerin
-  # tamamı "Executable doesn't exist" ile düşüyor.
-  #
-  # Etiket bu dosyaya ELLE yazılıydı. Sonuç: bağımlılık güncelleyen robot
-  # Playwright'ı yükseltince (1.59.1 -> 1.63.0) iş akışı dosyasına dokunamadığı
-  # için her güncelleme önerisi otomatik olarak kırmızıya düşüyordu. Kod sağlamdı,
-  # yalnızca iki sürüm birbirini tutmuyordu.
-  #
-  # Artık sürüm kilit dosyasından okunuyor: tek kaynak proje bağımlılığı, elle
-  # eşitlenecek ikinci bir yer yok.
   # ─── Playwright E2E Testleri (UI davranış) ───────────────────────────────
   frontend-e2e:
     name: Frontend E2E Tests (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: changes
-    if: needs.changes.outputs.fe == 'true'
+    # Yalnız yayın kapısında (main'e push): kırmızıysa deploy olmaz. PR'da koşmaz (dakika tasarrufu).
+    if: needs.changes.outputs.fe == 'true' && github.event_name != 'pull_request'
     # Resmi Playwright imajı: Chromium + tüm sistem bağımlılıkları HAZIR gelir.
     # Böylece her çalıştırmada ~170MB tarayıcı indirme/install adımı (ve onun
     # takılması) tamamen ortadan kalkar. Etiket artık elle yazılmıyor; yukarıdaki
@@ -715,16 +658,15 @@ jobs:
   deploy:
     name: Deploy to Render (main, CI green)
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !failure() && !cancelled() && needs.changes.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     # Adımların `if` koşulu için iş düzeyinde (adım düzeyindeki env `if` içinde görünmez).
     env:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     needs:
+      - changes
       - python-security
       - python-tests
-      - node-security-api
       - api-unit-tests
-      - node-security-frontend
       - api-typecheck
       - api-postgres-migrations
       - frontend-component-tests

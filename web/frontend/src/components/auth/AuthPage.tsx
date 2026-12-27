@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useWowLayer } from "../common/motionBits";
 import {
   ArrowLeft,
   Check,
@@ -238,6 +239,7 @@ export function AuthPage({
   onOpenPrivacy,
   onOpenKvkk,
 }: AuthPageProps) {
+  useWowLayer();
   const adminPortal = purpose === "admin";
   const copy = useMemo(() => getAuthCopy(language, mode), [language, mode]);
 
@@ -452,7 +454,7 @@ export function AuthPage({
           {backLabel ?? copy.shared.backToLanding}
         </button>
 
-        <div className="rounded-[28px] border border-white/[0.08] bg-[#0d1424]/80 p-8 shadow-[0_50px_100px_-24px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-10">
+        <div className="nb-auth-card rounded-[28px] border border-white/[0.08] bg-[#0d1424]/80 p-8 shadow-[0_50px_100px_-24px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-10">
           {/* Marka satiri: genis ekranda sol panel zaten markayi tasiyor, tekrar olmasin */}
           <p className="text-center text-[12px] font-semibold uppercase tracking-[0.38em] text-cyan-300/90 lg:hidden">
             PDF Platform

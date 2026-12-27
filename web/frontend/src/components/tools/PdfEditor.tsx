@@ -934,12 +934,14 @@ export function PdfEditor({ language, accessToken, initialFile, belowHeader }: {
     const out = new Set<string>();
     const pg = analysis?.pages[current];
     if (!pg) return out;
-    const dels = pageEls.filter((e) => e.type === "image" && isDeleted(e.id) && (e.bbox[2] - e.bbox[0]) * (e.bbox[3] - e.bbox[1]) <= pg.width * pg.height * 0.5);
+    // Arka plan (sayfanın yarısından büyük) görseli silinince de üstündeki GERÇEK yazı kalır (indirilen PDF'te de kalır);
+    // yalnız taranmış/görünmez katman (OCR) yazısı görselle birlikte gider.
+    const dels = pageEls.filter((e) => e.type === "image" && isDeleted(e.id));
     if (!dels.length) return out;
     for (const t of pageEls) {
       if (t.type !== "text" || isDeleted(t.id)) continue;
       const [a0, b0, a1, b1] = pageBoxOf(t.bbox, t.angle, pg);
-      if (dels.some((d) => Math.min(a1, d.bbox[2]) - Math.max(a0, d.bbox[0]) > 0.5 && Math.min(b1, d.bbox[3]) - Math.max(b0, d.bbox[1]) > 0.5)) out.add(t.id);
+      if (dels.some((d) => !((t.ocr || t.inv) && (d.bbox[2] - d.bbox[0]) * (d.bbox[3] - d.bbox[1]) > pg.width * pg.height * 0.5) && Math.min(a1, d.bbox[2]) - Math.max(a0, d.bbox[0]) > 0.5 && Math.min(b1, d.bbox[3]) - Math.max(b0, d.bbox[1]) > 0.5)) out.add(t.id);
     }
     return out;
   })();

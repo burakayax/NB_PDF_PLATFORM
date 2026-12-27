@@ -13,6 +13,7 @@ import { addOutput, trackPanel } from "../../lib/chain/store";
 import { normalizeToolSlug, slugFromPath } from "../../lib/chain/navigate";
 import { decidePrint, deviceClass, detectPrintEnv, type PrintDecision } from "../../lib/printPolicy";
 import { cancelPrint, printBlob } from "../../lib/printBlob";
+import { CountUp, CelebrationBurst, formatBytes } from "./motionBits";
 
 /**
  * TÜM araçların ortak "işlem bitti" ekranı.
@@ -56,6 +57,8 @@ export type ToolResultPanelProps = {
   extraActions?: ReactNode;
   /** true: «Yazdır» düğmesi hiçbir koşulda çıkmaz (video/ses kabuğu gibi). */
   hidePrint?: boolean;
+  /** true: gelişmiş açılış hareketi (kutlama, sayaç, sıralı giriş). Şimdilik yalnız deneme araçlarında. */
+  motionPlus?: boolean;
 };
 
 const L = {
@@ -184,6 +187,7 @@ export function ToolResultPanel({
   hideFileActions = false,
   extraActions,
   hidePrint = false,
+  motionPlus = false,
 }: ToolResultPanelProps) {
   const t = L[language] ?? L.tr;
   const reduceMotion = useReducedMotion();
@@ -249,6 +253,31 @@ export function ToolResultPanel({
    */
   const [saving, setSaving] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  // Yalnız görünüm (motionPlus): tıklayınca kısa "dolum" evresi. İndirme/hak mantığına bağlı değil.
+  // Tek durum makinesi: idle -> downloading (0..100) -> done -> again. "again" yalnız done'dan sonra gelir.
+  const [dlPhase, setDlPhase] = useState<"idle" | "downloading" | "done" | "again">("idle");
+  const [dlPct, setDlPct] = useState(0);
+  const dlFxTimerRef = useRef<number | null>(null);
+  const dlRafRef = useRef<number | null>(null);
+  function startDlFx() {
+    if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
+    if (dlRafRef.current) cancelAnimationFrame(dlRafRef.current);
+    const t0 = performance.now();
+    setDlPct(0);
+    setDlPhase("downloading");
+    const tick = (now: number) => {
+      const pct = Math.min(100, Math.floor(((now - t0) / 1000) * 100));
+      setDlPct((prev) => Math.max(prev, pct));
+      if (pct < 100) {
+        dlRafRef.current = requestAnimationFrame(tick);
+      } else {
+        dlRafRef.current = null;
+        setDlPhase("done");
+        dlFxTimerRef.current = window.setTimeout(() => setDlPhase("again"), 3000);
+      }
+    };
+    dlRafRef.current = requestAnimationFrame(tick);
+  }
   /** Bu sonuç bir kez bile kaydedildi mi (düğme metni + kapatma onayı için). */
   const [everDownloaded, setEverDownloaded] = useState(false);
   const [closeArmed, setCloseArmed] = useState(false);
@@ -256,6 +285,8 @@ export function ToolResultPanel({
   useEffect(
     () => () => {
       if (downloadedTimerRef.current) window.clearTimeout(downloadedTimerRef.current);
+      if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
+      if (dlRafRef.current) cancelAnimationFrame(dlRafRef.current);
     },
     [],
   );
@@ -392,9 +423,10 @@ export function ToolResultPanel({
   const btnOpen = `${btnGhost} border-sky-400/40 bg-sky-500/10 text-sky-100 hover:bg-sky-500/20`;
 
   return (
-    <div ref={panelRef} className="nb-result-panel overflow-hidden rounded-3xl border-2 border-emerald-400/60 shadow-[0_0_40px_-12px_rgba(16,185,129,0.55)] bg-gradient-to-b from-emerald-500/[0.08] to-transparent p-5 text-center sm:p-8">
+    <div ref={panelRef} className={`nb-result-panel ${motionPlus ? "nb-rp-plus" : ""} overflow-hidden rounded-3xl border-2 border-emerald-400/60 shadow-[0_0_40px_-12px_rgba(16,185,129,0.55)] bg-gradient-to-b from-emerald-500/[0.08] to-transparent p-5 text-center sm:p-8`}>
       <div className="nb-result-tick mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
         <Check className="h-8 w-8" />
+        {motionPlus ? <CelebrationBurst /> : null}
       </div>
       <p className="mt-4 flex items-center justify-center gap-2.5 text-2xl font-extrabold tracking-tight text-white">
         {typeof (heading ?? "") === "string" ? <WaveText text={String(heading ?? (isPdf ? t.ready : t.readyGeneric))} /> : heading}
@@ -404,6 +436,11 @@ export function ToolResultPanel({
         <span className="inline-flex max-w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-1.5" title={filename}>
           <FileText className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
           <span className="truncate text-[14px] font-semibold text-slate-200">{filename}</span>
+          {motionPlus ? (
+            <span className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-emerald-300">
+              <CountUp value={blob.size} format={formatBytes} />
+            </span>
+          ) : null}
         </span>
       </div>
       {(subtitle || !processedOnDevice) && (
@@ -429,18 +466,41 @@ export function ToolResultPanel({
           <>
         <button
           type="button"
-          onClick={() => void save()}
+          onClick={() => {
+            if (motionPlus) startDlFx();
+            void save();
+          }}
           disabled={saving}
           aria-live="polite"
+          data-dl-phase={motionPlus ? (dlPhase === "downloading" ? "fill" : dlPhase) : undefined}
+          style={motionPlus ? ({ "--dl-p": dlPct / 100 } as React.CSSProperties) : undefined}
           className={
-            downloaded
+            motionPlus
+              ? "nb-dl relative inline-flex items-center gap-2 overflow-hidden rounded-2xl px-6 py-3 text-sm font-bold text-white"
+              : downloaded
               ? "inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition duration-200 hover:scale-[1.04]"
               : everDownloaded
                 ? "inline-flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-6 py-3 text-sm font-bold text-emerald-100 transition duration-200 hover:scale-[1.04] hover:bg-emerald-500/20 disabled:opacity-70"
                 : "inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-[0_10px_26px_-10px_rgba(79,70,229,0.8)] transition duration-200 hover:scale-[1.04] hover:from-blue-500 hover:to-indigo-500 disabled:opacity-70"
           }
         >
-          {downloaded ? (
+          {motionPlus ? (
+            <>
+              <span className="nb-dl__ico" aria-hidden="true">
+                <Download className="nb-dl__arrow h-4 w-4" />
+                <Check className="nb-dl__check h-4 w-4" />
+              </span>
+              <span key={dlPhase} className="nb-dl__txt">
+                {dlPhase === "downloading"
+                  ? `${language === "en" ? "Downloading" : "İndiriliyor"} %${dlPct}`
+                  : dlPhase === "done"
+                    ? t.downloaded
+                    : dlPhase === "again"
+                      ? t.downloadAgain
+                      : t.download}
+              </span>
+            </>
+          ) : downloaded ? (
             <>
               <Check className="h-4 w-4" /> {t.downloaded}
             </>
