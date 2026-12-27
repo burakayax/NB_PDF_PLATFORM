@@ -22,6 +22,7 @@ import { POPULAR_BADGE_HIDDEN, PRICES_HIDDEN, priceComingSoonLabel } from "../..
 import { PaytrBadge } from "../common/PaytrBadge";
 import { ShortPassCard } from "../pricing/ShortPassCard";
 import { shortPassSaleOpen } from "../../lib/shortPass";
+import { FEATURED_PLANS, PREVIOUS_PLAN, planGains, proNudge } from "../../lib/planGains";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -121,6 +122,46 @@ function Feature({
         {action}
       </span>
     </li>
+  );
+}
+
+
+// ─── Kompakt madde bloğu: "bir önceki plana göre +" + gerisi "Tüm özellikleri gör"de ──────────
+
+function CompactBody({ plan, lang, features, accent, onShowPerks, nudge }: {
+  plan: PlanDefinition; lang: Language; features: string[]; accent: "blue" | "slate"; onShowPerks?: () => void; nudge?: boolean;
+}) {
+  const tr = lang === "tr";
+  const gains = planGains(plan.id, lang);
+  const prev = PREVIOUS_PLAN[plan.id];
+  const prevName = prev ? (tr ? { FREE: "Ücretsiz", STARTER: "Başlangıç", PLUS: "Plus", PRO: "Pro", BUSINESS: "İşletme" }[prev] : { FREE: "Free", STARTER: "Starter", PLUS: "Plus", PRO: "Pro", BUSINESS: "Business" }[prev]) : "";
+  const list = gains.length ? gains : features.slice(0, 4);
+  return (
+    <div className="flex-1 mb-4">
+      {gains.length > 0 && (
+        <p className={`mb-2 text-[11px] font-bold uppercase tracking-wide ${accent === "blue" ? "text-sky-300" : "text-slate-400"}`}>
+          {tr ? `${prevName} üzerine +` : `On top of ${prevName} +`}
+        </p>
+      )}
+      <ul className="space-y-1.5">
+        {list.map((f) => (
+          <li key={f} className="flex items-start gap-2 text-[13px] leading-snug text-gray-200">
+            <span className={`mt-[3px] h-3.5 w-3.5 flex-shrink-0 rounded-full text-[9px] font-bold leading-[14px] text-center ${accent === "blue" ? "bg-sky-400/20 text-sky-300" : "bg-white/10 text-gray-300"}`}>✓</span>
+            <span>{f}</span>
+          </li>
+        ))}
+      </ul>
+      {onShowPerks && (
+        <button type="button" onClick={onShowPerks} className="relative z-10 mt-2 text-[12px] font-semibold text-sky-300/90 underline underline-offset-2 hover:text-sky-200">
+          {tr ? "Tüm özellikleri gör →" : "See all features →"}
+        </button>
+      )}
+      {nudge && (
+        <p className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 py-1.5 text-[12px] font-medium leading-snug text-amber-200">
+          {proNudge(lang)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -241,12 +282,10 @@ function FreeCard({
       <h3 className="text-xl font-bold text-white mb-1">{tr ? plan.nameTr : plan.nameEn}</h3>
       <p className="text-gray-400 text-sm mb-5">{(tr ? plan.taglineTr : plan.taglineEn) || (tr ? "Başla, kart gerekmez." : "Get started, no card required.")}</p>
       <div className="mb-6 flex items-baseline gap-1.5">
-        <span className="text-4xl lg:text-5xl font-black text-white">{freeLabel}</span>
+        <span className="text-4xl font-black text-white">{freeLabel}</span>
         <span className="text-gray-400 text-sm">{tr ? "/ ay" : "/ mo"}</span>
       </div>
-      <ul className="space-y-2.5 flex-1 mb-7">
-        {features.map((f) => <Feature key={f} text={f} highlight={false} />)}
-      </ul>
+      <CompactBody plan={plan} lang={lang} features={features} accent="slate" />
       {isCurrent ? (
         <button
           type="button"
@@ -304,7 +343,7 @@ function MonthlyOnlyCard({
   const features = softenGiftLines(tr ? plan.featuresTr : plan.featuresEn, tr, useAiNotOpen());
   const price = faceValue(plan.pricing.monthly[currency]);
   const sym = displaySymbol ?? (currency === "TRY" ? "₺" : "$");
-  const isPlus = plan.id === "PLUS";
+  const isPlus = false; // Plus bu karttan çıktı; öne çıkarma yalnız FEATURED_PLANS ile
   const isStarter = plan.id === "STARTER";
   const [showTools, setShowTools] = useState(false);
 
@@ -343,7 +382,7 @@ function MonthlyOnlyCard({
       )}
       {/* Tek öne çıkan plan: yalnızca Plus "En Popüler" rozeti taşır (Başlangıç rozeti kaldırıldı). */}
       {comingSoon && (
-        <span className="absolute right-3 top-3 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200">
+        <span className="absolute right-3 top-8 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200">
           {tr ? "Çok yakında" : "Coming very soon"}
         </span>
       )}
@@ -366,7 +405,7 @@ function MonthlyOnlyCard({
         <NumberFlow
           value={price}
           format={{ maximumFractionDigits: currency === "USD" ? 2 : 0 }}
-          className="text-4xl lg:text-5xl font-black text-white tabular-nums"
+          className="text-4xl font-black text-white tabular-nums"
           spinTiming={{ duration: 450, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }}
           transformTiming={{ duration: 450, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }}
         />
@@ -374,32 +413,12 @@ function MonthlyOnlyCard({
       </div>
       )}
 
-      <ul className="space-y-2.5 flex-1 mb-7">
-        {features.map((f) =>
-          isStarter && isToolCountFeature(f) ? (
-            <Feature
-              key={f}
-              text={
-                starterTools.length > 0
-                  ? `${starterTools.length} ${tr ? "araç" : "tools"}`
-                  : f
-              }
-              highlight={isPlus}
-              action={
-                <button
-                  type="button"
-                  onClick={() => setShowTools(true)}
-                  className="inline-flex items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-[12px] font-semibold text-blue-300 hover:bg-blue-500/20 transition-colors"
-                >
-                  {tr ? "Hangileri?" : "Which?"}
-                </button>
-              }
-            />
-          ) : (
-            <Feature key={f} text={f} highlight={isPlus} />
-          ),
-        )}
-      </ul>
+      <CompactBody plan={plan} lang={lang} features={features} accent="slate" onShowPerks={onShowPerks} nudge />
+      {isStarter && starterTools.length > 0 && (
+        <button type="button" onClick={() => setShowTools(true)} className="-mt-2 mb-4 self-start text-[12px] font-semibold text-gray-300 underline underline-offset-2 hover:text-white">
+          {starterTools.length} {tr ? "araç dahil — hangileri?" : "tools included — which?"}
+        </button>
+      )}
 
       <AnimatePresence>
         {showTools && (
@@ -426,15 +445,6 @@ function MonthlyOnlyCard({
           ? (tr ? "Haber ver" : "Notify me")
           : isPlus ? (tr ? "Plus'ı Başlat" : "Start Plus") : (tr ? "Başlangıç'ı Başlat" : "Start Starter")}
       </button>
-      {onShowPerks && (
-        <button
-          type="button"
-          onClick={onShowPerks}
-          className="relative z-10 mt-2 w-full cursor-pointer touch-manipulation rounded-lg py-2 text-center text-[13px] font-semibold text-blue-300/90 underline underline-offset-2 transition hover:bg-white/[0.04] hover:text-blue-200"
-        >
-          {tr ? "Tüm ayrıcalıkları gör →" : "See all perks →"}
-        </button>
-      )}
     </motion.div>
   );
 }
@@ -481,6 +491,7 @@ function CycleAwareCard({
   const features = softenGiftLines(tr ? plan.featuresTr : plan.featuresEn, tr, useAiNotOpen());
   const isPro = plan.id === "PRO";
   const isPlus = plan.id === "PLUS";
+  const featured = FEATURED_PLANS.includes(plan.id);
   const isBusiness = plan.id === "BUSINESS";
   const sym = displaySymbol ?? (currency === "TRY" ? "₺" : "$");
 
@@ -504,43 +515,32 @@ function CycleAwareCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px 240px 0px" }}
       transition={{ duration: 0.45, delay }}
-      className={`nb-plan-card ${isPlus ? "nb-plan-card--hot" : ""} relative rounded-2xl p-5 lg:p-7 flex flex-col h-full transition-all duration-300 ${
-        isPlus
-          ? "border border-blue-500/50 bg-gradient-to-b from-blue-950/60 to-slate-950/60 shadow-2xl shadow-blue-500/15 ring-1 ring-blue-500/20"
-          : isPro
-          ? "nb-pro-pulse border border-amber-500/50 bg-white/[0.04] hover:bg-white/[0.06]"
-          : "border border-violet-500/25 bg-white/[0.03] hover:border-violet-500/40 hover:bg-white/[0.05]"
+      style={featured ? { scale: 1.03 } : undefined}
+      className={`nb-plan-card ${featured ? "nb-plan-card--hot z-10" : ""} relative rounded-2xl p-5 flex flex-col h-full transition-all duration-300 ${
+        featured
+          ? "border border-sky-400/40 bg-gradient-to-b from-sky-950/70 via-indigo-950/50 to-slate-950/70 shadow-2xl shadow-indigo-500/25 ring-1 ring-sky-400/20"
+          : "border border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]"
       }`}
     >
       {comingSoon && (
-        <span className="absolute right-3 top-3 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200">
+        <span className="absolute right-3 top-8 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[12px] font-semibold text-amber-200">
           {tr ? "Çok yakında" : "Coming very soon"}
         </span>
       )}
-      {/* Badge */}
+      {/* Rozet: yalnız öne çıkan plan "Önerilen"; İşletme ekip planı olarak ayrı etiketlenir */}
       <div className="absolute -top-3.5 inset-x-0 flex justify-center">
-        {isPlus ? (
-          POPULAR_BADGE_HIDDEN ? null : (
-          <span className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg shadow-blue-500/30">
-            ⭐ {tr ? "En Popüler" : "Most Popular"}
+        {featured ? (
+          <span className="bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg shadow-indigo-500/40">
+            ✦ {tr ? "Önerilen" : "Recommended"}
           </span>
-          )
-        ) : isPro ? (
-          <span className="relative overflow-hidden bg-gradient-to-r from-amber-700 to-orange-700 text-white text-xs font-bold px-4 py-1.5 rounded-full">
-            <span
-              className="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-              style={{ animation: "shimmer 2.5s ease-in-out infinite" }}
-            />
-            <span className="relative">⚡ {tr ? (plan.badge?.textTr ?? fillPlanTokens("Ayda {monthly.PRO} işlem", "tr")) : (plan.badge?.textEn ?? fillPlanTokens("{monthly.PRO} ops / month", "en"))}</span>
+        ) : isBusiness ? (
+          <span className="bg-violet-700/80 text-white text-xs font-bold px-3.5 py-1.5 rounded-full">
+            🏢 {tr ? "Ekipler için" : "For teams"}
           </span>
-        ) : (
-          <span className="bg-violet-600 text-white text-xs font-bold px-4 py-1.5 rounded-full">
-            🏢 {tr ? "Kurumsal" : "Enterprise"}
-          </span>
-        )}
+        ) : null}
       </div>
 
-      <div className="text-2xl mb-3 mt-2">{isPlus ? "🚀" : isPro ? "💎" : "🏢"}</div>
+      <div className="text-xl mb-2 mt-1">{isPlus ? "🚀" : isPro ? "💎" : "🏢"}</div>
       <h3 className="text-xl font-bold text-white mb-1">{tr ? plan.nameTr : plan.nameEn}</h3>
       <p className="text-gray-400 text-sm mb-3">
         {(tr ? plan.taglineTr : plan.taglineEn) || (isPlus || isPro
@@ -638,7 +638,7 @@ function CycleAwareCard({
             minimumFractionDigits: currency === "TRY" && !Number.isInteger(displayPrice) ? 2 : 0,
             maximumFractionDigits: currency === "USD" || !Number.isInteger(displayPrice) ? 2 : 0,
           }}
-          className="text-4xl lg:text-5xl font-black text-white tabular-nums"
+          className="text-4xl font-black text-white tabular-nums"
           spinTiming={{ duration: 500, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }}
           transformTiming={{ duration: 500, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }}
         />
@@ -678,11 +678,9 @@ function CycleAwareCard({
       </>
       )}
 
-      <ul className="space-y-2.5 flex-1 mb-7">
-        {features.map((f) => <Feature key={f} text={f} highlight={false} />)}
-      </ul>
+      <CompactBody plan={plan} lang={lang} features={features} accent={featured ? "blue" : "slate"} onShowPerks={onShowPerks} nudge={isPlus} />
 
-      <p className={`text-gray-400 text-xs mb-3 text-center ${pricesHidden ? "hidden" : ""}`}>
+      <p className="hidden">
         {isPlus || isPro
           ? (tr ? "Yıllık taahhüt en iyi fiyat-değer dengesini sunar" : "Yearly commitment offers the best value")
           : (tr ? "Kurumsal lisanslama · organizasyonunuzla ölçeklenir" : "Enterprise licensing built to scale with your organization")}
@@ -691,14 +689,12 @@ function CycleAwareCard({
       <button
         onClick={comingSoon ? onNotify : () => onCta(cycle, isBusiness ? extraSeats : 0)}
         disabled={comingSoon && !onNotify}
-        className={`w-full py-3 rounded-xl text-sm font-semibold transition-all ${
+        className={`nb-plan-cta w-full py-3 rounded-xl text-sm font-semibold transition-all ${
           comingSoon
             ? "border border-white/25 text-gray-100 hover:bg-white/10"
-            : isPlus
-              ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-500 hover:to-indigo-500"
-              : isPro
-              ? "border border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-              : "border border-violet-500/40 text-violet-300 hover:bg-violet-500/10"
+            : featured
+              ? "bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-indigo-500/30 hover:from-sky-400 hover:to-indigo-500 py-3.5"
+              : "border border-white/25 text-white hover:bg-white/10"
         }`}
       >
         {comingSoon
@@ -712,17 +708,6 @@ function CycleAwareCard({
               : `Start Business${extraSeats > 0 ? ` · ${5 + extraSeats} Seats` : ""}`)}
       </button>
       {!comingSoon && <GuvenSatiri language={lang} />}
-      {onShowPerks && (
-        <button
-          type="button"
-          onClick={onShowPerks}
-          className={`relative z-10 mt-2 w-full cursor-pointer touch-manipulation rounded-lg py-2 text-center text-[13px] font-semibold underline underline-offset-2 transition hover:bg-white/[0.04] ${
-            isPlus ? "text-blue-300/90 hover:text-blue-200" : isPro ? "text-amber-300/90 hover:text-amber-200" : "text-violet-300/90 hover:text-violet-200"
-          }`}
-        >
-          {tr ? "Tüm ayrıcalıkları gör →" : "See all perks →"}
-        </button>
-      )}
     </motion.div>
   );
 }
@@ -888,7 +873,7 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
         </motion.div>
 
         {/* Fiyat kartları: mobilde alt alta, tablette 2'li, masaüstünde 3/5'li ızgara (yatay kaydırma yok) */}
-        <div className="grid grid-cols-1 items-stretch gap-4 pt-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-5">
+        <div className="grid grid-cols-1 items-stretch gap-4 pt-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-5">
           <FreeCard
             plan={free}
             lang={language}
