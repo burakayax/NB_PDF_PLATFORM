@@ -294,43 +294,5 @@
 @media (prefers-reduced-motion: no-preference) {
 }
 
-/* ===== Paylaş yelpazesi (PDF'den Word sonuç ekranı). Fikir: Uiverse.io "lucky-mouse-88" (MIT); kod bize özgü yazıldı ===== */
-.nb-share { position: relative; display: inline-flex; }
-.nb-share__fan {
-  position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 20;
-  display: flex; gap: 8px; padding: 8px 10px; border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.7);
-  transform: translateX(-50%); visibility: hidden; opacity: 0; pointer-events: none;
-}
-.nb-share[data-open="1"] .nb-share__fan { visibility: visible; opacity: 1; pointer-events: auto; }
-/* hover'da düğme ile yelpaze arası boşluktan kopmasın */
-.nb-share[data-open="1"]::before { content: ""; position: absolute; left: -8px; right: -8px; bottom: 100%; height: 12px; }
-.nb-share__ico {
-  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9999px; color: #fff; border: 0;
-  background: var(--c, #6366f1);
-}
-.nb-share__ico[data-k="mail"] { --c: #f43f5e; }
-.nb-share__ico[data-k="wa"] { --c: #22c55e; }
-.nb-share__ico[data-k="tg"] { --c: #0ea5e9; }
-.nb-share__ico[data-k="li"] { --c: #2563eb; }
-.nb-share__ico[data-k="x"] { --c: #0f172a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
-.nb-share__note {
-  position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; white-space: nowrap; z-index: 20;
-  padding: 6px 12px; border-radius: 10px; font-size: 12px; color: #fde68a;
-  background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .nb-share__fan { transition: opacity .2s, visibility .2s; }
-  .nb-share__ico {
-    transform: translateY(14px) scale(.3) rotate(-60deg); opacity: 0;
-    transition: transform .5s cubic-bezier(.3,1.5,.5,1) calc(var(--i) * 55ms), opacity .25s calc(var(--i) * 55ms), filter .2s;
-  }
-  .nb-share[data-open="1"] .nb-share__ico { transform: none; opacity: 1; }
-  .nb-share[data-open="1"] .nb-share__ico:hover { transform: translateY(-5px) scale(1.18); transition-delay: 0s; filter: brightness(1.12); }
-  .nb-share__note { animation: nbDlText .35s cubic-bezier(.2,.8,.2,1) both; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nb-share__ico { transform: none; opacity: 1; }
-}
+/* Paylaş diski: bkz. share-disc.css (Uiverse lucky-mouse-88, MIT). */
 .nb-rp-plus .nb-result-actions > .nb-share { overflow: visible; }
