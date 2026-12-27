@@ -53,8 +53,7 @@
 
   /* 5) Genel cila: basinca hafif cokme */
   html[data-nb-motion="word"] button:not(:disabled):active,
-  .nb-rp-plus button:not(:disabled):active { scale: 0.97; }
-}
+  .nb-rp-plus button:not(:disabled):active { scale: 0.97; }}
 
 @keyframes nbm-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }
 @keyframes nbm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -74,20 +73,16 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Ana dugme: etiket donusumu (Donustur ->  [halka] Donusturuluyor), ok kaymasi, imlec isigi, kalkma */
   html[data-nb-motion="word"] .primary-action { transition: transform var(--nb-dur-base) var(--nb-ease-out), box-shadow var(--nb-dur-base) var(--nb-ease-out); }
-  html[data-nb-motion="word"] .primary-action:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(99, 102, 241, 0.65); }
-  html[data-nb-motion="word"] .primary-action:not(:disabled):hover::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 70%);
-  }
+  
+  
   html[data-nb-motion="word"] .nb-label-swap { display: inline-flex; align-items: center; gap: 0.5em; animation: nbm-label-in 0.38s var(--nb-ease-spring) backwards; }
   html[data-nb-motion="word"] .nb-label-swap { transition: translate var(--nb-dur-base) var(--nb-ease-out); }
-  html[data-nb-motion="word"] .primary-action:hover .nb-label-swap[data-busy="0"] { translate: 4px 0; }
+  
   html[data-nb-motion="word"] .nb-label-swap[data-busy="1"]::before {
     content: ""; width: 1em; height: 1em; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
     animation: nbm-spin 0.8s linear infinite;
   }
-  .nb-ripple { animation: nbm-ripple 0.65s var(--nb-ease-out) forwards; }
-}
+  .nb-ripple { animation: nbm-ripple 0.65s var(--nb-ease-out) forwards; }}
 @keyframes nbm-label-in { from { opacity: 0; transform: translateY(8px) scale(0.92); } }
 @keyframes nbm-spin { to { transform: rotate(360deg); } }
 @keyframes nbm-ripple { to { transform: scale(1); opacity: 0; } }
@@ -105,12 +100,10 @@
 .nb-theme-toggle[data-theme-toggle="to-dark"] .nb-theme-toggle__sun { opacity: 0; transform: rotate(90deg) scale(0.3); }
 @media (prefers-reduced-motion: no-preference) {
   .nb-theme-toggle { transition: transform 0.25s var(--nb-ease-spring), background-color 0.2s, box-shadow 0.3s; }
-  .nb-theme-toggle:hover { transform: rotate(14deg) scale(1.08); box-shadow: 0 0 14px -2px rgba(250, 204, 21, 0.45); }
-  .nb-theme-toggle:active { transform: scale(0.88); }
-}
+  
+  .nb-theme-toggle:active { transform: scale(0.88); }}
 @media (prefers-reduced-motion: reduce) {
-  .nb-theme-toggle > svg { transition: none; }
-}
+  .nb-theme-toggle > svg { transition: none; }}
 
 /* ── Gorsel etki katmani: fiyat kartlari + ana sayfa dugmeleri ─────────────── */
 @property --nb-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -124,39 +117,31 @@
 @media (prefers-reduced-motion: no-preference) {
   .nb-plan-card--hot::after { animation: nbm-ang 5s linear infinite; }
   .nb-plan-card { transition: translate 0.35s var(--nb-ease-out), box-shadow 0.35s var(--nb-ease-out), border-color 0.3s !important; }
-  .nb-plan-card:hover {
-    translate: 0 -8px;
-    box-shadow: 0 24px 50px -18px rgba(99, 102, 241, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.45);
-    background-image: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(129, 140, 248, 0.20), transparent 65%);
-  }
+  
   .nb-plan-card li { animation: nbm-fade-up 0.5s var(--nb-ease-out) backwards; }
   .nb-plan-card li:nth-child(1) { animation-delay: 0.10s; } .nb-plan-card li:nth-child(2) { animation-delay: 0.16s; }
   .nb-plan-card li:nth-child(3) { animation-delay: 0.22s; } .nb-plan-card li:nth-child(4) { animation-delay: 0.28s; }
   .nb-plan-card li:nth-child(5) { animation-delay: 0.34s; } .nb-plan-card li:nth-child(n + 6) { animation-delay: 0.40s; }
   .nb-plan-card .nb-plan-cta, [data-nb-wow] .from-blue-600 { position: relative; overflow: hidden; transition: translate 0.25s var(--nb-ease-out), box-shadow 0.3s, filter 0.3s; }
-  .nb-plan-card .nb-plan-cta:hover, [data-nb-wow] a.from-blue-600:hover, [data-nb-wow] button.from-blue-600:hover { translate: 0 -2px; filter: brightness(1.1); box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.8); }
+  
   .nb-plan-card .nb-plan-cta:active, [data-nb-wow] .from-blue-600:active { translate: 0 1px; scale: 0.97; }
   .nb-plan-card .nb-plan-cta::after, [data-nb-wow] .from-blue-600::after {
     content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
     background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
     transform: translateX(-140%) skewX(-18deg);
   }
-  .nb-plan-card .nb-plan-cta:hover::after, [data-nb-wow] .from-blue-600:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
+  
   [data-nb-wow] .from-blue-600::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s;
     background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.3), transparent 70%);
   }
-  [data-nb-wow] .from-blue-600:hover::before { opacity: 1; }
-}
+  }
 @keyframes nbm-ang { to { --nb-ang: 360deg; } }
 @keyframes nbm-sheen2 { to { transform: translateX(420%) skewX(-18deg); } }
 
 /* ── 3B egilme, akan baslik gradyani, giris ekrani ───────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
-  .nb-plan-card:hover, .nb-tool-card:hover {
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) !important;
-    transition: transform 0.12s linear, box-shadow 0.35s var(--nb-ease-out) !important;
-  }
+  
   /* Ana sayfa basligindaki renkli kelimeler akar */
   [data-nb-wow] h1 .bg-clip-text { background-size: 220% 100%; animation: nbm-flow 6s linear infinite; }
   /* Giris/kayit: kart yukselerek girer, alanlar odaklaninca isir, gonder dugmesi parlar */
@@ -164,13 +149,12 @@
   [data-nb-wow] .nb-auth-card input { transition: box-shadow 0.25s var(--nb-ease-out), transform 0.25s var(--nb-ease-out); }
   [data-nb-wow] .nb-auth-card input:focus { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35), 0 8px 24px -10px rgba(99, 102, 241, 0.6); transform: translateY(-1px); }
   [data-nb-wow] .nb-auth-card button[type=submit] { position: relative; overflow: hidden; transition: translate 0.25s var(--nb-ease-out), box-shadow 0.3s, filter 0.3s; }
-  [data-nb-wow] .nb-auth-card button[type=submit]:hover:not(:disabled) { translate: 0 -2px; filter: brightness(1.08); box-shadow: 0 14px 30px -12px rgba(34, 211, 238, 0.7); }
+  
   [data-nb-wow] .nb-auth-card button[type=submit]::after {
     content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
     background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent); transform: translateX(-140%) skewX(-18deg);
   }
-  [data-nb-wow] .nb-auth-card button[type=submit]:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
-}
+  }
 @keyframes nbm-flow { to { background-position: 220% 0; } }
 @keyframes nbm-card-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
 
@@ -226,8 +210,7 @@
   .nb-rp-plus.nb-result-panel { animation: nbm-result-boom 1.1s var(--nb-ease-spring) backwards; }
   .nb-rp-plus .nb-result-tick { transform-origin: center; animation: nbm-tick-big 0.9s var(--nb-ease-spring) 0.15s backwards; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
   .nb-rp-plus .nb-burst i { width: 9px; height: 9px; margin: -4.5px; animation-duration: 1.4s; }
-  .nb-rp-plus .nb-result-actions > *:first-child { animation: nbm-dl-pulse 1.6s ease-in-out 1.4s 4; }
-}
+  .nb-rp-plus .nb-result-actions > *:first-child { animation: nbm-dl-pulse 1.6s ease-in-out 1.4s 4; }}
 @keyframes nbm-dz-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
 @keyframes nbm-dz-glow { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @keyframes nbm-icon-bounce { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-12px) rotate(-4deg); } 60% { transform: translateY(-12px) rotate(4deg); } }
@@ -265,12 +248,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .nb-dl { transition: background-color .3s, box-shadow .3s, border-color .3s, color .3s, transform .25s cubic-bezier(.2,.8,.2,1); }
   /* Üzerine gelince: dolgu alttan yükselir, ok tepsiye düşüp geri çıkar, hafif yükselme + parıltı */
-  .nb-dl:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 34px -10px rgba(79,70,229,.85), 0 0 0 4px rgba(99,102,241,.16); }
-  .nb-dl[data-dl-phase="done"]:hover:not(:disabled) { box-shadow: 0 16px 34px -10px rgba(5,150,105,.85), 0 0 0 4px rgba(16,185,129,.18); }
+  
+  
   .nb-dl:active:not(:disabled) { transform: translateY(0) scale(.97); }
   .nb-dl::before { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
-  .nb-dl:hover:not(:disabled)::before { transform: translateY(0); }
-  .nb-dl:hover:not(:disabled) .nb-dl__arrow { animation: nbDlDrop 1s cubic-bezier(.4,0,.2,1) infinite; }
+  
+  
   .nb-dl[data-dl-phase="fill"] .nb-dl__arrow { animation: nbDlFall .9s cubic-bezier(.5,0,.5,1) forwards; }
   
   .nb-dl__arrow, .nb-dl__check { transition: opacity .25s; }
@@ -281,8 +264,7 @@
   @keyframes nbDlFall { 0% { transform: translateY(0); opacity: 1; } 55% { transform: translateY(6px); opacity: 0; } 56% { transform: translateY(-6px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
   @keyframes nbDlPop { 0% { transform: scale(.2) rotate(-90deg); } 100% { transform: scale(1) rotate(0); } }
   @keyframes nbDlRise { 0% { transform: translateY(-8px) rotate(-180deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-  @keyframes nbDlText { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
-}
+  @keyframes nbDlText { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }}
 
 /* İndir düğmesi: eski parıltı/nabız kuralları yerine kendi dolum çubuğu ve hover'ı çalışır */
 .nb-rp-plus .nb-result-actions > .nb-dl { animation: none; }
@@ -291,6 +273,33 @@
   background: rgba(255, 255, 255, 0.9); transform: scaleX(0); transform-origin: left;
 }
 .nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transform: scaleX(var(--dl-p, 0)); }
-@media (prefers-reduced-motion: no-preference) {
-}
+@media (prefers-reduced-motion: no-preference) {}
 
+/* Dokunmatikte dokununca takili kalan hover durumunu onler: hover kurallari yalniz gercek fare/izleme yuzeyinde */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-nb-motion="word"] .primary-action:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(99, 102, 241, 0.65); }
+  html[data-nb-motion="word"] .primary-action:not(:disabled):hover::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 70%);
+  }
+  html[data-nb-motion="word"] .primary-action:hover .nb-label-swap[data-busy="0"] { translate: 4px 0; }
+  .nb-theme-toggle:hover { transform: rotate(14deg) scale(1.08); box-shadow: 0 0 14px -2px rgba(250, 204, 21, 0.45); }
+  .nb-plan-card:hover {
+    translate: 0 -8px;
+    box-shadow: 0 24px 50px -18px rgba(99, 102, 241, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.45);
+    background-image: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(129, 140, 248, 0.20), transparent 65%);
+  }
+  .nb-plan-card .nb-plan-cta:hover, [data-nb-wow] a.from-blue-600:hover, [data-nb-wow] button.from-blue-600:hover { translate: 0 -2px; filter: brightness(1.1); box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.8); }
+  .nb-plan-card .nb-plan-cta:hover::after, [data-nb-wow] .from-blue-600:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
+  [data-nb-wow] .from-blue-600:hover::before { opacity: 1; }
+  .nb-plan-card:hover, .nb-tool-card:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) !important;
+    transition: transform 0.12s linear, box-shadow 0.35s var(--nb-ease-out) !important;
+  }
+  [data-nb-wow] .nb-auth-card button[type=submit]:hover:not(:disabled) { translate: 0 -2px; filter: brightness(1.08); box-shadow: 0 14px 30px -12px rgba(34, 211, 238, 0.7); }
+  [data-nb-wow] .nb-auth-card button[type=submit]:hover::after { animation: nbm-sheen2 0.9s var(--nb-ease-out); }
+  .nb-dl:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 34px -10px rgba(79,70,229,.85), 0 0 0 4px rgba(99,102,241,.16); }
+  .nb-dl[data-dl-phase="done"]:hover:not(:disabled) { box-shadow: 0 16px 34px -10px rgba(5,150,105,.85), 0 0 0 4px rgba(16,185,129,.18); }
+  .nb-dl:hover:not(:disabled)::before { transform: translateY(0); }
+  .nb-dl:hover:not(:disabled) .nb-dl__arrow { animation: nbDlDrop 1s cubic-bezier(.4,0,.2,1) infinite; }
+}
