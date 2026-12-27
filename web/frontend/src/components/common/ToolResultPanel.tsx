@@ -254,8 +254,30 @@ export function ToolResultPanel({
   const [saving, setSaving] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   // Yalnız görünüm (motionPlus): tıklayınca kısa "dolum" evresi. İndirme/hak mantığına bağlı değil.
-  const [dlFx, setDlFx] = useState(false);
+  // Tek durum makinesi: idle -> downloading (0..100) -> done -> again. "again" yalnız done'dan sonra gelir.
+  const [dlPhase, setDlPhase] = useState<"idle" | "downloading" | "done" | "again">("idle");
+  const [dlPct, setDlPct] = useState(0);
   const dlFxTimerRef = useRef<number | null>(null);
+  const dlRafRef = useRef<number | null>(null);
+  function startDlFx() {
+    if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
+    if (dlRafRef.current) cancelAnimationFrame(dlRafRef.current);
+    const t0 = performance.now();
+    setDlPct(0);
+    setDlPhase("downloading");
+    const tick = (now: number) => {
+      const pct = Math.min(100, Math.floor(((now - t0) / 1000) * 100));
+      setDlPct((prev) => Math.max(prev, pct));
+      if (pct < 100) {
+        dlRafRef.current = requestAnimationFrame(tick);
+      } else {
+        dlRafRef.current = null;
+        setDlPhase("done");
+        dlFxTimerRef.current = window.setTimeout(() => setDlPhase("again"), 3000);
+      }
+    };
+    dlRafRef.current = requestAnimationFrame(tick);
+  }
   /** Bu sonuç bir kez bile kaydedildi mi (düğme metni + kapatma onayı için). */
   const [everDownloaded, setEverDownloaded] = useState(false);
   const [closeArmed, setCloseArmed] = useState(false);
@@ -264,6 +286,7 @@ export function ToolResultPanel({
     () => () => {
       if (downloadedTimerRef.current) window.clearTimeout(downloadedTimerRef.current);
       if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
+      if (dlRafRef.current) cancelAnimationFrame(dlRafRef.current);
     },
     [],
   );
@@ -444,16 +467,13 @@ export function ToolResultPanel({
         <button
           type="button"
           onClick={() => {
-            if (motionPlus) {
-              setDlFx(true);
-              if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
-              dlFxTimerRef.current = window.setTimeout(() => setDlFx(false), 900);
-            }
+            if (motionPlus) startDlFx();
             void save();
           }}
           disabled={saving}
           aria-live="polite"
-          data-dl-phase={motionPlus ? dlFx ? "fill" : downloaded ? "done" : everDownloaded ? "again" : "idle" : undefined}
+          data-dl-phase={motionPlus ? (dlPhase === "downloading" ? "fill" : dlPhase) : undefined}
+          style={motionPlus ? ({ "--dl-p": dlPct / 100 } as React.CSSProperties) : undefined}
           className={
             motionPlus
               ? "nb-dl relative inline-flex items-center gap-2 overflow-hidden rounded-2xl px-6 py-3 text-sm font-bold text-white"
@@ -470,8 +490,14 @@ export function ToolResultPanel({
                 <Download className="nb-dl__arrow h-4 w-4" />
                 <Check className="nb-dl__check h-4 w-4" />
               </span>
-              <span key={dlFx ? "fill" : downloaded ? "done" : everDownloaded ? "again" : "idle"} className="nb-dl__txt">
-                {dlFx ? (everDownloaded ? t.downloadAgain : t.download) : downloaded ? t.downloaded : everDownloaded ? t.downloadAgain : t.download}
+              <span key={dlPhase} className="nb-dl__txt">
+                {dlPhase === "downloading"
+                  ? `${language === "en" ? "Downloading" : "İndiriliyor"} %${dlPct}`
+                  : dlPhase === "done"
+                    ? t.downloaded
+                    : dlPhase === "again"
+                      ? t.downloadAgain
+                      : t.download}
               </span>
             </>
           ) : downloaded ? (

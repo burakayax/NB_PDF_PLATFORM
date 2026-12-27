@@ -260,7 +260,7 @@
 .nb-dl[data-dl-phase="done"] .nb-dl__arrow { opacity: 0; }
 .nb-dl::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.06)); transform: translateY(101%); }
 .nb-dl::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; z-index: 1; background: rgba(255,255,255,.9); transform: scaleX(0); transform-origin: left; }
-.nb-dl[data-dl-phase="fill"]::after { transform: scaleX(1); }
+.nb-dl[data-dl-phase="fill"]::after { transform: scaleX(var(--dl-p, 0)); }
 
 @media (prefers-reduced-motion: no-preference) {
   .nb-dl { transition: background-color .3s, box-shadow .3s, border-color .3s, color .3s, transform .25s cubic-bezier(.2,.8,.2,1); }
@@ -272,8 +272,7 @@
   .nb-dl:hover:not(:disabled)::before { transform: translateY(0); }
   .nb-dl:hover:not(:disabled) .nb-dl__arrow { animation: nbDlDrop 1s cubic-bezier(.4,0,.2,1) infinite; }
   .nb-dl[data-dl-phase="fill"] .nb-dl__arrow { animation: nbDlFall .9s cubic-bezier(.5,0,.5,1) forwards; }
-  .nb-dl[data-dl-phase="fill"]::after { transition: transform .85s cubic-bezier(.3,.6,.2,1); }
-  .nb-dl[data-dl-phase="idle"]::after, .nb-dl[data-dl-phase="again"]::after, .nb-dl[data-dl-phase="done"]::after { transition: none; }
+  
   .nb-dl__arrow, .nb-dl__check { transition: opacity .25s; }
   .nb-dl[data-dl-phase="done"] .nb-dl__check { animation: nbDlPop .5s cubic-bezier(.3,1.6,.5,1) both; }
   .nb-dl[data-dl-phase="again"] .nb-dl__arrow { animation: nbDlRise .45s cubic-bezier(.2,.8,.2,1) both; }
@@ -291,7 +290,6 @@
   top: auto; bottom: 0; left: 0; width: 100%; height: 3px; animation: none;
   background: rgba(255, 255, 255, 0.9); transform: scaleX(0); transform-origin: left;
 }
-.nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transform: scaleX(1); }
+.nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transform: scaleX(var(--dl-p, 0)); }
 @media (prefers-reduced-motion: no-preference) {
-  .nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transition: transform .85s cubic-bezier(.3,.6,.2,1); }
 }
