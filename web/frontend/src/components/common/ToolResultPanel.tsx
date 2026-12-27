@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Printer, Share2, ShieldCheck, X } from "lucide-react";
+import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, Linkedin, Mail, MessageCircle, MonitorSmartphone, Printer, Send, Share2, ShieldCheck, X } from "lucide-react";
 import { ToolRating } from "./ToolRating";
 import { FollowUsRow } from "./FollowUsRow";
 import { markToolUsed } from "../../lib/toolRatingMemory";
@@ -401,6 +401,32 @@ export function ToolResultPanel({
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // Paylaş yelpazesi (yalnız motionPlus): hover/odak/ilk dokunuşta açılır. Dosya için dışarıya bağlantı/yükleme OLUŞTURULMAZ.
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareNote, setShareNote] = useState(false);
+  const shareNoteTimerRef = useRef<number | null>(null);
+  async function shareVia(kind: "mail" | "wa" | "tg" | "li" | "x") {
+    const canFile = isShareSupported(blob, filename);
+    if (canFile) {
+      await share();
+      return;
+    }
+    const site = "https://pdfplatform.app";
+    const text = language === "en" ? `I prepared ${filename} with PDF PLATFORM: ` : `${filename} dosyamı PDF PLATFORM ile hazırladım: `;
+    const q = encodeURIComponent;
+    const url =
+      kind === "mail" ? `mailto:?subject=${q(filename)}&body=${q(text + site)}`
+      : kind === "wa" ? `https://wa.me/?text=${q(text + site)}`
+      : kind === "tg" ? `https://t.me/share/url?url=${q(site)}&text=${q(text)}`
+      : kind === "li" ? `https://www.linkedin.com/sharing/share-offsite/?url=${q(site)}`
+      : `https://x.com/intent/tweet?text=${q(text)}&url=${q(site)}`;
+    setShareNote(true);
+    if (shareNoteTimerRef.current) window.clearTimeout(shareNoteTimerRef.current);
+    shareNoteTimerRef.current = window.setTimeout(() => setShareNote(false), 7000);
+    if (kind === "mail") window.location.href = url;
+    else window.open(url, "_blank", "noopener");
+  }
+
   async function share() {
     const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
     const nav = navigator as Navigator & {
@@ -511,7 +537,53 @@ export function ToolResultPanel({
             </>
           )}
         </button>
-        {isShareSupported(blob, filename) && (
+        {motionPlus ? (
+          <div
+            className="nb-share"
+            data-open={shareOpen ? "1" : "0"}
+            onMouseLeave={() => setShareOpen(false)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShareOpen(false); }}
+          >
+            <div className="nb-share__fan" role="group" aria-label={t.share}>
+              {([
+                ["mail", language === "en" ? "Email" : "E-posta", <Mail key="m" className="h-[18px] w-[18px]" />],
+                ["wa", "WhatsApp", <MessageCircle key="w" className="h-[18px] w-[18px]" />],
+                ["tg", "Telegram", <Send key="t" className="h-[18px] w-[18px]" />],
+                ["li", "LinkedIn", <Linkedin key="l" className="h-[18px] w-[18px]" />],
+                ["x", "X", <span key="x" className="text-[15px] font-black leading-none">𝕏</span>],
+              ] as const).map(([k, label, icon], i) => (
+                <button
+                  key={k}
+                  type="button"
+                  tabIndex={shareOpen ? 0 : -1}
+                  aria-label={label}
+                  title={label}
+                  data-k={k}
+                  style={{ "--i": i } as React.CSSProperties}
+                  onClick={() => void shareVia(k)}
+                  className="nb-share__ico"
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-expanded={shareOpen}
+              onMouseEnter={() => setShareOpen(true)}
+              onFocus={() => setShareOpen(true)}
+              onClick={() => setShareOpen((v) => !v)}
+              className={btnShare}
+            >
+              <Share2 className="h-4 w-4" /> {t.share}
+            </button>
+            {shareNote ? (
+              <p role="status" className="nb-share__note">
+                {language === "en" ? "File not attached — download it and attach it." : "Dosya eklenmedi; indirip ekleyin."}
+              </p>
+            ) : null}
+          </div>
+        ) : isShareSupported(blob, filename) && (
           <button type="button" onClick={() => void share()} className={btnShare}>
             <Share2 className="h-4 w-4" /> {t.share}
           </button>
