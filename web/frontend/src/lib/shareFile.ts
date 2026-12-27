@@ -24,15 +24,68 @@ export function isShareApiAvailable(): boolean {
   );
 }
 
+/**
+ * File types Chromium actually lets through `navigator.share` (desktop + Android).
+ * `navigator.canShare` does NOT check the type: for a Word/Excel/ZIP file it says
+ * "yes" and the share then fails with NotAllowedError, so the button looks dead.
+ * Source: chromium third_party/blink/renderer/modules/webshare/FILE_TYPES.md
+ */
+const CHROMIUM_SHARE_EXTENSIONS = new Set(
+  (
+    "avif bmp css csv ehtml flac gif htm html ico jfif jpeg jpg m4a m4v mp3 mp4 mpeg mpg oga ogg " +
+    "ogm ogv opus pdf pjp pjpeg png shtm shtml svg svgz text tif tiff txt wav weba webm webp xbm"
+  ).split(" "),
+);
+const CHROMIUM_SHARE_MIME_TYPES = new Set([
+  "application/pdf",
+  "audio/flac",
+  "audio/mp3",
+  "audio/mpeg",
+  "audio/ogg",
+  "audio/wav",
+  "audio/webm",
+  "audio/x-m4a",
+  "image/avif",
+  "image/bmp",
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/svg+xml",
+  "image/tiff",
+  "image/webp",
+  "image/x-icon",
+  "image/x-ms-bmp",
+  "image/x-xbitmap",
+  "text/comma-separated-values",
+  "text/css",
+  "text/csv",
+  "text/html",
+  "text/plain",
+  "video/mp4",
+  "video/mpeg",
+  "video/ogg",
+  "video/webm",
+]);
+
+/** Chrome, Edge, Opera, Samsung Internet… Every iOS browser is WebKit ("CriOS", "EdgiOS") and is not matched. */
+function isChromium(): boolean {
+  return /\b(?:Chrome|Chromium)\/\d/.test(navigator.userAgent);
+}
+
+/** Name-only check for when the file's bytes are not fetched yet. */
+export function canShareFilename(filename: string): boolean {
+  if (!isShareApiAvailable()) return false;
+  if (!isChromium()) return true;
+  const ext = /\.([a-z0-9]+)$/i.exec(filename.trim())?.[1]?.toLowerCase() ?? "";
+  return CHROMIUM_SHARE_EXTENSIONS.has(ext);
+}
+
 /** True when the current browser can share this specific file via the OS sheet. */
 export function canShareFile(file: File): boolean {
   try {
-    return (
-      typeof navigator !== "undefined" &&
-      typeof navigator.canShare === "function" &&
-      typeof navigator.share === "function" &&
-      navigator.canShare({ files: [file] })
-    );
+    if (!canShareFilename(file.name)) return false;
+    if (isChromium() && !CHROMIUM_SHARE_MIME_TYPES.has(file.type)) return false;
+    return navigator.canShare({ files: [file] });
   } catch {
     return false;
   }

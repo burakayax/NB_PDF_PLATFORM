@@ -4,6 +4,7 @@ import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorS
 import { ToolRating } from "./ToolRating";
 import { FollowUsRow } from "./FollowUsRow";
 import { markToolUsed } from "../../lib/toolRatingMemory";
+import { canShareFile } from "../../lib/shareFile";
 import { notifyFileTaken } from "../../lib/fileTaken";
 import type { Language } from "../../i18n/landing";
 import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
@@ -131,19 +132,9 @@ function WaveText({ text }: { text: string }) {
   );
 }
 
+/** Tarayıcının paylaşmaya izin vermediği türlerde (Chrome'da Word/Excel/ZIP) düğme hiç çıkmaz. */
 function isShareSupported(blob: Blob, filename: string): boolean {
-  const nav = navigator as Navigator & {
-    canShare?: (d: { files: File[] }) => boolean;
-    share?: unknown;
-  };
-  if (typeof nav.share !== "function") {
-    return false;
-  }
-  try {
-    return !!nav.canShare?.({ files: [new File([blob], filename, { type: blob.type })] });
-  } catch {
-    return false;
-  }
+  return canShareFile(new File([blob], filename, { type: blob.type }));
 }
 
 /**

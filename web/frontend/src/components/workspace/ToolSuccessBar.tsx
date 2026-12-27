@@ -15,7 +15,7 @@ import type { SaaSGating } from "../../lib/saasGating";
 import { ToolRating } from "../common/ToolRating";
 import { toolSlugForFeature } from "../../lib/toolRoutes";
 import { SaasGatedPreview } from "../SaasGatedPreview";
-import { isShareApiAvailable } from "../../lib/shareFile";
+import { canShareFilename } from "../../lib/shareFile";
 
 /** Tamamlanan işin ekranda gösterilecek özeti. */
 export type ToolProgressSuccessState = {
@@ -156,7 +156,7 @@ export function ToolSuccessBar({
               }
             }}
             onShare={
-              isShareApiAvailable() &&
+              canShareFilename(success.gatedDownload.fallbackName) &&
               (success.gatedDownload.mergeJobId ||
                 success.gatedDownload.resultId)
                 ? () => {
