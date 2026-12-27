@@ -132,7 +132,7 @@ export function GenericToolProgressBar({
               {W.toolProgressElapsed(elapsedSec)}
             </span>
           ) : null}
-          {remainingSec > 0 && elapsedSec >= 4 ? (
+          {remainingSec > 0 && elapsedSec >= 4 && selectedFeatureId !== "pdf-to-word" ? (
             <span className="merge-progress-fixed__eta">
               {W.mergeEtaLine(remainingSec)}
             </span>

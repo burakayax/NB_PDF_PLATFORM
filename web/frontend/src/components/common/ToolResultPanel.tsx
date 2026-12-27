@@ -253,6 +253,9 @@ export function ToolResultPanel({
    */
   const [saving, setSaving] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  // Yalnız görünüm (motionPlus): tıklayınca kısa "dolum" evresi. İndirme/hak mantığına bağlı değil.
+  const [dlFx, setDlFx] = useState(false);
+  const dlFxTimerRef = useRef<number | null>(null);
   /** Bu sonuç bir kez bile kaydedildi mi (düğme metni + kapatma onayı için). */
   const [everDownloaded, setEverDownloaded] = useState(false);
   const [closeArmed, setCloseArmed] = useState(false);
@@ -260,6 +263,7 @@ export function ToolResultPanel({
   useEffect(
     () => () => {
       if (downloadedTimerRef.current) window.clearTimeout(downloadedTimerRef.current);
+      if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
     },
     [],
   );
@@ -439,18 +443,38 @@ export function ToolResultPanel({
           <>
         <button
           type="button"
-          onClick={() => void save()}
+          onClick={() => {
+            if (motionPlus) {
+              setDlFx(true);
+              if (dlFxTimerRef.current) window.clearTimeout(dlFxTimerRef.current);
+              dlFxTimerRef.current = window.setTimeout(() => setDlFx(false), 900);
+            }
+            void save();
+          }}
           disabled={saving}
           aria-live="polite"
+          data-dl-phase={motionPlus ? dlFx ? "fill" : downloaded ? "done" : everDownloaded ? "again" : "idle" : undefined}
           className={
-            downloaded
+            motionPlus
+              ? "nb-dl relative inline-flex items-center gap-2 overflow-hidden rounded-2xl px-6 py-3 text-sm font-bold text-white"
+              : downloaded
               ? "inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition duration-200 hover:scale-[1.04]"
               : everDownloaded
                 ? "inline-flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-6 py-3 text-sm font-bold text-emerald-100 transition duration-200 hover:scale-[1.04] hover:bg-emerald-500/20 disabled:opacity-70"
                 : "inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-[0_10px_26px_-10px_rgba(79,70,229,0.8)] transition duration-200 hover:scale-[1.04] hover:from-blue-500 hover:to-indigo-500 disabled:opacity-70"
           }
         >
-          {downloaded ? (
+          {motionPlus ? (
+            <>
+              <span className="nb-dl__ico" aria-hidden="true">
+                <Download className="nb-dl__arrow h-4 w-4" />
+                <Check className="nb-dl__check h-4 w-4" />
+              </span>
+              <span key={dlFx ? "fill" : downloaded ? "done" : everDownloaded ? "again" : "idle"} className="nb-dl__txt">
+                {dlFx ? (everDownloaded ? t.downloadAgain : t.download) : downloaded ? t.downloaded : everDownloaded ? t.downloadAgain : t.download}
+              </span>
+            </>
+          ) : downloaded ? (
             <>
               <Check className="h-4 w-4" /> {t.downloaded}
             </>

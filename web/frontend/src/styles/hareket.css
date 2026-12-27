@@ -246,3 +246,52 @@
 
 /* Kart cevirme kopya yuzu: icerideki sonsuz animasyonlari ve bulaniklik/filtreleri durdur (donus akici kalsin) */
 .nb-flip-clone, .nb-flip-clone * { animation: none !important; transition: none !important; backdrop-filter: none !important; filter: none !important; }
+
+/* ===== PDF'den Word sonuç ekranı: İndir düğmesi (yalnız görünüm; indirme mantığına bağlı değil) ===== */
+.nb-dl { isolation: isolate; border: 1px solid transparent; transition: background-color .3s, box-shadow .3s, border-color .3s, color .3s; }
+.nb-dl[data-dl-phase="idle"], .nb-dl[data-dl-phase="fill"] { background: linear-gradient(90deg, #2563eb, #4f46e5); box-shadow: 0 10px 26px -10px rgba(79,70,229,.8); }
+.nb-dl[data-dl-phase="done"] { background: #059669; box-shadow: 0 10px 26px -10px rgba(5,150,105,.8); }
+.nb-dl[data-dl-phase="again"] { background: rgba(16,185,129,.1); border-color: rgba(52,211,153,.4); color: #d1fae5; }
+.nb-dl:disabled { opacity: .75; }
+.nb-dl__ico { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.nb-dl__ico > svg { grid-area: 1 / 1; }
+.nb-dl__check { opacity: 0; }
+.nb-dl[data-dl-phase="done"] .nb-dl__check { opacity: 1; }
+.nb-dl[data-dl-phase="done"] .nb-dl__arrow { opacity: 0; }
+.nb-dl::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.06)); transform: translateY(101%); }
+.nb-dl::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; z-index: 1; background: rgba(255,255,255,.9); transform: scaleX(0); transform-origin: left; }
+.nb-dl[data-dl-phase="fill"]::after { transform: scaleX(1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nb-dl { transition: background-color .3s, box-shadow .3s, border-color .3s, color .3s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  /* Üzerine gelince: dolgu alttan yükselir, ok tepsiye düşüp geri çıkar, hafif yükselme + parıltı */
+  .nb-dl:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 34px -10px rgba(79,70,229,.85), 0 0 0 4px rgba(99,102,241,.16); }
+  .nb-dl[data-dl-phase="done"]:hover:not(:disabled) { box-shadow: 0 16px 34px -10px rgba(5,150,105,.85), 0 0 0 4px rgba(16,185,129,.18); }
+  .nb-dl:active:not(:disabled) { transform: translateY(0) scale(.97); }
+  .nb-dl::before { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .nb-dl:hover:not(:disabled)::before { transform: translateY(0); }
+  .nb-dl:hover:not(:disabled) .nb-dl__arrow { animation: nbDlDrop 1s cubic-bezier(.4,0,.2,1) infinite; }
+  .nb-dl[data-dl-phase="fill"] .nb-dl__arrow { animation: nbDlFall .9s cubic-bezier(.5,0,.5,1) forwards; }
+  .nb-dl[data-dl-phase="fill"]::after { transition: transform .85s cubic-bezier(.3,.6,.2,1); }
+  .nb-dl[data-dl-phase="idle"]::after, .nb-dl[data-dl-phase="again"]::after, .nb-dl[data-dl-phase="done"]::after { transition: none; }
+  .nb-dl__arrow, .nb-dl__check { transition: opacity .25s; }
+  .nb-dl[data-dl-phase="done"] .nb-dl__check { animation: nbDlPop .5s cubic-bezier(.3,1.6,.5,1) both; }
+  .nb-dl[data-dl-phase="again"] .nb-dl__arrow { animation: nbDlRise .45s cubic-bezier(.2,.8,.2,1) both; }
+  .nb-dl__txt { display: inline-block; animation: nbDlText .4s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes nbDlDrop { 0%,100% { transform: translateY(-1px); } 45% { transform: translateY(4px); } 60% { transform: translateY(4px); } }
+  @keyframes nbDlFall { 0% { transform: translateY(0); opacity: 1; } 55% { transform: translateY(6px); opacity: 0; } 56% { transform: translateY(-6px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes nbDlPop { 0% { transform: scale(.2) rotate(-90deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes nbDlRise { 0% { transform: translateY(-8px) rotate(-180deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes nbDlText { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+}
+
+/* İndir düğmesi: eski parıltı/nabız kuralları yerine kendi dolum çubuğu ve hover'ı çalışır */
+.nb-rp-plus .nb-result-actions > .nb-dl { animation: none; }
+.nb-rp-plus .nb-result-actions > .nb-dl::after {
+  top: auto; bottom: 0; left: 0; width: 100%; height: 3px; animation: none;
+  background: rgba(255, 255, 255, 0.9); transform: scaleX(0); transform-origin: left;
+}
+.nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-rp-plus .nb-result-actions > .nb-dl[data-dl-phase="fill"]::after { transition: transform .85s cubic-bezier(.3,.6,.2,1); }
+}
