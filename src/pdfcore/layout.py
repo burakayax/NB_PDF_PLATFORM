@@ -9,8 +9,26 @@ from __future__ import annotations
 from typing import Any, List
 
 
-def build_blocks(glyphs: list[Any]) -> list[list[list[Any]]]:
-    """Harfleri blok → satır → span hiyerarşisine ayırır. Dönüş: bloklar[satırlar[span glifleri]]."""
+def _same_font(a: Any, b: Any, by_name: bool) -> bool:
+    if a is b:
+        return True
+    if not by_name or a is None or b is None:
+        return False
+    return _plain_name(a) == _plain_name(b) and bool(_plain_name(a))
+
+
+def _plain_name(f: Any) -> str:
+    n = str(getattr(f, "name", "") or "")
+    if len(n) > 7 and n[6] == "+" and n[:6].isalpha() and n[:6].isupper():
+        n = n[7:]
+    return n
+
+
+def build_blocks(glyphs: list[Any], *, merge_same_name_fonts: bool = False) -> list[list[list[Any]]]:
+    """Harfleri blok → satır → span hiyerarşisine ayırır. Dönüş: bloklar[satırlar[span glifleri]].
+
+    merge_same_name_fonts: Word/PDF üreticileri aynı yazı tipini her metin parçası için ayrı font
+    nesnesi olarak yazar; görünüşü aynı olan bu parçalar tek span sayılır (PDF Düzenle)."""
     lines: list[list[Any]] = []
     cur: list[Any] = []
     for g in glyphs:
@@ -54,13 +72,26 @@ def build_blocks(glyphs: list[Any]) -> list[list[list[Any]]]:
         lines_sp: list[list[Any]] = []
         for ln in bl:
             spans: list[list[Any]] = []
-            for g in ln:
+            for gi, g in enumerate(ln):
                 if spans:
                     s0 = spans[-1][-1]
-                    if (g.font is s0.font and abs(g.size - s0.size) < 0.05 and g.color == s0.color
-                            and (g.mode == 3) == (s0.mode == 3)):
+
+                    def _match(a: Any, b: Any) -> bool:
+                        return (_same_font(a.font, b.font, merge_same_name_fonts) and abs(a.size - b.size) < 0.05
+                                and a.color == b.color and (a.mode == 3) == (b.mode == 3))
+
+                    if _match(g, s0):
                         spans[-1].append(g)
                         continue
+                    # Başka yazı tipinde/boyutta TEK boşluk (Word'ün satır içi boşluk parçaları): iki yanındaki
+                    # yazı aynı biçimdeyse boşluk komşusuna katılır → kelime/cümle ikiye bölünmez.
+                    if merge_same_name_fonts and g.ch == " ":
+                        nxt = next((h for h in ln[gi + 1:] if h.ch != " "), None)
+                        if nxt is not None and _match(nxt, s0) and s0.ch:
+                            import dataclasses
+
+                            spans[-1].append(dataclasses.replace(g, font=s0.font, size=s0.size, color=s0.color, mode=s0.mode))
+                            continue
                 spans.append([g])
             lines_sp.append([with_spaces(sp) for sp in spans])  # type: ignore[arg-type]
         out.append(lines_sp)  # type: ignore[arg-type]
