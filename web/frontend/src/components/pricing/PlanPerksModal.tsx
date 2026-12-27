@@ -395,6 +395,9 @@ export interface PlanPerksModalProps {
   planId: PlanId | null;
   language: Language;
   onClose: () => void;
+  /** Başlangıç için: dahil araç sayısı ve listeyi açan işlev. */
+  starterToolCount?: number;
+  onShowStarterTools?: () => void;
 }
 
 export function PlanPerksModal({
@@ -402,6 +405,8 @@ export function PlanPerksModal({
   planId,
   language,
   onClose,
+  starterToolCount,
+  onShowStarterTools,
 }: PlanPerksModalProps) {
   const tr = language === "tr";
   const editorLimits = useEditorLimits();
@@ -488,6 +493,17 @@ export function PlanPerksModal({
                   ? "Kurumsal müşterilere özel yönetim paneli"
                   : "Admin panel exclusive to enterprise customers"}
               </p>
+            </div>
+          )}
+
+          {planId === "STARTER" && onShowStarterTools && !!starterToolCount && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <p className="text-sm font-semibold text-slate-100">
+                {tr ? `Dahil araçlar: ${starterToolCount} seçili araç` : `Included tools: ${starterToolCount} selected tools`}
+              </p>
+              <button type="button" onClick={onShowStarterTools} className="shrink-0 text-sm font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                {tr ? "Listeyi gör" : "See list"}
+              </button>
             </div>
           )}
 

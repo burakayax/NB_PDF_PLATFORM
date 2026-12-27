@@ -59,7 +59,7 @@ export function GenericToolProgressBar({
             <strong className="merge-progress-fixed__title">
               {selectedFeature.title}
             </strong>
-            <p className="merge-progress-fixed__phase">
+            <p key={uploading ? "up" : (toolJobProgress?.where ?? String(Math.floor(percent / 25)))} className="merge-progress-fixed__phase nb-phase-swap">
               {/* Arka plan işinde sunucunun bildirdiği GERÇEK konum
                   gösterilir (ör. "Sayfa 23/45"); kullanıcı işlemin
                   gerçekten ilerlediğini görür. */}
@@ -132,7 +132,7 @@ export function GenericToolProgressBar({
               {W.toolProgressElapsed(elapsedSec)}
             </span>
           ) : null}
-          {remainingSec > 0 && elapsedSec >= 4 ? (
+          {remainingSec > 0 && elapsedSec >= 4 && selectedFeatureId !== "pdf-to-word" ? (
             <span className="merge-progress-fixed__eta">
               {W.mergeEtaLine(remainingSec)}
             </span>
