@@ -1,6 +1,7 @@
 import { REFUND_SCOPE } from "../../content/refundScope.mjs";
 import { softenGiftLines, useAiNotOpen } from "../../lib/aiAvailability";
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useToolCount } from "../../lib/useToolCount";
 import { motion, AnimatePresence } from "framer-motion";
 import NumberFlow from "@number-flow/react";
@@ -188,7 +189,7 @@ function StarterToolsModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[700] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
     >
@@ -345,7 +346,6 @@ function MonthlyOnlyCard({
   const sym = displaySymbol ?? (currency === "TRY" ? "₺" : "$");
   const isPlus = false; // Plus bu karttan çıktı; öne çıkarma yalnız FEATURED_PLANS ile
   const isStarter = plan.id === "STARTER";
-  const [showTools, setShowTools] = useState(false);
 
   return (
     <motion.div
@@ -414,21 +414,7 @@ function MonthlyOnlyCard({
       )}
 
       <CompactBody plan={plan} lang={lang} features={features} accent="slate" onShowPerks={onShowPerks} nudge />
-      {isStarter && starterTools.length > 0 && (
-        <button type="button" onClick={() => setShowTools(true)} className="-mt-2 mb-4 self-start text-[12px] font-semibold text-gray-300 underline underline-offset-2 hover:text-white">
-          {starterTools.length} {tr ? "araç dahil — hangileri?" : "tools included — which?"}
-        </button>
-      )}
 
-      <AnimatePresence>
-        {showTools && (
-          <StarterToolsModal
-            lang={lang}
-            tools={starterTools}
-            onClose={() => setShowTools(false)}
-          />
-        )}
-      </AnimatePresence>
 
       <button
         onClick={comingSoon ? onNotify : onCta}
@@ -768,6 +754,7 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
   const comingSoon = !adminTestCheckout && (PRICES_HIDDEN || flags?.featureFlags?.paymentsDisabled !== false);
   // "Tüm ayrıcalıkları gör" popup'ı — hangi planın detayı açık.
   const [perksPlan, setPerksPlan] = useState<PlanId | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const starterTools: FeatureKey[] = (
     cards?.starterTools?.length ? cards.starterTools : STARTER_TOOL_IDS
   ) as FeatureKey[];
@@ -1020,7 +1007,15 @@ export default function PricingSection({ language, onUseWebApp, onSelectPlan, on
         planId={perksPlan}
         language={language}
         onClose={() => setPerksPlan(null)}
+        starterToolCount={starterTools.length}
+        onShowStarterTools={() => setToolsOpen(true)}
       />
+      {createPortal(
+        <AnimatePresence>
+          {toolsOpen && <StarterToolsModal lang={language} tools={starterTools} onClose={() => setToolsOpen(false)} />}
+        </AnimatePresence>,
+        document.body,
+      )}
     </section>
   );
 }
