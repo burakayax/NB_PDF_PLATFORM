@@ -515,10 +515,9 @@ function CycleAwareCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px 240px 0px" }}
       transition={{ duration: 0.45, delay }}
-      style={featured ? { scale: 1.03 } : undefined}
-      className={`nb-plan-card ${featured ? "nb-plan-card--hot z-10" : ""} relative rounded-2xl p-5 flex flex-col h-full transition-all duration-300 ${
+      className={`nb-plan-card ${featured ? "nb-plan-card--hot z-10 lg:scale-[1.06]" : ""} relative rounded-2xl p-5 flex flex-col h-full transition-all duration-300 ${
         featured
-          ? "border border-sky-400/40 bg-gradient-to-b from-sky-950/70 via-indigo-950/50 to-slate-950/70 shadow-2xl shadow-indigo-500/25 ring-1 ring-sky-400/20"
+          ? "border border-sky-400/40 bg-gradient-to-b from-sky-950/70 via-indigo-950/50 to-slate-950/70 shadow-[0_0_70px_-6px_rgba(99,102,241,0.7)] ring-1 ring-sky-400/30"
           : "border border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]"
       }`}
     >
@@ -528,7 +527,7 @@ function CycleAwareCard({
         </span>
       )}
       {/* Rozet: yalnız öne çıkan plan "Önerilen"; İşletme ekip planı olarak ayrı etiketlenir */}
-      <div className="absolute -top-3.5 inset-x-0 flex justify-center">
+      <div className="absolute -top-3.5 inset-x-0 z-30 flex justify-center">
         {featured ? (
           <span className="bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg shadow-indigo-500/40">
             ✦ {tr ? "Önerilen" : "Recommended"}
