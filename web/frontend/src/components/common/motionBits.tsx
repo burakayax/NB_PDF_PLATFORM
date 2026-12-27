@@ -47,7 +47,7 @@ export function CelebrationBurst() {
  */
 export function installMotionPointer(): () => void {
   if (prefersReducedMotion()) return () => {};
-  const sel = ".primary-action, .nb-result-actions > *:not(.nb-share), .nb-plan-card, .nb-tool-card, [data-nb-wow] .from-blue-600, [data-nb-wow] button[type=submit]";
+  const sel = ".primary-action, .nb-result-actions > *, .nb-plan-card, .nb-tool-card, [data-nb-wow] .from-blue-600, [data-nb-wow] button[type=submit]";
   const move = (e: PointerEvent) => {
     const el = (e.target as Element | null)?.closest?.(sel) as HTMLElement | null;
     if (!el) return;

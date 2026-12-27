@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, CloudOff, Download, ExternalLink, FileCheck2, FileText, MonitorSmartphone, Printer, Share2, ShieldCheck, X } from "lucide-react";
 import { ToolRating } from "./ToolRating";
-import { ShareDisc, type ShareKind } from "./ShareDisc";
 import { FollowUsRow } from "./FollowUsRow";
 import { markToolUsed } from "../../lib/toolRatingMemory";
 import { notifyFileTaken } from "../../lib/fileTaken";
@@ -402,39 +401,6 @@ export function ToolResultPanel({
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  // Paylaş diski (yalnız motionPlus). Dosya için dışarıya bağlantı/yükleme OLUŞTURULMAZ.
-  const [shareNote, setShareNote] = useState<string | null>(null);
-  const shareNoteTimerRef = useRef<number | null>(null);
-  function showShareNote(msg: string) {
-    setShareNote(msg);
-    if (shareNoteTimerRef.current) window.clearTimeout(shareNoteTimerRef.current);
-    shareNoteTimerRef.current = window.setTimeout(() => setShareNote(null), 7000);
-  }
-  async function shareVia(kind: ShareKind) {
-    const en = language === "en";
-    if (isShareSupported(blob, filename)) {
-      await share(); // dosya destekleniyorsa sistem paylaşım menüsü
-      return;
-    }
-    if (kind === "ins") {
-      showShareNote(en ? "Share to Instagram from your phone." : "Instagram'a telefondan paylaşın.");
-      return;
-    }
-    const site = "https://pdfplatform.app";
-    const text = en ? `I prepared ${filename} with PDF PLATFORM: ` : `${filename} dosyamı PDF PLATFORM ile hazırladım: `;
-    const q = encodeURIComponent;
-    const url =
-      kind === "mail" ? `mailto:?subject=${q(filename)}&body=${q(text + site)}`
-      : kind === "wh" ? `https://wa.me/?text=${q(text + site)}`
-      : kind === "tg" ? `https://t.me/share/url?url=${q(site)}&text=${q(text)}`
-      : kind === "li" ? `https://www.linkedin.com/sharing/share-offsite/?url=${q(site)}`
-      : kind === "fb" ? `https://www.facebook.com/sharer/sharer.php?u=${q(site)}&quote=${q(text)}`
-      : `https://x.com/intent/tweet?text=${q(text)}&url=${q(site)}`;
-    showShareNote(en ? "File not attached — download it and attach it." : "Dosya eklenmedi; indirip ekleyin.");
-    if (kind === "mail") window.location.href = url;
-    else window.open(url, "_blank", "noopener");
-  }
-
   async function share() {
     const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
     const nav = navigator as Navigator & {
@@ -545,22 +511,7 @@ export function ToolResultPanel({
             </>
           )}
         </button>
-        {motionPlus ? (
-          <ShareDisc
-            label={t.share}
-            names={{
-              fb: "Facebook",
-              tw: "X",
-              wh: "WhatsApp",
-              tg: "Telegram",
-              mail: language === "en" ? "Email" : "E-posta",
-              ins: "Instagram",
-              li: "LinkedIn",
-            }}
-            onPick={(k) => void shareVia(k)}
-            note={shareNote}
-          />
-        ) : isShareSupported(blob, filename) && (
+        {isShareSupported(blob, filename) && (
           <button type="button" onClick={() => void share()} className={btnShare}>
             <Share2 className="h-4 w-4" /> {t.share}
           </button>
