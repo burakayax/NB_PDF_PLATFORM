@@ -47,3 +47,4 @@
 2026-12-28 | edevlet-belgelerini-tek-pdf-yapma (TR), en/rotate-pdf-and-save, /en/tools/pdf-to-udf, rotate-pdf, udf-viewer, kimlik-karti-tek-sayfa, resim-donusturucu | Basa kisa cevap; 'saving sideways', 'converter', telefonda UDF, ozel guvenlik karti ve JFIF soru-cevaplari. JFIF dosyasi resim araclarinda artik her durumda taniniyor.
 2026-12-28 | mp4 kucultme, dilekce, pdf-udf, siyah-beyaz rehberleri | Ilgili arac baglantilari eksikti, eklendi.
 2026-12-28 | Tum blog yazilari (ilgili yazilar) ve 9 eski rehber | Hic onerilmeyen 23 yazinin 13'une baglanti geldi; ayni aracin yazilari sirayla birbirine baglaniyor. Eksik ilgili arac listeleri eklendi.
+2026-12-28 | Yeni 4 rehber: ekran kaydi, video birlestirme, zil sesi, ses kaydini yaziya cevirme (TR+EN) | Trends Turkiye 12 ay ilgisine gore secildi. Altyazi ve zil sesi araclarinin eski SSS cevaplari duzeltildi.

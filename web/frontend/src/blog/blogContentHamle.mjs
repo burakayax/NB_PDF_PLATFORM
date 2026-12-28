@@ -13,6 +13,334 @@ const post = (meta, tr, en) => ({ ...meta, tr, en });
 export const HAMLE_POSTS = [
   post(
     {
+      slug: "bilgisayarda-ekran-kaydi-alma-sesli",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 4,
+      tags: { tr: ["Ekran Kaydı", "Bilgisayar", "Video"], en: ["Screen Recording", "Computer", "Video"] },
+      accent: "rose",
+      tool: "/tools/ekran-kaydi",
+    },
+    {
+      title: "Bilgisayarda Ekran Kaydı Alma: Sesli ve Programsız",
+      description:
+        "Bilgisayarda program kurmadan ekran kaydı nasıl alınır? Mikrofon ve bilgisayar sesi, tek pencere seçimi, telefonda kayıt ve sessiz çıkan kaydın çözümü.",
+      excerpt:
+        "Tarayıcıdan ekranı, tek pencereyi ya da sekmeyi kaydedin. Sesin kayda girmesi için paylaşım ekranındaki seçeneğe dikkat edin.",
+      blocks: [
+        { t: "lead", x: "Bilgisayarda ekran kaydı almak için program kurmanız gerekmez. Ekran Kaydı aracını Chrome, Edge ya da Firefox'ta açın, mikrofonu seçin, Kaydı Başlat'a basın ve kaydedilecek ekranı gösterin. Bitince MP4 dosyasını indirirsiniz." },
+        { t: "h2", x: "Adım adım ekran kaydı" },
+        { t: "steps", items: [
+          { title: "Mikrofonu seçin", x: "Anlatım yapacaksanız «Mikrofon açık» kalsın. Yalnızca görüntü gerekiyorsa kapatın." },
+          { title: "Kaydı Başlat'a basın", x: "Tarayıcı neyi paylaşacağınızı sorar: bütün ekran, tek pencere ya da tek sekme. Bildirimleriniz görünmesin istiyorsanız tek pencere ya da sekme seçin." },
+          { title: "Gerekirse duraklatın", x: "Hazırlık yaparken Duraklat'a, sonra Devam et'e basın. Araya boş bölüm girmez." },
+          { title: "Kaydı Bitir'e basın", x: "Kayıt cihazınızda MP4'e çevrilir. İzleyip indirin." },
+        ] },
+        { t: "cta", title: "Ekran Kaydı Al", x: "Ekranınızı mikrofonla birlikte kaydedin. Program yok, kayıt cihazınızda kalır.", btn: "Aracı aç", tool: "/tools/ekran-kaydi" },
+        { t: "h2", x: "Bilgisayarın sesi neden kayda girmiyor?" },
+        { t: "p", x: "Mikrofon sesi ile bilgisayarın kendi sesi ayrı şeylerdir. Bir videonun ya da toplantının sesini de almak için paylaşım penceresindeki ses paylaşma seçeneğini açmanız gerekir. Bu seçenek her tarayıcıda ve her seçimde çıkmaz; görünmüyorsa bütün ekran yerine tek sekme seçmeyi deneyin." },
+        { t: "tip", x: "Uzun kayda başlamadan önce on saniyelik bir deneme yapın ve sesin geldiğini dinleyin." },
+        { t: "h2", x: "Telefonda ekran kaydı" },
+        { t: "p", x: "Telefon tarayıcıları web sitelerinin ekranı kaydetmesine izin vermez. iPhone'da Denetim Merkezi'ndeki, Android'de hızlı ayarlardaki ekran kaydı düğmesini kullanın. Çıkan videoyu kesmek ya da küçültmek için dosyayı buradaki video araçlarında açabilirsiniz." },
+        { t: "h2", x: "Kayıt bitince" },
+        { t: "ul", items: [
+          "Baştaki ve sondaki boşlukları Video Kes ile atın.",
+          "E-postaya sığmıyorsa Video Sıkıştır ile küçültün.",
+          "Birkaç kaydı Video Birleştir ile tek dosya yapın.",
+        ] },
+        { t: "tip", x: "Toplantı ya da görüşme kaydedecekseniz önce katılımcılardan izin alın." },
+      ],
+      faq: [
+        { q: "Program kurmadan ekran kaydı alınır mı?", a: "Evet. Bilgisayarda Chrome, Edge ya da Firefox yeterlidir. Kayıt tarayıcıda yapılır ve MP4 olarak iner." },
+        { q: "En fazla ne kadar kayıt yapabilirim?", a: "Bilgisayarda tek kayıt en fazla 60 dakikadır. Belleği az bilgisayarlarda sınır 15 dakikaya iner; aracın ekranında sizin sınırınız yazar." },
+        { q: "Kaydım bir yere yükleniyor mu?", a: "Hayır. Görüntü ve ses cihazınızda işlenir, sunucuya gönderilmez." },
+        { q: "Windows'un kendi ekran kaydı yok mu?", a: "Var. Windows 11'de Ekran Alıntısı Aracı ve Windows + G ile açılan Xbox Game Bar kayıt yapabilir. Tarayıcı yöntemi, bunlar kapalıysa ya da başka bir bilgisayardaysanız işe yarar." },
+      ],
+    },
+    {
+      title: "How to Record Your Computer Screen With Sound, No Install",
+      description:
+        "Record your computer screen without installing anything: microphone and system sound, a single window or tab, phones, and fixing a silent recording.",
+      excerpt:
+        "Record the whole screen, one window or one tab from your browser. To capture sound, watch the option in the sharing dialog.",
+      blocks: [
+        { t: "lead", x: "You do not need to install a program to record your computer screen. Open the Screen Recorder in Chrome, Edge or Firefox, choose the microphone, press Start Recording and pick what to share. When you stop, you download an MP4." },
+        { t: "h2", x: "Step by step" },
+        { t: "steps", items: [
+          { title: "Choose the microphone", x: "Keep the microphone on if you will narrate. Turn it off if you only need the picture." },
+          { title: "Press Start Recording", x: "The browser asks what to share: the whole screen, one window or one tab. Pick a window or tab if you do not want notifications in the video." },
+          { title: "Pause when needed", x: "Press Pause while you prepare something, then Resume. No empty stretch is added." },
+          { title: "Press Stop Recording", x: "The recording is turned into MP4 on your device. Watch it and download it." },
+        ] },
+        { t: "cta", title: "Screen Recorder", x: "Record your screen with your microphone. No install, and the recording stays on your device.", btn: "Open the tool", tool: "/tools/ekran-kaydi" },
+        { t: "h2", x: "Why is the computer sound missing?" },
+        { t: "p", x: "Your microphone and the sound the computer plays are separate. To capture a video or a call, turn on the share audio option in the browser's sharing dialog. Not every browser offers it for every choice; if you do not see it, try sharing one tab instead of the whole screen." },
+        { t: "tip", x: "Before a long recording, make a ten second test and listen to it." },
+        { t: "h2", x: "Recording a phone screen" },
+        { t: "p", x: "Phone browsers do not let websites record the screen. Use the screen recording button in Control Center on iPhone or in quick settings on Android. You can then trim or shrink that video with the tools here." },
+        { t: "h2", x: "After recording" },
+        { t: "ul", items: [
+          "Cut the empty start and end with Trim Video.",
+          "Shrink it with Compress Video if it is too big for email.",
+          "Join several recordings with Merge Videos.",
+        ] },
+        { t: "tip", x: "If you record a meeting or a call, ask the other people for permission first." },
+      ],
+      faq: [
+        { q: "Can I record my screen without installing software?", a: "Yes. On a computer, Chrome, Edge or Firefox is enough. The recording is made in the browser and downloads as MP4." },
+        { q: "How long can I record?", a: "Up to 60 minutes per recording on a computer. On computers with little memory the limit drops to 15 minutes; the tool shows your limit." },
+        { q: "Is my recording uploaded?", a: "No. Picture and sound are processed on your device and are not sent to a server." },
+      ],
+    },
+  ),
+
+  post(
+    {
+      slug: "video-birlestirme-nasil-yapilir-programsiz",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 4,
+      tags: { tr: ["Video Birleştirme", "Video", "MP4"], en: ["Merge Videos", "Video", "MP4"] },
+      accent: "emerald",
+      tool: "/tools/video-birlestirme",
+    },
+    {
+      title: "Video Birleştirme Nasıl Yapılır? Programsız Anlatım",
+      description:
+        "İki ya da daha çok videoyu program kurmadan tek video yapın. Sıralama, dikey ve yatay videoları birleştirme, siyah kenar sorunu ve boyut küçültme.",
+      excerpt:
+        "Videoları ekleyin, sıraya koyun, birleştirin. Çıktının ölçüsünü ilk video belirler; siyah kenar istemiyorsanız ekranı doldurun.",
+      blocks: [
+        { t: "lead", x: "Videoları birleştirmek için Video Birleştir aracına en az iki video ekleyin, oklarla sıraya koyun ve Videoları Birleştir'e basın. Tek bir MP4 iner. İşlem tarayıcınızda yapılır; videolar sunucuya yüklenmez ve üzerine filigran eklenmez." },
+        { t: "h2", x: "Adım adım" },
+        { t: "steps", items: [
+          { title: "Videoları ekleyin", x: "Bilgisayarda en fazla 20, telefonda en fazla 10 dosya seçebilirsiniz." },
+          { title: "Sırayı kontrol edin", x: "Çıktının ölçüsünü ilk video belirler. Hangi video doğru yöndeyse onu başa almak işinizi kolaylaştırır." },
+          { title: "Birleştirin", x: "Videoları Birleştir'e basın ve sonucu baştan sona izleyip indirin." },
+        ] },
+        { t: "cta", title: "Video Birleştir", x: "Videolarınızı sıraya koyup tek MP4 yapın. Programsız, yüklemeden.", btn: "Aracı aç", tool: "/tools/video-birlestirme" },
+        { t: "h2", x: "Dikey ve yatay videolar birlikteyse" },
+        { t: "p", x: "Ölçüler farklıysa araç iki seçenek gösterir. «Tamamı görünsün» seçilirse görüntü kesilmez ama kenarlarda siyah boşluk kalır. «Ekranı doldur» seçilirse boşluk kalmaz ama kenarlar kesilir. Yüz ya da yazı kenara yakınsa ilkini seçin." },
+        { t: "h2", x: "Birleştirmeden önce" },
+        { t: "ul", items: [
+          "Gereksiz bölümleri önce Video Kes ile atın; dosya küçülür ve işlem hızlanır.",
+          "Yan duran videoyu Video Döndür ile düzeltin.",
+          "İki videoyu arka arkaya değil aynı anda göstermek istiyorsanız Videoları Yan Yana Koy aracını kullanın.",
+        ] },
+        { t: "h2", x: "Birleşen video çok büyükse" },
+        { t: "p", x: "Uzun videolar WhatsApp'a ya da e-postaya sığmayabilir. Çıkan dosyayı Video Sıkıştır ile hedef boyuta indirin." },
+      ],
+      faq: [
+        { q: "Telefonda video birleştirebilir miyim?", a: "Evet. Araç telefonun tarayıcısında da çalışır. Telefonda en fazla 10 video ve toplam 8 dakikalık çıktı yapılabilir; daha uzun işler için bilgisayar kullanın." },
+        { q: "Birleşen video ne kadar uzun olabilir?", a: "Bilgisayarda en fazla 30 dakika, telefonda ve belleği az cihazlarda en fazla 8 dakika." },
+        { q: "Videoların üzerine filigran ekleniyor mu?", a: "Hayır, birleştirilen videoya site filigranı eklenmez." },
+        { q: "Sadece sesleri birleştirebilir miyim?", a: "Evet. MP3 ve diğer ses dosyaları için Ses Birleştir aracını kullanın." },
+      ],
+    },
+    {
+      title: "How to Merge Videos Into One Without Software",
+      description:
+        "Join two or more videos into one file without installing anything. Order, mixing vertical and horizontal clips, black bars and reducing the size.",
+      excerpt:
+        "Add the clips, put them in order and merge. The first video sets the size; fill the screen if you do not want black bars.",
+      blocks: [
+        { t: "lead", x: "To merge videos, add at least two clips to the Merge Videos tool, set the order with the arrows and press Merge Videos. You get a single MP4. It runs in your browser, so the clips are not uploaded, and no watermark is added." },
+        { t: "h2", x: "Step by step" },
+        { t: "steps", items: [
+          { title: "Add the videos", x: "You can pick up to 20 files on a computer and up to 10 on a phone." },
+          { title: "Check the order", x: "The first video sets the output size, so start with a clip that has the orientation you want." },
+          { title: "Merge", x: "Press Merge Videos, watch the result and download it." },
+        ] },
+        { t: "cta", title: "Merge Videos", x: "Put your clips in order and make one MP4. No install, no upload.", btn: "Open the tool", tool: "/tools/video-birlestirme" },
+        { t: "h2", x: "Mixing vertical and horizontal clips" },
+        { t: "p", x: "When sizes differ the tool offers two choices. Show everything keeps the whole picture but leaves black gaps. Fill the screen removes the gaps but cuts the edges. Choose the first if a face or text is close to the edge." },
+        { t: "h2", x: "Before you merge" },
+        { t: "ul", items: [
+          "Cut the parts you do not need with Trim Video first.",
+          "Fix a sideways clip with Rotate Video.",
+          "To show two clips at the same time instead of one after the other, use the side by side tool.",
+        ] },
+        { t: "h2", x: "If the result is too big" },
+        { t: "p", x: "Long videos may not fit in email or a messaging app. Bring the file down to a target size with Compress Video." },
+      ],
+      faq: [
+        { q: "Can I merge videos on a phone?", a: "Yes, it works in a phone browser with up to 10 clips and up to 8 minutes of output. Use a computer for longer work." },
+        { q: "How long can the merged video be?", a: "Up to 30 minutes on a computer, and up to 8 minutes on phones and devices with little memory." },
+        { q: "Is there a watermark?", a: "No, the merged video carries no site watermark." },
+      ],
+    },
+  ),
+
+  post(
+    {
+      slug: "iphone-android-zil-sesi-yapma",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 5,
+      tags: { tr: ["Zil Sesi", "iPhone", "Android"], en: ["Ringtone", "iPhone", "Android"] },
+      accent: "amber",
+      tool: "/tools/zil-sesi-yapma",
+    },
+    {
+      title: "iPhone ve Android'de Zil Sesi Yapma: Şarkıdan Zil Sesi",
+      description:
+        "Şarkının istediğiniz bölümünü zil sesi yapın. iPhone'da iOS 26 ile bilgisayarsız ekleme, eski iPhone'lar için M4R ve Android'de MP3 zil sesi ayarlama.",
+      excerpt:
+        "Şarkının 30 saniyeden kısa bölümünü seçin. iOS 26 yüklü iPhone'da ve Android'de bilgisayar gerekmez.",
+      blocks: [
+        { t: "lead", x: "Zil sesi yapmak için şarkının 30 saniyeden kısa bir bölümünü kesip telefona uygun biçimde kaydetmeniz yeterli. Android için MP3 seçin. iPhone'da iOS 26 ya da sonrası varsa yine MP3 işinizi görür; daha eski iPhone'larda M4R gerekir." },
+        { t: "h2", x: "Şarkıdan zil sesi hazırlayın" },
+        { t: "steps", items: [
+          { title: "Şarkıyı ekleyin", x: "Zil Sesi Yap aracını açıp ses dosyanızı seçin. Bir videoyu da ekleyebilirsiniz; araç sesini kullanır." },
+          { title: "Bölümü seçin", x: "Tutamakları nakaratın başına ve sonuna getirin. En fazla 30 saniye olabilir; iPhone için 29 saniye seçmek güvenlidir." },
+          { title: "Telefonu seçin", x: "Android ve iOS 26 yüklü iPhone için «Android (MP3)», eski iPhone için «iPhone (M4R)» seçin." },
+          { title: "İndirin", x: "Zil Sesi Yap'a basın, dinleyin ve dosyayı telefona kaydedin." },
+        ] },
+        { t: "cta", title: "Zil Sesi Yap", x: "Şarkınızın sevdiğiniz bölümünden zil sesi yapın. Dosya cihazınızdan çıkmaz.", btn: "Aracı aç", tool: "/tools/zil-sesi-yapma" },
+        { t: "h2", x: "iPhone'a ekleme: iOS 26 ve sonrası" },
+        { t: "ol", items: [
+          "Dosyalar uygulamasında MP3'e dokunun.",
+          "Paylaş düğmesine basın.",
+          "Daha fazla seçeneğinin altındaki «Zil Sesi Olarak Kullan» komutunu seçin.",
+          "Zil sesi, Ayarlar'da Ses ve Dokunuş bölümündeki Zil Sesi listesine eklenir.",
+        ] },
+        { t: "p", x: "Komutun adı iPhone'unuzun diline ve sürümüne göre biraz değişebilir. Hiç görünmüyorsa dosyanın 30 saniyeden kısa olduğunu kontrol edin." },
+        { t: "h2", x: "Eski iPhone'a ekleme" },
+        { t: "p", x: "M4R dosyasını bilgisayara indirin ve telefonu kabloyla bağlayın. Mac'te Finder'ı, Windows'ta Apple Aygıtları uygulamasını açıp dosyayı telefona sürükleyin. Bilgisayarınız yoksa telefondaki GarageBand uygulaması da zil sesi ekleyebilir." },
+        { t: "h2", x: "Android'de ayarlama" },
+        { t: "p", x: "Ayarlar'da Ses bölümündeki Telefon zil sesi satırını açın ve listeye MP3 dosyanızı ekleyin. Menü adları markaya göre değişir." },
+        { t: "tip", x: "Yalnızca kullanma hakkınız olan müzikleri kullanın. Apple Music gibi abonelik uygulamalarından indirilen şarkılar korumalıdır ve zil sesi yapılamaz." },
+      ],
+      faq: [
+        { q: "Bilgisayarsız iPhone zil sesi yapılır mı?", a: "Evet. iOS 26 ve sonrasında 30 saniyeden kısa bir MP3 ya da M4A dosyası Dosyalar uygulamasının paylaş menüsünden zil sesi yapılabilir. Eski sürümlerde GarageBand kullanılabilir." },
+        { q: "Zil sesi en fazla kaç saniye olabilir?", a: "Araç en fazla 30 saniyelik zil sesi hazırlar. iPhone 30 saniyeden kısa dosya istediği için 29 saniye seçmek güvenlidir." },
+        { q: "M4R nedir?", a: "iPhone'un zil sesi için kullandığı ses dosyası biçimidir. Android telefonlar MP3 kullanır." },
+        { q: "WhatsApp ses kaydından zil sesi olur mu?", a: "Evet. Sesi telefona kaydedip araçta açın. Açılmazsa önce WhatsApp Sesini MP3 Yap aracıyla çevirin." },
+      ],
+    },
+    {
+      title: "How to Make a Ringtone for iPhone and Android From a Song",
+      description:
+        "Turn part of a song into a ringtone. Add it on iPhone without a computer in iOS 26, use M4R on older iPhones, and set an MP3 ringtone on Android.",
+      excerpt:
+        "Pick a part shorter than 30 seconds. On Android and on iPhones with iOS 26 you do not need a computer.",
+      blocks: [
+        { t: "lead", x: "To make a ringtone, cut a part of a song shorter than 30 seconds and save it in the right format. Choose MP3 for Android. MP3 also works on iPhones with iOS 26 or later; older iPhones need M4R." },
+        { t: "h2", x: "Make the ringtone" },
+        { t: "steps", items: [
+          { title: "Add the song", x: "Open the Ringtone Maker and pick your audio file. You can also add a video; the tool uses its sound." },
+          { title: "Choose the part", x: "Drag the handles to the start and end of the chorus. The limit is 30 seconds; 29 is a safe choice for iPhone." },
+          { title: "Choose the phone", x: "Pick Android (MP3) for Android and for iPhones with iOS 26, or iPhone (M4R) for older iPhones." },
+          { title: "Download", x: "Press Make Ringtone, listen, and save the file to your phone." },
+        ] },
+        { t: "cta", title: "Ringtone Maker", x: "Make a ringtone from your favourite part of a song. The file never leaves your device.", btn: "Open the tool", tool: "/tools/zil-sesi-yapma" },
+        { t: "h2", x: "Add it to an iPhone with iOS 26 or later" },
+        { t: "ol", items: [
+          "Tap the MP3 in the Files app.",
+          "Tap the share button.",
+          "Tap More, then Use as Ringtone.",
+          "The sound appears in Settings, under Sounds & Haptics, Ringtone.",
+        ] },
+        { t: "p", x: "If the command does not appear, check that the file is shorter than 30 seconds." },
+        { t: "h2", x: "Older iPhones" },
+        { t: "p", x: "Download the M4R to a computer and connect the phone with a cable. Open Finder on a Mac or the Apple Devices app on Windows and drag the file to the phone. Without a computer, GarageBand on the phone can also add a ringtone." },
+        { t: "h2", x: "Set it on Android" },
+        { t: "p", x: "Open the phone ringtone entry in the Sound section of Settings and add your MP3 to the list. Menu names differ by brand." },
+        { t: "tip", x: "Use only music you have the right to use. Songs downloaded in subscription apps such as Apple Music are protected and cannot become ringtones." },
+      ],
+      faq: [
+        { q: "Can I add an iPhone ringtone without a computer?", a: "Yes. From iOS 26, an MP3 or M4A shorter than 30 seconds can be set from the share menu in the Files app. On older versions you can use GarageBand." },
+        { q: "How long can a ringtone be?", a: "The tool makes ringtones up to 30 seconds. iPhone wants a file under 30 seconds, so 29 is safe." },
+        { q: "What is M4R?", a: "It is the audio format iPhone uses for ringtones. Android phones use MP3." },
+      ],
+    },
+  ),
+
+  post(
+    {
+      slug: "ses-kaydini-yaziya-cevirme-ucretsiz",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 5,
+      tags: { tr: ["Ses Yazıya Çevirme", "Transkript", "Altyazı"], en: ["Speech to Text", "Transcript", "Subtitles"] },
+      accent: "violet",
+      tool: "/tools/ses-yaziya-cevirme",
+    },
+    {
+      title: "Ses Kaydını Yazıya Çevirme: Ders, Toplantı, WhatsApp",
+      description:
+        "Ses dosyasını ya da videoyu yazıya çevirin: ders, toplantı ve WhatsApp ses kaydı. Dil ve doğruluk seçimi, hataları azaltma, Word ve altyazı olarak indirme.",
+      excerpt:
+        "Kaydı ekleyin, dili seçin, metni Word ya da altyazı olarak indirin. Dosyanız cihazınızdan çıkmaz.",
+      blocks: [
+        { t: "lead", x: "Ses kaydını yazıya çevirmek için dosyayı Ses Yazıya Çevir aracına ekleyin, konuşma dilini seçin ve Yazıya Çevir'e basın. Metni kopyalayabilir; Word, TXT ya da altyazı dosyası olarak indirebilirsiniz. Çevirme cihazınızda yapılır, kaydınız hiçbir yere gönderilmez." },
+        { t: "h2", x: "Adım adım" },
+        { t: "steps", items: [
+          { title: "Kaydı ekleyin", x: "Ses dosyası ya da video olabilir. Videoda önce sesi ayırmanız gerekmez." },
+          { title: "Dili seçin", x: "Türkçe ya da İngilizce seçin. Otomatik de çalışır ama kısa ve gürültülü kayıtta dili elle seçmek daha iyi sonuç verir." },
+          { title: "Doğruluğu seçin", x: "Türkçe için «Daha doğru» önerilir. «Hızlı» seçeneği çabuk biter ama Türkçede daha çok hata yapar." },
+          { title: "Çevirin ve okuyun", x: "İlk kullanımda konuşma tanıma modeli bir kez indirilir (yaklaşık 80 ya da 245 MB). Bu yüzden ilk seferde Wi-Fi kullanın." },
+        ] },
+        { t: "cta", title: "Ses Yazıya Çevir", x: "Konuşmayı metne dökün, Word ya da altyazı olarak indirin. Dosyanız yüklenmez.", btn: "Aracı aç", tool: "/tools/ses-yaziya-cevirme" },
+        { t: "h2", x: "WhatsApp ses kaydını yazıya çevirme" },
+        { t: "p", x: "Sesli mesaja basılı tutun, Paylaş'ı seçip dosyayı telefona kaydedin. Sonra dosyayı araçta açın. Dosya açılmazsa önce WhatsApp Sesini MP3 Yap aracıyla MP3'e çevirin." },
+        { t: "h2", x: "Hataları azaltmak için" },
+        { t: "ul", items: [
+          "Telefonu konuşana yakın koyun; uzak kayıtta hata artar.",
+          "Uğultu ya da fan sesi varsa önce Gürültü Azalt aracını deneyin.",
+          "Uzun kaydın yalnızca bir bölümü gerekiyorsa önce Ses Kes ile ayırın.",
+          "Özel adları, sayıları ve tarihleri metinde mutlaka kontrol edin.",
+        ] },
+        { t: "h2", x: "Metinden altyazı yapma" },
+        { t: "p", x: "Sonucu SRT olarak indirip Videoya Altyazı Ekle aracında videonuza gömebilirsiniz. Önce metindeki hataları düzeltin; videoya gömülen yazı sonradan değiştirilemez." },
+        { t: "tip", x: "Başkalarının konuşmasını kaydetmeden önce izin alın. Resmî bir işte kullanacaksanız metni kayıtla karşılaştırın; otomatik çeviri tutanak yerine geçmez." },
+      ],
+      faq: [
+        { q: "Ses kaydını ücretsiz yazıya çevirebilir miyim?", a: "Evet, araç ücretsiz kullanılabilir. Dosya boyutu sınırı üyeliğinize göre değişir ve araç ekranında yazar." },
+        { q: "Türkçede ne kadar doğru?", a: "Temiz ve yakın kayıtta kelimelerin çoğunu doğru yazar. Özel adlarda, yabancı sözcüklerde ve üst üste konuşmalarda hata yapar." },
+        { q: "Kimin konuştuğunu ayırıyor mu?", a: "Hayır. Metni zaman bilgisiyle verir ama konuşmacıları ayırmaz." },
+        { q: "Dosyam sunucuya gidiyor mu?", a: "Hayır. İnen yalnızca konuşma tanıma modelidir; ses ya da video dosyanız cihazınızda işlenir." },
+      ],
+    },
+    {
+      title: "How to Transcribe a Voice Recording to Text for Free",
+      description:
+        "Turn a lecture, a meeting or a WhatsApp voice message into text. Choosing language and accuracy, fewer mistakes, and saving as Word or subtitles.",
+      excerpt:
+        "Add the recording, pick the language and download the text as Word or subtitles. Your file stays on your device.",
+      blocks: [
+        { t: "lead", x: "To turn a recording into text, add it to the Speech to Text tool, pick the spoken language and press Transcribe. Copy the text or download it as Word, TXT or a subtitle file. It runs on your device and your recording is not sent anywhere." },
+        { t: "h2", x: "Step by step" },
+        { t: "steps", items: [
+          { title: "Add the recording", x: "It can be an audio file or a video. You do not need to extract the sound first." },
+          { title: "Pick the language", x: "Choose Turkish or English. Automatic also works, but picking the language is better for short or noisy audio." },
+          { title: "Pick the accuracy", x: "More accurate gives the better text. Fast finishes sooner but makes more mistakes." },
+          { title: "Transcribe and read", x: "The speech model downloads once on first use (about 80 or 245 MB), so use Wi-Fi the first time." },
+        ] },
+        { t: "cta", title: "Speech to Text", x: "Turn speech into text and download it as Word or subtitles. Your file is not uploaded.", btn: "Open the tool", tool: "/tools/ses-yaziya-cevirme" },
+        { t: "h2", x: "Transcribing a WhatsApp voice message" },
+        { t: "p", x: "Long-press the voice message, choose Share and save the file, then open it in the tool. If it does not open, convert it with WhatsApp Audio to MP3 first." },
+        { t: "h2", x: "How to get fewer mistakes" },
+        { t: "ul", items: [
+          "Keep the phone close to the speaker; distant recordings have more errors.",
+          "If there is a hum or fan noise, try the noise reduction tool first.",
+          "If you need only one part of a long recording, cut it out first.",
+          "Always check names, numbers and dates in the text.",
+        ] },
+        { t: "h2", x: "Turning the text into subtitles" },
+        { t: "p", x: "Download the result as SRT and burn it into your video with Add Subtitles to Video. Fix mistakes first, because burned-in text cannot be changed later." },
+        { t: "tip", x: "Ask for permission before recording other people. For official use, compare the text with the recording." },
+      ],
+      faq: [
+        { q: "Is it free?", a: "Yes, you can use the tool for free. The file size limit depends on your account and is shown in the tool." },
+        { q: "Does it separate speakers?", a: "No. It gives the text with timestamps but does not tell speakers apart." },
+        { q: "Is my file uploaded?", a: "No. Only the speech model is downloaded; your audio or video is processed on your device." },
+      ],
+    },
+  ),
+
+  post(
+    {
       slug: "okula-universiteye-dilekce-nasil-yazilir",
       date: "2026-12-14",
       updated: "2026-12-14",
@@ -573,6 +901,42 @@ export const HAMLE_POSTS = [
 
 /** Elle yazılmış Instagram slaytları (carouselCopy.mjs'e katılır). */
 export const HAMLE_CAROUSELS = {
+  "bilgisayarda-ekran-kaydi-alma-sesli": {
+    hook: "Ekran kaydın sessiz mi çıkıyor?",
+    slides: [
+      ["Program gerekmez", "Ekran Kaydı aracını bilgisayarda Chrome, Edge ya da Firefox'ta aç."],
+      ["Mikrofonu seç", "Anlatım yapacaksan mikrofon açık kalsın."],
+      ["Bilgisayarın sesi ayrı", "Paylaşım penceresindeki ses paylaşma seçeneğini de aç."],
+      ["Önce kısa deneme", "On saniye kaydet, sesi dinle, sonra uzun kayda başla."],
+    ],
+  },
+  "video-birlestirme-nasil-yapilir-programsiz": {
+    hook: "Parça parça videoları tek video mu yapacaksın?",
+    slides: [
+      ["Ekle ve sırala", "Video Birleştir aracına videoları ekle, oklarla sıraya koy."],
+      ["İlk video önemli", "Çıktının ölçüsünü ilk video belirler."],
+      ["Siyah kenar mı çıktı?", "«Ekranı doldur» seç. Kenarlar biraz kesilir, boşluk kalmaz."],
+      ["Yüklenmez", "İşlem tarayıcında yapılır, filigran eklenmez."],
+    ],
+  },
+  "iphone-android-zil-sesi-yapma": {
+    hook: "Sevdiğin şarkıyı zil sesi mi yapacaksın?",
+    slides: [
+      ["30 saniyeden kısa", "Nakaratı seç. iPhone için 29 saniye güvenlidir."],
+      ["Android: MP3", "İndir, ses ayarlarından telefon zil sesi olarak seç."],
+      ["iOS 26 ve sonrası", "MP3'ü Dosyalar'da aç, paylaş menüsünden zil sesi yap. Bilgisayar gerekmez."],
+      ["Eski iPhone: M4R", "Bilgisayardan Finder ya da Apple Aygıtları ile ekle."],
+    ],
+  },
+  "ses-kaydini-yaziya-cevirme-ucretsiz": {
+    hook: "Ders kaydını elle mi yazıyorsun?",
+    slides: [
+      ["Kaydı ekle", "Ses ya da video olabilir. Dosyan cihazından çıkmaz."],
+      ["Dili seç", "Türkçe için «Daha doğru» seçeneğini kullan."],
+      ["Word ya da altyazı", "Metni kopyala; Word, TXT ya da SRT olarak indir."],
+      ["Mutlaka oku", "Özel adları, sayıları ve tarihleri kayıtla karşılaştır."],
+    ],
+  },
   "e-devletten-indirilen-pdf-nerede-acilmiyor": {
     hook: "e-Devlet'ten indirdiğin PDF nereye gitti?",
     slides: [

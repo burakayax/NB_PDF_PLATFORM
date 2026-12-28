@@ -55,4 +55,8 @@ export const HAMLE_EN_SLUGS = {
   "e-devletten-indirilen-pdf-nerede-acilmiyor": "find-and-open-downloaded-pdf",
   "e-devlete-pdf-belge-yukleme-yuklenmiyor": "pdf-upload-not-working-rejected-file",
   "kimlik-surucu-belgesi-on-arka-tek-dosya-pdf": "scan-both-sides-of-id-on-one-page",
+  "bilgisayarda-ekran-kaydi-alma-sesli": "record-computer-screen-with-sound",
+  "video-birlestirme-nasil-yapilir-programsiz": "merge-videos-without-software",
+  "iphone-android-zil-sesi-yapma": "make-ringtone-iphone-android",
+  "ses-kaydini-yaziya-cevirme-ucretsiz": "transcribe-voice-recording-to-text",
 };
