@@ -46,3 +46,4 @@
 2026-12-28 | Tum hazir HTML sayfalari (site haritasi bolumu) | /fotograf ve /video merkez sayfalarina hic ic baglanti yoktu; her sayfadan baglandi (TR yasal sayfalar da). Yeni video/ses/fotograf araclarinin kesfi icin.
 2026-12-28 | edevlet-belgelerini-tek-pdf-yapma (TR), en/rotate-pdf-and-save, /en/tools/pdf-to-udf, rotate-pdf, udf-viewer, kimlik-karti-tek-sayfa, resim-donusturucu | Basa kisa cevap; 'saving sideways', 'converter', telefonda UDF, ozel guvenlik karti ve JFIF soru-cevaplari. JFIF dosyasi resim araclarinda artik her durumda taniniyor.
 2026-12-28 | mp4 kucultme, dilekce, pdf-udf, siyah-beyaz rehberleri | Ilgili arac baglantilari eksikti, eklendi.
+2026-12-28 | Tum blog yazilari (ilgili yazilar) ve 9 eski rehber | Hic onerilmeyen 23 yazinin 13'une baglanti geldi; ayni aracin yazilari sirayla birbirine baglaniyor. Eksik ilgili arac listeleri eklendi.

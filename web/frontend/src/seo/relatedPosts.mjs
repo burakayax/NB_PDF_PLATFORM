@@ -14,7 +14,7 @@ function overlap(a, b) {
 
 /**
  * @param {string} slug     Yazı slug'ı
- * @param {number} max      En fazla kaç yazı
+ * @param {number} max      Puana göre en fazla kaç yazı (buna bir "sıradaki komşu" eklenebilir)
  * @param {(p: object) => boolean} [available]  Bu dilde yayınlanıyor mu (örn. EN slug'ı var mı)
  * @returns {object[]}      BLOG_POSTS girdileri
  */
@@ -30,8 +30,16 @@ export function relatedBlogPosts(slug, max = 3, available = () => true) {
     return { p, score };
   });
   const byScore = (x, y) => y.score - x.score || String(y.p.date).localeCompare(String(x.p.date));
-  const related = scored.filter((x) => x.score > 0).sort(byScore).slice(0, max).map((x) => x.p);
-  if (related.length) return related;
+  const close = scored.filter((x) => x.score > 0);
+  const related = [...close].sort(byScore).slice(0, max).map((x) => x.p);
+  if (related.length) {
+    // Sıradaki komşu: aynı ana aracın yazıları halka gibi birbirine bağlanır. Yalnız puana bakılınca
+    // kalabalık gruplarda (ör. CV örnekleri) hep aynı üç yazı öne çıkıyor, ötekilere hiç bağlantı gitmiyordu.
+    const ring = BLOG_POSTS.filter((p) => p.tool === self.tool && (p.slug === slug || available(p)));
+    const next = ring[(ring.findIndex((p) => p.slug === slug) + 1) % ring.length];
+    if (next.slug !== slug && !related.includes(next)) related.push(next);
+    return related;
+  }
   // Hiçbir ortaklık yoksa (nadir) en yeni yazılar — boş bölüm bırakmaktan iyi.
   return scored.sort((x, y) => String(y.p.date).localeCompare(String(x.p.date))).slice(0, max).map((x) => x.p);
 }

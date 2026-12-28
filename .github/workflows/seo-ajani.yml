@@ -1,0 +1,63 @@
+name: SEO ajani
+
+# Haftalik SEO raporu. SALT OKUNUR: siteye, veritabanina ve koda yazmaz.
+# Search Console verisini okur, raporu ozel R2 kovasina yazar ve YALNIZ yoneticiye e-posta atar.
+# ajanlar.yml'den ayri: diger ajanlar kapaliyken de calisir. Cikti is gunlugune yazilmaz (depo herkese acik).
+on:
+  schedule:
+    - cron: "7 4 * * 1" # 07:07 TR, pazartesi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ajanlar
+  cancel-in-progress: false
+
+jobs:
+  seo:
+    name: SEO ajani
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Maliyet kaydini indir (salt okuma)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OZET_R2_YAZMA_ANAHTAR_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OZET_R2_YAZMA_GIZLI }}
+          OZET_R2_ACCOUNT_ID: ${{ secrets.OZET_R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set +x
+          ep="https://${OZET_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          mkdir -p veri cikti
+          aws s3 cp "s3://nb-gecelik-ozet/ajan-maliyet.json" "veri/ajan-maliyet.json" --endpoint-url "$ep" --only-show-errors
+      - name: Ajani calistir
+        env:
+          ANTHROPIC_AGENT_API_KEY: ${{ secrets.ANTHROPIC_AGENT_API_KEY }}
+          AGENT_DATA_TOKEN: ${{ secrets.AGENT_DATA_TOKEN }}
+          AGENT_VERI: veri
+          AGENT_OUT: cikti
+          SEO_EPOSTA: "1"
+        run: |
+          set +x
+          node scripts/agents/run.mjs seo
+      - name: Ciktiyi ozel kovaya yaz
+        if: always()
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OZET_R2_YAZMA_ANAHTAR_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OZET_R2_YAZMA_GIZLI }}
+          OZET_R2_ACCOUNT_ID: ${{ secrets.OZET_R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set +x
+          ep="https://${OZET_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          for f in cikti/*; do
+            [ -f "$f" ] || continue
+            ct="text/markdown; charset=utf-8"; case "$f" in *.json) ct=application/json ;; esac
+            aws s3 cp "$f" "s3://nb-gecelik-ozet/$(basename "$f")" --endpoint-url "$ep" --content-type "$ct" --only-show-errors
+          done

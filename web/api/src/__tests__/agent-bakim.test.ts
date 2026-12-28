@@ -115,3 +115,17 @@ describe("ajan iş akışı tutarlılığı (ajanlar.yml)", () => {
     expect(yml).toMatch(/options: \[[^\]]*\bbakim\b[^\]]*\]/);
   });
 });
+
+describe("SEO ajanı kendi iş akışında (seo-ajani.yml)", () => {
+  const oku = (ad: string) => readFileSync(fileURLToPath(new URL(`../../../../.github/workflows/${ad}`, import.meta.url)), "utf8");
+  const seo = oku("seo-ajani.yml");
+  it("yalnız seo ajanını çalıştırır, yalnız okuma izni vardır, push/PR ile tetiklenmez", () => {
+    expect([...seo.matchAll(/run\.mjs (\S+)/g)].map((m) => m[1])).toEqual(["seo"]);
+    expect(seo).toMatch(/permissions:\s*\n\s*contents: read/);
+    expect(seo).not.toMatch(/: write/);
+    expect(seo).not.toMatch(/^\s*(push|pull_request):/m);
+  });
+  it("toplu iş akışında seo zamanlaması yok (çift çalışma olmasın)", () => {
+    expect(oku("ajanlar.yml")).not.toMatch(/a=seo ;;/);
+  });
+});
