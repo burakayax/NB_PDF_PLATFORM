@@ -222,11 +222,6 @@ async function main() {
       await api("/api/internal/agent/mail", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subject, text: mail.text, html: mail.html }) });
       console.log("E-posta gönderildi");
     }
-    // SEO ajanı kendi iş akışında (seo-ajani.yml) çalışırken raporu doğrudan yöneticiye yollar; sabah özeti kapalı olabilir.
-    if (AGENT === "seo" && process.env.SEO_EPOSTA === "1") {
-      await api("/api/internal/agent/mail", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subject: `Haftalık SEO raporu: ${today}`, text: body }) });
-      console.log("E-posta gönderildi");
-    }
     console.log(`${def.title} tamam (${inTok}/${outTok} token)`);
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
