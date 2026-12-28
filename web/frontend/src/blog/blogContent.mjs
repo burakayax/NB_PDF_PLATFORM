@@ -2582,7 +2582,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf-dondurme-kaydetme",
       date: "2026-07-06",
-      updated: "2026-12-19",
+      updated: "2026-12-28",
       readMinutes: 5,
       tags: { tr: ["PDF Düzenle", "Döndürme", "Ücretsiz"], en: ["Edit PDF", "Rotate", "Free"] },
       accent: "emerald",
@@ -2677,6 +2677,8 @@ export const BLOG_POSTS = [
         { t: "p", x: "The easiest fix is not needing one. Choose the correct paper orientation on the scanner, load the feeder with the stack facing the same way, and hold the phone parallel to the page. That removes most of the work that would otherwise follow." },
       ],
       faq: [
+        { q: "Why does my PDF keep saving sideways?", a: "Because the viewer turned only the picture on your screen. The page orientation inside the file did not change, so it opens sideways again. Rotate the pages in the Rotate PDF tool and keep the downloaded copy." },
+        { q: "How do I rotate a PDF and save it that way?", a: "Open it in the Rotate PDF tool, turn the pages with the left and right buttons and download. The new orientation is stored in the file." },
         { q: "I scanned a document upside down. How do I fix it?", a: "Open the file in the Rotate PDF tool, turn the upside-down page twice (180 degrees) and download the result. There is no need to scan it again." },
         { q: "Does rotating reduce image quality?", a: "No. The page is not redrawn; only its orientation changes. Text and images stay exactly as they were." },
         { q: "Can I rotate all pages at once?", a: "Yes. You can turn the whole document the same way or choose page by page. The second option suits documents with mixed orientations." },
@@ -6479,7 +6481,7 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-12-19",
+      updated: "2026-12-28",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
@@ -6492,7 +6494,8 @@ export const BLOG_POSTS = [
       excerpt:
         "Bir başvuru için e-Devlet'ten beş ayrı belge indirdiniz ve karşı taraf «hepsini tek PDF olarak gönderin» diyor. Bu işin bir inceliği var: barkodlu belgelerin doğrulanabilirliğini bozmamak.",
       blocks: [
-        { t: "lead", x: "Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var." },
+        { t: "lead", x: "Kısa cevap: turkiye.gov.tr'ye girin, belgenin adını aratın, belgeyi oluşturun ve sayfadaki indirme bağlantısıyla PDF olarak kaydedin. Dosya «İndirilenler» klasörüne iner. Birden çok belgeyi PDF Birleştir ile tek dosya yapabilirsiniz." },
+        { t: "p", x: "Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var." },
 
         { t: "h2", x: "e-Devlet'ten belge PDF olarak nasıl indirilir?" },
         { t: "p", x: "Adımlar çoğu barkodlu belgede benzerdir. Ekrandaki düğme adları hizmetten hizmete biraz değişebilir." },

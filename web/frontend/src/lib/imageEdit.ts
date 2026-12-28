@@ -21,9 +21,9 @@ export function isSvg(file: File): boolean {
   return (file.type || "").toLowerCase() === "image/svg+xml" || /\.svg$/i.test(file.name || "");
 }
 
-/** Görsel dosyası mı? (HEIC/TIFF/SVG/AVIF/ICO bazı sistemlerde boş MIME ile gelir) */
+/** Görsel dosyası mı? (HEIC/TIFF/SVG/AVIF/ICO/JFIF bazı sistemlerde boş MIME ile gelir) */
 export function isImageFile(file: File): boolean {
-  return file.type.startsWith("image/") || isHeic(file) || isTiffFile(file) || /\.(svg|avif|ico|bmp|gif)$/i.test(file.name || "");
+  return file.type.startsWith("image/") || isHeic(file) || isTiffFile(file) || /\.(svg|avif|ico|bmp|gif|jfif)$/i.test(file.name || "");
 }
 
 /** SVG'yi (boyutu yazılı ya da viewBox'lı) PNG'ye çizer; kenarlar net olsun diye uzun kenar en az 1024 px. */

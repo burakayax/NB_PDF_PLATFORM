@@ -302,10 +302,304 @@ export const HAMLE_POSTS = [
       ],
     },
   ),
+
+  post(
+    {
+      slug: "e-devletten-indirilen-pdf-nerede-acilmiyor",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 5,
+      tags: { tr: ["e-Devlet", "PDF açma", "Telefon"], en: ["Open PDF", "Downloads", "Phone"] },
+      accent: "sky",
+      tool: "/tools/repair-pdf",
+    },
+    {
+      title: "e-Devlet'ten İndirilen PDF Nerede, Neden Açılmıyor?",
+      description:
+        "e-Devlet'ten indirdiğiniz dosya iPhone, Android ve bilgisayarda nereye iner? PDF açılmıyorsa ya da inmiyorsa sırayla ne yapılır?",
+      excerpt:
+        "Belgeyi indirdiniz ama bulamıyorsunuz ya da dokununca açılmıyor. Dosyanın yerini cihaz cihaz gösteriyor, açılmama sebeplerini sırayla eliyoruz.",
+      blocks: [
+        { t: "lead", x: "Kısa cevap: e-Devlet'ten indirilen PDF, Android'de Dosyalar uygulamasının «İndirilenler» bölümünde, iPhone'da Dosyalar uygulamasının «İndirilenler» klasöründe, bilgisayarda ise «İndirilenler» klasöründe durur. Dosya orada olduğu hâlde açılmıyorsa sorun çoğunlukla belgede değil, telefonun PDF'i yanlış uygulamayla açmaya çalışmasındadır." },
+        { t: "h2", x: "İndirdiğim dosya nerede?" },
+        { t: "h3", x: "Android telefon (Samsung, Xiaomi, Redmi ve diğerleri)" },
+        { t: "p", x: "Dosyalar uygulamasını açıp «İndirilenler»e dokunun. Uygulamanın adı markaya göre değişir; Samsung'da «Dosyalarım» diye geçer. Listede göremiyorsanız uygulamanın arama kutusuna «pdf» yazın." },
+        { t: "h3", x: "iPhone ve iPad" },
+        { t: "p", x: "Dosyalar uygulamasını açın, «Göz At» bölümünden iCloud Drive içindeki «İndirilenler» klasörüne bakın. Orada yoksa «iPhone'umda» konumundaki «İndirilenler»i kontrol edin. PDF yalnızca ekranda açıldıysa henüz kaydedilmemiştir: paylaş düğmesine basıp «Dosyalar'a Kaydet»i seçin." },
+        { t: "h3", x: "Bilgisayar" },
+        { t: "p", x: "Tarayıcıda Ctrl + J tuşlarına basın (Mac'te Chrome için Command + Shift + J). Son inen dosyalar listelenir; oradan dosyanın bulunduğu klasörü açabilirsiniz." },
+        { t: "h2", x: "e-Devlet PDF'i telefonda açılmıyorsa" },
+        { t: "steps", items: [
+          { title: "Dosyanın adına bakın", x: "Adın sonunda «.pdf» yazmalı. İnme yarıda kesildiyse dosyayı silip belgeyi yeniden indirin." },
+          { title: "Başka bir uygulamayla açın", x: "Dosyalar uygulamasında PDF'e uzun basın, «Birlikte aç» ya da «Başka uygulamayla aç»ı seçin. Listeden Drive ya da bir PDF okuyucu seçin. Bazı telefonlarda PDF'ler kendiliğinden tarayıcıya gönderilir ve boş ekran görünür." },
+          { title: "PDF okuyucu yoksa ekleyin", x: "Telefonunuzda PDF açan bir uygulama yoksa resmî uygulama mağazasından bir PDF okuyucu kurun." },
+          { title: "e-Devlet uygulaması yerine tarayıcıyı deneyin", x: "Uygulama indirmiyorsa telefonun tarayıcısından turkiye.gov.tr adresine girip belgeyi oradan indirin. Tersi de işe yarayabilir." },
+          { title: "Boş yer ve izinleri kontrol edin", x: "Depolama doluysa dosya inmez. Telefon ayarlarında uygulamanın dosya iznini de kontrol edin." },
+        ] },
+        { t: "tip", x: "PDF açmak için reklamda ya da bir internet sitesinde önünüze çıkan «PDF'inizi güncelleyin» uyarısına basmayın. Uygulama güncellemesini yalnızca telefonunuzun kendi uygulama mağazasından yapın." },
+        { t: "h2", x: "Dosya hiçbir cihazda açılmıyorsa" },
+        { t: "p", x: "Aynı PDF bilgisayarda da telefonda da açılmıyorsa dosya eksik inmiş olabilir. En doğru yol belgeyi e-Devlet'ten yeniden oluşturup indirmektir; barkodu sağlam kalır. Yeniden indirme şansınız yoksa PDF Onar aracını deneyebilirsiniz, ama her bozuk dosya kurtarılamaz." },
+        { t: "cta", title: "PDF Onar", x: "Açılmayan PDF'i onarmayı deneyin. e-Devlet belgesinde önce yeniden indirmeyi deneyin.", btn: "Aracı aç", tool: "/tools/repair-pdf" },
+        { t: "h2", x: "e-Devlet'ten belge indiremiyorum" },
+        { t: "ul", items: [
+          "Oturum süresi dolmuş olabilir: çıkış yapıp yeniden girin ve belgeyi tekrar oluşturun.",
+          "Tarayıcı açılır pencereyi engellemiş olabilir: adres çubuğundaki uyarıya bakıp turkiye.gov.tr için izin verin.",
+          "WhatsApp ya da Instagram içinden açılan sayfada indirme çalışmayabilir: adresi doğrudan Chrome'da ya da Safari'de açın.",
+          "Hizmet geçici olarak kapalı olabilir: ekranda böyle bir uyarı varsa daha sonra yeniden deneyin.",
+        ] },
+        { t: "h2", x: "Açıldıktan sonra" },
+        { t: "p", x: "Belgeyi bir kuruma göndereceksiniz diye ekran görüntüsü almayın; indirdiğiniz PDF'i olduğu gibi gönderin. Birden fazla belge isteniyorsa PDF Birleştir ile tek dosya yapabilirsiniz. Barkodun okunur kalması için e-Devlet sayfalarını kırpmayın ve yazdırıp yeniden taramayın." },
+      ],
+      faq: [
+        { q: "e-Devlet'ten indirdiğim dosya nerede?", a: "Android'de Dosyalar (Samsung'da Dosyalarım) uygulamasının İndirilenler bölümünde, iPhone'da Dosyalar uygulamasının İndirilenler klasöründe, bilgisayarda İndirilenler klasöründedir." },
+        { q: "e-Devlet PDF'i neden açılmıyor?", a: "En sık sebepler telefonun PDF'i uygun olmayan bir uygulamayla açması, telefonda PDF okuyucu bulunmaması ya da dosyanın eksik inmesidir. Önce başka bir uygulamayla açın, olmazsa belgeyi yeniden indirin." },
+        { q: "Xiaomi ya da Redmi telefonda e-Devlet PDF'i açılmıyor, ne yapmalıyım?", a: "Dosyalar uygulamasında İndirilenler'e girin, PDF'e uzun basıp başka uygulamayla açmayı seçin ve Drive ya da bir PDF okuyucu işaretleyin. Olmazsa belgeyi telefonun tarayıcısından yeniden indirin." },
+        { q: "iPhone'da e-Devlet belgesini nasıl kaydederim?", a: "Belge ekranda açıkken paylaş düğmesine basın, «Dosyalar'a Kaydet»i seçin ve bir klasör belirleyin. Sonra Dosyalar uygulamasından açabilirsiniz." },
+        { q: "PDF Onar e-Devlet belgesini kurtarır mı?", a: "Bazı bozuk dosyalarda işe yarar ama garanti değildir. e-Devlet belgesinde en doğrusu belgeyi yeniden oluşturup indirmektir." },
+      ],
+    },
+    {
+      title: "Where Did My Downloaded PDF Go? Find and Open It",
+      description:
+        "Find a downloaded PDF on iPhone, Android, Windows or Mac, and fix a PDF that will not open on your phone. Short steps, in the right order.",
+      excerpt:
+        "You tapped download and nothing seemed to happen, or the file is there and will not open. Here is where to look and what to try.",
+      blocks: [
+        { t: "lead", x: "Short answer: look in the Downloads section of the Files app on Android, the Downloads folder of the Files app on iPhone, or the Downloads folder on a computer. If the PDF is there but will not open, the phone is often handing it to the wrong app." },
+        { t: "h2", x: "Where the file is" },
+        { t: "ul", items: [
+          "Android: open Files (My Files on Samsung) and tap Downloads. If it is not listed, search for «pdf».",
+          "iPhone and iPad: open Files, tap Browse, then check Downloads under iCloud Drive and under On My iPhone.",
+          "Windows: press Ctrl + J in your browser to list recent downloads, or open the Downloads folder.",
+          "Mac: open Downloads in Finder. In Chrome, Command + Shift + J lists recent downloads.",
+        ] },
+        { t: "p", x: "On an iPhone, a PDF that only opened on screen has not been saved yet. Tap the share button and choose Save to Files." },
+        { t: "h2", x: "The PDF is there but will not open" },
+        { t: "steps", items: [
+          { title: "Check the name", x: "It should end in .pdf. If the download stopped halfway, delete the file and download it again." },
+          { title: "Open it with another app", x: "Press and hold the file, choose Open with, and pick Drive or a PDF reader." },
+          { title: "Try the browser directly", x: "Links opened inside a chat or social app sometimes cannot download. Open the page in Chrome or Safari instead." },
+          { title: "Check free space", x: "A full phone cannot finish the download." },
+        ] },
+        { t: "tip", x: "Ignore web pages and ads that tell you to «update your PDF». Update apps only from your phone's own app store." },
+        { t: "h2", x: "It fails on every device" },
+        { t: "p", x: "Then the file itself is probably incomplete. Download it again from the source first. If the source is gone, a repair tool may recover the pages, though not every damaged file can be saved." },
+        { t: "cta", title: "Repair PDF", x: "Try to recover a PDF that will not open. Download it again first if you can.", btn: "Open the tool", tool: "/tools/repair-pdf" },
+      ],
+      faq: [
+        { q: "Where do downloaded PDFs go on an iPhone?", a: "To the Downloads folder in the Files app, under iCloud Drive or On My iPhone. A PDF that only opened on screen must be saved with Share, then Save to Files." },
+        { q: "Why will a PDF not open on my Android phone?", a: "Usually no PDF reader is installed, the wrong app is trying to open it, or the download is incomplete. Press and hold the file, choose Open with and pick a PDF reader." },
+        { q: "Can a damaged PDF be repaired?", a: "Sometimes. Download it again first; if that is not possible, try a repair tool. Recovery is not guaranteed." },
+      ],
+    },
+  ),
+
+  post(
+    {
+      slug: "e-devlete-pdf-belge-yukleme-yuklenmiyor",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 6,
+      tags: { tr: ["e-Devlet", "Belge yükleme", "Resmî Evrak"], en: ["Upload", "Application", "File size"] },
+      accent: "sky",
+      tool: "/tools/e-basvuru-uyumluluk",
+    },
+    {
+      title: "e-Devlet'e PDF Yükleme: Belge Yüklenmiyorsa Çözüm",
+      description:
+        "e-Devlet'e ya da başvuru ekranına belge PDF olarak nasıl yüklenir? Yüklenmiyor, kabul etmiyor, boyut büyük hatalarının sırayla çözümü.",
+      excerpt:
+        "Diploma, kimlik ya da dilekçeyi başvuru ekranına yüklemek istiyorsunuz ama ekran dosyayı almıyor. Belgeyi PDF yapmaktan hatayı çözmeye kadar adımlar.",
+      blocks: [
+        { t: "lead", x: "Belge yüklemede ekranın baktığı üç şey vardır: dosya türü (çoğunlukla PDF), dosya boyutu ve dosya sayısı. Yükleme olmuyorsa neredeyse her zaman bunlardan biri tutmuyordur. Önce ekranda yazan şartı okuyun, sonra dosyayı ona uydurun." },
+        { t: "h2", x: "e-Devlet'e belge PDF olarak nasıl yüklenir?" },
+        { t: "steps", items: [
+          { title: "Şartı okuyun", x: "Yükleme düğmesinin yanında kabul edilen dosya türü ve en büyük boyut yazar. Bu değerler hizmete ve kuruma göre değişir." },
+          { title: "Belgeyi PDF yapın", x: "Kâğıt belgeyi telefonla çekecekseniz Belge Tara aracı kenarları bulur ve PDF verir. Elinizde fotoğraf varsa Görselden PDF'e aracını kullanın." },
+          { title: "Gerekiyorsa tek dosya yapın", x: "Ekran tek dosya alıyorsa sayfaları ya da belgeleri PDF Birleştir ile toplayın." },
+          { title: "Boyutu kontrol edin", x: "Sınırı aşıyorsa PDF Sıkıştır'da hedef boyutu seçin ve sonucu açıp yazıların okunduğuna bakın." },
+          { title: "Yükleyip önizleyin", x: "Dosyayı seçin, yükleme bitene kadar sayfayı kapatmayın. Ekranda önizleme varsa doğru belgenin yüklendiğini kontrol edin." },
+        ] },
+        { t: "cta", title: "E-başvuru PDF Uyumluluk Kontrolü", x: "Ekranda yazan sınırı girin; araç boyutu, sayfa sayısını ve A4'ü yüklemeden önce denetler.", btn: "Aracı aç", tool: "/tools/e-basvuru-uyumluluk" },
+        { t: "h2", x: "Belge yüklenmiyor: hangi durumda ne yapılır?" },
+        { t: "ul", items: [
+          "«Dosya boyutu büyük»: taranmış ya da fotoğraftan yapılmış sayfaları sıkıştırın. e-Devlet'ten indirdiğiniz barkodlu sayfaları sıkıştırmayın; büyüklüğe yol açan genelde onlar değildir.",
+          "«Dosya türü uygun değil»: JPG, HEIC ya da Word dosyası seçmiş olabilirsiniz. Dosyanın adını elle «.pdf» yapmak işe yaramaz; gerçekten PDF'e çevirin.",
+          "Seç düğmesine basınca bir şey olmuyor: sayfayı WhatsApp gibi bir uygulamanın içinde değil, doğrudan Chrome'da ya da Safari'de açın.",
+          "Yükleme yarıda kalıyor: bağlantıyı değiştirip (Wi-Fi ya da mobil veri) yeniden deneyin.",
+          "Dosya parolalı: parolasını biliyorsanız PDF Şifre Kaldır ile açıp öyle yükleyin.",
+          "Dosya adı sorun çıkarıyor: «diploma.pdf» gibi kısa, boşluksuz ve Türkçe karaktersiz bir ad deneyin.",
+        ] },
+        { t: "h2", x: "Lise ya da üniversite diploması PDF olarak nasıl yüklenir?" },
+        { t: "p", x: "Önce diplomaya gerçekten gerek var mı bakın: birçok başvuruda e-Devlet'ten alınan mezun belgesi kabul edilir ve bu belge zaten PDF'tir. Hangisinin istendiği ilanda ya da kılavuzda yazar." },
+        { t: "p", x: "Diplomanın kendisi isteniyorsa onu düz bir zemine koyun, gölge düşmeyen aydınlık bir yerde tam üstten çekin ve Belge Tara ile PDF yapın. Arka yüzünde yazı ya da onay varsa onu ikinci sayfa olarak ekleyin. Yazılar ve mühür okunur kalmalı." },
+        { t: "h2", x: "Kimliğin ya da sürücü belgesinin iki yüzü isteniyorsa" },
+        { t: "p", x: "Ekran «ön-arka tek dosya» istiyorsa iki yüzü ayrı ayrı yüklemeye çalışmayın. Kimlik Ön-Arka Tek Sayfa aracı iki yüzü tek A4 sayfaya koyar ve tek PDF verir." },
+        { t: "tip", x: "Sıkıştırma ve uyumluluk düzeltmesi e-imzalı PDF'in imzasını bozabilir. Belge e-imzalıysa özgün hâlini yükleyin; büyük geliyorsa ilgili kuruma sorun." },
+        { t: "h2", x: "Hepsi tamam ama yine olmuyorsa" },
+        { t: "p", x: "Dosya türü, boyutu ve sayısı ekrandaki şarta uyuyorsa sorun sistemde olabilir. Hatanın ekran görüntüsünü alın, başvuru süresi dolmadan ilgili kurumun destek kanalına yazın. Son güne bırakmamak en iyi önlemdir." },
+      ],
+      faq: [
+        { q: "e-Devlet'e PDF nasıl yüklenir?", a: "Yükleme ekranındaki dosya türü ve boyut şartını okuyun, belgenizi PDF yapın, sınırı aşıyorsa sıkıştırın ve seç düğmesiyle yükleyin. Şartlar hizmete göre değişir." },
+        { q: "e-Devlet'e belge neden yüklenmiyor?", a: "Çoğunlukla dosya PDF değildir, boyutu sınırı aşıyordur ya da ekran tek dosya istiyordur. Bunlar tamamsa başka bir tarayıcı ve bağlantıyla deneyin." },
+        { q: "e-Devlet en fazla kaç MB dosya kabul eder?", a: "Tek bir değer yoktur; sınır hizmete ve kuruma göre değişir. Yükleme ekranında yazan değeri esas alın." },
+        { q: "Fotoğrafı PDF olarak nasıl yüklerim?", a: "Fotoğrafı Görselden PDF'e aracıyla çevirin. Belge fotoğrafıysa kenarları düzelten Belge Tara daha temiz sonuç verir." },
+        { q: "Lise diplomasını PDF olarak nasıl yüklerim?", a: "Diplomayı aydınlık yerde tam üstten çekip Belge Tara ile PDF yapın, arka yüzünde yazı varsa ikinci sayfa olarak ekleyin. Başvuru mezun belgesini kabul ediyorsa e-Devlet'ten indirdiğiniz PDF'i kullanabilirsiniz." },
+      ],
+    },
+    {
+      title: "PDF Upload Not Working? Fix a Rejected File",
+      description:
+        "An application form refuses your PDF? Check the file type, size, file count, password and name in order, and fix each one before you upload again.",
+      excerpt:
+        "Forms rarely explain why they refuse a file. In practice it is almost always one of five things, and each takes a minute to fix.",
+      blocks: [
+        { t: "lead", x: "An upload form checks very little: the file type, the size and how many files you send. When it refuses a PDF, one of those usually does not match what the form asks for. Read the note beside the upload button first, then work down this list." },
+        { t: "h2", x: "Five checks, in order" },
+        { t: "ol", items: [
+          "Type: a photo renamed to .pdf is still a photo. Convert it properly with the image to PDF tool.",
+          "Size: if the file is over the limit shown, pick a target size in Compress PDF, then open the result and make sure the text is readable.",
+          "Count: if the form takes a single file, combine your documents with Merge PDF.",
+          "Password: a protected PDF is often refused. If you know the password, remove it first.",
+          "Name: try a short name without spaces or accented letters, such as diploma.pdf.",
+        ] },
+        { t: "cta", title: "Filing PDF Compliance Check", x: "Enter the limits shown on the form and check size, page count and A4 before you upload.", btn: "Open the tool", tool: "/tools/e-basvuru-uyumluluk" },
+        { t: "h2", x: "The button does nothing" },
+        { t: "p", x: "This is usually the browser, not the file. Pages opened inside a chat or social app may not be allowed to pick files. Open the address directly in Chrome or Safari, and if the upload stalls, switch between Wi-Fi and mobile data." },
+        { t: "h2", x: "Both sides of a card in one file" },
+        { t: "p", x: "When a form wants the front and back of an ID or licence together, put both on one page instead of sending two files. The ID front and back tool gives you a single A4 PDF." },
+        { t: "tip", x: "Compressing can break a digital signature. If your PDF is digitally signed, upload the original and ask the institution what to do if it is too large." },
+        { t: "h2", x: "Still refused?" },
+        { t: "p", x: "If the type, size and count all match, the fault may be on their side. Take a screenshot of the error and contact the institution before the deadline." },
+      ],
+      faq: [
+        { q: "Why does a website reject my PDF?", a: "Most often the file is over the size limit, is not really a PDF, is password protected, or the form accepts only one file." },
+        { q: "How do I make a PDF small enough to upload?", a: "Choose a target size in Compress PDF. Scanned pages shrink the most; check that the text is still readable." },
+        { q: "Can I just rename a JPG to PDF?", a: "No. Renaming does not change the format. Convert the image to a PDF." },
+      ],
+    },
+  ),
+
+  post(
+    {
+      slug: "kimlik-surucu-belgesi-on-arka-tek-dosya-pdf",
+      date: "2026-12-28",
+      updated: "2026-12-28",
+      readMinutes: 5,
+      tags: { tr: ["Kimlik", "Sürücü belgesi", "Resmî Evrak"], en: ["ID card", "Driving licence", "Scan"] },
+      accent: "teal",
+      tool: "/tools/kimlik-karti-tek-sayfa",
+    },
+    {
+      title: "Kimlik ve Ehliyet Ön Arka Tek Dosya PDF Nasıl Yapılır?",
+      description:
+        "Başvuru, sürücü belgesinin ya da kimliğin iki yüzünü tek dosya mı istiyor? Telefonla çekip tek PDF yapmanın adımları ve sık hatalar.",
+      excerpt:
+        "«Her iki yüzünü (ön-arka) tek dosya halinde yükleyiniz» diyen ekranlar iki ayrı fotoğrafı kabul etmez. İki yüzü tek sayfada toplamanın yolu burada.",
+      blocks: [
+        { t: "lead", x: "«Lütfen sürücü belgesinin her iki yüzünü (ön-arka) tek dosya halinde yükleyiniz» uyarısı, ön ve arka yüzün aynı PDF'in içinde olmasını ister. En kolay yolu iki yüzün fotoğrafını çekip tek A4 sayfaya yerleştirmektir. Tarayıcı ya da fotokopi makinesi gerekmez." },
+        { t: "h2", x: "Ön ve arka yüz tek PDF nasıl yapılır?" },
+        { t: "steps", items: [
+          { title: "İki yüzü çekin", x: "Kartı koyu ve düz bir zemine koyun. Telefonu kartın tam üstünde tutun; flaş yerine gün ışığı kullanın, kartın üzerinde parlama olmasın." },
+          { title: "Belge türünü seçin", x: "Kimlik Ön-Arka Tek Sayfa aracında kimlik kartı ya da ehliyeti seçin." },
+          { title: "Fotoğrafları ekleyip kırpın", x: "Ön yüzü ve arka yüzü kendi kutusuna ekleyin. Açılan pencerede yalnızca kart kalacak şekilde kırpın." },
+          { title: "PDF Oluştur'a basın", x: "İki yüz gerçek boyutunda tek A4 sayfaya yerleşir. Çıkan tek PDF'i başvuru ekranına yükleyin." },
+        ] },
+        { t: "cta", title: "Kimlik Ön–Arka Tek Sayfa", x: "Kimlik, ehliyet ve diğer kartların iki yüzünü tek A4 PDF yapın. Fotoğraflar cihazınızdan çıkmaz.", btn: "Aracı aç", tool: "/tools/kimlik-karti-tek-sayfa" },
+        { t: "h2", x: "Hangi belgeler için kullanılır?" },
+        { t: "ul", items: [
+          "T.C. kimlik kartı ve sürücü belgesi: ikisi de aynı boydadır, ön ve arka yüz birlikte yerleşir.",
+          "Özel güvenlik kimlik kartı, öğrenci ya da personel kartı: kredi kartı boyundaysa «Kredi kartı boyunda kart» seçeneğini kullanın.",
+          "Araç ruhsatı ve evlilik cüzdanı: kenarları siz seçersiniz, belge o şekliyle yerleşir.",
+          "Pasaport: arka yüz yoktur; yalnızca fotoğraflı bilgi sayfası konur.",
+        ] },
+        { t: "h2", x: "Elinizde iki ayrı PDF varsa" },
+        { t: "p", x: "Ön ve arka yüzü daha önce ayrı PDF olarak taradıysanız PDF Birleştir ile iki sayfalı tek dosya yapabilirsiniz. Ekran tek sayfa istiyorsa bu yetmez; o zaman iki yüzü aynı sayfaya koyan aracı kullanın, araç PDF de kabul eder." },
+        { t: "h2", x: "Sık yapılan hatalar" },
+        { t: "ul", items: [
+          "Kartı elde tutarak çekmek: parmak kenarı kapatır ve görüntü eğik çıkar.",
+          "Parlama: hologramın üzerine ışık vurursa numara okunmaz. Kartı ya da kendinizi biraz çevirin.",
+          "Kenarı kesmek: dört köşe de görünmeli.",
+          "Fazla sıkıştırmak: dosya küçülür ama yazı okunmaz. Yüklemeden önce açıp yakınlaştırın.",
+        ] },
+        { t: "h2", x: "Kimliğinizi korumak için filigran" },
+        { t: "p", x: "Kopyayı bir işletmeye ya da kişiye veriyorsanız üzerine «Yalnızca kira sözleşmesi için» gibi bir yazı ekleyebilirsiniz. Resmî başvurularda filigran sorun çıkarabilir; önce başvuru şartına bakın." },
+        { t: "tip", x: "Kimlik görüntünüzü tanımadığınız sitelere yüklemeyin. Bu araç fotoğrafları kendi cihazınızda işler, internete göndermez." },
+      ],
+      faq: [
+        { q: "Sürücü belgesinin ön ve arka yüzü tek dosya nasıl yapılır?", a: "İki yüzün fotoğrafını çekin, Kimlik Ön-Arka Tek Sayfa aracında ehliyeti seçip fotoğrafları ekleyin ve PDF Oluştur'a basın. İki yüz tek A4 sayfalık bir PDF olur." },
+        { q: "Kimlik PDF nasıl yapılır?", a: "Kimliğin ön ve arka yüzünü telefonla çekip araca ekleyin, kartı kırpın ve PDF olarak indirin. Program kurmak gerekmez." },
+        { q: "Özel güvenlik kimlik kartını PDF yapabilir miyim?", a: "Evet. Kart kredi kartı boyundaysa «Kredi kartı boyunda kart» seçeneğini, değilse «Başka belge»yi seçin ve iki yüzünü ekleyin." },
+        { q: "Kimlik fotoğrafım sunucuya yüklenir mi?", a: "Hayır. Fotoğraflar tarayıcınızda işlenir ve cihazınızdan çıkmaz." },
+        { q: "Dosya başvuru ekranına büyük gelirse ne yapmalıyım?", a: "PDF Sıkıştır'da ekranda yazan sınırın altında bir hedef boyut seçin, sonra yazıların okunduğunu kontrol edin." },
+      ],
+    },
+    {
+      title: "Scan Both Sides of an ID on One Page (Phone or PC)",
+      description:
+        "Put the front and back of an ID card or driving licence on one A4 page as a PDF, using phone photos. No scanner, and photos stay on your device.",
+      excerpt:
+        "Forms and landlords often want the front and back together. You do not need a copier: two phone photos are enough.",
+      blocks: [
+        { t: "lead", x: "To get both sides of an ID on one page, photograph the front and the back, drop them into the ID front and back tool and create the PDF. Both sides land on a single A4 page at real card size, which is what a photocopier would give you." },
+        { t: "h2", x: "Step by step" },
+        { t: "steps", items: [
+          { title: "Take two photos", x: "Lay the card on a dark, flat surface and shoot from directly above in daylight. Avoid flash, because it bounces off the hologram." },
+          { title: "Choose the document", x: "Pick ID card, driving licence or a credit-card size card such as a student or staff card." },
+          { title: "Crop each side", x: "Add the front and the back, and crop so only the card is inside the box. If a photo is tilted, mark the four corners." },
+          { title: "Create the PDF", x: "Preview the page, then download one PDF with both sides on it." },
+        ] },
+        { t: "cta", title: "ID Front and Back on One Page", x: "Two photos in, one A4 PDF out. Your ID photos never leave your device.", btn: "Open the tool", tool: "/tools/kimlik-karti-tek-sayfa" },
+        { t: "h2", x: "Already have two scans?" },
+        { t: "p", x: "You can add PDFs as well as photos, so scans of each side work too. If two pages in one file are acceptable, Merge PDF is quicker; if the form asks for a single page, use the ID tool." },
+        { t: "h2", x: "Before you send it" },
+        { t: "ul", items: [
+          "Zoom in: the number, name and dates must be readable.",
+          "All four corners should be visible.",
+          "For private uses such as a rental, consider a watermark that names the purpose. Official offices may refuse one, so check first.",
+          "Print at 100 percent if you need the card at its real size.",
+        ] },
+        { t: "tip", x: "Making a copy of your own ID for an application is normal, but rules on copying IDs differ by country. Send it only to someone who has a reason to ask." },
+      ],
+      faq: [
+        { q: "How do I scan the front and back of an ID on one page?", a: "Photograph both sides, add them to the ID front and back tool, crop each one and create the PDF. Both sides are placed on one A4 page." },
+        { q: "Can I do this on my phone?", a: "Yes. It works in the phone's browser and nothing needs to be installed." },
+        { q: "Is my ID uploaded anywhere?", a: "No. The photos are processed in your browser and stay on your device." },
+        { q: "Does it work for a driving licence?", a: "Yes. A licence is the same size as an ID card, so both sides fit in the same way." },
+      ],
+    },
+  ),
 ];
 
 /** Elle yazılmış Instagram slaytları (carouselCopy.mjs'e katılır). */
 export const HAMLE_CAROUSELS = {
+  "e-devletten-indirilen-pdf-nerede-acilmiyor": {
+    hook: "e-Devlet'ten indirdiğin PDF nereye gitti?",
+    slides: [
+      ["Android'de", "Dosyalar uygulamasını aç, İndirilenler'e dokun. Samsung'da uygulamanın adı Dosyalarım."],
+      ["iPhone'da", "Dosyalar uygulamasındaki İndirilenler'e bak. Ekranda açıldıysa önce Dosyalar'a Kaydet'i seç."],
+      ["Açılmıyorsa", "PDF'e uzun bas, başka uygulamayla aç ve bir PDF okuyucu seç."],
+      ["Hâlâ olmuyorsa", "Belgeyi telefonun tarayıcısından yeniden indir. Ekran görüntüsü barkodu bozabilir."],
+    ],
+  },
+  "e-devlete-pdf-belge-yukleme-yuklenmiyor": {
+    hook: "Başvuru ekranı belgeni almıyor mu?",
+    slides: [
+      ["Önce şartı oku", "Kabul edilen dosya türü ve en büyük boyut yükleme düğmesinin yanında yazar."],
+      ["Gerçekten PDF mi?", "Fotoğrafın adını .pdf yapmak yetmez. Görselden PDF'e aracıyla çevir."],
+      ["Boyut büyükse", "PDF Sıkıştır'da hedef boyutu seç, sonra yazıların okunduğuna bak."],
+      ["Tek dosya istiyorsa", "Belgeleri PDF Birleştir ile topla. Kimliğin iki yüzünü tek sayfaya koy."],
+    ],
+  },
+  "kimlik-surucu-belgesi-on-arka-tek-dosya-pdf": {
+    hook: "Ehliyetin ön ve arkası tek dosya mı isteniyor?",
+    slides: [
+      ["İki fotoğraf yeter", "Kartı koyu ve düz bir zemine koy, tam üstten çek. Flaş kullanma."],
+      ["Kırp ve yerleştir", "Kimlik Ön-Arka Tek Sayfa aracında iki yüzü ekle, kenarları ayarla."],
+      ["Tek PDF indir", "İki yüz gerçek boyutunda tek A4 sayfaya yerleşir. Dosya cihazından çıkmaz."],
+      ["Göndermeden bak", "Yakınlaştır: numara ve ad okunuyor mu, dört köşe görünüyor mu?"],
+    ],
+  },
   "pdf-udf-cevirme-uyap": {
     hook: "PDF'i UDF yapman mı gerekiyor?",
     slides: [

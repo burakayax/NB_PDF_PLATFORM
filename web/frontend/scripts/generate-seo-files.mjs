@@ -110,12 +110,18 @@ const UI = {
     siteNavHeading: "Site Haritası",
     siteNav: [
       ["/", "Ana Sayfa — Tüm PDF Araçları"],
+      ["/fotograf", "Fotoğraf Araçları"],
+      ["/video", "Video ve Ses Araçları"],
       ["/blog", "Blog — PDF Rehberleri"],
       ["/pricing", "Fiyatlandırma ve Planlar"],
       ["/about", "Hakkımızda"],
       ["/terms", "Hizmet Şartları"],
       ["/privacy", "Gizlilik Politikası"],
       ["/kvkk", "KVKK Aydınlatma Metni"],
+      ["/legal/on-bilgilendirme", "Ön Bilgilendirme"],
+      ["/legal/mesafeli-satis", "Mesafeli Satış"],
+      ["/legal/iptal-iade", "İptal ve İade"],
+      ["/legal/cerez-politikasi", "Çerez Politikası"],
     ],
     pricingCta: (base) =>
       `<p><a href="${base}/register">Ücretsiz başlayın</a> veya <a href="${base || "/"}">tüm PDF araçlarını</a> inceleyin.</p>`,
@@ -163,6 +169,8 @@ const UI = {
     siteNavHeading: "Site Map",
     siteNav: [
       ["/", "Home — All PDF Tools"],
+      ["/fotograf", "Photo Tools"],
+      ["/video", "Video and Audio Tools"],
       ["/blog", "Blog — PDF Guides"],
       ["/pricing", "Pricing and Plans"],
       ["/about", "About"],

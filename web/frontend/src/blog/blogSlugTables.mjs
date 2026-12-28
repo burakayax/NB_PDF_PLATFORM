@@ -52,4 +52,7 @@ export const HAMLE_EN_SLUGS = {
   "mp4-video-kucultme-mb-dusurme": "make-mp4-smaller-reduce-video-size-mb",
   "pdf-udf-cevirme-uyap": "convert-pdf-to-udf-uyap",
   "pdf-siyah-beyaz-yapma-gri-tonlama": "make-pdf-black-and-white-grayscale",
+  "e-devletten-indirilen-pdf-nerede-acilmiyor": "find-and-open-downloaded-pdf",
+  "e-devlete-pdf-belge-yukleme-yuklenmiyor": "pdf-upload-not-working-rejected-file",
+  "kimlik-surucu-belgesi-on-arka-tek-dosya-pdf": "scan-both-sides-of-id-on-one-page",
 };

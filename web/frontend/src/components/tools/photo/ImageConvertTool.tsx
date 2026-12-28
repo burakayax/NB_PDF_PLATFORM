@@ -20,7 +20,7 @@ export function ImageConvertTool({ language }: { language: Language }) {
       toolId="resim-donusturucu"
       language={language}
       multiple
-      accept="image/*,.heic,.heif,.tif,.tiff,.svg,.avif,.ico,.bmp"
+      accept="image/*,.heic,.heif,.tif,.tiff,.svg,.avif,.ico,.bmp,.jfif"
       note={{
         tr: "JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, SVG, ICO, HEIC · birden çok dosya olur",
         en: "JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, SVG, ICO, HEIC · multiple files allowed",
