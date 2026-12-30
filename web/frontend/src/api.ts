@@ -2,6 +2,8 @@ import { addOutput } from "./lib/chain/store";
 import { slugFromPath } from "./lib/chain/navigate";
 import { envHttpUrlIsLoopback, isNonLocalDeployedHost } from "./lib/runtimeApiOrigin";
 import type { SaaSGating } from "./lib/saasGating";
+import { createPollGuard } from "./lib/pollGuard";
+import { connectionLostMessage } from "./lib/userFacingErrors";
 
 /**
  * Streaming PDF responses cannot embed JSON bodies, so the Python backend
@@ -456,19 +458,15 @@ async function pdfFetch(url: string, init?: RequestInit): Promise<Response> {
     if (e instanceof DOMException && e.name === "AbortError") {
       throw e;
     }
-    const baseHint =
-      API_BASE === ""
-        ? import.meta.env.DEV
-          ? "Geliştirmede Vite /api → 127.0.0.1:8000. Proje kökünde `npm run dev` veya `node scripts/run-pdf-api.mjs` çalıştırın; yalnızca `web/frontend` içindeki `npm run dev` PDF API’yi başlatmaz."
-          : "Üretimde aynı sitede /api yoksa derlemede VITE_API_BASE ile PDF sunucu adresini verin."
-        : `Beklenen PDF API: ${API_BASE}`;
-    const msg =
-      e instanceof TypeError
-        ? `PDF sunucusuna ulaşılamadı. ${baseHint} FastAPI’nin çalıştığından emin olun.`
-        : e instanceof Error
-          ? e.message
-          : String(e);
-    throw new Error(msg);
+    if (!(e instanceof TypeError)) {
+      throw e instanceof Error ? e : new Error(String(e));
+    }
+    // Teknik ayrıntı yalnız geliştirmede; ziyaretçi "FastAPI" gibi bir metin görmez.
+    throw new Error(
+      import.meta.env.DEV
+        ? "PDF sunucusuna ulaşılamadı. Vite /api → 127.0.0.1:8000. Proje kökünde `npm run dev` veya `node scripts/run-pdf-api.mjs` çalıştırın."
+        : connectionLostMessage(),
+    );
   }
 }
 
@@ -514,6 +512,7 @@ async function pdfFetchWithRetry(
 
 /** Sunucu yeniden başlayınca veya süre dolunca job kaybolabilir — `fetchMergeJob` 404 atar. */
 export class MergeJobNotFoundError extends Error {
+  readonly status = 404;
   constructor() {
     super("merge_job_not_found");
     this.name = "MergeJobNotFoundError";
@@ -694,7 +693,7 @@ function probeIframeForError(doc: Document | null | undefined): string | null {
       return gatewayUnreachableHint(502) || "PDF API geçici olarak yanıt vermiyor.";
     }
     if (/internal\s+server\s+error/i.test(text) || /\b500\b\s+Internal\s+Server\s+Error/i.test(text)) {
-      return "Sunucu hatası (500). PDF API günlüklerini veya sunucu bağımlılıklarını kontrol edin.";
+      return "Sunucuda bir hata oluştu. Lütfen birazdan yeniden deneyin.";
     }
   } catch {
     return null;
@@ -1176,7 +1175,7 @@ async function triggerDownloadFromResponse(
     } catch (e) {
       const msg =
         e instanceof TypeError
-          ? "İndirme akışı kesildi. PDF API’nin çalıştığını ve ağın stabil olduğunu kontrol edin."
+          ? "İndirme yarıda kesildi. İnternet bağlantınızı kontrol edip yeniden deneyin."
           : e instanceof Error
             ? e.message
             : String(e);
@@ -1404,7 +1403,12 @@ export async function fetchMergeJob(
     }
     throw new MergeJobNotFoundError();
   }
-  await ensureOk(response, "İşlem durumu okunamadı.");
+  if (!response.ok) {
+    const status = response.status;
+    await ensureOk(response, "İşlem durumu okunamadı.").catch((e: unknown) => {
+      throw Object.assign(e instanceof Error ? e : new Error(String(e)), { status });
+    });
+  }
   return response.json() as Promise<MergeJobStatus>;
 }
 
@@ -1438,7 +1442,7 @@ function postWithUploadProgress(
           headers: { "content-type": xhr.getResponseHeader("content-type") ?? "application/json" },
         }),
       );
-    xhr.onerror = () => reject(new Error("PDF sunucusuna ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin."));
+    xhr.onerror = () => reject(new Error(connectionLostMessage()));
     const onAbort = () => xhr.abort();
     xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
     if (signal) {
@@ -1509,13 +1513,25 @@ export async function waitForToolJob(
   },
 ): Promise<MergeJobStatus> {
   const interval = options?.intervalMs ?? 1500;
+  const guard = createPollGuard();
   for (;;) {
     if (options?.signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
     }
-    const status = await fetchMergeJob(jobId, options?.getAccessToken?.() ?? accessToken, {
-      signal: options?.signal,
-    });
+    let status: MergeJobStatus;
+    try {
+      status = await fetchMergeJob(jobId, options?.getAccessToken?.() ?? accessToken, {
+        signal: options?.signal,
+      });
+      guard.ok();
+    } catch (e) {
+      // İş sunucuda sürüyor: kısa kopmada (mobil ağ, anlık 502) "başarısız" denmez, sorulmaya devam edilir.
+      if (options?.signal?.aborted || !guard.tolerate(e)) {
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, interval));
+      continue;
+    }
     options?.onProgress?.(status);
     if (status.status === "completed") {
       return status;
@@ -2170,7 +2186,7 @@ export async function getGuestCompressJob(jobId: string, dl: string): Promise<Gu
   const response = await pdfFetch(
     `${API_BASE}/api/guest-compress/jobs/${encodeURIComponent(jobId)}?dl=${encodeURIComponent(dl)}`,
   );
-  if (!response.ok) throw new Error("İşlem durumu okunamadı.");
+  if (!response.ok) throw Object.assign(new Error("İşlem durumu okunamadı."), { status: response.status });
   return (await response.json()) as GuestCompressJob;
 }
 

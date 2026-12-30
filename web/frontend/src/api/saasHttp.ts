@@ -1,3 +1,4 @@
+import { connectionLostMessage } from "../lib/userFacingErrors";
 import { getSaasApiBase } from "./saasBase";
 
 /**
@@ -18,7 +19,7 @@ export function buildSaasApiUrl(path: string): string {
 function saasNetworkFailureMessage(): string {
   return import.meta.env.DEV
     ? "Kimlik API (port 4000) yanıt vermiyor. Proje kökünde veya `web/api` içinde API’yi başlatın. Geliştirmede `web/frontend/.env` içinde tabanı boş bırakın (Vite proxy kullanılır)."
-    : "API sunucusuna ulaşılamıyor. NEXT_PUBLIC_API_URL / VITE_SAAS_API_BASE ve dağıtım adresini kontrol edin.";
+    : connectionLostMessage();
 }
 
 /**

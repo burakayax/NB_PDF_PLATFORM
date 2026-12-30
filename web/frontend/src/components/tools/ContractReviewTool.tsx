@@ -102,6 +102,8 @@ const FULL_LABELS = [
   "Güncel mevzuat resmî kaynaklardan kontrol ediliyor",
   "Bulgular denetleniyor, alıntılar doğrulanıyor",
 ];
+/** Analiz dakikalar sürer ve bedeli ödenmiştir: durum bu kadar süre hiç alınamazsa vazgeçilir. */
+const CONTRACT_POLL_LIMIT_MS = 120_000;
 const QUICK_LABELS = ["Belge taranıyor, en önemli riskler aranıyor", "Alıntılar belge metninde doğrulanıyor"];
 
 /** Dosya baytlarının SHA-256 özeti (indirme bildirimi: hangi dosyanın indirildiğini kanıtlar). */
@@ -284,6 +286,11 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
     }
   }
 
+  const accessTokenRef = useRef(accessToken);
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
+
   function stopPolling() {
     if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; }
   }
@@ -301,11 +308,12 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
       setJobId(id);
       const labels = mode === "quick" ? QUICK_LABELS : FULL_LABELS;
       setJob({ id, status: "running", mode, stageIndex: 0, stageCount: labels.length, stageLabels: labels, stageLabel: "Başlatılıyor…", progressNote: "" });
-      let misses = 0;
+      // Bedeli ödenmiş analiz: kısa kopmada ya da oturum anahtarı yenilenirken (401) vazgeçilmez.
+      let lastContact = Date.now();
       pollRef.current = window.setInterval(async () => {
         try {
-          const v = await getContractReview(id, accessToken);
-          misses = 0;
+          const v = await getContractReview(id, accessTokenRef.current);
+          lastContact = Date.now();
           setJob(v);
           if (v.status === "done" && v.report) {
             stopPolling();
@@ -323,10 +331,10 @@ const credits = useMemo(() => (scan?.units ?? (text ? estimateContractCredits(te
             stopPolling();
             setJob(null);
             setError("Analiz kaydı bulunamadı (sunucu yenilenmiş olabilir). Harcanan hak/kredi otomatik iade edilmemiş olabilir; kontrol edin, görünmüyorsa destek ile iletişime geçin. Ardından analizi yeniden başlatabilirsiniz.");
-          } else if (++misses >= 5) {
+          } else if (Date.now() - lastContact > CONTRACT_POLL_LIMIT_MS) {
             stopPolling();
             setJob(null);
-            setError("Sunucuyla bağlantı koptu. Lütfen yeniden deneyin.");
+            setError("Sunucuyla bağlantı koptu. İnternet bağlantınızı kontrol edin; analiz tamamlanamadıysa harcanan hak/kredi otomatik iade edilir.");
           }
         }
       }, 3000);

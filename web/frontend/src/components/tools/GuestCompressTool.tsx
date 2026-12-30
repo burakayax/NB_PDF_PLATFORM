@@ -15,6 +15,7 @@ import {
   type GuestCompressAllowance,
 } from "../../api";
 import { trackFunnelEvent, trackGAEvent } from "../../lib/analytics";
+import { createPollGuard } from "../../lib/pollGuard";
 import { WorkspaceUploadField } from "../common/WorkspaceUploadField";
 import { ValueMomentNudge } from "./ValueMomentNudge";
 import { ToolResultPanel } from "../common/ToolResultPanel";
@@ -239,8 +240,18 @@ export function GuestCompressTool({ language, onRegister, onLogin }: Props) {
 
       // İş sunucuda arka planda sürer; durumu aralıklı sorarız.
       const startedAt = Date.now();
+      const guard = createPollGuard();
       for (;;) {
-        const job = await getGuestCompressJob(started.jobId, started.dl);
+        let job: Awaited<ReturnType<typeof getGuestCompressJob>>;
+        try {
+          job = await getGuestCompressJob(started.jobId, started.dl);
+          guard.ok();
+        } catch (e) {
+          // Kısa kopma günde tek olan hakkı yakmasın: iş sunucuda sürüyor.
+          if (!aliveRef.current || !guard.tolerate(e)) throw e;
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
         if (!aliveRef.current) return;
         setPercent(job.percent);
         setMessage(job.message);

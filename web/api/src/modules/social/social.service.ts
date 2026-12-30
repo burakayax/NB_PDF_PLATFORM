@@ -1368,7 +1368,8 @@ export async function publishDuePosts(): Promise<{ published: number; failed: nu
   if (accounts.size === 0) return { published: 0, failed: 0 };
 
   const due = await prisma.socialPost.findMany({
-    where: { status: "QUEUED", scheduledAt: { lte: new Date() } },
+    // Hesabı bağlı olmayan ağın bekleyenleri 25'lik turu doldurup diğer ağları durdurmasın.
+    where: { status: "QUEUED", scheduledAt: { lte: new Date() }, platform: { in: [...accounts.keys()] } },
     orderBy: { scheduledAt: "asc" },
     take: 25,
     select: { id: true, platform: true },

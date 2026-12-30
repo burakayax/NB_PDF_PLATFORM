@@ -20,6 +20,8 @@ export const contactPostLimiter = rateLimit({
 export const contactDailyLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
   limit: 3,
+  // Gönderilemeyen (hatalı doldurulan ya da bizde takılan) deneme günlük haktan düşmez.
+  skipFailedRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   statusCode: 429,

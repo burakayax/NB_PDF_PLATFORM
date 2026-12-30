@@ -48,6 +48,7 @@ import {
   showSavePickerTypesFor,
   type MergeJobStatus,
 } from "./api";
+import { createPollGuard } from "./lib/pollGuard";
 import { AUTH_ACCESS_TOKEN_STORAGE_KEY, type AuthUser } from "./api/auth";
 import { submitContactForm } from "./api/contact";
 import { ApiKeysPanel } from "./components/dashboard/ApiKeysPanel";
@@ -942,6 +943,7 @@ function App() {
   const mergePollingActiveJobIdRef = useRef<string | null>(null);
   /** Bu oturuma göre yükleme zaman aşımı (yüklenmezse çıkış). */
   const mergePollingStartedMsRef = useRef(0);
+  const mergePollGuardRef = useRef(createPollGuard());
   const mergeJobLatestRef = useRef<MergeJobStatus | null>(null);
   const mergePollInFlightRef = useRef(false);
   const mergeListScrollRef = useRef<HTMLDivElement | null>(null);
@@ -3214,6 +3216,7 @@ function App() {
       mergePollingActiveJobIdRef.current = jobId;
       mergePollHandledRef.current = false;
       mergePollingStartedMsRef.current = Date.now();
+      mergePollGuardRef.current = createPollGuard();
     }
 
     let active = true;
@@ -3256,6 +3259,7 @@ function App() {
         const nextStatus = await fetchMergeJob(jobId, accessToken, {
           signal: pollSignal,
         });
+        mergePollGuardRef.current.ok();
         if (!active || mergePollHandledRef.current) {
           return;
         }
@@ -3322,6 +3326,10 @@ function App() {
             M.mergeJobSessionLostTitle,
             M.mergeJobSessionLostDetail,
           );
+          return;
+        }
+        // Birleştirme sunucuda sürüyor: kısa kopmada vazgeçilmez, sonraki turda yeniden sorulur.
+        if (mergePollGuardRef.current.tolerate(error)) {
           return;
         }
         const pollFailDetail =

@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { arePaymentsEnabled } from "../modules/payment/payments-gate.middleware.js";
 import { prisma } from "../lib/prisma.js";
 import { logError } from "../lib/app-logger.js";
 import { logger } from "../lib/file-log.js";
@@ -54,6 +55,12 @@ async function runCheckoutRecovery(): Promise<void> {
   const missingIdentity = missingSenderIdentityFields();
   if (missingIdentity.length > 0) {
     logger.warn("checkout-recovery", `otomasyon atlandı — gönderen kimlik bilgileri eksik: ${missingIdentity.join(", ")}`);
+    return;
+  }
+
+  // DÜRÜSTLÜK: Ödemeler kapalıyken "kaldığın yerden devam et" denmez (diğer yükseltme e-postalarıyla aynı kural).
+  if (!(await arePaymentsEnabled())) {
+    logger.info("checkout-recovery", "atlandı: ödemeler kapalı");
     return;
   }
 

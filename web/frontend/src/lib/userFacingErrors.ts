@@ -93,3 +93,11 @@ export function toolFailureNotice(
     detail: usable ? raw : friendlyOperationFailedMessage(language),
   };
 }
+
+/** Sunucuya hiç ulaşılamadığında (internet koptu, sunucu yanıt vermedi) ziyaretçiye gösterilen metin. */
+export function connectionLostMessage(): string {
+  const en = typeof document !== "undefined" && document.documentElement.lang === "en";
+  return en
+    ? "Could not reach the server. Check your internet connection and try again."
+    : "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.";
+}
