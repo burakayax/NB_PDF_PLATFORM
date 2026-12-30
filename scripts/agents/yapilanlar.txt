@@ -56,3 +56,5 @@
 2026-12-30 | Tum sayfalar (site adi) | Google sonucta site adi yerine pdfplatform.app gosteriyor; yedek adlar ve ana sayfa adresi eklendi, buyuk harfli eski ad temizlendi.
 2026-12-30 | /fotograf, /video (TR+EN) hazir HTML | Az metinli merkez sayfalarda her aracin yanina kisa aciklamasi eklendi.
 2026-12-30 | Ana sayfa basligi (TR+EN) | Baslikta 78, aciklamada 164 arac yaziyordu; baslik da toplam arac sayisini gosteriyor.
+2026-12-30 | Tum sayfalar (hiz) | Acilista gereksiz inen PDF motoru ve fotograf yazilari ayrildi; acilis dosyalari 1187 KB -> 607 KB, yavas telefon benzetiminde ilk goruntu 8,2 sn -> 5,6 sn.
+2026-12-30 | powerpoint-pdf-cevirme, edevlet-belgelerini-tek-pdf-yapma | Google Trends artisi: "pptx birlestirme" bolumu (TR+EN) ve "burs basvurusu belgeleri tek PDF" sorusu eklendi.

@@ -5,7 +5,7 @@ import { QR_TOC_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 import { TIFF_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 import { YATAY_EN_SLUGS, TABLO_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 import { PDF_HEDEF_EN_SLUGS, HAMLE_EN_SLUGS } from "../blog/blogSlugTables.mjs";
-import { FOTO_EN_SLUGS } from "../blog/blogContentFoto.mjs";
+import { FOTO_EN_SLUGS } from "../blog/blogSlugTables.mjs";
 // ─────────────────────────────────────────────────────────────────────────────
 //  İNGİLİZCE URL SLUG'LARI — TEK GERÇEK KAYNAK
 // ─────────────────────────────────────────────────────────────────────────────

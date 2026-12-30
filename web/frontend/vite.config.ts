@@ -371,10 +371,14 @@ export default defineConfig(({ command, mode, isPreview }) => {
             // yalnız bir araç açılınca yüklenir (lazy tool chunk'ları paylaşır).
             if (
               id.includes("node_modules/pdf-lib") ||
-              id.includes("node_modules/@pdf-lib/fontkit") ||
-              id.includes("node_modules/fflate")
+              id.includes("node_modules/@pdf-lib/fontkit")
             ) {
               return "pdf-lib";
+            }
+            // fflate (ZIP, ~10 KB) açılışta gereken zincir çubuğunda da kullanılır. pdf-lib parçasına konunca
+            // 500 KB'lık PDF motoru HER sayfanın açılışında iniyordu (mobil LCP ~11 sn ölçüldü).
+            if (id.includes("node_modules/fflate")) {
+              return "fflate";
             }
             if (id.includes("node_modules/tesseract.js")) {
               return "tesseract";
