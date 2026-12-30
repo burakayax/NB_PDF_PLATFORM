@@ -1240,6 +1240,12 @@ export async function fulfillPaidCheckout(
     return paymentWorkspaceRedirectUrl(true, pending.plan, pending.extraSeats, pending.seatsOnly, pending.cvPassHours);
   }
 
+  // İade edilmiş ödemenin bildirimi/dönüş sayfası tekrar gelirse paket YENİDEN açılmaz (sağlayıcı "ödendi" demeye devam eder).
+  if (pending.status === "refunded" || pending.refundedAt) {
+    logger.warn("payment", `${PC_LOG} checkout already refunded — ignored`, { conversationId: pending.conversationId });
+    return paymentWorkspaceRedirectUrl(false);
+  }
+
   const expectedPrice = pending.priceTry;
   if (
     result.paidPrice != null &&
@@ -1266,12 +1272,15 @@ export async function fulfillPaidCheckout(
 
   try {
     await prisma.$transaction(async (tx) => {
-      const current = await tx.paymentCheckout.findUnique({
-        where: { conversationId },
+      // Kayıt önce tek adımda SAHİPLENİLİR: yalnız okumak yetmez, aynı anda gelen iki bildirim de "bekliyor"
+      // görüp süreyi/krediyi iki kez ekleyebilirdi. İkinci istek burada bekler, sonra 0 kayıt bulur ve çıkar.
+      const claim = await tx.paymentCheckout.updateMany({
+        where: { conversationId, status: { notIn: ["completed", "refunded"] } },
+        data: { status: "completed", completedAt: new Date() },
       });
-      if (!current || current.status === "completed") {
-        return;
-      }
+      if (claim.count === 0) return;
+      const current = await tx.paymentCheckout.findUnique({ where: { conversationId } });
+      if (!current) return;
       appliedNow = true;
 
       if (current.cvPassHours != null) {

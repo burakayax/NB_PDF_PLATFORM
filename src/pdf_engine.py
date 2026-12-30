@@ -49,6 +49,8 @@ base_dir = os.path.dirname(os.path.abspath(__file__))
 
 # Taranmış form / ekran görüntüsü PDF'ler için sayfa bölümleme (PSM 3: otomatik)
 _TESSERACT_CONFIG = r"--oem 3 --psm 3"
+# Taranmış/çok büyük sayfayı görüntüye çevirirken tavan (bkz. pdfcore.pdfium_io: piksel başına ~8 bayt).
+_RASTER_MAX_PIXELS = 70_000_000
 
 
 def _pdf_open_user_message(where: str, exc: BaseException, basename: str) -> str:
@@ -683,7 +685,7 @@ def ocr_page_text(reader, index: int, lang: str = "tur+eng", dpi: int = 200) -> 
     try:
         from src.pdfcore.ocr_prep import prepare_for_ocr
 
-        return ocr_image_text(prepare_for_ocr(reader.render(index, dpi=dpi, grayscale=True)), lang=lang)
+        return ocr_image_text(prepare_for_ocr(reader.render(index, dpi=dpi, grayscale=True, max_pixels=_RASTER_MAX_PIXELS)), lang=lang)
     except Exception:
         return ""
 
@@ -888,7 +890,7 @@ def _pdf_to_word_easyocr(
             if progress_callback:
                 progress_callback(i + 1, max(n, 1), f"OCR işleniyor: sayfa {i + 1}/{n}")
 
-            _pil = doc_pdf.render(i, render_scale)
+            _pil = doc_pdf.render(i, render_scale, max_pixels=_RASTER_MAX_PIXELS)
             _buf = io.BytesIO()
             _pil.save(_buf, format="PNG")
             img_bytes = _buf.getvalue()
@@ -1195,7 +1197,7 @@ def _pdf_to_word_ocr(
             if progress_callback:
                 progress_callback(i + 1, max(n, 1), f"OCR işleniyor: sayfa {i + 1}/{n}")
 
-            img = doc_pdf.render(i, ocr_matrix_scale)
+            img = doc_pdf.render(i, ocr_matrix_scale, max_pixels=_RASTER_MAX_PIXELS)
             img_proc = _preprocess_ocr_image(img)
             page_w = img_proc.width
 
@@ -3285,7 +3287,7 @@ def _render_compress(
         try:
             with PdfiumReader(input_path, (open_password or "").strip() or None) as src:
                 for pno in range(src.page_count):
-                    pil_img = src.render(pno, dpi / 72.0)
+                    pil_img = src.render(pno, dpi / 72.0, max_pixels=_RASTER_MAX_PIXELS)
                     # Pillow ile JPEG olarak yeniden kodla (kalite kontrolü için)
                     buf = io.BytesIO()
                     pil_img.save(buf, format="JPEG", quality=jpegq, optimize=True, progressive=True)
@@ -3546,7 +3548,7 @@ def _rasterize_to_target(
             docs = {q: _pc.new_pdf() for q in _TARGET_RASTER_JPEG_QS}
             try:
                 for pno in range(src.page_count):
-                    pil = src.render(pno, dpi / 72.0)
+                    pil = src.render(pno, dpi / 72.0, max_pixels=_RASTER_MAX_PIXELS)
                     pw, ph = src.page_size(pno)
                     for q in _TARGET_RASTER_JPEG_QS:
                         buf = io.BytesIO()

@@ -1,3 +1,4 @@
+import { canRememberReload } from "./safeStorage";
 import { lazy } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 
@@ -38,7 +39,7 @@ export function lazyWithRetry<
       return mod;
     } catch (err) {
       try {
-        if (typeof window !== "undefined" && typeof sessionStorage !== "undefined") {
+        if (typeof window !== "undefined" && canRememberReload()) {
           const last = Number(sessionStorage.getItem(RELOAD_TS_KEY) || "0");
           // Yalnızca son yenilemeden bu yana cooldown geçtiyse yenile → döngü yok.
           if (!Number.isFinite(last) || Date.now() - last > RELOAD_COOLDOWN_MS) {

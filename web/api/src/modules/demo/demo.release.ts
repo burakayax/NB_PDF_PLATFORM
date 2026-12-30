@@ -1,7 +1,7 @@
 import type { DemoAccount, Plan } from "@prisma/client";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/file-log.js";
-import { BUSINESS_TEAM, PLAN_LIMITS } from "../../lib/plan-catalogue.js";
+import { planOrgFields } from "../../lib/org-plan-limits.js";
 import { prisma } from "../../lib/prisma.js";
 import { demoStatus } from "./demo.state.js";
 
@@ -9,18 +9,6 @@ import { demoStatus } from "./demo.state.js";
  * DEMO SÜRESİ BİTİNCE hesap SİLİNMEZ, ÜCRETSİZ hesaba döner. Dönüş tamamlanınca `releasedAt`
  * yazılır ve kullanıcı bütün sistemde sıradan bir ücretsiz üye sayılır.
  */
-
-async function planOrgFields(plan: Plan) {
-  const row = await prisma.planConfig.findUnique({ where: { plan } });
-  const limits = PLAN_LIMITS[plan];
-  return {
-    dailyOperationLimit: row ? row.dailyOperationLimit : limits.dailyOperationLimit,
-    monthlyOperationLimit: row?.monthlyOperationLimit ?? limits.monthlyOperationLimit,
-    fileSizeLimitMB: row?.fileSizeLimitMB ?? limits.fileSizeLimitMB,
-    batchLimit: row?.batchLimit ?? limits.batchLimit,
-    maxSeats: row?.maxSeats ?? (plan === "BUSINESS" ? BUSINESS_TEAM.maxTotalSeats : 1),
-  };
-}
 
 /** Kullanıcının görünen paketi demonun durumuna eşitlenir (süre dolunca Ücretsiz, uzatılınca geri). */
 export async function syncDemoPlan(account: DemoAccount): Promise<void> {
@@ -37,7 +25,7 @@ export async function syncDemoPlan(account: DemoAccount): Promise<void> {
     where: { id: user.organizationId },
     data: {
       plan: target,
-      ...(await planOrgFields(target)),
+      ...(await planOrgFields(prisma, target)),
       subscriptionStatus: target === "FREE" ? "none" : "active",
       // Demo'nun bitişini DemoAccount belirler; abonelik görevleri demo hesabına dokunmasın.
       subscriptionExpiry: null,

@@ -277,6 +277,22 @@ describe("ödeme → plan/koltuk → fatura → iade", () => {
     expect((await org()).plan).toBe("BUSINESS");
   });
 
+  it("aynı anda gelen iki bildirim süreyi bir kez ekler; iade edilen ödemenin tekrar bildirimi paketi yeniden açmaz", async () => {
+    const before = (await org()).subscriptionExpiry?.getTime() ?? Date.now();
+    const { checkout, form } = await start({ planId: "BUSINESS", extraSeats: 0 });
+    const [a, b] = await Promise.all([processPaytrNotification(notification(form)), processPaytrNotification(notification(form))]);
+    expect([a.kind, b.kind]).toEqual(["ok", "ok"]);
+    const added = Math.round((((await org()).subscriptionExpiry?.getTime() ?? 0) - Math.max(before, Date.now())) / DAY);
+    expect(added).toBe(30);
+
+    await executeAdminRefund(checkout.conversationId, "deneme", true);
+    const afterRefund = (await org()).subscriptionExpiry?.getTime() ?? null;
+    expect(await processPaytrNotification(notification(form))).toEqual({ kind: "ok" });
+    expect((await org()).subscriptionExpiry?.getTime() ?? null).toBe(afterRefund);
+    const row = await prisma.paymentCheckout.findUniqueOrThrow({ where: { id: checkout.id } });
+    expect(row.status).toBe("refunded");
+  });
+
   it("süre aşımlı yönetici iadesi de kesilmiş faturayı 'iptal gerekiyor' olarak işaretler", async () => {
     const checkout = await prisma.paymentCheckout.findFirstOrThrow({
       where: { userId, seatsOnly: true, seatTerm: "PERIOD", status: "completed" },

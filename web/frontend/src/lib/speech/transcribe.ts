@@ -102,11 +102,19 @@ async function* windowsOf(file: File, signal?: AbortSignal): AsyncGenerator<Win>
 
 export async function transcribe(file: File, o: TranscribeOpts): Promise<Segment[]> {
   const m = SPEECH_MODELS[o.model];
+  if (o.signal?.aborted) throw new MediaCancelled();
   const worker = makeWorker();
-  const stop = () => worker.terminate();
-  o.signal?.addEventListener("abort", stop, { once: true });
   const pending = new Map<number, { ok: (s: Segment[]) => void; fail: (e: Error) => void }>();
   let ready: { ok: () => void; fail: (e: Error) => void } | null = null;
+  // terminate() hiçbir olay üretmez: bekleyen sözler burada bırakılmazsa ekran "İşleniyor"da takılı kalır.
+  const stop = () => {
+    worker.terminate();
+    const err = new MediaCancelled();
+    ready?.fail(err);
+    for (const p of pending.values()) p.fail(err);
+    pending.clear();
+  };
+  o.signal?.addEventListener("abort", stop, { once: true });
   worker.onmessage = (ev: MessageEvent<FromWorker>) => {
     const d = ev.data;
     if (d.type === "download") o.onDownload?.(d.loaded, d.total);
@@ -132,6 +140,7 @@ export async function transcribe(file: File, o: TranscribeOpts): Promise<Segment
   try {
     const cached = await isModelCached(o.model);
     o.onPhase?.(cached ? "load" : "download");
+    if (o.signal?.aborted) throw new MediaCancelled();
     const base = (import.meta.env.BASE_URL as string | undefined) ?? "/";
     await new Promise<void>((ok, fail) => {
       ready = { ok, fail };

@@ -257,18 +257,25 @@ export async function imzaIstegiOlustur(
 
   const baglanti = imzaBaglantisi(token);
   const gonderenAd = gonderen.name || gonderen.firstName || gonderen.email;
-  await sendMail({
-    to: eposta,
-    replyTo: gonderen.email,
-    ...imzaIstegiEposta({
-      gonderenAd,
-      gonderenEposta: gonderen.email,
-      baslik: istek.title,
-      notHtml: notMetin ? notHtml : undefined,
-      baglanti,
-      gecerlilikGun: GECERLILIK_GUN,
-    }),
-  });
+  try {
+    await sendMail({
+      to: eposta,
+      replyTo: gonderen.email,
+      ...imzaIstegiEposta({
+        gonderenAd,
+        gonderenEposta: gonderen.email,
+        baslik: istek.title,
+        notHtml: notMetin ? notHtml : undefined,
+        baglanti,
+        gecerlilikGun: GECERLILIK_GUN,
+      }),
+    });
+  } catch (err) {
+    // Bağlantı karşı tarafa ulaşmadı: istek kaydı kalırsa aylık hak boşa gider ve listede hiç açılmayacak bir satır durur.
+    logger.error("imza", "istek e-postası gönderilemedi — istek geri alındı", { id: istek.id, hata: String(err) });
+    await prisma.signatureRequest.delete({ where: { id: istek.id } });
+    throw new HttpError(503, "İmza isteği e-postası gönderilemedi, hakkınız düşmedi. Lütfen birkaç dakika sonra yeniden deneyin.");
+  }
   await olayYaz(istek.id, "sent", bilgi, { actor: eposta });
 
   logger.info("imza", "istek oluşturuldu", { id: istek.id, ownerId });
@@ -458,6 +465,7 @@ export async function imzayiUygula(
 
   if (istek.status === "SIGNED") throw new HttpError(409, "Bu belge zaten imzalanmış.");
   if (istek.status === "CANCELLED") throw new HttpError(410, "Bu imza isteği iptal edilmiş.");
+  if (istek.status === "DECLINED") throw new HttpError(410, "Bu imza isteği daha önce reddedilmiş.");
   if (istek.expiresAt < new Date()) throw new HttpError(410, "Bu imza bağlantısının süresi dolmuş.");
 
   // RIZA: açık onay olmadan imza uygulanmaz — hukuki dayanağın temel şartı.
@@ -505,8 +513,9 @@ export async function imzayiUygula(
   });
 
   const imzaliBuf = Buffer.from(imzali);
-  await prisma.signatureRequest.update({
-    where: { id: istek.id },
+  // Yalnızca hâlâ bekleyen istek imzalanır: belge hazırlanırken iptal/ret geldiyse ya da düğmeye iki kez basıldıysa ikinci kayıt yazılmaz.
+  const yazilan = await prisma.signatureRequest.updateMany({
+    where: { id: istek.id, status: { in: ["PENDING", "VIEWED"] }, deletedAt: null },
     data: {
       status: "SIGNED",
       signedAt: imzaZamani,
@@ -515,6 +524,7 @@ export async function imzayiUygula(
       signerName: ad,
     },
   });
+  if (yazilan.count === 0) throw new HttpError(409, "Bu imza isteği artık açık değil. Sayfayı yenileyip durumunu görün.");
   await olayYaz(istek.id, "signed", bilgi, { actor: `${ad} <${istek.signerEmail}>` });
 
   // İki tarafa da haber ver — imzalayanın elinde de kopyası olmalı.
@@ -562,14 +572,18 @@ export async function imzayiReddet(
 ): Promise<void> {
   const istek = await tokenlaBul(token);
   if (istek.status === "SIGNED") throw new HttpError(409, "Bu belge zaten imzalanmış.");
-  await prisma.signatureRequest.update({
-    where: { id: istek.id },
+  if (istek.status === "CANCELLED") throw new HttpError(410, "Bu imza isteği iptal edilmiş.");
+  if (istek.status === "DECLINED") throw new HttpError(410, "Bu imza isteği daha önce reddedilmiş.");
+  if (istek.expiresAt < new Date()) throw new HttpError(410, "Bu imza bağlantısının süresi dolmuş.");
+  const yazilan = await prisma.signatureRequest.updateMany({
+    where: { id: istek.id, status: { in: ["PENDING", "VIEWED"] }, deletedAt: null },
     data: {
       status: "DECLINED",
       declinedAt: new Date(),
       declineReason: (sebep || "").slice(0, 500) || null,
     },
   });
+  if (yazilan.count === 0) throw new HttpError(409, "Bu imza isteği artık açık değil. Sayfayı yenileyip durumunu görün.");
   await olayYaz(istek.id, "declined", bilgi, {
     actor: istek.signerEmail,
     detail: (sebep || "").slice(0, 200) || undefined,

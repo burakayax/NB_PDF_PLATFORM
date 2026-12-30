@@ -24,6 +24,8 @@ _WATERMARK_TEXT = "PREVIEW"
 _HERO_TARGET_WIDTH_PX = 1400
 _HERO_RENDER_DPI = 200
 _HERO_WATERMARK = "NB GLOBAL STUDIO"
+# Önizleme zaten en çok 1400 px genişliğe küçültülür: dev sayfayı (afiş, çizim) tam boy açmak yalnız bellek yer.
+_PREVIEW_MAX_PIXELS = 8_000_000
 
 
 def _render_page_image(src: object, index: int, dpi: float, password: Optional[str] = None):
@@ -47,7 +49,7 @@ def _render_page_image(src: object, index: int, dpi: float, password: Optional[s
     try:
         if len(reader) < 1:
             return None
-        return reader.render(index, dpi=dpi)
+        return reader.render(index, dpi=dpi, max_pixels=_PREVIEW_MAX_PIXELS)
     except Exception:
         logger.exception("preview_thumbnail: failed to rasterize PDF page %d", index + 1)
         return None
@@ -239,7 +241,7 @@ def generate_watermarked_preview_pdf_from_path(
         if page_count < 1:
             return None
         for index in range(page_count):
-            image = reader.render(index, dpi=_PREVIEW_PDF_RENDER_DPI)
+            image = reader.render(index, dpi=_PREVIEW_PDF_RENDER_DPI, max_pixels=_PREVIEW_MAX_PIXELS)
             if image.width > _PREVIEW_PDF_TARGET_WIDTH_PX:
                 ratio = _PREVIEW_PDF_TARGET_WIDTH_PX / float(image.width)
                 image = image.resize(

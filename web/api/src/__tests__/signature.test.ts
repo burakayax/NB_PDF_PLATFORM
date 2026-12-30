@@ -16,6 +16,8 @@ const requestFindUnique = vi.fn();
 const requestFindFirst = vi.fn();
 const requestFindMany = vi.fn();
 const requestUpdate = vi.fn();
+const requestDelete = vi.fn();
+const requestUpdateMany = vi.fn();
 const eventCreate = vi.fn();
 const eventFindMany = vi.fn();
 const userFindUnique = vi.fn();
@@ -31,6 +33,8 @@ vi.mock("../lib/prisma.js", () => ({
       findFirst: (...a: unknown[]) => requestFindFirst(...a),
       findMany: (...a: unknown[]) => requestFindMany(...a),
       update: (...a: unknown[]) => requestUpdate(...a),
+      updateMany: (...a: unknown[]) => requestUpdateMany(...a),
+      delete: (...a: unknown[]) => requestDelete(...a),
       count: (...a: unknown[]) => requestCount(...a),
     },
     signatureEvent: {
@@ -68,9 +72,10 @@ const pdf = Buffer.from(await ornekPdf.save());
 const imzaPng = Buffer.from("x".repeat(500)).toString("base64");
 
 beforeEach(() => {
-  [requestCreate, requestFindUnique, requestFindFirst, requestFindMany, requestUpdate,
+  [requestCreate, requestFindUnique, requestFindFirst, requestFindMany, requestUpdate, requestDelete, requestUpdateMany,
    eventCreate, eventFindMany, userFindUnique, imzaliBelgeUret, requestCount].forEach((f) => f.mockReset());
   requestCount.mockResolvedValue(0);
+  requestUpdateMany.mockResolvedValue({ count: 1 });
   gonderilenPostalar.length = 0;
   eventCreate.mockResolvedValue({});
   eventFindMany.mockResolvedValue([]);
@@ -141,6 +146,16 @@ describe("istek oluşturma", () => {
       belge: pdf, filename: "a.pdf", title: "Sözleşme", signerEmail: "imzalayan@ornek.com",
     });
     expect(gonderilenPostalar[0]!.to).toBe("imzalayan@ornek.com");
+  });
+
+  it("e-posta gönderilemezse istek geri alınır (aylık hak boşa gitmez)", async () => {
+    const { sendMail } = await import("../lib/mailer.js");
+    vi.mocked(sendMail).mockRejectedValueOnce(new Error("SMTP kapalı"));
+    requestDelete.mockResolvedValue({});
+    await expect(
+      svc.imzaIstegiOlustur("u1", { belge: pdf, filename: "a.pdf", title: "x", signerEmail: "a@b.com" }),
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(requestDelete).toHaveBeenCalledWith({ where: { id: "istek1" } });
   });
 });
 
@@ -225,7 +240,7 @@ describe("imzalama", () => {
         yerlesim: { sayfa: 1, xOran: 0.5, yOran: 0.8, genislikOran: 0.25 }, riza: false,
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
-    expect(requestUpdate).not.toHaveBeenCalled();
+    expect(requestUpdateMany).not.toHaveBeenCalled();
   });
 
   it("imzayı SUNUCUDAKİ özgün belgeye uygular (imzalayandan dosya kabul etmez)", async () => {
@@ -246,7 +261,7 @@ describe("imzalama", () => {
       imzaPngBase64: imzaPng, imzalayanAd: "Mehmet Demir",
       yerlesim: { sayfa: 1, xOran: 0.5, yOran: 0.8, genislikOran: 0.25 }, riza: true,
     });
-    const veri = requestUpdate.mock.calls[0]![0].data;
+    const veri = requestUpdateMany.mock.calls[0]![0].data;
     expect(veri.status).toBe("SIGNED");
     expect(veri.signedHash).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -285,6 +300,26 @@ describe("imzalama", () => {
         yerlesim: { sayfa: 1, xOran: 0.5, yOran: 0.8, genislikOran: 0.25 }, riza: true,
       }),
     ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  it("reddedilmiş istek sonradan imzalanamaz; iptal ya da süresi dolmuş istek reddedilemez", async () => {
+    const imza = { imzaPngBase64: imzaPng, imzalayanAd: "Mehmet Demir", riza: true };
+    requestFindUnique.mockResolvedValue(bekleyenIstek({ status: "DECLINED" }));
+    await expect(svc.imzayiUygula("t", imza)).rejects.toMatchObject({ statusCode: 410 });
+    requestFindUnique.mockResolvedValue(bekleyenIstek({ status: "CANCELLED" }));
+    await expect(svc.imzayiReddet("t", "istemiyorum")).rejects.toMatchObject({ statusCode: 410 });
+    requestFindUnique.mockResolvedValue(bekleyenIstek({ expiresAt: new Date(Date.now() - 1000) }));
+    await expect(svc.imzayiReddet("t", "istemiyorum")).rejects.toMatchObject({ statusCode: 410 });
+    expect(requestUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("belge hazırlanırken istek kapandıysa imza yazılmaz ve e-posta gitmez", async () => {
+    requestFindUnique.mockResolvedValue(bekleyenIstek());
+    requestUpdateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      svc.imzayiUygula("t", { imzaPngBase64: imzaPng, imzalayanAd: "Mehmet Demir", riza: true }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(gonderilenPostalar).toHaveLength(0);
   });
 
   it("süresi dolmuş bağlantıyla imzalanamaz", async () => {

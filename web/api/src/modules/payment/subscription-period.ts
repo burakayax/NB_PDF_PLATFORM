@@ -2,6 +2,7 @@
  * ABONELİK DÖNEMİ KURALLARI — satın alma ve iadenin süre/koltuk etkisi.
  */
 import type { Prisma } from "@prisma/client";
+import { planOrgFields } from "../../lib/org-plan-limits.js";
 import { SHORT_PASS } from "../../lib/plan-catalogue.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -164,7 +165,7 @@ export async function applyRefundToAccount(
   if (orgId) {
     await tx.organization.update({
       where: { id: orgId },
-      data: { plan: "FREE", subscriptionStatus: "canceled", subscriptionExpiry: null },
+      data: { plan: "FREE", ...(await planOrgFields(tx, "FREE")), subscriptionStatus: "canceled", subscriptionExpiry: null },
     });
   }
   return { downgraded: true };

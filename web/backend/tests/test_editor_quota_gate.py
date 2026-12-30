@@ -2,6 +2,7 @@
 
 import io
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
 
@@ -64,3 +65,29 @@ def test_unlimited_plan_skips_quota(monkeypatch):
     r = client.post("/api/pdf-analyze", files={"file": ("a.pdf", _pdf(), "application/pdf")}, headers=headers)
     assert r.status_code == 200, r.text
     assert not calls
+
+
+def test_identity_service_down_is_not_treated_as_guest(monkeypatch):
+    """Kimlik servisi yanıt vermezse üye misafir sayılıp 'hakkın bitti' denmez."""
+    calls: list = []
+    _fake_quota(monkeypatch, False, calls)
+
+    async def down(token):
+        raise HTTPException(status_code=502, detail="x")
+
+    monkeypatch.setattr(tr, "saas_user_identity", down)
+    r = client.get("/api/edit-text/quota", headers={"Authorization": "Bearer x"})
+    assert r.status_code == 503
+    assert not calls
+
+
+def test_invalid_token_is_guest(monkeypatch):
+    calls: list = []
+    _fake_quota(monkeypatch, True, calls)
+
+    async def invalid(token):
+        raise HTTPException(status_code=401, detail="x")
+
+    monkeypatch.setattr(tr, "saas_user_identity", invalid)
+    q = client.get("/api/edit-text/quota", headers={"Authorization": "Bearer x"}).json()
+    assert q["guest"] is True

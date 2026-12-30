@@ -33,13 +33,16 @@ execFileSync(process.execPath, [join(apiRoot, "node_modules", "prisma", "build",
 
 const { prisma } = await import("../lib/prisma.js");
 const { syncTeamEntitlement, syncAllTeams } = await import("../lib/team-entitlement.js");
-const { acceptTeamInvite, createTeamForOwner, inviteTeamMember, revokeTeamMember, getTeamDashboard } = await import(
+const { acceptTeamInvite, createTeamForOwner, inviteTeamMember, revokeTeamMember, getTeamDashboard, sendInviteReminders } = await import(
   "../modules/team/team.service.js"
 );
 const { reserveAiQuota, getAiQuota, refundAiQuota, reservePurchasedCredits, refundPurchasedCredits } = await import(
   "../modules/ai/ai.quota.js"
 );
 const { checkQuota, checkAndIncrementQuota, chargeExtraOperations, getQuotaSummary } = await import("../lib/quota.js");
+const { sendInviteReminderEmail } = await import("../modules/email/teamEmails.js");
+const { ensurePaidSubscriptionActiveOrDowngrade } = await import("../modules/subscription/subscription.service.js");
+const { PLAN_LIMITS } = await import("../lib/plan-catalogue.js");
 const { applyRefundToAccount, nextSubscriptionExpiry } = await import("../modules/payment/subscription-period.js");
 const { purgeUserDataBeforeDelete } = await import("../lib/account-purge.js");
 const { imzaKontenjani } = await import("../modules/signature/signature.service.js");
@@ -406,5 +409,58 @@ describe("1 aylık ek koltuk", () => {
     expect(await prisma.teamSeatGrant.count({ where: { teamId: team.id } })).toBe(0);
     expect((await prisma.team.findUniqueOrThrow({ where: { id: team.id } })).extraSeats).toBe(2);
     expect(await planOf(owner.user.id)).toBe("BUSINESS");
+  });
+});
+
+describe("paket bitişi ve hediye paket", () => {
+  it("süresi biten ücretli paketin sınırları hesapta kalmaz", async () => {
+    const { user, org } = await makeUser("PRO", -1);
+    const r = await ensurePaidSubscriptionActiveOrDowngrade(user.id);
+    expect(r.downgraded).toBe(true);
+    const after = await prisma.organization.findUniqueOrThrow({ where: { id: org.id } });
+    expect(after.plan).toBe("FREE");
+    expect(after.dailyOperationLimit).toBe(PLAN_LIMITS.FREE.dailyOperationLimit);
+    expect(after.monthlyOperationLimit).toBe(PLAN_LIMITS.FREE.monthlyOperationLimit);
+    expect(after.fileSizeLimitMB).toBe(PLAN_LIMITS.FREE.fileSizeLimitMB);
+  });
+
+  it("aboneliği eskiden bitmiş üyeye verilen süreli paket, süresi dolana kadar kalır", async () => {
+    const { user, org } = await makeUser("PRO", -10);
+    await prisma.organization.update({
+      where: { id: org.id },
+      data: { basePlan: "FREE", overrideExpiresAt: new Date(Date.now() + 3 * DAY) },
+    });
+    expect((await ensurePaidSubscriptionActiveOrDowngrade(user.id)).user.plan).toBe("PRO");
+
+    await prisma.organization.update({ where: { id: org.id }, data: { overrideExpiresAt: new Date(Date.now() - DAY) } });
+    expect((await ensurePaidSubscriptionActiveOrDowngrade(user.id)).user.plan).toBe("FREE");
+  });
+});
+
+describe("ekip e-postaları ve eşzamanlı işlem", () => {
+  it("davet başına tek hatırlatma gider; bir gönderim hatası diğerlerini durdurmaz", async () => {
+    const { user } = await makeUser("BUSINESS");
+    const team = await createTeamForOwner(user.id, "Hatırlatma");
+    const invite = (n: string, hours: number) =>
+      prisma.teamMember.create({
+        data: { teamId: team.id, inviteEmail: `${n}-${run}@example.test`, inviteToken: `${n}-${run}`, invitedAt: new Date(Date.now() - hours * 3600_000) },
+      });
+    await invite("yeni", 2);
+    await invite("bir", 30);
+    await invite("iki", 31);
+    await invite("eski", 24 * 9);
+    const send = vi.mocked(sendInviteReminderEmail);
+    send.mockReset();
+    send.mockRejectedValueOnce(new Error("posta kutusu yok"));
+    await sendInviteReminders();
+    const to = send.mock.calls.map(([m]) => m.recipientEmail).filter((e) => e.includes(run)).sort();
+    expect(to).toEqual([`bir-${run}@example.test`, `iki-${run}@example.test`]);
+  });
+
+  it("aynı anda gelen istekler günlük sınırı aşamaz", async () => {
+    const { user, org } = await makeUser("FREE");
+    await prisma.organization.update({ where: { id: org.id }, data: { customDailyLimit: 2 } });
+    const results = await Promise.all(Array.from({ length: 6 }, () => checkAndIncrementQuota(user.id, "merge", 1, 1)));
+    expect(results.filter((r) => r.allowed)).toHaveLength(2);
   });
 });

@@ -1,3 +1,4 @@
+import "./lib/safeStorage"; // ilk sırada kalmalı: depolama kapalıyken site çökmesin
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

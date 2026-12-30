@@ -426,8 +426,14 @@ async def _editor_quota_identity(request: Request, authorization: str | None) ->
     if token:
         try:
             ident = await saas_user_identity(token)
-        except HTTPException:
-            ident = None  # geçersiz/eksik jeton → misafir muamelesi
+        except HTTPException as exc:
+            # Yalnız geçersiz jeton misafir sayılır. Kimlik servisi yanıt vermiyorsa ücretli üyeye
+            # yanlışlıkla "günlük hakkın bitti" denmesin: geçici hata söylenir, hak düşmez.
+            if exc.status_code != 401:
+                raise HTTPException(
+                    status_code=503, detail="Hesabınız şu an doğrulanamadı. Lütfen birazdan yeniden deneyin."
+                ) from exc
+            ident = None
         if ident is not None and ident.get("demo_editor") is not None:
             # DEMO: paket sayacı yerine demo kuralları. Ret burada YUTULMAZ (misafir hakkına düşmez).
             await _require_demo_editor(token, ident["demo_editor"])

@@ -1,4 +1,5 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from "react";
+import { canRememberReload } from "../../lib/safeStorage";
 import { reportErrorToSentry } from "../../lib/sentry";
 
 /**
@@ -22,7 +23,7 @@ function isChunkLoadError(error: unknown): boolean {
 /** Döngü koruması: en fazla 10 saniyede bir otomatik yenile. Kalıcı bozuksa
  * bir denemeden sonra manuel yeniden-yükle UI'sine düşer. */
 function maybeReloadForChunkError(error: unknown): boolean {
-  if (!isChunkLoadError(error)) return false;
+  if (!isChunkLoadError(error) || !canRememberReload()) return false;
   try {
     const KEY = "nb_chunk_reload_ts";
     const last = Number(window.sessionStorage.getItem(KEY) || 0);

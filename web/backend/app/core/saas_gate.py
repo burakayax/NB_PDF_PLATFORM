@@ -313,7 +313,7 @@ async def saas_user_identity(token: str) -> dict[str, Any]:
     try:
         async with httpx.AsyncClient(timeout=_SAAS_QUICK_GET_TIMEOUT) as client:
             r = await client.get(url, headers=_user_headers(token))
-    except (httpx.TimeoutException, httpx.ConnectError) as exc:
+    except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="Kimlik API'ye ulaşılamadı.") from exc
     if r.status_code == 401:
         raise HTTPException(status_code=401, detail=_detail_from_response(r))

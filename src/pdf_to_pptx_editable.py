@@ -23,6 +23,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from PIL import Image
 
 from src.pdfcore import PdfiumReader
+from src.pdfcore.pdfium_io import OUTPUT_MAX_PIXELS
 from src.pdfcore import content as _ct
 from src.pdfcore import layout as _lay
 from src.pdfcore import pages as _pc
@@ -79,7 +80,7 @@ def _text_free_render(page: Any, W: float, H: float, dpi: float) -> Optional[Ima
         )
         data = _pc.pdf_to_bytes(one)
         with PdfiumReader(data) as rd:
-            return rd.render(0, dpi=dpi).convert("RGB")
+            return rd.render(0, dpi=dpi, max_pixels=OUTPUT_MAX_PIXELS).convert("RGB")
     except Exception:
         return None
 
@@ -262,13 +263,13 @@ def _add_ocr_line(slide: Any, l: Dict[str, Any], text: str, size: float, k_img: 
 def _deck_size(pdf: Any) -> Tuple[float, float, float]:
     """Slayt boyutu = tüm sayfaları KAPSAYAN en küçük boyut (en geniş × en yüksek). PowerPoint slayt başına
     boyut desteklemez; böylece hiçbir sayfa küçültülmez, her sayfa gerçek ölçüsünde ortalanır. PowerPoint'in
-    üst sınırı (≈4032 pt) aşılırsa tüm sayfalar aynı oranda küçülür. Dönüş: (genişlik, yükseklik, ölçek)."""
+    üst sınırı (≈4032 pt) aşılırsa tüm sayfalar aynı oranda küçülür; alt sınırı 1 inçtir (72 pt). Dönüş: (genişlik, yükseklik, ölçek)."""
     mw = mh = 1.0
     for pg in pdf.pages:
         w, h = page_visual_size(pg)
         mw, mh = max(mw, w), max(mh, h)
     sc = min(1.0, 4000.0 / mw, 4000.0 / mh)
-    return mw * sc, mh * sc, sc
+    return max(72.0, mw * sc), max(72.0, mh * sc), sc
 
 
 # NOT: Taranmış sayfa OCR'ı varsayılan KAPALI (2026-12-02, Patron): canlıda sayfa başına 10-18 sn; kısmi (ilk N sayfa) OCR
@@ -320,7 +321,7 @@ def pdf_to_pptx_editable(
                 try:
                     ocr_left -= 1
                     with PdfiumReader(_one_page_bytes(page)) as rd:
-                        img = rd.render(0, dpi=max(200.0, dpi)).convert("RGB")
+                        img = rd.render(0, dpi=max(200.0, dpi), max_pixels=OUTPUT_MAX_PIXELS).convert("RGB")
                     arr, lines = _ocr_lines(img)
                     if lines:
                         from src.pdf_hybrid_scan import _erase_text, _fit_sizes
@@ -350,7 +351,7 @@ def pdf_to_pptx_editable(
                     one = _pc.new_pdf()
                     one.pages.append(page)
                     with PdfiumReader(_pc.pdf_to_bytes(one)) as rd:
-                        bg = rd.render(0, dpi=dpi).convert("RGB")
+                        bg = rd.render(0, dpi=dpi, max_pixels=OUTPUT_MAX_PIXELS).convert("RGB")
                     blocks = []  # arka plan yazılı kaldıysa metin kutusu eklenmez (çift yazı olmasın)
                 except Exception:
                     bg = None

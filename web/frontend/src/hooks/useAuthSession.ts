@@ -338,10 +338,23 @@ export function useAuthSession() {
     // Tarayıcı zamanlayıcısı ~24 günü aşan gecikmede taşar; makul bir üst sınır.
     if (gecikme > 6 * 60 * 60 * 1000) return;
 
-    const zamanlayici = window.setTimeout(() => {
-      void refreshSession();
-    }, gecikme);
-    return () => window.clearTimeout(zamanlayici);
+    // Tek deneme yetmez: bilgisayar uykudan uyanırken ağ henüz gelmemişse istek düşer ve anahtar dolardı.
+    // Başarılı yenileme anahtarı değiştirir; bu etki temizlenir ve kalan denemeler yapılmaz.
+    const TEKRAR_MS = [0, 10_000, 30_000, 90_000];
+    let zamanlayici = 0;
+    let bitti = false;
+    const dene = (sira: number) => {
+      void refreshSession().then((r) => {
+        const sonraki = TEKRAR_MS[sira + 1];
+        if (r || bitti || sonraki === undefined) return;
+        zamanlayici = window.setTimeout(() => dene(sira + 1), sonraki);
+      });
+    };
+    zamanlayici = window.setTimeout(() => dene(0), gecikme);
+    return () => {
+      bitti = true;
+      window.clearTimeout(zamanlayici);
+    };
   }, [accessToken, refreshSession]);
 
   return {

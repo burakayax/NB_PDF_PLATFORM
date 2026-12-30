@@ -10,7 +10,7 @@ function at(path: string, browserLanguage: string) {
 describe("herkese açık sayfalarda dil URL'den gelir (Googlebot en-US ile işler)", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it.each(["/", "/pricing", "/blog", "/blog/udf-dosyasi-nasil-acilir", "/tools/split-pdf", "/pdf-api/docs", "/en", "/en/tools/split-pdf"])(
+  it.each(["/", "/pricing", "/blog", "/blog/udf-dosyasi-nasil-acilir", "/tools/split-pdf", "/pdf-api/docs", "/fotograf", "/video", "/en", "/en/tools/split-pdf", "/en/fotograf", "/en/video"])(
     "%s herkese açık SEO yolu",
     (p) => expect(isPublicSeoPath(p)).toBe(true),
   );

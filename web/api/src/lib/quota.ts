@@ -626,6 +626,10 @@ export async function checkAndIncrementQuota(
     let org = poolOrg ?? user.organization;
     if (!org) return { allowed: false, reason: "no_organization" };
 
+    // Kota satırı KİLİTLENİR ve sayaç kilit altında yeniden okunur: aynı anda gelen istekler aynı eski sayıyı
+    // görüp günlük/aylık sınırı aşabiliyordu. Kilit sırası her yolda org → kullanıcı (karşılıklı bekleme olmasın).
+    org = await tx.organization.update({ where: { id: org.id }, data: { currentDayOperations: { increment: 0 } } });
+
     const timezone = user.timezone || "Europe/Istanbul";
     // AYDA 1 DENEME — sayma + yazma tek atomik adım: kullanıcı satırı kilitlenir (PostgreSQL: satır kilidi, işlem bitene
     // kadar tutulur; SQLite: yazma kilidi her işlemi sıraya koyar), kilit alındıktan SONRA sayılır. Aynı anda gelen

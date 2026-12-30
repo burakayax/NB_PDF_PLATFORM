@@ -74,6 +74,11 @@ export async function processPaytrNotification(body: unknown): Promise<NotifyOut
     return { kind: "ok" };
   }
 
+  if (pending.status === "refunded" || pending.refundedAt) {
+    logger.warn("payment", `${LOG} iade edilmiş siparişin tekrar bildirimi — yok sayıldı`, { conversationId });
+    return { kind: "ok" };
+  }
+
   // Canlı mağazada test işlemi (test_mode=1) gerçek ödeme sayılmaz → plan verilmez.
   const testAllowed = env.PAYTR_TEST_MODE.trim().toLowerCase() === "true" || process.env.NODE_ENV !== "production";
   if (n.test_mode === "1" && !testAllowed) {

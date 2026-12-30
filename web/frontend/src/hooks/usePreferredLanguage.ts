@@ -21,7 +21,7 @@ const EXPLICIT_KEY = "nbpdf-language-explicit";
  */
 export function isPublicSeoPath(pathname: string): boolean {
   const bare = stripLangPrefix(pathname).replace(/\/$/, "") || "/";
-  return /^\/(pricing|about|terms|privacy|kvkk|legal\/.*|blog(\/.*)?|tools\/.*|pdf-api(\/.*)?)?$/.test(bare);
+  return /^\/(pricing|about|terms|privacy|kvkk|fotograf|video|legal\/.*|blog(\/.*)?|tools\/.*|pdf-api(\/.*)?)?$/.test(bare);
 }
 
 /** Kullanıcı dili elle seçtiyse seçimi döndürür; yoksa null. */

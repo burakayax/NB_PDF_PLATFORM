@@ -34,6 +34,13 @@ PdfSource = Union[str, "os.PathLike[str]", bytes]
 
 _LOCK = threading.RLock()
 
+# Bir sayfanın görüntüsü piksel başına ~8 bayt bellek ister. Sayfa boyutunu dosyanın kendisi söyler:
+# 1 KB'lık bir PDF 8000 × 8000 punto olabilir ve 160 DPI'da 2,5 GB bellek yer (tüm servis düşer).
+# Bu sınırın üstü hiç çizilmez; küçültülmüş görüntü işini gören çağıranlar `max_pixels` verir.
+MAX_RENDER_PIXELS = 100_000_000
+# Çıktı görüntüsü üreten araçlar için tavan (A1 sayfa 300 DPI'da ~70 milyon piksel).
+OUTPUT_MAX_PIXELS = 70_000_000
+
 
 def _reset_lock_after_fork() -> None:  # pragma: no cover - yalnız POSIX fork
     global _LOCK
@@ -161,6 +168,7 @@ class PdfiumReader:
         dpi: Optional[float] = None,
         grayscale: bool = False,
         crop: Optional[Tuple[float, float, float, float]] = None,
+        max_pixels: Optional[int] = None,
     ) -> Image.Image:
         """Sayfayı PIL görüntüsüne çevirir (beyaz zemin, saydamlık yok).
 
@@ -168,28 +176,40 @@ class PdfiumReader:
         grayscale: True → "L" kipinde gri tonlama görüntü.
         crop: (x0, y0, x1, y1) — GÖRÜNEN sayfa koordinatında (üst-sol başlangıç, punto) kırpma
               penceresi; yalnız o bölge çizilir (büyük sayfada bellek tasarrufu).
+        max_pixels: görüntü bundan büyük çıkacaksa ölçek düşürülür. Verilmezse ölçek ASLA sessizce
+              değişmez (koordinat eşleyen çağıranlar var); çok büyük sayfada PdfCoreError yükselir.
+              Kullanılan gerçek çözünürlük ``img.info["nb_dpi"]`` içindedir.
         """
         if scale is None:
             scale = (float(dpi) / 72.0) if dpi else 1.0
         with _LOCK:
             page = self._page(index)
             try:
-                kwargs: dict = dict(scale=float(scale), may_draw_forms=False)
+                pw, ph = page.get_size()
+                kwargs: dict = dict(may_draw_forms=False)
                 if grayscale:
                     kwargs["grayscale"] = True
+                draw_w, draw_h = pw, ph
                 if crop is not None:
-                    pw, ph = page.get_size()
                     x0, y0, x1, y1 = (float(v) for v in crop)
                     x0, x1 = max(0.0, min(x0, x1)), min(pw, max(x0, x1))
                     y0, y1 = max(0.0, min(y0, y1)), min(ph, max(y0, y1))
                     # pypdfium2 crop = (sol, alt, sağ, üst) kenarlardan KESİLEN miktar.
                     kwargs["crop"] = (x0, ph - y1, pw - x1, y0)
+                    draw_w, draw_h = max(0.0, x1 - x0), max(0.0, y1 - y0)
+                pixels = draw_w * draw_h * float(scale) ** 2
+                if max_pixels is not None and pixels > max_pixels:
+                    scale = float(scale) * (max_pixels / pixels) ** 0.5
+                elif pixels > MAX_RENDER_PIXELS:
+                    raise PdfCoreError("Bu PDF'in sayfası çok büyük; bu işlem için güvenli boyut sınırını aşıyor.")
+                kwargs["scale"] = float(scale)
                 bitmap = page.render(**kwargs)
                 img = bitmap.to_pil()
                 if grayscale and img.mode != "L":
                     img = img.convert("L")
                 elif not grayscale and img.mode != "RGB":
                     img = img.convert("RGB")
+                img.info["nb_dpi"] = float(scale) * 72.0
                 return img
             finally:
                 page.close()
@@ -356,12 +376,13 @@ def render_pdf_pages(
     dpi: Optional[float] = None,
     pages: Optional[Sequence[int]] = None,
     grayscale: bool = False,
+    max_pixels: Optional[int] = None,
 ):
     """Sayfaları sırayla üreten üreteç: (sayfa_indeksi, PIL görüntüsü). Bellek tek sayfalık kalır."""
     with PdfiumReader(src, password) as r:
         idxs = list(pages) if pages is not None else range(r.page_count)
         for i in idxs:
-            yield i, r.render(i, scale, dpi=dpi, grayscale=grayscale)
+            yield i, r.render(i, scale, dpi=dpi, grayscale=grayscale, max_pixels=max_pixels)
 
 
 def pdfium_page_count(src: PdfSource, password: Optional[str] = None) -> int:

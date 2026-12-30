@@ -1,3 +1,5 @@
+import { canRememberReload } from "./safeStorage";
+
 /**
  * Üretimde hafif caydırıcılar (sağ tık / yaygın devTOOLS kısayolları).
  * Gerçek güvenlik değildir; her zaman atlanabilir.
@@ -37,18 +39,20 @@ export function installProductionGuards(): void {
 /**
  * Yeni sürüm dağıtıldığında, arka planda açık kalmış eski sekme yeni bir lazy chunk
  * istediğinde eski hash'li dosya sunucuda artık bulunmaz (404) ve uygulama "buga girip"
- * boş/eski ekran gösterir. Vite bunu `vite:preloadError` ile bildirir; burada oturum
- * başına TEK bir reload ile taze index.html + güncel chunk'lara geçeriz. sessionStorage
- * guard'ı sonsuz yeniden yükleme döngüsünü önler (ör. gerçekten ağ koptuysa).
+ * boş/eski ekran gösterir. Vite bunu `vite:preloadError` ile bildirir; burada bir reload ile taze
+ * index.html + güncel chunk'lara geçeriz. sessionStorage'daki zaman damgası sonsuz yeniden yükleme
+ * döngüsünü önler (ör. gerçekten ağ koptuysa). Damga süresiz değildir: sekme günlerce açık kalıp ikinci
+ * bir güncelleme gelirse yine tazelenir.
  */
 export function installChunkReloadGuard(): void {
   const KEY = "nbpdf-chunk-reloaded";
   window.addEventListener("vite:preloadError", (event) => {
-    if (sessionStorage.getItem(KEY)) {
-      return; // bu oturumda zaten bir kez denedik → döngüye girme
+    if (!canRememberReload()) return;
+    if (Date.now() - Number(sessionStorage.getItem(KEY) ?? 0) < 60_000) {
+      return; // az önce denedik → döngüye girme
     }
     event.preventDefault();
-    sessionStorage.setItem(KEY, "1");
+    sessionStorage.setItem(KEY, String(Date.now()));
     window.location.reload();
   });
 }

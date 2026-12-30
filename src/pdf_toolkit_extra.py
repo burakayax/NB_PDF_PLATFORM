@@ -46,6 +46,9 @@ PDF_EXPORT_DPI_WEB = 300
 # takas/çöp toplama maliyeti, paralellikten kazanılandan fazlaydı.
 _RASTER_PAGE_BATCH = 1
 
+# Eğri düzeltmede sayfa hem çizilir hem döndürülür (iki kopya): tavan daha düşük.
+_DESKEW_MAX_PIXELS = 35_000_000
+
 logger = logging.getLogger(__name__)
 
 
@@ -732,7 +735,7 @@ def deskew_pdf(
                 if metin_var:
                     atlanan_metin += 1
                 continue
-            gri = np.asarray(reader.render(i, dpi=int(dpi), grayscale=True), dtype=np.uint8)
+            gri = np.asarray(reader.render(i, dpi=int(dpi), grayscale=True, max_pixels=_DESKEW_MAX_PIXELS), dtype=np.uint8)
             aci = _egrilik_acisi(gri, azami)
             if abs(aci) < float(esik_aci):
                 out.pages.append(src.pages[i])
@@ -741,7 +744,7 @@ def deskew_pdf(
             if _gorunur_not_var(src.pages[i]):
                 # Damga, imza kutusu gibi görünen ekler sayfa içeriğiyle birlikte dönmez;
                 # bu sayfa tek resme çevrilip öyle döndürülür.
-                im = reader.render(i, dpi=int(dpi)).convert("RGB")
+                im = reader.render(i, dpi=int(dpi), max_pixels=_DESKEW_MAX_PIXELS).convert("RGB")
                 im = im.rotate(aci, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
                 buf = io.BytesIO()
                 im.save(buf, format="JPEG", quality=88, optimize=True, dpi=(int(dpi), int(dpi)))
@@ -1624,7 +1627,7 @@ def pdf_to_images_zip(
     `_RASTER_PAGE_BATCH`); çözünürlük uzun belgelerde otomatik düşürülür
     (bkz. `_guvenli_raster_dpi`).
     """
-    from src.pdfcore.pdfium_io import render_pdf_pages
+    from src.pdfcore.pdfium_io import OUTPUT_MAX_PIXELS, render_pdf_pages
 
     fmt = (image_format or "jpg").lower()
     if fmt not in ("jpg", "jpeg", "png", "tif", "tiff"):
@@ -1654,7 +1657,7 @@ def pdf_to_images_zip(
         toplam_cevrilecek = len(secili) if pages else n
         for start, end in parcalar:
             for _i, im in render_pdf_pages(
-                pdf_path, pwd or None, dpi=guvenli_dpi, pages=range(start - 1, end)
+                pdf_path, pwd or None, dpi=guvenli_dpi, pages=range(start - 1, end), max_pixels=OUTPUT_MAX_PIXELS
             ):
                 page_index += 1
                 sayfa_no = start if pages else page_index
@@ -1664,7 +1667,9 @@ def pdf_to_images_zip(
                 if progress_callback:
                     progress_callback(page_index, max(1, toplam_cevrilecek), f"Sayfa {page_index}/{toplam_cevrilecek} görsele çevriliyor")
                 buf = io.BytesIO()
-                dpi_etiketi = (guvenli_dpi, guvenli_dpi)
+                # Dev sayfada çözünürlük düşürülmüş olabilir: etikete gerçekte kullanılan yazılır.
+                gercek_dpi = round(im.info.get("nb_dpi", guvenli_dpi))
+                dpi_etiketi = (gercek_dpi, gercek_dpi)
                 if ext == "png":
                     im.save(buf, format="PNG", dpi=dpi_etiketi)
                     name = f"sayfa_{sayfa_no:04d}.png"
@@ -2275,7 +2280,7 @@ def pdf_to_pptx(
     dpi: int = PDF_EXPORT_DPI_WEB,
     progress_callback=None,
 ) -> bool:
-    from src.pdfcore.pdfium_io import render_pdf_pages
+    from src.pdfcore.pdfium_io import OUTPUT_MAX_PIXELS, render_pdf_pages
     from pptx import Presentation
     from pptx.util import Emu
     import pdfplumber
@@ -2324,8 +2329,10 @@ def pdf_to_pptx(
 
     prs = Presentation()
     # Slayt boyutunu PDF sayfa boyutuna eşitle → görüntü bozulmadan yerleşir
-    prs.slide_width = Emu(int(page_w_pt * PT_TO_EMU))
-    prs.slide_height = Emu(int(page_h_pt * PT_TO_EMU))
+    # (PowerPoint 1-56 inç arası kabul eder; dışındaki sayfa en-boy oranı korunarak içine sığdırılır.)
+    _k = min(1.0, 4000.0 / max(page_w_pt, page_h_pt, 1.0))
+    prs.slide_width = Emu(int(max(72.0, page_w_pt * _k) * PT_TO_EMU))
+    prs.slide_height = Emu(int(max(72.0, page_h_pt * _k) * PT_TO_EMU))
 
     try:
         blank = prs.slide_layouts[6]
@@ -2344,7 +2351,7 @@ def pdf_to_pptx(
     for start in range(1, n + 1, _RASTER_PAGE_BATCH):
         end = min(start + _RASTER_PAGE_BATCH - 1, n)
         for _i, im in render_pdf_pages(
-            pdf_path, pwd or None, dpi=guvenli_dpi, pages=range(start - 1, end)
+            pdf_path, pwd or None, dpi=guvenli_dpi, pages=range(start - 1, end), max_pixels=OUTPUT_MAX_PIXELS
         ):
             # Arka plan isinde kullaniciya GERCEK ilerleme gosterilir; islem
             # dakikalar surdugu icin donuk bir cubuk "takildi" izlenimi verir.

@@ -3,6 +3,8 @@ import { loadDemoContext } from "../demo/demo.state.js";
 import type { Plan, User } from "@prisma/client";
 import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
+import { planOrgFields } from "../../lib/org-plan-limits.js";
+import { revertExpiredOverride } from "../organization/organization.service.js";
 import { ownerGrantsBusiness, syncTeamSafely } from "../../lib/team-entitlement.js";
 import { isAdminUser } from "../../lib/user-role.js";
 import {
@@ -68,8 +70,14 @@ export async function ensurePaidSubscriptionActiveOrDowngrade(userId: string): P
   if (paid && userBefore.organizationId) {
     const org = await prisma.organization.findUnique({
       where: { id: userBefore.organizationId },
-      select: { id: true, subscriptionExpiry: true },
     });
+    // Süreli hediye paket: eski aboneliğin geçmiş bitiş tarihi hediyeyi iptal etmez; hediye bitince asıl pakete dönülür.
+    if (org?.overrideExpiresAt) {
+      if (org.overrideExpiresAt.getTime() > now.getTime()) return { user: userBefore, downgraded: false };
+      await revertExpiredOverride(org);
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      return { user, downgraded: user.plan === "FREE" };
+    }
     if (org?.subscriptionExpiry != null && org.subscriptionExpiry.getTime() <= now.getTime()) {
       const user = await prisma.user.update({
         where: { id: userId },
@@ -77,7 +85,7 @@ export async function ensurePaidSubscriptionActiveOrDowngrade(userId: string): P
       });
       await prisma.organization.update({
         where: { id: org.id },
-        data: { plan: "FREE", subscriptionStatus: "canceled" },
+        data: { plan: "FREE", ...(await planOrgFields(prisma, "FREE")), subscriptionStatus: "canceled" },
       });
       await syncTeamSafely(userId);
       return { user, downgraded: true };

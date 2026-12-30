@@ -1,6 +1,7 @@
 import { inviteMatchesEmail, withoutInviteToken } from "./invite-proof.js";
 import crypto from "crypto";
 import { prisma } from "../../lib/prisma.js";
+import { logger } from "../../lib/file-log.js";
 import { HttpError } from "../../lib/http-error.js";
 import {
   sendTeamInviteEmail,
@@ -323,26 +324,44 @@ export async function checkUsageAndNotify() {
     const usageRatio = usedOps / poolLimit;
     if (usageRatio >= 0.8 && usageRatio < 1.0) {
       const patronName = [team.owner.firstName, team.owner.lastName].filter(Boolean).join(" ") || team.owner.email;
-      await sendUsageLimitWarningEmail({
-        patronEmail: team.owner.email,
-        patronName,
-        teamName: team.name,
-        usedOps,
-        totalOps: poolLimit,
-        usagePercent: Math.round(usageRatio * 100),
-      });
+      await sendOne("usage warning", team.id, () =>
+        sendUsageLimitWarningEmail({
+          patronEmail: team.owner.email,
+          patronName,
+          teamName: team.name,
+          usedOps,
+          totalOps: poolLimit,
+          usagePercent: Math.round(usageRatio * 100),
+        }),
+      );
     }
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Bir alıcının e-posta hatası, sıradaki ekiplerin bildirimini durdurmasın. */
+async function sendOne(job: string, teamId: string, send: () => Promise<unknown>): Promise<void> {
+  try {
+    await send();
+  } catch (err) {
+    logger.error("email", `${job} failed team=${teamId} (continuing)`, err instanceof Error ? err.message : err);
+  }
+}
+
+/**
+ * Davet başına TEK hatırlatma: iş günde bir çalışır, yalnız 24-48 saatlik davetleri seçer.
+ * (Eskiden üst sınır yoktu; kabul edilmeyen davete her gün e-posta gidiyordu.)
+ */
 export async function sendInviteReminders() {
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const now = Date.now();
 
   const pending = await prisma.teamMember.findMany({
     where: {
       inviteStatus: "PENDING",
-      invitedAt: { lt: cutoff },
+      invitedAt: { lte: new Date(now - DAY_MS), gt: new Date(now - 2 * DAY_MS) },
       inviteToken: { not: null },
+      team: { subscriptionStatus: "ACTIVE" }, // paketi biten ekibin daveti zaten kabul edilemez
     },
     include: {
       team: {
@@ -356,12 +375,14 @@ export async function sendInviteReminders() {
       [m.team.owner.firstName, m.team.owner.lastName].filter(Boolean).join(" ") ||
       m.team.owner.email;
     const inviteUrl = `${process.env["FRONTEND_ORIGIN"] ?? "https://nbpdf.com"}/team-invite?token=${m.inviteToken}`;
-    await sendInviteReminderEmail({
-      recipientEmail: m.inviteEmail,
-      patronName,
-      teamName: m.team.name,
-      inviteUrl,
-    });
+    await sendOne("invite reminder", m.teamId, () =>
+      sendInviteReminderEmail({
+        recipientEmail: m.inviteEmail,
+        patronName,
+        teamName: m.team.name,
+        inviteUrl,
+      }),
+    );
   }
 }
 
@@ -388,18 +409,21 @@ export async function sendExpiryWarnings() {
     });
 
     for (const team of teams) {
-      if (!team.subscriptionEndsAt) continue;
+      const expiresAt = team.subscriptionEndsAt;
+      if (!expiresAt) continue;
       const patronName =
         [team.owner.firstName, team.owner.lastName].filter(Boolean).join(" ") ||
         team.owner.email;
-      await sendSubscriptionExpiryWarningEmail({
-        patronEmail: team.owner.email,
-        patronName,
-        teamName: team.name,
-        expiresAt: team.subscriptionEndsAt,
-        daysRemaining: days,
-        activeMemberCount: team.members.length,
-      });
+      await sendOne("expiry warning", team.id, () =>
+        sendSubscriptionExpiryWarningEmail({
+          patronEmail: team.owner.email,
+          patronName,
+          teamName: team.name,
+          expiresAt,
+          daysRemaining: days,
+          activeMemberCount: team.members.length,
+        }),
+      );
     }
   }
 }
@@ -455,17 +479,19 @@ export async function sendWeeklySummaries() {
       team.owner.email;
 
     const now = new Date();
-    await sendWeeklyTeamSummaryEmail({
-      patronEmail: team.owner.email,
-      patronName,
-      teamName: team.name,
-      weekStart,
-      weekEnd: now,
-      totalOps,
-      totalPages,
-      mostUsedTool,
-      mostActiveMember: mostActiveMember ?? undefined,
-      memberBreakdown,
-    });
+    await sendOne("weekly summary", team.id, () =>
+      sendWeeklyTeamSummaryEmail({
+        patronEmail: team.owner.email,
+        patronName,
+        teamName: team.name,
+        weekStart,
+        weekEnd: now,
+        totalOps,
+        totalPages,
+        mostUsedTool,
+        mostActiveMember: mostActiveMember ?? undefined,
+        memberBreakdown,
+      }),
+    );
   }
 }
