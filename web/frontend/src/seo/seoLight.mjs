@@ -249,7 +249,7 @@ export const LANDING_SEO = {
      */
     // Marka başa alındı: markaEkle sığmayınca markayı düşürüyordu; 'pdf platform' aramasında
     // Google başlıkta markayı hiç görmüyordu. Anahtar kelimeler (birleştir, Word, küçült) korunur.
-    title: `${BRAND}: PDF Birleştir, Word'e Çevir — ${ARAC_SAYISI} PDF Aracı`,
+    title: `${BRAND}: PDF Birleştir, Word'e Çevir — ${TOPLAM_ARAC_SAYISI} Araç`,
     description:
       `PDF birleştirme, Word'e çevirme, küçültme, JPG'ye çevirme, düzenleme ve toplam ${TOPLAM_ARAC_SAYISI} araç. Üyeliksiz ve ücretsiz; birleştirme tarayıcınızda çalışır, kurulum yok.`,
     h1: `PDF Birleştir, Word'e Çevir, Küçült ve Düzenle — ${ARAC_SAYISI} PDF Aracı Tek Platformda`,
@@ -267,7 +267,7 @@ export const LANDING_SEO = {
   en: {
     // Ölçüldü (en): pdf to word → pdf to jpg → pdf to excel → pdf editor →
     // pdf merge. İngilizcede dönüştürme sorguları birleştirmenin önünde.
-    title: `${BRAND}: Merge, Compress & PDF to Word — ${ARAC_SAYISI} PDF Tools`,
+    title: `${BRAND}: Merge, Compress & PDF to Word — ${TOPLAM_ARAC_SAYISI} Tools`,
     description:
       `PDF to Word, merge, compress, PDF to JPG, edit and ${TOPLAM_ARAC_SAYISI} tools in total. Free, no sign-up; merge runs in your browser and your files never leave your device.`,
     h1: "Merge PDF, Convert, Compress and Edit — All PDF Tools in One Place",

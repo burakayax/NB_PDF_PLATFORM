@@ -55,3 +55,4 @@
 2026-12-30 | /tools/pdf-to-udf (TR) | Turkiye'de sirasi 30, Ingilizce sayfanin 6; baslikta 'PDF to UDF' yoktu, eklendi.
 2026-12-30 | Tum sayfalar (site adi) | Google sonucta site adi yerine pdfplatform.app gosteriyor; yedek adlar ve ana sayfa adresi eklendi, buyuk harfli eski ad temizlendi.
 2026-12-30 | /fotograf, /video (TR+EN) hazir HTML | Az metinli merkez sayfalarda her aracin yanina kisa aciklamasi eklendi.
+2026-12-30 | Ana sayfa basligi (TR+EN) | Baslikta 78, aciklamada 164 arac yaziyordu; baslik da toplam arac sayisini gosteriyor.
