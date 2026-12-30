@@ -1263,9 +1263,8 @@ def _looks_table_heavy(pdf_path: str, password: Optional[str] = None, sample_pag
 
     NEDEN: Banka ekstresi, cari döküm, fatura listesi gibi belgelerde sayfa
     düzeni analizi yapan dönüştürücü çok yavaş kalıyor (ölçüm: 9 sn/sayfa).
-    Bu belgelerde kullanıcının istediği zaten düzenlenebilir bir TABLO; görsel
-    düzenin piksel piksel korunması değil. Aynı tabloları doğrudan çıkaran yol
-    10 kat hızlı ve ölçümde AYNI veriyi üretiyor (11 tablo, 2506 hücre).
+    Bu belgeler src/pdf_tables_to_docx.py ile çevrilir: tablolar doğrudan
+    çıkarılır, görünüm (logo, renk, yazı tipi, ölçü) da korunur (~0,1 sn/sayfa).
 
     Örnekleme ilk birkaç sayfayla sınırlı: karar 1-2 saniyede verilir, belgenin
     tamamı taranmaz.
@@ -1295,145 +1294,6 @@ def _looks_table_heavy(pdf_path: str, password: Optional[str] = None, sample_pag
             return tablolu >= max(1, (bakilacak + 1) // 2)
     except Exception:
         return False
-
-
-def _tablo_disi_satirlar(page, tablo_kutulari) -> list[tuple[float, str]]:
-    """Sayfadaki, hiçbir tablonun içinde kalmayan metin satırları.
-
-    Dönüş: (satırın sayfadaki dikey konumu, metin) çiftleri. Sıralama çağıran
-    tarafta tablolarla birleştirilerek yapılır ki belge sayfadaki gerçek okuma
-    sırasını korusun.
-
-    Bir satır, dikey olarak bir tablonun aralığına düşüyorsa tabloya ait sayılır
-    ve atlanır: aksi hâlde tablo hücrelerindeki yazılar hem tabloda hem paragraf
-    olarak iki kez görünürdü.
-    """
-    try:
-        satirlar = page.extract_text_lines(layout=False, strip=True, return_chars=False)
-    except Exception:
-        return []
-
-    out: list[tuple[float, str]] = []
-    for ln in satirlar or []:
-        metin = (ln.get("text") or "").strip()
-        if not metin:
-            continue
-        ust = float(ln.get("top", 0.0))
-        alt = float(ln.get("bottom", ust))
-        orta = (ust + alt) / 2.0
-        iceride = False
-        for (x0, y0, x1, y1) in tablo_kutulari:
-            # Küçük bir pay: tablo çizgisine değen başlık satırı tabloya sayılmasın.
-            if (y0 - 1.0) <= orta <= (y1 + 1.0):
-                iceride = True
-                break
-        if not iceride:
-            out.append((ust, metin))
-    return out
-
-
-def _pdf_tables_to_docx(
-    pdf_path: str,
-    docx_path: str,
-    progress_callback=None,
-    password: Optional[str] = None,
-) -> bool:
-    """TABLO belgeleri için HIZLI Word dönüşümü.
-
-    Tabloları doğrudan çıkarır ve Word tablosu olarak yazar; sayfa düzeninin
-    geometrik çözümlemesini yapmaz. Ölçüm (10 sayfalık banka ekstresi):
-    9 saniye — aynı belgede düzen çözümleyen yol 96 saniye sürüyordu ve
-    çıkardığı veri BİREBİR aynıydı.
-
-    Tablo bulunamayan sayfaların metni düz paragraf olarak yazılır.
-    """
-    try:
-        import pdfplumber
-        from docx import Document
-    except ImportError as e:
-        raise Exception("Hızlı Word dönüşümü için 'pdfplumber' ve 'python-docx' gerekli.") from e
-
-    doc = Document()
-    tablo_sayisi = 0
-
-    with pdfplumber.open(pdf_path, password=password) as pdf:
-        toplam = len(pdf.pages)
-        for i, page in enumerate(pdf.pages, start=1):
-            if progress_callback:
-                progress_callback(i, max(1, toplam), f"Sayfa {i}/{toplam} Word'e aktarılıyor")
-            try:
-                _docx_sayfa_bolumu(doc, (page.width, page.height), i == 1)
-                found = page.find_tables(table_settings=_TABLE_SETTINGS_LINES)
-                if found:
-                    # SAYFADAKİ TABLO DIŞI YAZILAR DA AKTARILIR.
-                    #
-                    # NEDEN: Eskiden tablo bulunan sayfanın yalnızca tabloları
-                    # yazılırdı; başlık, müşteri bilgisi, fatura numarası ve
-                    # "GENEL TOPLAM" satırı sessizce kaybolurdu. Faturada toplam
-                    # tutarın yok olması, kullanıcının fark etmeden yanlış belge
-                    # taşıması demekti. Artık tablo dışı satırlar da sayfadaki
-                    # dikey sıralarına göre araya yerleştirilir.
-                    tablo_kutulari = [ft.bbox for ft in found]
-                    bloklar: list[tuple[float, str, object]] = [
-                        (float(ft.bbox[1]), "tablo", ft) for ft in found
-                    ]
-                    for ust, satir in _tablo_disi_satirlar(page, tablo_kutulari):
-                        bloklar.append((ust, "metin", satir))
-                    bloklar.sort(key=lambda b: b[0])
-
-                    for _, tur, icerik in bloklar:
-                        if tur == "metin":
-                            doc.add_paragraph(str(icerik))
-                            continue
-                        ft = icerik
-                        rows: list[list[str]] = []
-                        for trow in ft.rows:
-                            cells: list[str] = []
-                            for bbox in trow.cells:
-                                if bbox is None:
-                                    cells.append("")
-                                else:
-                                    try:
-                                        txt = page.within_bbox(bbox, relative=False).extract_text(
-                                            x_tolerance=2, y_tolerance=3
-                                        ) or ""
-                                        txt = " ".join(txt.split())
-                                    except Exception:
-                                        txt = ""
-                                    cells.append(txt.strip())
-                            if any(cells):
-                                rows.append(cells)
-                        if not rows:
-                            continue
-                        cols = max(len(r) for r in rows)
-                        table = doc.add_table(rows=len(rows), cols=cols)
-                        try:
-                            table.style = "Table Grid"
-                        except Exception:
-                            pass
-                        for ri, row in enumerate(rows):
-                            padded = row + [""] * (cols - len(row))
-                            for ci, value in enumerate(padded):
-                                table.cell(ri, ci).text = value
-                        tablo_sayisi += 1
-                        doc.add_paragraph("")
-                else:
-                    text = (page.extract_text() or "").strip()
-                    for line in [ln for ln in text.splitlines() if ln.strip()]:
-                        doc.add_paragraph(line)
-            finally:
-                # Sayfa önbelleğini boşalt — belge kapanana kadar tutulursa
-                # bellek sayfa sayısıyla doğrusal büyür.
-                try:
-                    page.flush_cache()
-                    page.get_textmap.cache_clear()
-                except Exception:
-                    pass
-
-    if tablo_sayisi == 0 and len(doc.paragraphs) == 0:
-        return False
-    doc.save(docx_path)
-    return os.path.isfile(docx_path) and os.path.getsize(docx_path) > 0
 
 
 def pdf_to_word(
@@ -1519,20 +1379,21 @@ def pdf_to_word(
         # hiç yanıtlanmıyordu. Üstelik hazır metni tanımaya çalışmak doğruluğu
         # ARTIRMAZ, yalnızca zaman ve bellek harcar.
         # ─────────────────────────────────────────────────────────────────
-        # TABLO BELGESİ Mİ? Öyleyse hızlı yol: düzen çözümlemesi yapmadan
-        # tabloları doğrudan aktar (ölçümde 10 kat hızlı, aynı veri).
+        # TABLO BELGESİ Mİ? Öyleyse tablolar gerçek Word tablosu olarak, görünümü
+        # (logo, renk, yazı tipi, ölçü, üst/alt bilgi) korunarak aktarılır.
         if _looks_table_heavy(pdf_path, password):
             if progress_callback:
                 progress_callback(0, 4, "Tablolar Word'e aktarılıyor...")
             try:
-                if _pdf_tables_to_docx(
-                    pdf_path, docx_path, progress_callback=progress_callback, password=password
+                from src.pdf_tables_to_docx import tables_pdf_to_docx
+                if tables_pdf_to_docx(
+                    pdf_path, docx_path, password=password, progress_callback=progress_callback
                 ):
                     if progress_callback:
                         progress_callback(4, 4, "Tamamlandı.")
                     return True
             except Exception as fast_err:
-                print(f"[pdf_to_word] hızlı tablo yolu başarısız: {fast_err}")
+                print(f"[pdf_to_word] tablo yolu başarısız: {fast_err}")
 
         if progress_callback:
             progress_callback(0, 4, "Metin katmanı Word'e aktarılıyor...")
