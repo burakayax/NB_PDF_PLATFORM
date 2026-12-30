@@ -52,4 +52,6 @@
 2026-12-30 | udf-dosyasi-nasil-acilir (TR+EN) | Basa kisa cevap ve UDF Goruntuleyici baglantisi ('udf goruntuleyici', 'open udf file' aramalari).
 2026-12-30 | pdf-filigran-ekleme ve /tools/watermark (TR+EN) | 'how to make a pdf watermark transparent' bolumu/sorusu; logo ve sayfa araligi hakkindaki yanlis SSS cevaplari duzeltildi.
 2026-12-30 | compare-two-pdfs (EN) | 'how to compare two versions of a pdf contract' icin kisa cevap ve baslik.
+2026-12-30 | /tools/pdf-to-udf (TR) | Turkiye'de sirasi 30, Ingilizce sayfanin 6; baslikta 'PDF to UDF' yoktu, eklendi.
+2026-12-30 | Tum sayfalar (site adi) | Google sonucta site adi yerine pdfplatform.app gosteriyor; yedek adlar ve ana sayfa adresi eklendi, buyuk harfli eski ad temizlendi.
 2026-12-30 | /fotograf, /video (TR+EN) hazir HTML | Az metinli merkez sayfalarda her aracin yanina kisa aciklamasi eklendi.

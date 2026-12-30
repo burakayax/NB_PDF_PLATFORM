@@ -25,6 +25,7 @@ import { VIDEO_TOOL_SLUGS } from "../src/seo/videoTools.mjs";
 import {
   ABOUT_SEO,
   BRAND,
+  SITE_ALTERNATE_NAMES,
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_WIDTH,
   DEFAULT_OG_IMAGE_HEIGHT,
@@ -463,8 +464,11 @@ function renderStructuredData(baseUrl, routePath, meta, lang) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${baseUrl}/#website`,
+    // Google site adını önce buradan okur; "PDF Platform" genel bir ifade olduğu için emin olamayıp
+    // alan adını gösteriyordu. Yedek adlar ve asıl adresle birebir aynı url bu adı destekler.
     name: BRAND,
-    url: baseUrl,
+    alternateName: [...SITE_ALTERNATE_NAMES],
+    url: `${baseUrl}/`,
     inLanguage: t.inLanguageTag,
     description: LANDING_SEO[lang].description,
     publisher: { "@id": orgId },

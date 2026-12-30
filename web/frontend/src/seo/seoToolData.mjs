@@ -2008,9 +2008,9 @@ export const TOOL_SEO = {
 
   "pdf-to-udf": {
     tr: T(
-      "PDF'den UDF'ye Çevir — UYAP Belgesi Yap",
-      "Metin içeren PDF'yi UYAP'ta açılabilen .udf belgesine çevirin. Üyeliksiz, ücretsiz; dosyanız tarayıcınızdan çıkmaz.",
-      "PDF'yi UDF'ye Çevir",
+      "PDF to UDF: PDF'yi UDF'ye Çevirme (UYAP)",
+      "PDF'yi program kurmadan UDF'ye çevirin; dosya UYAP Doküman Editörü'nde açılır. Üyeliksiz, ücretsiz; dosyanız tarayıcınızdan çıkmaz.",
+      "PDF to UDF — PDF'yi UDF'ye Çevir",
       "PDF'deki metni ve paragrafları UYAP Doküman Editörü'nde açılabilen bir .udf belgesine dönüştürür. Yazı tipi ve boyut aktarılmaz; metin düz paragraflar olarak gelir, editörde istediğiniz gibi biçimlendirebilirsiniz. Taranmış (metni olmayan) PDF'lerde önce OCR aracını kullanın. Bu araç resmi bir UYAP hizmeti değildir. E-imzalı belgelerin imzası dönüştürülen kopyaya taşınmaz; resmi gönderimlerde orijinal imzalı belgeyi kullanın.",
       ["pdf to udf", "pdf udf çevirme", "pdf udf dönüştürücü", "udf yapma", "uyap udf oluşturma"],
       [

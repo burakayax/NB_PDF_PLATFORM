@@ -28,6 +28,9 @@ import { VIDEO_TOOL_SLUGS } from "./videoTools.mjs";
 
 export const BRAND = "PDF Platform";
 
+/** Google'a verilen yedek site adları (tercih sırasıyla). */
+export const SITE_ALTERNATE_NAMES = ["PDFPlatform", "pdfplatform.app"];
+
 /** Markalı sosyal paylaşım görseli (1200×630 — WhatsApp/OG standardı).
  *  public/og-image.png — amblem + "PDF PLATFORM" + slogan + domain. */
 export const DEFAULT_OG_IMAGE = "/og-image.png";

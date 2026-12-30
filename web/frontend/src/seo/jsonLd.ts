@@ -43,7 +43,8 @@ function buildWebSite(input: SchemaInput): JsonLdNode {
     "@type": "WebSite",
     "@id": `${origin(input.canonicalUrl)}/#website`,
     name: "PDF Platform",
-    url: origin(input.canonicalUrl),
+    alternateName: ["PDFPlatform", "pdfplatform.app"],
+    url: `${origin(input.canonicalUrl)}/`,
     inLanguage: input.language === "tr" ? "tr-TR" : "en-US",
     description: input.pageDescription,
   };
