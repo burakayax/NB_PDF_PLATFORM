@@ -3026,7 +3026,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf-filigran-ekleme",
       date: "2026-07-10",
-      updated: "2026-07-10",
+      updated: "2026-12-30",
       readMinutes: 4,
       tags: { tr: ["Filigran", "Watermark", "Belge"], en: ["Watermark", "Branding", "Document"] },
       accent: "sky",
@@ -3059,6 +3059,9 @@ export const BLOG_POSTS = [
         { t: "h2", x: "Filigrandan sonra: koruma ve numaralandırma" },
         { t: "p", x: "Filigran, belgeyi görsel olarak işaretler ama düzenlenmesini engellemez. Belgeyi gerçekten korumak istiyorsanız parola ile şifreleyebilir; resmî belgelerde sayfa numarası da ekleyebilirsiniz. Bu araçlar birbirini tamamlar." },
         { t: "ul", items: ["Parola korumak için: PDF Şifrele.", "Sayfa numarası için: Sayfa Numarası Ekle.", "İmza gerekiyorsa: PDF İmzala."] },
+        { t: "h2", x: "Filigran nasıl daha saydam yapılır?" },
+        { t: "p", x: "Filigran aracında «Yazı ne kadar belirgin olsun?» çubuğunu sola çekin; değer küçüldükçe yazı saydamlaşır. Başlangıç değeri %15'tir, %5'e kadar inebilir. Önizleme çubukla birlikte değişir." },
+        { t: "p", x: "Belgede zaten duran bir filigranın saydamlığı sonradan değiştirilemez. Filigransız asıl dosyayı açıp daha düşük bir değerle yeniden basın." },
         {"t": "h2", "x": "Hangi metni yazmalı?"},
         {"t": "p", "x": "Filigranın işe yaraması, metnin ne kadar açık olduğuna bağlıdır. «Kopya» yazan bir belge tek başına pek bilgi vermez; «Kopya — 12.03.2026, Muhasebe» yazan bir belge, sızdığında nereden çıktığını anlatır. Kurumsal kullanımda yaygın üç yaklaşım vardır:"},
         {"t": "ul", "items": ["Durum bildiren: TASLAK, ONAYLANMADI, İPTAL — belgenin yürürlükte olmadığını anlatır.", "Gizlilik bildiren: GİZLİ, KURUM İÇİ, DAĞITILAMAZ — okuyucuya sorumluluk hatırlatır.", "İz bırakan: alıcının adı ya da tarih — belgenin hangi kopyadan çıktığını gösterir."]},
@@ -3069,13 +3072,13 @@ export const BLOG_POSTS = [
         {"t": "h2", "x": "Taslak sürümleri ayırt etmek"},
         {"t": "p", "x": "Aynı sözleşmenin beş sürümü dolaşımdayken hangi dosyanın güncel olduğunu anlamak zorlaşır ve yanlış sürümün imzalanması gerçek bir risktir. Taslakları sürüm ve tarih içeren bir filigranla işaretlemek bu karışıklığı büyük ölçüde önler. Nihai sürüm hazır olduğunda filigransız temiz kopyayı asıl belgeden üretmek, filigranı silmeye çalışmaktan daha doğrudur."},
         {"t": "h2", "x": "Filigran eklemeden önce"},
-        {"t": "ul", "items": ["Belgenin son hâli mi — filigran sonradan eklenirse sayfa düzeni değişmez, ama içerik değişirse baştan yapmak gerekir.", "Belge çok sayfalıysa filigranın her sayfaya geleceğini unutmayın; kapakta istemiyorsanız kapağı ayrı tutun.", "Renk seçerken belgenin kendi renkleriyle çakışmamasına dikkat edin.", "Filigranlı sürümü ayrı bir adla kaydedin; asıl belgeyi temiz saklayın."]},
+        {"t": "ul", "items": ["Belgenin son hâli mi — filigran sonradan eklenirse sayfa düzeni değişmez, ama içerik değişirse baştan yapmak gerekir.", "Filigran kapakta görünmesin istiyorsanız «Hangi sayfalara» alanında ilk sayfayı 2 yapın.", "Renk seçerken belgenin kendi renkleriyle çakışmamasına dikkat edin.", "Filigranlı sürümü ayrı bir adla kaydedin; asıl belgeyi temiz saklayın."]},
       ],
       faq: [
         {"q": "Filigran sonradan kaldırılabilir mi?", "a": "Filigran belgeye işlendiği için kaldırmak kolay değildir ve iz bırakabilir. Doğru yöntem, temiz kopyayı asıl belgeden yeniden üretmektir; bu yüzden filigransız sürümü saklamak önemlidir."},
-        {"q": "Filigran her sayfaya mı eklenir?", "a": "Evet, belgenin tüm sayfalarına uygulanır. Yalnızca belirli sayfalarda istiyorsanız belgeyi bölüp filigranı ilgili parçaya uyguladıktan sonra yeniden birleştirebilirsiniz."},
+        {"q": "Filigran her sayfaya mı eklenir?", "a": "Bir şey seçmezseniz tüm sayfalara uygulanır. Yalnızca belirli sayfalarda istiyorsanız «Hangi sayfalara» alanına ilk ve son sayfayı yazın."},
         {"q": "Filigran belgeyi arama yapılamaz hâle getirir mi?", "a": "Getirmez. Mevcut metin katmanına dokunulmaz; filigran üzerine eklenir ve belge aranabilir kalır."},
-        {"q": "Görsel filigran (logo) ekleyebilir miyim?", "a": "Bu araç metin filigranı basar. Logo kullanmak istiyorsanız, marka adınızı metin olarak yazmak çoğu amaç için yeterli ve daha okunaklıdır."},
+        {"q": "Görsel filigran (logo) ekleyebilir miyim?", "a": "Evet. Filigran aracında metin yerine bir görsel seçebilirsiniz; dosya en fazla 5 MB olabilir. Zemini şeffaf bir PNG logo, belgenin yazısını beyaz bir kutuyla kapatmaz."},
         { q: "PDF'e filigran nasıl eklenir?", a: "PDF'i Filigran aracına yükleyin, filigran metnini (ör. TASLAK) yazın, renk/yazı tipi/saydamlığı seçin, önizleyip indirin." },
         { q: "Filigranın rengini ve saydamlığını değiştirebilir miyim?", a: "Evet. Filigran metninin rengini (#RRGGBB), yazı tipini ve saydamlığını belgeyi okunur bırakacak şekilde ayarlayabilirsiniz." },
         { q: "Filigran belgeyi korur mu?", a: "Filigran belgeyi görsel olarak işaretler ama düzenlemeyi engellemez. Gerçek koruma için PDF'i parolayla şifreleyin." },
@@ -3100,6 +3103,9 @@ export const BLOG_POSTS = [
         ] },
         { t: "tip", x: "Too strong and the text is hard to read; too faint and it is barely visible. An opacity of 10 to 20 percent works for most documents." },
         { t: "cta", title: "Add Watermark", x: "Stamp DRAFT, CONFIDENTIAL or your brand in minutes.", btn: "Open the tool", tool: "/tools/watermark" },
+        { t: "h2", x: "How to make a PDF watermark transparent" },
+        { t: "p", x: "In the Watermark tool, drag the «How visible?» slider to the left. The lower the value, the more transparent the text. It starts at 15 percent and goes down to 5 percent, and the preview changes as you drag." },
+        { t: "p", x: "You cannot change the transparency of a watermark that is already part of a PDF. Open the original file without the watermark and stamp it again at a lower value." },
         { t: "h2", x: "Choosing the wording" },
         { t: "p", x: "A watermark works only as well as it is clear. A page stamped Copy says little. One stamped Copy, 12 Mar 2026, Accounting tells you where it came from if it leaks. Three approaches are common in business:" },
         { t: "ul", items: ["Status: DRAFT, NOT APPROVED or CANCELLED signals that the document is not in force.", "Confidentiality: CONFIDENTIAL, INTERNAL or DO NOT DISTRIBUTE reminds the reader of their duty.", "Traceability: the recipient's name or a date shows which copy a leak came from."] },
@@ -3111,13 +3117,13 @@ export const BLOG_POSTS = [
         { t: "h2", x: "Keeping versions apart" },
         { t: "p", x: "When five versions of one contract circulate, working out which is current gets hard, and signing the wrong one is a real risk. Marking drafts with a watermark that carries the version and date largely prevents that. When the final version is ready, produce a clean copy from the source rather than trying to strip the watermark out." },
         { t: "h2", x: "Before you stamp" },
-        { t: "ul", items: ["Is the content final? The layout will not shift, but changed content means starting again.", "On multi-page documents the watermark applies to every page, so keep the cover separate if you do not want it there.", "Pick a colour that does not clash with the document's own colours.", "Save the watermarked version under a new name and keep the original clean."] },
+        { t: "ul", items: ["Is the content final? The layout will not shift, but changed content means starting again.", "To keep the cover clean, set the first page to 2 under «Pages to watermark».", "Pick a colour that does not clash with the document's own colours.", "Save the watermarked version under a new name and keep the original clean."] },
       ],
       faq: [
         { q: "Can a watermark be removed later?", a: "Because it is baked into the document, removing it is not simple and can leave traces. The right method is to regenerate a clean copy from the source, which is why keeping a clean, unstamped version matters." },
-        { q: "Is the watermark added to every page?", a: "Yes, it is applied to all pages. If you want it only on some, split the document, watermark the relevant part and merge it back." },
+        { q: "Is the watermark added to every page?", a: "By default it is applied to all pages. If you want it only on some, enter the first and last page under «Pages to watermark»." },
         { q: "Does a watermark make the document unsearchable?", a: "No. The existing text layer is untouched. The watermark is added over it and the document stays searchable." },
-        { q: "Can I use an image watermark such as a logo?", a: "This tool stamps text watermarks. Writing your brand name as text is enough for most purposes and stays more legible." },
+        { q: "Can I use an image watermark such as a logo?", a: "Yes. Choose an image instead of text in the Watermark tool; the file can be up to 5 MB. A PNG logo with a transparent background will not cover the text with a white box." },
         { q: "How do I add a watermark to a PDF?", a: "Upload the PDF to the Watermark tool, type the watermark text, for example DRAFT, choose colour, font and opacity, preview and download." },
         { q: "Can I change the watermark colour and opacity?", a: "Yes. You can set the text's colour (#RRGGBB), font and opacity so the document stays readable." },
         { q: "Does a watermark protect the document?", a: "A watermark marks the document visually but does not prevent editing. For real protection, encrypt the PDF with a password." },
@@ -4391,7 +4397,7 @@ export const BLOG_POSTS = [
     {
       slug: "pdf-karsilastirma-farklari-bulma",
       date: "2026-07-21",
-      updated: "2026-07-21",
+      updated: "2026-12-30",
       readMinutes: 5,
       tags: { tr: ["Yapay Zekâ", "Karşılaştırma", "Sözleşme"], en: ["AI", "Compare", "Contract"] },
       accent: "fuchsia",
@@ -4451,12 +4457,13 @@ export const BLOG_POSTS = [
       excerpt:
         "'Only minor edits' is one of the riskiest phrases in a negotiation. A comparison shows what really changed, and which of it deserves a second look.",
       blocks: [
-        { t: "lead", x: "Is this the same version they sent last week, or did a clause change? Comparing two PDFs by hand is slow and risky, because a single changed date or amount can slip by. AI reduces the job to seconds." },
+        { t: "lead", x: "Short answer: to compare two versions of a PDF contract, add the old version as document A and the new one as document B in the Compare PDF tool. It lists each clause that was added, removed or changed, so you check those clauses instead of rereading both files." },
+        { t: "p", x: "Is this the same version they sent last week, or did a clause change? Comparing two PDFs by hand is slow and risky, because a single changed date or amount can slip by." },
         { t: "h2", x: "Why manual comparison fails" },
         { t: "p", x: "Reading two long documents side by side demands sustained focus, and across pages of text it is easy to miss an added sentence, a removed exception or a changed figure. Formatting differences such as renumbered clauses and shifted paragraphs can also hide the real changes." },
-        { t: "h2", x: "Three steps" },
+        { t: "h2", x: "How to compare two versions of a PDF contract" },
         { t: "steps", items: [
-          { title: "Upload both versions", x: "Add document A (old) and document B (new) to the Compare PDF tool." },
+          { title: "Add both versions", x: "Add document A (old) and document B (new) to the Compare PDF tool." },
           { title: "Compare", x: "The AI understands the text and extracts added, removed and changed clauses." },
           { title: "Review the differences", x: "Look especially at binding changes: amounts, dates, terms, parties, obligations and penalty clauses." },
         ] },
@@ -6352,7 +6359,7 @@ export const BLOG_POSTS = [
     {
       slug: "udf-dosyasi-nasil-acilir",
       date: "2026-09-22",
-      updated: "2026-09-22",
+      updated: "2026-12-30",
       readMinutes: 6,
       tags: { tr: ["UYAP", "UDF", "Resmî Evrak"], en: ["UYAP", "UDF", "Official Documents"] },
       accent: "violet",
@@ -6365,7 +6372,9 @@ export const BLOG_POSTS = [
       excerpt:
         "UYAP'tan bir karar indirdiniz, çift tıkladınız ve Windows «bu dosyayı hangi uygulamayla açmak istersiniz?» diye sordu. UDF, Türkiye'ye özgü bir belge biçimi ve alışılmış programların hiçbiri onu tanımıyor.",
       blocks: [
-        { t: "lead", x: "UYAP'tan gerekçeli kararı ya da bir müzekkereyi indirdiniz; dosyanın sonu «.udf» ile bitiyor ve bilgisayarınızdaki hiçbir program onu açmıyor. Word denemeniz işe yaramıyor, çift tıklayınca uygulama seçme penceresi çıkıyor. Sorun sizde değil: UDF, yalnızca Türkiye'de kullanılan özel bir belge biçimi." },
+        { t: "lead", x: "Kısa cevap: UDF dosyasını okumak için tarayıcıda UDF Görüntüleyici'yi açıp dosyayı seçin; paylaşmak ya da yazdırmak için UDF'yi PDF'ye çevirin. İkisi de telefonda ve bilgisayarda program kurmadan çalışır." },
+        { t: "cta", title: "UDF Görüntüleyici", x: "UDF dosyanızı seçin, metnini hemen okuyun. Dosya cihazınızdan çıkmaz.", btn: "UDF dosyası aç", tool: "/tools/udf-viewer" },
+        { t: "p", x: "UYAP'tan gerekçeli kararı ya da bir müzekkereyi indirdiniz; dosyanın sonu «.udf» ile bitiyor ve bilgisayarınızdaki hiçbir program onu açmıyor. Word denemeniz işe yaramıyor, çift tıklayınca uygulama seçme penceresi çıkıyor. Sorun sizde değil: UDF, yalnızca Türkiye'de kullanılan özel bir belge biçimi." },
 
         { t: "h2", x: "UDF nedir?" },
         { t: "p", x: "UDF, açılımıyla UYAP Doküman Formatı, Adalet Bakanlığı'nın Ulusal Yargı Ağı Bilişim Sistemi'nde kullandığı belge biçimidir. Dilekçeler, müzekkereler, tensip zabıtları ve gerekçeli kararlar bu uzantıyla indirilir." },
@@ -6434,7 +6443,9 @@ export const BLOG_POSTS = [
       excerpt:
         "UDF is a proprietary format used only by Turkey's court system, so Word, Preview and every PDF viewer ignore it. Here is how to read one in a minute.",
       blocks: [
-        { t: "lead", x: "Someone sent you a reasoned decision or a writ from UYAP. The file ends in .udf and nothing on your computer will open it. Word does not help, and double-clicking brings up the app picker. That is not your fault: UDF is a proprietary document format used only in Turkey." },
+        { t: "lead", x: "Short answer: to read a UDF file, open the UDF Viewer in your browser and choose the file. To share or print it, convert the UDF to PDF. Both work on a phone or a computer with nothing installed." },
+        { t: "cta", title: "UDF Viewer", x: "Choose your .udf file and read its text right away. The file stays on your device.", btn: "Open a UDF file", tool: "/tools/udf-viewer" },
+        { t: "p", x: "Someone sent you a reasoned decision or a writ from UYAP. The file ends in .udf and nothing on your computer will open it. Word does not help, and double-clicking brings up the app picker. That is not your fault: UDF is a proprietary document format used only in Turkey." },
         { t: "h2", x: "What UDF is" },
         { t: "p", x: "UDF stands for UYAP Document Format. UYAP is Turkey's National Judiciary Informatics System, run by the Ministry of Justice, and petitions, writs, procedural orders and reasoned decisions are all downloaded with this extension." },
         { t: "p", x: "The format is built to preserve a document's integrity and the electronic signature on it. That is sound design, but in practice a document that leaves the system becomes unreadable for the other side, so the UDF you send a client will not open on their computer." },
@@ -6481,7 +6492,7 @@ export const BLOG_POSTS = [
     {
       slug: "edevlet-belgelerini-tek-pdf-yapma",
       date: "2026-09-22",
-      updated: "2026-12-28",
+      updated: "2026-12-30",
       readMinutes: 6,
       tags: { tr: ["e-Devlet", "Resmî Evrak", "Birleştirme"], en: ["e-Government", "Official Documents", "Merge"] },
       accent: "sky",
@@ -6496,6 +6507,7 @@ export const BLOG_POSTS = [
       blocks: [
         { t: "lead", x: "Kısa cevap: turkiye.gov.tr'ye girin, belgenin adını aratın, belgeyi oluşturun ve sayfadaki indirme bağlantısıyla PDF olarak kaydedin. Dosya «İndirilenler» klasörüne iner. Birden çok belgeyi PDF Birleştir ile tek dosya yapabilirsiniz." },
         { t: "p", x: "Kurum, başvuru için ikametgâh, nüfus kayıt örneği, adli sicil kaydı ve SGK hizmet dökümü istiyor; üstelik hepsini tek dosyada. e-Devlet bunların her birini ayrı PDF olarak veriyor. Birleştirmek kolay — ama barkodlu belgelerde dikkat edilmesi gereken bir nokta var." },
+        { t: "cta", title: "Belgeleri zaten indirdiyseniz", x: "PDF'leri seçin, sıralayın, tek dosya olarak indirin. Üyelik gerekmez; belgeleriniz cihazınızda kalır.", btn: "Tek PDF yap", tool: "/tools/merge-pdf" },
 
         { t: "h2", x: "e-Devlet'ten belge PDF olarak nasıl indirilir?" },
         { t: "p", x: "Adımlar çoğu barkodlu belgede benzerdir. Ekrandaki düğme adları hizmetten hizmete biraz değişebilir." },

@@ -409,7 +409,7 @@ export const FOTO_ARAC_2 = [
         ["Oranı seçin", "1:1, 4:5 ya da 3:4. Fotoğrafa uyan oran daha az kırpar."],
         ["Kesim çizgilerine bakın", "Yüz ya da önemli nesne iki parçaya bölünmesin. Önizleme çizgileri gösterir."],
         ["Numara sırasıyla yükleyin", "Dosya adlarındaki 1, 2, 3 sırasını koruyun. Karışırsa panorama bozulur."],
-        ["Birinci kare kapak olsun", "En çarpıcı kısmı ilk parçaya denk getirin. Parçalar ZIP içinde gelir."],
+        ["Boşluğu ve köşeyi ayarlayın", "Fotoğraf sayısı arttıkça boşluğu küçültün. Zemin rengi boşlukları doldurur."],
       ],
     },
   },

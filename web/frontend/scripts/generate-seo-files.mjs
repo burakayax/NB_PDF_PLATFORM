@@ -846,7 +846,7 @@ function renderVisibleBody(baseUrl, meta, lang) {
     const links = [...new Set(slugs)].map((slug) => {
       const c = TOOL_SEO[slug]?.[lang];
       const label = c ? c.h1 : slug.replace(/-/g, " ");
-      return `<li><a href="${href(`/tools/${slug}`, lang)}">${escapeHtml(label)}</a></li>`;
+      return `<li><a href="${href(`/tools/${slug}`, lang)}">${escapeHtml(label)}</a>${c ? `<span> — ${escapeHtml(c.description)}</span>` : ""}</li>`;
     }).join("");
     parts.push(
       `<nav aria-label="${lang === "tr" ? "Fotoğraf araçları" : "Photo tools"}" class="seo-tools"><h2>${lang === "tr" ? "Fotoğraf Araçları" : "Photo Tools"}</h2><ul>${links}</ul></nav>`,
@@ -856,7 +856,7 @@ function renderVisibleBody(baseUrl, meta, lang) {
   if (meta.kind === "videohome") {
     const links = VIDEO_TOOL_SLUGS.map((slug) => {
       const c = TOOL_SEO[slug]?.[lang];
-      return `<li><a href="${href(`/tools/${slug}`, lang)}">${escapeHtml(c ? c.h1 : slug)}</a></li>`;
+      return `<li><a href="${href(`/tools/${slug}`, lang)}">${escapeHtml(c ? c.h1 : slug)}</a>${c ? `<span> — ${escapeHtml(c.description)}</span>` : ""}</li>`;
     }).join("");
     parts.push(
       `<nav aria-label="${lang === "tr" ? "Video araçları" : "Video tools"}" class="seo-tools"><h2>${lang === "tr" ? "Video ve Ses Araçları" : "Video and Audio Tools"}</h2><ul>${links}</ul></nav>`,

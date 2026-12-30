@@ -48,3 +48,8 @@
 2026-12-28 | mp4 kucultme, dilekce, pdf-udf, siyah-beyaz rehberleri | Ilgili arac baglantilari eksikti, eklendi.
 2026-12-28 | Tum blog yazilari (ilgili yazilar) ve 9 eski rehber | Hic onerilmeyen 23 yazinin 13'une baglanti geldi; ayni aracin yazilari sirayla birbirine baglaniyor. Eksik ilgili arac listeleri eklendi.
 2026-12-28 | Yeni 4 rehber: ekran kaydi, video birlestirme, zil sesi, ses kaydini yaziya cevirme (TR+EN) | Trends Turkiye 12 ay ilgisine gore secildi. Altyazi ve zil sesi araclarinin eski SSS cevaplari duzeltildi.
+2026-12-30 | edevlet-belgelerini-tek-pdf-yapma (TR) | Analytics: 14 giristen 1'i araca gecti; PDF Birlestir baglantisi yazinin basina da kondu.
+2026-12-30 | udf-dosyasi-nasil-acilir (TR+EN) | Basa kisa cevap ve UDF Goruntuleyici baglantisi ('udf goruntuleyici', 'open udf file' aramalari).
+2026-12-30 | pdf-filigran-ekleme ve /tools/watermark (TR+EN) | 'how to make a pdf watermark transparent' bolumu/sorusu; logo ve sayfa araligi hakkindaki yanlis SSS cevaplari duzeltildi.
+2026-12-30 | compare-two-pdfs (EN) | 'how to compare two versions of a pdf contract' icin kisa cevap ve baslik.
+2026-12-30 | /fotograf, /video (TR+EN) hazir HTML | Az metinli merkez sayfalarda her aracin yanina kisa aciklamasi eklendi.
