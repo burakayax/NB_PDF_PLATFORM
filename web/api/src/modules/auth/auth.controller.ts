@@ -633,7 +633,11 @@ export async function changePasswordController(
     );
   }
 
-  const user = await changeUserPassword(request.authUser.id, parsed.data);
+  const user = await changeUserPassword(
+    request.authUser.id,
+    parsed.data,
+    request.cookies?.[REFRESH_COOKIE_NAME] as string | undefined,
+  );
   response.json({ user });
 }
 
@@ -654,10 +658,14 @@ export async function changePasswordPostController(
     );
   }
 
-  const user = await changeUserPassword(request.authUser.id, {
-    currentPassword: parsed.data.current_password,
-    newPassword: parsed.data.new_password,
-  });
+  const user = await changeUserPassword(
+    request.authUser.id,
+    {
+      currentPassword: parsed.data.current_password,
+      newPassword: parsed.data.new_password,
+    },
+    request.cookies?.[REFRESH_COOKIE_NAME] as string | undefined,
+  );
   response.json({
     message: "Password has been updated successfully.",
     user,
@@ -738,11 +746,7 @@ export async function deleteMyAccountController(
   }
 
   // Clear refresh token cookie so the browser session is immediately invalidated.
-  response.clearCookie(REFRESH_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+  clearCookieMatching(response, REFRESH_COOKIE_NAME, getCookieOptions());
 
   // Send confirmation email asynchronously — don't block the response.
   const lang = preferredLanguage === "tr" ? "tr" : "en";

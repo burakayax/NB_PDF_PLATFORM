@@ -158,8 +158,7 @@ async function openAiLedger(req: Request, op: string, units: number): Promise<st
   try {
     const u = req.authUser;
     if (!u) return null;
-    const xff = req.headers["x-forwarded-for"];
-    const ip = typeof xff === "string" && xff.trim() ? xff.split(",")[0]?.trim() ?? null : req.ip ?? null;
+    const ip = req.ip ?? null; // X-Forwarded-For uydurulabilir; req.ip güvenilir vekil ayarıyla hesaplanır.
     const row = await prisma.aiRequestLog.create({
       data: { userId: u.id, isDemo: await isDemoUser(u.id), op, units, planAtTime: u.plan ?? null, inputSha256: sha(req.body), clientIp: ip },
       select: { id: true },

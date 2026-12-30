@@ -1,6 +1,7 @@
 // Sentry yalnızca onay verilince VE dinamik import ile yüklenir.
 // Böylece @sentry/react başlangıç paketinden çıkar (initial JS küçülür, ana iş parçacığı yükü azalır).
 import type * as SentryNS from "@sentry/react";
+import { gizliAdresleriTemizle } from "./gizliAdres";
 
 let _sentry: typeof SentryNS | null = null;
 let _initPromise: Promise<void> | null = null;
@@ -25,6 +26,16 @@ export function initSentry(hasErrorMonitoringConsent: boolean): Promise<void> {
         tracesSampleRate: 0.2,
         replaysOnErrorSampleRate: 1.0,
         replaysSessionSampleRate: 0.05,
+        // Adresteki giriş anahtarı gibi değerler üçüncü tarafa gitmesin.
+        beforeSend: (event) => {
+          if (event.request) event.request = gizliAdresleriTemizle(event.request);
+          return event;
+        },
+        beforeSendTransaction: (event) => {
+          if (event.request) event.request = gizliAdresleriTemizle(event.request);
+          return event;
+        },
+        beforeBreadcrumb: (crumb) => (crumb.data ? { ...crumb, data: gizliAdresleriTemizle(crumb.data) } : crumb),
         integrations: [
           Sentry.browserTracingIntegration(),
           Sentry.replayIntegration(),

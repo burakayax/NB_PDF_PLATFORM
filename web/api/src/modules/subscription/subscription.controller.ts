@@ -150,12 +150,7 @@ export async function cancelSubscriptionController(request: Request, response: R
     }
 
     // iyzico'ya iade isteği gönder
-    const rawIp =
-      (request.headers["x-forwarded-for"] as string | undefined)
-        ?.split(",")[0]
-        ?.trim() ??
-      request.ip ??
-      "127.0.0.1";
+    const rawIp = request.ip ?? "127.0.0.1";
 
     const refundIssued = await issueIyzicoRefund(lastCheckout, rawIp);
 

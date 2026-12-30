@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { reportClientError } from "../api/monitoring";
+import { gizliParametreleriAyikla } from "../lib/gizliAdres";
 import type { Language } from "../i18n/landing";
 
 type ErrorLoggingOptions = {
@@ -42,7 +43,7 @@ export function useErrorLogging({ language, accessToken, guestConsent = false }:
           message: payload.message,
           source: payload.source,
           stack: payload.stack,
-          url: window.location.href,
+          url: gizliParametreleriAyikla(window.location.href),
           language,
         },
         accessToken,

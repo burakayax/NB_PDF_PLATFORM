@@ -151,10 +151,8 @@ function checkText(text: string): void {
 }
 
 function clientIpFromRequest(request: Request): string | null {
-  const xff = request.headers["x-forwarded-for"];
-  if (typeof xff === "string" && xff.trim()) return xff.split(",")[0]?.trim() ?? null;
-  const raw = request.ip || request.socket?.remoteAddress;
-  return typeof raw === "string" ? raw : null;
+  // X-Forwarded-For'un en solu istemci tarafından uydurulabilir; request.ip güvenilir vekil ayarıyla hesaplanır.
+  return request.ip || request.socket?.remoteAddress || null;
 }
 
 function parseReceipt(raw: string | null | undefined): AiReceipt | undefined {

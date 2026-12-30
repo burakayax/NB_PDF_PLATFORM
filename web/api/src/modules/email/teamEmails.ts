@@ -1,3 +1,4 @@
+import { escapeHtml } from "../../lib/email-html.js";
 import { sendMail } from "../../lib/mailer.js";
 
 // ─── Layout Helpers ───────────────────────────────────────────────────────────
@@ -5,7 +6,7 @@ import { sendMail } from "../../lib/mailer.js";
 function emailWrapper(headerTitle: string, headerSubtitle: string, bodyHtml: string): string {
   return `<!DOCTYPE html>
 <html lang="tr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${headerTitle}</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(headerTitle)}</title></head>
 <body style="margin:0;padding:0;background:#05080f;font-family:Arial,Helvetica,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#05080f;padding:40px 16px;">
   <tr><td align="center">
@@ -13,8 +14,8 @@ function emailWrapper(headerTitle: string, headerSubtitle: string, bodyHtml: str
       <!-- HEADER -->
       <tr><td style="background:linear-gradient(135deg,#0c4a6e 0%,#0e7490 50%,#0891b2 100%);padding:40px 48px;">
         <p style="margin:0 0 12px;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:rgba(224,242,254,0.7);">PDF PLATFORM</p>
-        <h1 style="margin:0 0 10px;font-size:28px;font-weight:700;color:#ffffff;line-height:1.25;">${headerTitle}</h1>
-        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.7);line-height:1.6;">${headerSubtitle}</p>
+        <h1 style="margin:0 0 10px;font-size:28px;font-weight:700;color:#ffffff;line-height:1.25;">${escapeHtml(headerTitle)}</h1>
+        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.7);line-height:1.6;">${escapeHtml(headerSubtitle)}</p>
       </td></tr>
       <!-- BODY -->
       <tr><td style="padding:40px 48px;">
@@ -100,7 +101,7 @@ export async function sendTeamInviteEmail(params: {
 
   const body = `
     <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba,</p>
-    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#67e8f9;">${patronName}</strong>, sizi <strong style="color:#f1f5f9;">${teamName}</strong> ekibine PDF Platform üzerinden davet etti.</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#67e8f9;">${escapeHtml(patronName)}</strong>, sizi <strong style="color:#f1f5f9;">${escapeHtml(teamName)}</strong> ekibine PDF Platform üzerinden davet etti.</p>
     <div style="background:rgba(14,116,144,0.08);border:1px solid rgba(103,232,249,0.18);border-radius:14px;padding:24px;margin:24px 0;">
       <p style="margin:0 0 16px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#94a3b8;">Ekip üyesi olarak şunlara erişeceksiniz:</p>
       <table cellpadding="0" cellspacing="0" border="0" width="100%">${featureGrid}</table>
@@ -135,7 +136,7 @@ export async function sendInviteReminderEmail(params: {
 
   const body = `
     <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba,</p>
-    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#67e8f9;">${patronName}</strong>'in <strong style="color:#f1f5f9;">${teamName}</strong> ekibine katılım davetiniz henüz kabul edilmedi.</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#67e8f9;">${escapeHtml(patronName)}</strong>'in <strong style="color:#f1f5f9;">${escapeHtml(teamName)}</strong> ekibine katılım davetiniz henüz kabul edilmedi.</p>
     ${alertBox("warning", "Bu davet bağlantısının süresi yakında dolacaktır. Kaçırmadan katılın!")}
     ${ctaButton("Daveti Kabul Et →", inviteUrl)}
     ${divider()}
@@ -170,8 +171,8 @@ export async function sendUsageLimitWarningEmail(params: {
   const remaining = totalOps - usedOps;
 
   const body = `
-    <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${patronName}</strong>,</p>
-    <p style="margin:0 0 24px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#f1f5f9;">${teamName}</strong> ekibinizin aylık işlem limitine yaklaşılmaktadır.</p>
+    <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${escapeHtml(patronName)}</strong>,</p>
+    <p style="margin:0 0 24px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#f1f5f9;">${escapeHtml(teamName)}</strong> ekibinizin aylık işlem limitine yaklaşılmaktadır.</p>
     <div style="background:rgba(14,116,144,0.08);border:1px solid rgba(103,232,249,0.18);border-radius:14px;padding:24px;margin:0 0 24px;text-align:center;">
       <p style="margin:0 0 8px;font-size:36px;font-weight:700;color:#f1f5f9;">${usedOps} <span style="font-size:18px;color:#94a3b8;">/ ${totalOps}</span></p>
       <span style="display:inline-block;background:${badgeBg};border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700;color:${badgeText};">%${usagePercent} kullanıldı</span>
@@ -224,8 +225,8 @@ export async function sendSubscriptionExpiryWarningEmail(params: {
   ];
 
   const body = `
-    <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${patronName}</strong>,</p>
-    <p style="margin:0 0 24px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#f1f5f9;">${teamName}</strong> ekibinizin İşletme paketi <strong style="color:${highlightColor};">${isUrgent ? "YARIN" : `${daysRemaining} gün içinde`}</strong> sona eriyor.</p>
+    <p style="margin:0 0 16px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${escapeHtml(patronName)}</strong>,</p>
+    <p style="margin:0 0 24px;font-size:15px;color:#e2e8f0;line-height:1.7;"><strong style="color:#f1f5f9;">${escapeHtml(teamName)}</strong> ekibinizin İşletme paketi <strong style="color:${highlightColor};">${isUrgent ? "YARIN" : `${daysRemaining} gün içinde`}</strong> sona eriyor.</p>
     ${statBlock([
       { label: "Kalan Gün", value: String(daysRemaining), icon: "⏳" },
       { label: "Aktif Üye", value: String(activeMemberCount), icon: "👥" },
@@ -291,7 +292,7 @@ export async function sendWeeklyTeamSummaryEmail(params: {
     .map((m, i) => {
       const isTop = i === 0 && m.operationCount > 0;
       return `<tr style="background:${i % 2 === 0 ? "rgba(15,23,42,0.8)" : "rgba(30,41,59,0.6)"};">
-      <td style="padding:10px 14px;font-size:13px;color:${isTop ? "#67e8f9" : "#e2e8f0"};">${isTop ? "🏆 " : ""}${m.name}</td>
+      <td style="padding:10px 14px;font-size:13px;color:${isTop ? "#67e8f9" : "#e2e8f0"};">${isTop ? "🏆 " : ""}${escapeHtml(m.name)}</td>
       <td style="padding:10px 14px;font-size:13px;color:#f1f5f9;text-align:center;font-weight:600;">${m.operationCount}</td>
       <td style="padding:10px 14px;font-size:13px;color:#94a3b8;text-align:center;">${m.pageCount}</td>
     </tr>`;
@@ -300,7 +301,7 @@ export async function sendWeeklyTeamSummaryEmail(params: {
 
   const body = `
     <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#64748b;">${weekRange}</p>
-    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${patronName}</strong>,<br><strong style="color:#f1f5f9;">${teamName}</strong> ekibinin haftalık performans özeti hazır.</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;line-height:1.7;">Merhaba <strong style="color:#f1f5f9;">${escapeHtml(patronName)}</strong>,<br><strong style="color:#f1f5f9;">${escapeHtml(teamName)}</strong> ekibinin haftalık performans özeti hazır.</p>
     ${statBlock([
       { label: "Toplam İşlem", value: String(totalOps), icon: "⚡" },
       { label: "İşlenen Sayfa", value: String(totalPages), icon: "📄" },
@@ -309,7 +310,7 @@ export async function sendWeeklyTeamSummaryEmail(params: {
     ${
       mostActiveMember
         ? `<div style="background:rgba(103,232,249,0.06);border-left:3px solid #67e8f9;border-radius:0 10px 10px 0;padding:14px 20px;margin:20px 0;">
-      <p style="margin:0;font-size:14px;color:#e2e8f0;">🏆 Bu hafta en aktif üye: <strong style="color:#67e8f9;">${mostActiveMember.name}</strong> — <strong style="color:#f1f5f9;">${mostActiveMember.operationCount}</strong> işlem</p>
+      <p style="margin:0;font-size:14px;color:#e2e8f0;">🏆 Bu hafta en aktif üye: <strong style="color:#67e8f9;">${escapeHtml(mostActiveMember.name)}</strong> — <strong style="color:#f1f5f9;">${mostActiveMember.operationCount}</strong> işlem</p>
     </div>`
         : ""
     }

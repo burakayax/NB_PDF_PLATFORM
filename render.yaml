@@ -35,6 +35,9 @@ services:
         value: "true"
       - key: ENVIRONMENT
         value: "production"
+      # İstek sınırı her ziyaretçinin KENDİ adresine göre sayılsın (yoksa herkes tek sınırı paylaşır)
+      - key: TRUST_PROXY
+        value: "1"
       # Entitlement/kota kontrolü için Auth API kökü (servisler arası çağrı)
       - key: NB_SAAS_API_BASE
         sync: false   # Örn. https://auth-api.pdfplatform.app
@@ -108,7 +111,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: "24.22.1"
+        value: "24.24.0"
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -631,7 +634,7 @@ services:
     envVars:
       # Derleme ortamı da yamalı Node ile çalışsın (çalışma zamanı yok, yalnız build).
       - key: NODE_VERSION
-        value: "24.22.1"
+        value: "24.24.0"
       - key: VITE_API_BASE
         sync: false   # PDF API kökü, örn. https://nb-pdf-api.onrender.com
       # ÜRETİMDE GEREKEN auth API kökü — SPA login/ödeme/bakım bunu kullanır.

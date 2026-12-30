@@ -5,6 +5,7 @@
  */
 
 import { trackJourneyEvent } from "../api/analytics";
+import { gizliParametreleriAyikla } from "./gizliAdres";
 
 declare global {
   interface Window {
@@ -29,8 +30,9 @@ const GA_PLACEHOLDER = "G-XXXXXXXXXX";
  * (atanmamış) olarak görünüyor. Aşağıdaki iki değer ilk yapılandırmaya
  * verilerek kaynak bilgisi korunur.
  */
-const LANDING_HREF = typeof window !== "undefined" ? window.location.href : "";
-const LANDING_REFERRER = typeof document !== "undefined" ? document.referrer : "";
+// Giriş anahtarı gibi gizli değerler ölçüme (Google) ASLA gitmez: `/login-success?token=…` da bir giriş adresidir.
+const LANDING_HREF = typeof window !== "undefined" ? gizliParametreleriAyikla(window.location.href) : "";
+const LANDING_REFERRER = typeof document !== "undefined" ? gizliParametreleriAyikla(document.referrer) : "";
 
 function normalizeMeasurementId(raw: string | undefined): string | null {
   const id = raw?.trim() ?? "";

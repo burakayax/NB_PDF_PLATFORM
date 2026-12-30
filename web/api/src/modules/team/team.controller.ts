@@ -1,7 +1,7 @@
 import { assertDemoMay } from "../demo/demo.guard.js";
 import { withoutInviteToken } from "./invite-proof.js";
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { requireAuth } from "../../middleware/auth.middleware.js";
 import { getClientIp } from "../../middleware/api-security.middleware.js";
 import { prisma } from "../../lib/prisma.js";
@@ -25,7 +25,8 @@ const invitePreviewLimiter = rateLimit({
   limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => getClientIp(req),
+  // IPv6 adresleri ağ bazında gruplanır; tek kişi adres değiştirerek sınırı aşamasın.
+  keyGenerator: (req) => ipKeyGenerator(getClientIp(req)),
   message: { message: "Too many preview requests. Try again later." },
 });
 

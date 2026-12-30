@@ -458,6 +458,7 @@ export async function imzayiUygula(
 
   if (istek.status === "SIGNED") throw new HttpError(409, "Bu belge zaten imzalanmış.");
   if (istek.status === "CANCELLED") throw new HttpError(410, "Bu imza isteği iptal edilmiş.");
+  if (istek.status === "DECLINED") throw new HttpError(410, "Bu imza isteği daha önce reddedilmiş.");
   if (istek.expiresAt < new Date()) throw new HttpError(410, "Bu imza bağlantısının süresi dolmuş.");
 
   // RIZA: açık onay olmadan imza uygulanmaz — hukuki dayanağın temel şartı.

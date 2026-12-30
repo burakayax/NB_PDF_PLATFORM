@@ -76,7 +76,8 @@
     "qs": "^6.16.1",
     "uuid": "^11.1.1",
     "esbuild": "^0.28.2",
-    "mysql2": "3.26.6"
+    "mysql2": "3.26.6",
+    "unzipper": "^0.12.5"
   },
   "optionalDependencies": {
     "ffmpeg-static": "^5.3.0"

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { gizliParametreleriAyikla } from "../hooks/useGAPageTracking";
+import { describe, it, expect, vi } from "vitest";
+import { gizliAdresleriTemizle, gizliParametreleriAyikla } from "../lib/gizliAdres";
 
 /**
  * Canlı testte görüldü: Google ile giriş sonrası kullanıcı
@@ -28,5 +28,30 @@ describe("ölçüm adresinden gizli parametreleri ayıklama", () => {
 
   it("sorgusuz adresi olduğu gibi bırakır", () => {
     expect(gizliParametreleriAyikla("/tools/split-pdf")).toBe("/tools/split-pdf");
+  });
+});
+
+describe("ilk giriş adresi ve hata raporu", () => {
+  it("Google Analytics'in ilk kaydına giriş anahtarı gitmez", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_GA_MEASUREMENT_ID", "G-TEST12345");
+    window.history.replaceState({}, "", "/login-success?token=GIZLIANAHTAR&utm_source=google");
+    const { initializeGA } = await import("../lib/analytics");
+    initializeGA();
+    const kayit = JSON.stringify(window.dataLayer.map((a) => Array.from(a as ArrayLike<unknown>)));
+    expect(kayit).toContain("/login-success");
+    expect(kayit).toContain("utm_source=google");
+    expect(kayit).not.toContain("GIZLIANAHTAR");
+    vi.unstubAllEnvs();
+  });
+
+  it("yönetici girişinin ara anahtarını gizler", () => {
+    expect(gizliParametreleriAyikla("/login-success?pending=ARA&cd=60")).not.toContain("ARA");
+  });
+
+  it("hata raporundaki adreslerden anahtarı siler, diğer yazılara dokunmaz", () => {
+    const t = gizliAdresleriTemizle({ url: "https://x.co/a?token=SIR", headers: { Referer: "/b?code=SIR" }, not: "neden? token=yazı", n: 3 });
+    expect(JSON.stringify(t)).not.toContain("SIR");
+    expect(t).toMatchObject({ not: "neden? token=yazı", n: 3 });
   });
 });

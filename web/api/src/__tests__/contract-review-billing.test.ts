@@ -83,8 +83,9 @@ function mkReq(over: Record<string, unknown> = {}, user: Record<string, unknown>
       consent: { accepted: true, version: "2026-10-02", units: FULL_UNITS },
       ...over,
     },
-    headers: { "user-agent": "TestBrowser/1.0", "x-forwarded-for": "203.0.113.7" },
-    ip: "127.0.0.1",
+    // Başlık uydurma olabilir: kayda güvenilir request.ip geçmeli.
+    headers: { "user-agent": "TestBrowser/1.0", "x-forwarded-for": "198.51.100.99" },
+    ip: "203.0.113.7",
     socket: {},
     params: {},
   } as never;

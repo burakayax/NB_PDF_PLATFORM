@@ -1264,6 +1264,7 @@ export async function updateUserProfile(
 export async function changeUserPassword(
   userId: string,
   input: ChangePasswordInput,
+  suAnkiRefreshToken?: string,
 ) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -1309,6 +1310,8 @@ export async function changeUserPassword(
     data: { passwordHash },
   });
   await prisma.demoAccount.updateMany({ where: { userId }, data: { mustChangePassword: false } });
+  // Şifreyi ele geçiren kişi açık oturumuyla içeride kalmasın: bu cihaz dışındaki tüm oturumlar kapanır.
+  await kapatDigerOturumlar(userId, suAnkiRefreshToken);
 
   authLog.info("security_event", {
     event: "password_changed",

@@ -40,6 +40,10 @@ function applyDataRowStyle(row: Row, isEven: boolean) {
   });
 }
 
+/** Excel, "=" gibi işaretlerle başlayan metni formül sanıp çalıştırabilir; üye adı kullanıcıdan gelir. */
+const csvText = (value: string): string =>
+  `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`;
+
 type TeamData = Awaited<ReturnType<typeof import("./team.service.js").getTeamDashboard>>;
 
 /** `team` zaten istenen tarih aralığına göre hazırlanmış olmalıdır (getTeamDashboard). */
@@ -81,8 +85,8 @@ export function generateCSVReport(team: TeamData): string {
       : "";
 
     return [
-      `"${name}"`,
-      `"${email}"`,
+      csvText(name),
+      csvText(email),
       `"${roleLabels[m.role] ?? m.role}"`,
       `"${statusLabels[m.inviteStatus] ?? m.inviteStatus}"`,
       m.stats.totalOps,
