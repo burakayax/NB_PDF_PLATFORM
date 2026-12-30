@@ -117,9 +117,9 @@ class ParasutProvider(BillingProviderBase):
     def _post(self, path: str, body: dict) -> dict:
         self._ensure_token()
         url = f"{self._base}/{path.lstrip('/')}"
-        logger.info("parasut POST %s request_body=%s", url, body)
+        logger.info("parasut POST %s", url)  # gövde kişisel veri içerir, yazılmaz
         resp = self._session.post(url, json=body, timeout=30)
-        logger.info("parasut POST %s status=%s response_body=%s", url, resp.status_code, resp.text[:2000])
+        logger.info("parasut POST %s status=%s", url, resp.status_code)
         resp.raise_for_status()
         return resp.json()
 

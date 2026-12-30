@@ -29,9 +29,23 @@ SUPPORTED_LOCALES = frozenset(_DEFAULT_BY_LANGUAGE.values()) | {
 
 _XCU = """<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>{locale}</value></prop></item>
+{items}
 </oor:items>
 """
+_LOCALE_ITEM = (
+    '<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse">'
+    "<value>{locale}</value></prop></item>"
+)
+# Yüklenen belge güvenilmez: makro çalışmaz, belgenin gösterdiği dış adres (iç ağ dahil) yüklenmez.
+_SECURITY_ITEMS = "".join(
+    f'<item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="{name}" oor:op="fuse">'
+    f"<value>{value}</value></prop></item>"
+    for name, value in (
+        ("DisableMacrosExecution", "true"),
+        ("MacroSecurityLevel", "3"),
+        ("BlockUntrustedRefererLinks", "true"),
+    )
+)
 
 
 def locale_from_accept_language(header: str | None) -> str:
@@ -58,10 +72,11 @@ def locale_from_accept_language(header: str | None) -> str:
     return DEFAULT_LOCALE
 
 
-def write_locale_profile(profile_dir: str, locale: str) -> None:
-    """Boş (tek kullanımlık) LibreOffice profiline bölge ayarını yazar."""
-    if locale not in SUPPORTED_LOCALES:
-        locale = DEFAULT_LOCALE
+def write_profile(profile_dir: str, locale: str | None = None) -> None:
+    """Boş (tek kullanımlık) LibreOffice profiline güvenlik ayarlarını ve verildiyse bölge ayarını yazar."""
+    items = _SECURITY_ITEMS
+    if locale is not None:
+        items += _LOCALE_ITEM.format(locale=locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE)
     user_dir = Path(profile_dir) / "user"
     user_dir.mkdir(parents=True, exist_ok=True)
-    (user_dir / "registrymodifications.xcu").write_text(_XCU.format(locale=locale), encoding="utf-8")
+    (user_dir / "registrymodifications.xcu").write_text(_XCU.format(items=items), encoding="utf-8")

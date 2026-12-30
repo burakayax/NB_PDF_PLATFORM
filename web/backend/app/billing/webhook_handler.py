@@ -29,7 +29,8 @@ def handle_iyzico_webhook(payload: dict[str, Any], headers: dict[str, Any]) -> d
     try:
         return _process(payload, headers)
     except Exception:
-        logger.exception("webhook: beklenmedik hata — payload=%s", payload)
+        # Alıcının kimlik no, adres ve telefonu kayda yazılmaz; ödeme numarası izlemeye yeter.
+        logger.exception("webhook: beklenmedik hata payment_id=%s", payload.get("paymentId"))
         return {"success": False, "error": "internal_error"}
 
 

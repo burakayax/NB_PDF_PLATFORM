@@ -58,7 +58,7 @@ import {
 } from "./pinterest-boards.config.js";
 import { pinKeywordKey, resolvePinKeywords, suggestPinKeywords } from "./pinterest-keywords.js";
 import { availableReelCover } from "./platforms/reel-cover.js";
-import { isReelUrl } from "./reels.service.js";
+import { assertOwnReelUrl } from "./reels.service.js";
 import { TOOL_REEL_CATALOG } from "./tool-reel-catalog.js";
 import { toolReelGuid } from "./tool-reels.service.js";
 import { clearHistory, listPanelPosts, recentPublishedByPlatform } from "./social.history.js";
@@ -256,6 +256,7 @@ socialRouter.post(
   "/tiktok/share",
   asyncHandler(async (request, response) => {
     const body = tiktokShareSchema.parse(request.body);
+    assertOwnReelUrl(body.videoUrl);
     const secrets = await readAccountSecrets("TIKTOK");
     if (!secrets?.refreshToken) throw new HttpError(400, "TikTok bağlı değil.");
     try {
@@ -583,13 +584,7 @@ socialRouter.post(
   asyncHandler(async (request, response) => {
     const body = pinterestPinSchema.parse(request.body);
     if (!body.imageUrl && !body.videoUrl) throw new HttpError(400, "Pin için görsel ya da video gerekli.");
-    if (body.videoUrl) {
-      // SSRF koruması: sunucu bu adresi indirir; yalnız kendi API'mizin araç videosu kabul edilir.
-      const ours = new URL(env.APP_BASE_URL).origin;
-      if (!isReelUrl(body.videoUrl) || new URL(body.videoUrl).origin !== ours) {
-        throw new HttpError(400, "Video adresi bu sitenin araç videosu olmalı.");
-      }
-    }
+    if (body.videoUrl) assertOwnReelUrl(body.videoUrl);
     const secrets = await readAccountSecrets("PINTEREST");
     if (!secrets?.refreshToken) throw new HttpError(400, "Pinterest bağlı değil.");
     const config = await readSocialConfig();

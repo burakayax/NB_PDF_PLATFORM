@@ -93,7 +93,7 @@ def test_redirect_to_internal_is_rejected(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def build_request(self, *a, **kw): return httpx.Request(*a, headers=kw["headers"])
-        def send(self, req):
+        def send(self, req, **kw):
             return httpx.Response(302, headers={"location": "http://[::ffff:127.0.0.1]/"}, request=req)
 
     monkeypatch.setattr(httpx, "Client", _Sahte)

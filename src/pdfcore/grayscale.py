@@ -577,7 +577,9 @@ def convert_to_grayscale(pdf: pikepdf.Pdf) -> dict:
         nesne = sayfa.obj
         # Sayfa ağacından devralınan kaynaklar sayfaya bağlanır (yeni adlar buraya eklenir).
         dugum, kaynak = nesne, None
-        while dugum is not None and kaynak is None:
+        for _ in range(32):  # bozuk dosyada /Parent kendine dönebilir
+            if dugum is None or kaynak is not None:
+                break
             kaynak = dugum.get("/Resources")
             dugum = dugum.get("/Parent")
         if kaynak is None:

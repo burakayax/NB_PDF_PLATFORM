@@ -106,6 +106,19 @@ def _serialize(job: dict) -> dict:
     }
 
 
+def sweep_finished_jobs(max_age_seconds: float) -> int:
+    """Bitmiş ama indirilmemiş işleri ve geçici klasörlerini (kullanıcı belgeleri) siler."""
+    with _lock:
+        old = [
+            jid for jid, job in _jobs.items()
+            if job.get("finished_at") and _now() - max(float(job["finished_at"]), float(job.get("last_seen") or 0)) > max_age_seconds
+        ]
+        removed = [_jobs.pop(jid) for jid in old]
+    for job in removed:
+        cleanup_path(job["workdir"])
+    return len(removed)
+
+
 def create_merge_job(
     saved_paths: list[Path],
     passwords: dict[str, str],

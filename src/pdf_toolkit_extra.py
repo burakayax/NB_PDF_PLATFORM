@@ -2537,6 +2537,9 @@ def _pptx_to_pdf_impl(pptx_path: str, pdf_path: str) -> bool:
         os.makedirs(os.path.dirname(os.path.abspath(pdf_path)), exist_ok=True)
         # İzole kullanıcı profili: eşzamanlı dönüşümlerde profil kilidini önler.
         profile_dir = tempfile.mkdtemp(prefix="lo_profile_")
+        from src.office_locale import write_profile
+
+        write_profile(profile_dir)
         # İzole çıktı dizini: LibreOffice çıktıyı kaynak basename'iyle üretir →
         # hedef dizindeki aynı isimli mevcut dosyayı ezmesin diye ayrı dizine üretilir.
         conv_dir = tempfile.mkdtemp(prefix="lo_out_")

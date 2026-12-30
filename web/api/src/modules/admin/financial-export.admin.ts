@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { neutralizeFormula } from "../../lib/csv.js";
 import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { logAdminAudit } from "./admin-audit.service.js";
@@ -15,7 +16,7 @@ import { logAdminAudit } from "./admin-audit.service.js";
 type Row = Record<string, string | number | boolean | null>;
 
 const csvCell = (v: unknown): string => {
-  const s = v === null || v === undefined ? "" : String(v);
+  const s = v === null || v === undefined ? "" : typeof v === "string" ? neutralizeFormula(v) : String(v);
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

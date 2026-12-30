@@ -36,6 +36,7 @@ import {
 import { GUEST_LIMIT_BOUNDS, getGuestClosedTools, getGuestLimits, getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
 import { updatePlanConfigAndPropagate } from "../organization/organization.service.js";
 import { getJourneyFunnelSummary } from "./journey/journey.service.js";
+import { neutralizeFormula } from "../../lib/csv.js";
 
 function todayKeyUtc() {
   return new Date().toISOString().slice(0, 10);
@@ -1260,7 +1261,7 @@ export async function buildUsageExportCsv(from: string, to: string): Promise<str
       String(r.postLimitExtraOps),
       String(r.postLimitThrottleCount),
       r.lastFeatureKey ?? "",
-    ].map((c) => `"${String(c).replace(/"/g, '""')}"`);
+    ].map((c) => `"${neutralizeFormula(String(c)).replace(/"/g, '""')}"`);
     lines.push(cells.join(","));
   }
   return lines.join("\n");

@@ -563,6 +563,9 @@ def start_ttl_sweeper() -> None:
                 removed = _sweep_once()
                 if removed:
                     logger.info("result_store: swept %d expired entries", removed)
+                from app.core.jobs import sweep_finished_jobs
+
+                sweep_finished_jobs(RESULT_TTL_SECONDS)
             except Exception:
                 logger.exception("result_store: sweeper iteration failed")
             time.sleep(_SWEEPER_INTERVAL_SECONDS)

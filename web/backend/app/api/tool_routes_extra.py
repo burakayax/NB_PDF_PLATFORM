@@ -98,10 +98,34 @@ def _offline_request_guard(request_url: str) -> bool:
     return request_url.startswith(("data:", "blob:", "about:"))
 
 
+_PAGE_MAX_BYTES = 15 * 1024 * 1024
+_PAGE_MAX_SECONDS = 45.0
+
+
+def _read_limited(resp: Any, deadline: float) -> str:
+    """Yanıt gövdesini parça parça okur: çok büyük ya da hiç bitmeyen sayfa belleği dolduramaz."""
+    import time as _time
+
+    body = bytearray()
+    for chunk in resp.iter_bytes():
+        body += chunk
+        if len(body) > _PAGE_MAX_BYTES:
+            raise HTTPException(status_code=400, detail="Sayfa çok büyük; en fazla 15 MB'lık sayfalar çevrilebilir.")
+        if _time.monotonic() > deadline:
+            raise HTTPException(status_code=400, detail="Sayfa çok yavaş yanıt verdi. Lütfen tekrar deneyin.")
+    try:
+        return bytes(body).decode(resp.encoding or "utf-8", errors="replace")
+    except LookupError:
+        return bytes(body).decode("utf-8", errors="replace")
+
+
 def _fetch_public_page(url: str) -> tuple[str, str]:
     """Sayfayı doğrulanmış IP'den indirir; her yönlendirme yeniden doğrulanır. (html, son_adres)"""
+    import time as _time
+
     import httpx as _httpx
 
+    deadline = _time.monotonic() + _PAGE_MAX_SECONDS
     for _ in range(6):
         ip, parsed = _resolve_ssrf_safe(url)
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
@@ -123,15 +147,19 @@ def _fetch_public_page(url: str) -> tuple[str, str]:
                         f"{parsed.scheme}://{ip_part}:{port}{path_qs}",
                         headers=headers,
                         extensions={"sni_hostname": host},
-                    )
+                    ),
+                    stream=True,
                 )
-            if resp.is_redirect and resp.headers.get("location"):
-                url = urllib.parse.urljoin(url, resp.headers["location"])
-                continue
-            resp.raise_for_status()
+                try:
+                    if resp.is_redirect and resp.headers.get("location"):
+                        url = urllib.parse.urljoin(url, resp.headers["location"])
+                        continue
+                    resp.raise_for_status()
+                    return _read_limited(resp, deadline), url
+                finally:
+                    resp.close()
         except _httpx.HTTPError as exc:
             raise HTTPException(status_code=400, detail="URL içeriği alınamadı.") from exc
-        return resp.text, url
     raise HTTPException(status_code=400, detail="URL çok fazla yönlendirme yapıyor.")
 
 
@@ -1717,12 +1745,13 @@ async def tool_html_to_pdf(
     if not _url_valid:
         source_url = ""
 
+    # Önce oturum ve plan: geçersiz oturumla sunucuya dış adres indirtilemez.
+    decision = await entitlement_check(token, "html-to-pdf")
     # Adres bizim tarafımızda doğrulanır; yönlendirmeler de her adımda yeniden denetlenir.
     pre_fetched_html: str | None = None
     if _url_valid:
         pre_fetched_html, _url_stripped = await run_in_threadpool(_fetch_public_page, _url_stripped)
 
-    decision = await entitlement_check(token, "html-to-pdf")
     workdir = create_workdir()
     try:
         user_id = await saas_current_user_id(token)

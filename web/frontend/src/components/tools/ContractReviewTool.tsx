@@ -881,7 +881,7 @@ function FindingCard({ f, n, isOpen, onToggle, copied, onCopy }: { f: Finding; n
                 {f.legalReferences.map((ref, i) => (
                   <li key={i} className="text-[12.5px] leading-relaxed text-slate-300">
                     <b className="text-white">{ref.law} {ref.article}</b> — {ref.note}
-                    {ref.sourceUrl && <a href={ref.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-flex items-center gap-0.5 text-fuchsia-300 hover:text-fuchsia-200"><ExternalLink className="h-3 w-3" />kaynak</a>}
+                    {safeExternalUrl(ref.sourceUrl) && <a href={safeExternalUrl(ref.sourceUrl)} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-flex items-center gap-0.5 text-fuchsia-300 hover:text-fuchsia-200"><ExternalLink className="h-3 w-3" />kaynak</a>}
                   </li>
                 ))}
               </ul>

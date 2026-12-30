@@ -87,3 +87,20 @@ describe("kanıt kayıtlarındaki IP adresi", () => {
     expect(okuyan).toEqual([]);
   });
 });
+
+describe("yönetim paneli dökümleri", () => {
+  it("formül gibi başlayan metin zararsızlaştırılır, sayı olduğu gibi kalır", async () => {
+    const { toCsv } = await import("../modules/admin/financial-export.admin.js");
+    const satir = toCsv([{ eposta: "=cmd@x.com", tutar: "-12,50", adet: -3 }]).split("\r\n")[1];
+    expect(satir).toBe('\'=cmd@x.com;"-12,50";-3');
+  });
+});
+
+describe("sosyal medyaya video paylaşımı", () => {
+  it("sunucu yalnız kendi sitemizin videosunu indirir", async () => {
+    const { assertOwnReelUrl } = await import("../modules/social/reels.service.js");
+    const { env } = await import("../config/env.js");
+    expect(() => assertOwnReelUrl(`${new URL(env.APP_BASE_URL).origin}/a.mp4`)).not.toThrow();
+    expect(() => assertOwnReelUrl("http://169.254.169.254/a.mp4")).toThrow();
+  });
+});

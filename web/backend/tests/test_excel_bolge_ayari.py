@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from src.office_locale import DEFAULT_LOCALE, SUPPORTED_LOCALES, locale_from_accept_language, write_locale_profile
+from src.office_locale import DEFAULT_LOCALE, SUPPORTED_LOCALES, locale_from_accept_language, write_profile
 
 
 @pytest.mark.parametrize(
@@ -31,9 +31,19 @@ def test_tarayici_basligindan_ayar(header, beklenen):
 def test_baslik_ayar_dosyasina_ham_yazilmaz(tmp_path):
     kotu = "tr</value></prop></item><item>"
     assert locale_from_accept_language(kotu) == DEFAULT_LOCALE
-    write_locale_profile(str(tmp_path), kotu)
+    write_profile(str(tmp_path), kotu)
     metin = (tmp_path / "user" / "registrymodifications.xcu").read_text(encoding="utf-8")
-    assert re.findall(r"<value>(.*?)</value>", metin) == [DEFAULT_LOCALE]
+    assert re.findall(r'ooSetupSystemLocale"[^>]*><value>(.*?)</value>', metin) == [DEFAULT_LOCALE]
+    assert "<item><value>" not in metin and metin.count("ooSetupSystemLocale") == 1
+
+
+def test_her_profilde_makro_ve_dis_baglanti_kapali(tmp_path):
+    """Word/PowerPoint'te bölge ayarı yazılmaz ama güvenlik ayarları her zaman yazılır."""
+    write_profile(str(tmp_path))
+    metin = (tmp_path / "user" / "registrymodifications.xcu").read_text(encoding="utf-8")
+    assert "ooSetupSystemLocale" not in metin
+    for ad in ("DisableMacrosExecution", "BlockUntrustedRefererLinks"):
+        assert re.search(rf'"{ad}"[^>]*><value>true</value>', metin)
 
 
 def test_donen_her_ayar_izin_listesinde():

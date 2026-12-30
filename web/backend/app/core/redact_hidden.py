@@ -168,7 +168,9 @@ def prune_unused_xobjects(pdf: pikepdf.Pdf) -> None:
     for page in pdf.pages:
         res = page.obj.get("/Resources")
         node = page.obj
-        while res is None and "/Parent" in node:  # sayfa ağacından devralınan kaynaklar
+        for _ in range(32):  # sayfa ağacından devralınan kaynaklar (bozuk dosyada /Parent kendine dönebilir)
+            if res is not None or "/Parent" not in node:
+                break
             node = node["/Parent"]
             res = node.get("/Resources")
         if res is not None:

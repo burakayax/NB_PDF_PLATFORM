@@ -70,7 +70,9 @@ class _Sayfa:
 def _donus(kaynak) -> int:
     """Sayfanın görüntülenme dönüşü (/Rotate üst düğümden de miras alınabilir)."""
     dugum = kaynak.obj
-    while dugum is not None:
+    for _ in range(32):  # bozuk dosyada /Parent kendine dönebilir: sonsuz döngüye girme
+        if dugum is None:
+            break
         if "/Rotate" in dugum:
             return int(dugum.Rotate) % 360
         dugum = dugum.get("/Parent")

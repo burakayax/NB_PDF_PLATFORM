@@ -8,6 +8,8 @@
  * HATA YUTULUR: Video yoksa `null` döner; otomasyon carousel/tek görselle devam eder.
  */
 
+import { env } from "../../config/env.js";
+import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { TOOL_REEL_PREFIX, videoUrlFor } from "./tool-reels.service.js";
 import type { FeedItem } from "./social.types.js";
@@ -35,4 +37,11 @@ export async function reelFor(item: Pick<FeedItem, "guid" | "link">): Promise<st
  */
 export function isReelUrl(url: string | null | undefined): url is string {
   return typeof url === "string" && /^https?:\/\/.+\.mp4(\?.*)?$/i.test(url);
+}
+
+/** SSRF koruması: sunucu bu adresi indirir; yalnız kendi API'mizin araç videosu kabul edilir. */
+export function assertOwnReelUrl(url: string): void {
+  if (!isReelUrl(url) || new URL(url).origin !== new URL(env.APP_BASE_URL).origin) {
+    throw new HttpError(400, "Video adresi bu sitenin araç videosu olmalı.");
+  }
 }

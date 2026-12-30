@@ -489,10 +489,9 @@ def _libreoffice_convert_to_pdf(src_path: str, pdf_path: str, number_locale: Opt
     # İzole kullanıcı profili: eşzamanlı dönüşümlerde profil kilidi ("soffice already
     # running") ve konteynerde ilk-çalıştırma sorunlarını önler. Her çağrı ayrı profil.
     profile_dir = tempfile.mkdtemp(prefix="lo_profile_")
-    if number_locale:
-        from src.office_locale import write_locale_profile
+    from src.office_locale import write_profile
 
-        write_locale_profile(profile_dir, number_locale)
+    write_profile(profile_dir, number_locale or None)
     # İzole ÇIKTI dizini: LibreOffice çıktıyı kaynak basename'iyle üretir
     # (ör. in.xlsx → in.pdf). Doğrudan hedef dizine yazarsak aynı isimli mevcut bir
     # dosyayı (ör. kaynak in.pdf) ezebilir. Ayrı dizine üretip sonra taşırız.
