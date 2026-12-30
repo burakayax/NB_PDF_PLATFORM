@@ -1301,6 +1301,13 @@ async def batch_process(
             total_bytes = add_to_upload_total(total_bytes, saved, max_bytes_from_decision(decision))
             sp = str(saved)
 
+            # Tek dosyalık uçlardaki sayfa sınırı toplu işlemde de geçerlidir.
+            if tool_type in ("pdf-to-word", "pdf-to-ppt"):
+                try:
+                    ensure_page_limit(saved, pwd, tool_type)
+                except HTTPException as exc:
+                    raise HTTPException(status_code=exc.status_code, detail=f"«{orig_name}»: {exc.detail}") from exc
+
             def _process_one(sp=sp, orig_name=orig_name, idx=idx) -> tuple[Path, str]:
                 if tool_type == "compress":
                     out_name = format_derived_filename(orig_name, "Sıkıştırılmış", "pdf")
@@ -1315,7 +1322,9 @@ async def batch_process(
                 elif tool_type == "pdf-to-excel":
                     out_name = format_derived_filename(orig_name, "Excel", "xlsx")
                     out_path = workdir / f"{idx:04d}_{out_name}"
-                    engine.pdf_text_to_excel(sp, str(out_path), preserve_tables=True, password=pwd)
+                    engine.pdf_text_to_excel(
+                        sp, str(out_path), preserve_tables=True, password=pwd, ocr_max_pages=_ocr_page_limit(decision),
+                    )
                     return out_path, out_name
                 elif tool_type == "word-to-pdf":
                     out_name = format_derived_filename(orig_name, "PDF", "pdf")

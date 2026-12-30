@@ -513,6 +513,7 @@ async def tool_edit_text(
     # store=1 (PDF Düzenle editörü): günlük hak «PDF'i Hazırla» anında düşer (indirmede değil).
     # İşlem başlamadan ön kontrol; hak BAŞARILI üretimden sonra düşer → hata olursa hak yanmaz.
     _quota_ident: dict[str, Any] | None = None
+    _direct_ident: dict[str, Any] | None = None
     if str(store).strip().lower() in ("1", "true", "yes"):
         _quota_ident = await _editor_quota_identity(request, authorization)
         if not _quota_ident["unlimited"]:
@@ -533,16 +534,14 @@ async def tool_edit_text(
         # Tek kural (indirme yoluyla aynı): yalnız Plus/Pro/Business ve yönetici sınırsız; Başlangıç ve
         # ücretsiz üye günlük hakka tabidir.
         if _demo is None and not (_ident["role"] == "ADMIN" or _ident["plan"] in ("PLUS", "PRO", "BUSINESS")):
-            _key = _edl.user_key(_ident["user_id"])
-            _dec = await consume_editor_download(_key, plan=_ident["plan"])
-            if _dec is None:
-                _ok, _used, _lim = _edl.consume(_key, _edl.STARTER_DAILY_LIMIT if _ident["plan"] == "STARTER" else _edl.FREE_DAILY_LIMIT)
-                _dec = {"allowed": _ok, "used": _used, "limit": _lim, "resetAt": _edl.reset_at_iso(), "guest": False}
-            if not _dec.get("allowed"):
-                return JSONResponse(status_code=429, content={
-                    "error": "daily_limit", "used": _dec.get("used"), "limit": _dec.get("limit"),
-                    "resetAt": _dec.get("resetAt"), "guest": False,
-                })
+            # Hak yalnız BAŞARILI üretimden sonra düşer; burada kalan hak var mı diye bakılır.
+            _direct_ident = {
+                "key": _edl.user_key(_ident["user_id"]), "plan": _ident["plan"], "guest": False,
+                "limit": _edl.STARTER_DAILY_LIMIT if _ident["plan"] == "STARTER" else _edl.FREE_DAILY_LIMIT,
+            }
+            _pk = await _editor_quota_peek(_direct_ident)
+            if not _pk.get("allowed"):
+                return _editor_limit_response(_pk, False)
     workdir = create_workdir()
     try:
         saved = await save_upload(file, workdir, max_bytes=max_bytes_from_decision(decision))
@@ -622,6 +621,10 @@ async def tool_edit_text(
                 quota = {"unlimited": False, "used": _dec.get("used"), "limit": _dec.get("limit"),
                          "resetAt": _dec.get("resetAt"), "guest": _quota_ident["guest"]}
             return JSONResponse({"result_id": handle.result_id, "dl": dl_token, "quota": quota})
+        if _direct_ident:
+            _dec = await _editor_quota_consume(_direct_ident)
+            if not _dec.get("allowed"):  # yarış: ön kontrolden sonra hak doldu
+                return _editor_limit_response(_dec, False)
         return Response(
             content=result_or_bytes,
             media_type="application/pdf",

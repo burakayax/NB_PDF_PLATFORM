@@ -218,7 +218,7 @@ def create_merge_job(
             mem_gate.release(reserved)
             with _lock:
                 st = job.get("status")
-            if st == "cancelled":
+            if st in ("cancelled", "failed"):
                 cleanup_path(workdir_path)
 
     threading.Thread(target=worker, daemon=True).start()
@@ -412,3 +412,22 @@ def cleanup_job(job_id: str) -> None:
     if not job:
         return
     cleanup_path(job["workdir"])
+
+
+def sweep_finished_jobs(ttl_seconds: float) -> int:
+    """Biteli ``ttl_seconds`` geçmiş işleri ve geçici klasörlerini siler; silinen sayıyı döndürür.
+
+    Birleştirme çıktısı yalnız indirilince siliniyordu: indirilmeden kapatılan her işin yüklenen dosyaları ve
+    çıktısı sunucu yeniden başlayana kadar diskte kalıyordu. Çalışan işe dokunulmaz.
+    """
+    limit = _now() - ttl_seconds
+    with _lock:
+        old = [
+            job_id
+            for job_id, job in _jobs.items()
+            if job.get("finished_at")
+            and max(float(job["finished_at"]), float(job.get("last_seen") or 0)) < limit
+        ]
+    for job_id in old:
+        cleanup_job(job_id)
+    return len(old)

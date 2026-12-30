@@ -74,6 +74,7 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }>
 export function TeamMemberCard({ member, accessToken, onRevoke, isOwner, onRoleChange }: Props) {
   const [showTools, setShowTools] = useState(false);
   const [roleLoading, setRoleLoading] = useState(false);
+  const [roleError, setRoleError] = useState(false);
 
   const displayName = member.user
     ? [member.user.firstName, member.user.lastName].filter(Boolean).join(" ") || member.user.email
@@ -98,13 +99,18 @@ export function TeamMemberCard({ member, accessToken, onRevoke, isOwner, onRoleC
     const newRole = member.role === "MANAGER" ? "MEMBER" : "MANAGER";
     setRoleLoading(true);
     try {
-      await fetch(`${getSaasApiBase()}/api/team/members/${member.id}/role`, {
+      const res = await fetch(`${getSaasApiBase()}/api/team/members/${member.id}/role`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ role: newRole }),
       });
+      // Sunucu reddettiyse ekrandaki yetki değişmez; düğme eski hâlinde kalır.
+      if (!res.ok) throw new Error(String(res.status));
+      setRoleError(false);
       onRoleChange?.(member.id, newRole);
+    } catch {
+      setRoleError(true);
     } finally {
       setRoleLoading(false);
     }
@@ -164,6 +170,9 @@ export function TeamMemberCard({ member, accessToken, onRevoke, isOwner, onRoleC
           )}
         </div>
       </div>
+      {roleError && (
+        <p role="alert" className="mt-3 text-xs text-red-400">Yetki değiştirilemedi. Lütfen yeniden deneyin.</p>
+      )}
 
       {member.inviteStatus === "ACCEPTED" && (
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-white/[0.04] pt-4">

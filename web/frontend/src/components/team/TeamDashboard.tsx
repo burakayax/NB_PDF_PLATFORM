@@ -82,6 +82,12 @@ function SkeletonCard() {
   );
 }
 
+/** Sunucunun açıklaması varsa onu, yoksa verilen genel iletiyi döndürür. */
+async function serverMessage(res: Response | null, fallback: string): Promise<string> {
+  const data = (await res?.json().catch(() => null)) as { message?: unknown } | null | undefined;
+  return typeof data?.message === "string" && /\s/.test(data.message) ? data.message : fallback;
+}
+
 export function TeamDashboard({ language: _language, accessToken, isOwner = true, canPurchase = isOwner, currentUserId }: Props) {
   /** Satın alma onayları verilmeden ödeme özeti açılmaz (sunucu onayı şart koşar). */
   const [seatConsentDone, setSeatConsentDone] = useState(false);
@@ -115,7 +121,7 @@ export function TeamDashboard({ language: _language, accessToken, isOwner = true
         headers: { Authorization: `Bearer ${accessToken}` },
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Ekip verisi alınamadı.");
+      if (!res.ok) throw new Error(await serverMessage(res, "Ekip verisi alınamadı."));
       const data: TeamData = await res.json();
       setTeam(data);
     } catch (err) {
@@ -131,11 +137,16 @@ export function TeamDashboard({ language: _language, accessToken, isOwner = true
 
   const handleRevoke = useCallback(
     async (memberId: string) => {
-      await fetch(`${getSaasApiBase()}/api/team/members/${memberId}`, {
+      // Sunucu reddederse "çıkarıldı" DENMEZ: üye hâlâ ekiptedir ve erişimi sürer.
+      const res = await fetch(`${getSaasApiBase()}/api/team/members/${memberId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
         credentials: "include",
-      });
+      }).catch(() => null);
+      if (!res?.ok) {
+        setRevokeInfoMsg(await serverMessage(res, "Üye ekipten çıkarılamadı. Lütfen yeniden deneyin."));
+        return;
+      }
       await fetchDashboard();
       setRevokeInfoMsg(
         "Üye ekipten çıkarıldı ve İşletme erişimi hemen sonlandırıldı (Ücretsiz plana döndü). Koltuk yeniden kullanılabilir; dilersen başka birini davet edebilirsin.",

@@ -1,4 +1,5 @@
 import type { OrgRole, Organization, Plan } from "@prisma/client";
+import { planOrgFields } from "../../lib/org-plan-limits.js";
 import { prisma } from "../../lib/prisma.js";
 import { syncTeamsForOrganization } from "../../lib/team-entitlement.js";
 import crypto from "crypto";
@@ -207,17 +208,19 @@ export async function updatePlanConfigAndPropagate(
     yearlyPriceUsd?: number;
   },
 ): Promise<void> {
+  // Satır ilk kez açılıyorsa verilmeyen alanlar paketin KENDİ sınırlarından gelir (sabit sayı ücretli paketi küçültürdü).
+  const current = await planOrgFields(prisma, plan);
   await prisma.planConfig.upsert({
     where: { plan },
     create: {
       plan,
-      dailyOperationLimit: data.dailyOperationLimit ?? null,
-      monthlyOperationLimit: data.monthlyOperationLimit ?? 50,
-      fileSizeLimitMB: data.fileSizeLimitMB ?? 20,
-      batchLimit: data.batchLimit ?? 0,
-      watermarkEnabled: data.watermarkEnabled ?? false,
-      queuePriority: data.queuePriority ?? "LOW",
-      maxSeats: data.maxSeats ?? 1,
+      dailyOperationLimit: data.dailyOperationLimit !== undefined ? data.dailyOperationLimit : current.dailyOperationLimit,
+      monthlyOperationLimit: data.monthlyOperationLimit ?? current.monthlyOperationLimit,
+      fileSizeLimitMB: data.fileSizeLimitMB ?? current.fileSizeLimitMB,
+      batchLimit: data.batchLimit ?? current.batchLimit,
+      watermarkEnabled: data.watermarkEnabled ?? current.watermarkEnabled,
+      queuePriority: data.queuePriority ?? current.queuePriority,
+      maxSeats: data.maxSeats ?? current.maxSeats,
       monthlyPriceTry: data.monthlyPriceTry ?? 0,
       monthlyPriceUsd: data.monthlyPriceUsd ?? 0,
       yearlyPriceTry: data.yearlyPriceTry ?? 0,
@@ -239,21 +242,13 @@ export async function updatePlanConfigAndPropagate(
 }
 
 export async function applyPlanLimitsToOrg(orgId: string, plan: Plan) {
-  const planConfig = await prisma.planConfig.findUnique({ where: { plan } });
-  if (!planConfig) throw new Error("Plan config not found");
+  const limits = await planOrgFields(prisma, plan);
 
   await prisma.organization.update({
     where: { id: orgId },
     data: {
       plan,
-      // null = günlük sınır yok; undefined yazılırsa eski plandan kalan limit silinmez.
-      dailyOperationLimit: planConfig.dailyOperationLimit ?? null,
-      monthlyOperationLimit: planConfig.monthlyOperationLimit ?? undefined,
-      fileSizeLimitMB: planConfig.fileSizeLimitMB ?? undefined,
-      batchLimit: planConfig.batchLimit,
-      watermarkEnabled: planConfig.watermarkEnabled,
-      queuePriority: planConfig.queuePriority,
-      maxSeats: planConfig.maxSeats,
+      ...limits,
     },
   });
 
@@ -274,8 +269,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export async function applyTemporaryPlan(orgId: string, tempPlan: Plan, days: number) {
   const org = await prisma.organization.findUnique({ where: { id: orgId } });
   if (!org) throw new Error("Organization not found");
-  const planConfig = await prisma.planConfig.findUnique({ where: { plan: tempPlan } });
-  if (!planConfig) throw new Error("Plan config not found");
+  const limits = await planOrgFields(prisma, tempPlan);
 
   const now = Date.now();
   const overrideActive = org.overrideExpiresAt != null && org.overrideExpiresAt.getTime() > now;
@@ -288,13 +282,7 @@ export async function applyTemporaryPlan(orgId: string, tempPlan: Plan, days: nu
     where: { id: orgId },
     data: {
       plan: tempPlan,
-      dailyOperationLimit: planConfig.dailyOperationLimit ?? null,
-      monthlyOperationLimit: planConfig.monthlyOperationLimit ?? undefined,
-      fileSizeLimitMB: planConfig.fileSizeLimitMB ?? undefined,
-      batchLimit: planConfig.batchLimit,
-      watermarkEnabled: planConfig.watermarkEnabled,
-      queuePriority: planConfig.queuePriority,
-      maxSeats: planConfig.maxSeats,
+      ...limits,
       subscriptionStatus: "active",
       basePlan,
       overrideExpiresAt,
@@ -318,22 +306,12 @@ export async function revertExpiredOverride(org: Organization): Promise<Organiza
   if (revertPlan !== "FREE" && org.subscriptionExpiry && org.subscriptionExpiry.getTime() < Date.now()) {
     revertPlan = "FREE"; // base abonelik comp sırasında doldu
   }
-  const planConfig = await prisma.planConfig.findUnique({ where: { plan: revertPlan } });
+  const limits = await planOrgFields(prisma, revertPlan);
   const updated = await prisma.organization.update({
     where: { id: org.id },
     data: {
       plan: revertPlan,
-      ...(planConfig
-        ? {
-            dailyOperationLimit: planConfig.dailyOperationLimit ?? null,
-            monthlyOperationLimit: planConfig.monthlyOperationLimit ?? undefined,
-            fileSizeLimitMB: planConfig.fileSizeLimitMB ?? undefined,
-            batchLimit: planConfig.batchLimit,
-            watermarkEnabled: planConfig.watermarkEnabled,
-            queuePriority: planConfig.queuePriority,
-            maxSeats: planConfig.maxSeats,
-          }
-        : {}),
+      ...limits,
       subscriptionStatus: revertPlan === "FREE" ? "none" : "active",
       basePlan: null,
       overrideExpiresAt: null,

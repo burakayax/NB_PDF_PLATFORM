@@ -34,6 +34,7 @@ import {
   YEARLY_BILLING_PLANS,
 } from "../../lib/plan-catalogue.js";
 import { GUEST_LIMIT_BOUNDS, getGuestClosedTools, getGuestLimits, getPlanDefinitionsResolved, invalidatePlanRuntimeCache } from "../subscription/plan-runtime.js";
+import { planOrgFields } from "../../lib/org-plan-limits.js";
 import { updatePlanConfigAndPropagate } from "../organization/organization.service.js";
 import { getJourneyFunnelSummary } from "./journey/journey.service.js";
 
@@ -290,12 +291,12 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     byTool: guestFunnel30d.toolSuccessByTool,
   };
 
-  const usersByPlan: Record<string, number> = { FREE: 0, PLUS: 0, PRO: 0, BUSINESS: 0 };
+  const usersByPlan: Record<string, number> = { FREE: 0, STARTER: 0, PLUS: 0, PRO: 0, BUSINESS: 0 };
   for (const row of planGroups) {
     usersByPlan[row.plan] = row._count._all;
   }
 
-  const paidUsers = (usersByPlan.PLUS ?? 0) + (usersByPlan.PRO ?? 0) + (usersByPlan.BUSINESS ?? 0);
+  const paidUsers = (usersByPlan.STARTER ?? 0) + (usersByPlan.PLUS ?? 0) + (usersByPlan.PRO ?? 0) + (usersByPlan.BUSINESS ?? 0);
   const freeUsers = usersByPlan.FREE ?? 0;
 
   const mostUsedTOOLS = [...toolGroups]
@@ -475,12 +476,15 @@ export async function listUsersForAdmin(params: {
   // Never show ADMIN accounts in the user list (prevent accidental deletion)
   parts.push({ role: { not: "ADMIN" } });
   if (q?.trim()) {
+    // Canlı veritabanı büyük/küçük harfe duyarlı arar: "burak" yazınca "Burak" da bulunmalı.
+    const term = q.trim();
+    const lower = term.toLocaleLowerCase("tr");
+    const title = lower.replace(/(^|\s)(\S)/g, (_m, gap: string, ch: string) => gap + ch.toLocaleUpperCase("tr"));
+    const variants = [...new Set([term, lower, title, term.toLocaleUpperCase("tr")])];
     parts.push({
       OR: [
-        { email: { contains: q.trim() } },
-        { firstName: { contains: q.trim() } },
-        { lastName: { contains: q.trim() } },
-        { name: { contains: q.trim() } },
+        { email: { contains: term.toLowerCase() } },
+        ...variants.flatMap((v) => [{ firstName: { contains: v } }, { lastName: { contains: v } }, { name: { contains: v } }]),
       ],
     });
   }
@@ -674,32 +678,20 @@ export async function updateUserForAdmin(
   // profil "Pro" görünürken navbar "Ücretsiz" kalır ve kullanıcı Pro haklarını alamaz.
   // Ekip üyelerinde plan ekip aboneliğinden gelir → onların org'unu değiştirme.
   if (data.plan !== undefined && organizationId && !existing.isTeamMember) {
-    const planConfig = await prisma.planConfig.findUnique({ where: { plan: data.plan } });
-    if (planConfig) {
-      const isFree = data.plan === "FREE";
-      await prisma.organization.update({
-        where: { id: organizationId },
-        data: {
-          plan: data.plan,
-          // null = günlük sınır yok; undefined yazılırsa eski plandan kalan limit silinmez.
-          dailyOperationLimit: planConfig.dailyOperationLimit ?? null,
-          monthlyOperationLimit: planConfig.monthlyOperationLimit ?? undefined,
-          fileSizeLimitMB: planConfig.fileSizeLimitMB ?? undefined,
-          batchLimit: planConfig.batchLimit,
-          watermarkEnabled: planConfig.watermarkEnabled,
-          queuePriority: planConfig.queuePriority,
-          maxSeats: planConfig.maxSeats,
-          subscriptionStatus: isFree ? "none" : "active",
-          // Admin hediyesi: uzak bir bitiş tarihi (otomatik düşürme/iyzico yenilemesi yok).
-          subscriptionExpiry: isFree
-            ? null
-            : new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
-          // Kalıcı plan değişimi varsa geçici (süreli) plan tanımını temizle.
-          basePlan: null,
-          overrideExpiresAt: null,
-        },
-      });
-    }
+    const isFree = data.plan === "FREE";
+    await prisma.organization.update({
+      where: { id: organizationId },
+      data: {
+        plan: data.plan,
+        ...(await planOrgFields(prisma, data.plan)),
+        subscriptionStatus: isFree ? "none" : "active",
+        // Admin hediyesi: uzak bir bitiş tarihi (otomatik düşürme/iyzico yenilemesi yok).
+        subscriptionExpiry: isFree ? null : new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
+        // Kalıcı plan değişimi varsa geçici (süreli) plan tanımını temizle.
+        basePlan: null,
+        overrideExpiresAt: null,
+      },
+    });
   }
 
   // Ekip sahibinin planı değiştiyse üyeleri de aynı anda güncellenir.
