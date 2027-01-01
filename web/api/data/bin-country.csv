@@ -1,8 +1,8 @@
 # Kartın ilk 6-8 hanesi (BIN) -> kartı çıkaran bankanın ülkesi. Biçim: BIN,ÜLKE
 # Kaynak: Techbuddie-Solutions/binlist-data (iannuttall + venelinkochev birleşimi), lisans CC BY 4.0.
 # Bu liste topluluk derlemesidir, resmi kayıt değildir; bilinmeyen BIN'ler 'belirlenemedi' sayılır (KDV'li fatura).
-# generated: 2026-11-11T20:05:03.212Z
-# entries: 331718
+# generated: 2027-01-01T14:25:35.613Z
+# entries: 331720
 002102,CN
 002195,CN
 002201,CN
@@ -14858,6 +14858,7 @@
 223295,CO
 223297,PE
 223299,PE
+223300,CN
 223301,AU
 223304,CL
 223306,CL
@@ -253149,6 +253150,7 @@
 579792,US
 579793,US
 579794,US
+57979500,US
 579796,US
 579797,US
 579799,US
