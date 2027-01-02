@@ -1,4 +1,4 @@
-"""Tablolu PDF → Word: logo, renk, yazı tipi, ölçü, birleşik hücre, dikey yazı ve üst/alt bilgi korunur."""
+"""Tablolu PDF → Word: logo, renk, yazı tipi, ölçü, birleşik hücre ve dikey yazı korunur."""
 from __future__ import annotations
 
 import io
@@ -75,20 +75,20 @@ def belge(tmp_path):
     return Document(str(dst))
 
 
-def test_logo_ve_sayfa_no_ust_bilgide(belge):
-    ust = belge.sections[0].header
+def test_yinelenen_bolumler_sayfa_iceriginde_kalir(belge):
     assert len(belge.sections) == 1
-    assert ust._element.xpath(".//w:tbl//a:blip"), "logo üst bilgi tablosunda olmalı"
-    assert any(r.reltype.endswith("/image") for r in ust.part.rels.values())
-    alan = ust._element.xpath(".//w:fldSimple")
-    assert len(alan) == 1 and "PAGE" in alan[0].get(qn("w:instr"))
-    assert "/ 3" in "".join(t.text or "" for t in ust._element.iter(qn("w:t")))
-    assert "KONTROLSUZ KOPYA" in "".join(p.text for p in belge.sections[0].footer.paragraphs)
+    for kisim in (belge.sections[0].header, belge.sections[0].footer):
+        assert kisim.is_linked_to_previous, "üst/alt bilgi oluşturulmamalı"
+    basliklar = belge.tables[::2]
+    assert len(belge.tables) == 6 and len(basliklar) == 3
+    for no, t in enumerate(basliklar, 1):
+        assert t._tbl.xpath(".//a:blip"), "logo başlık tablosunda olmalı"
+        assert [h.text for h in t.rows[0].cells][1:] == ["MEMNUNIYET ANKETI", f"Sayfa {no} / 3"]
+    assert [p.text for p in belge.paragraphs].count("KONTROLSUZ KOPYA") == 3
 
 
 def test_govde_tablosu_olcu_renk_ve_yazi(belge):
-    assert len(belge.tables) == 3, "her sayfanın gövde tablosu bir kez yazılmalı"
-    t = belge.tables[0]
+    t = belge.tables[1]
     en = [int(g.get(qn("w:w"))) / 20 for g in t._tbl.tblGrid.findall(qn("w:gridCol"))]
     assert en == pytest.approx([100, 400], abs=2)
     x = t._tbl.xml
@@ -98,7 +98,7 @@ def test_govde_tablosu_olcu_renk_ve_yazi(belge):
     kosu = {r.text: r for h in t._cells for p in h.paragraphs for r in p.runs}
     assert kosu["Grup"].bold and kosu["Grup"].font.size.pt == 10
     assert str(kosu["Kirmizi"].font.color.rgb) == "FF0000"
-    assert [d.tables[0].cell(0, 1).text for d in [belge]] == ["Govde 7"]
+    assert [x.cell(0, 1).text for x in belge.tables[1::2]] == ["Govde 7", "Govde 14", "Govde 21"]
 
 
 def test_tablonun_yanindaki_yazi_ve_vektor_logo(tmp_path):
@@ -121,20 +121,3 @@ def test_tablonun_yanindaki_yazi_ve_vektor_logo(tmp_path):
     for parca in ("Yandaki not", "GENEL TOPLAM", "6480"):
         assert parca in metin
     assert d.element.body.xpath(".//wp:anchor//a:blip"), "vektör logo resim olarak gelmeli"
-
-
-def test_degisen_sayi_sayfa_numarasi_degilse_govdede_kalir(tmp_path):
-    src, dst = tmp_path / "e.pdf", tmp_path / "e.docx"
-    c = canvas.Canvas(str(src), pagesize=(595, 842))
-    for toplam in ("150", "980"):
-        for y in (780, 810):
-            c.line(50, y, 550, y)
-        for x in (50, 300, 550):
-            c.line(x, 780, x, 810)
-        c.drawString(60, 790, "Sayfa toplami")
-        c.drawString(310, 790, toplam)
-        c.showPage()
-    c.save()
-    assert pdf_to_word(str(src), str(dst))
-    d = Document(str(dst))
-    assert [t.cell(0, 1).text for t in d.tables] == ["150", "980"]

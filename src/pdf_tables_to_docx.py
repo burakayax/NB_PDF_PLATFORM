@@ -5,7 +5,8 @@ tablolar pdfplumber ile bulunur ve PDF'teki ölçüleriyle GERÇEK Word tablosu 
   * sütun genişliği, satır yüksekliği, birleşik hücre, kenarlık kalınlığı/rengi, hücre dolgusu,
   * yazı tipi, punto, kalın/italik, renk, hizalama, dikey yazı,
   * logo ve görseller (vektör çizimler dahil) kendi yerinde,
-  * her sayfada yinelenen üst/alt bölüm Word üst/alt bilgisi olur; sayfa numarası alan olarak yazılır.
+  * her sayfanın içeriği, yinelenen başlık/imza bölümleri dahil, normal sayfa içeriğidir; Word üst/alt
+    bilgisi OLUŞTURULMAZ (kullanıcı kararı: o bölümler doğrudan seçilip düzenlenebilmeli).
 Tüm ölçüler nokta (pt), sayfanın sol üst köşesine göredir.
 """
 
@@ -679,89 +680,10 @@ def _hucre_yazisi(harfler: List[Tuple[Dict[str, Any], Box]], hk: Box, ox: float,
     return {"par": par, "yon": yon, "dikey": dikey}
 
 
-# ── Üst / alt bilgi ───────────────────────────────────────────────────────────
-
-def _blok_parcalari(b: Dict[str, Any]) -> List[List[Any]]:
-    if b["tur"] == "yazi":
-        return b["p"]["p"]
-    return [p for h in b["h"] for par in h["par"] for p in par["p"]]
-
-
-def _imza(b: Dict[str, Any]) -> Tuple:
-    sekil = (b["g"].nr, b["g"].nc) if b["tur"] == "tablo" else ()
-    return (b["tur"], sekil, tuple(re.sub(r"\d+", "#", p[0]) for p in _blok_parcalari(b)))
-
-
-def _yinelenen(sayfalar: List[Dict[str, Any]], sira: int) -> Optional[Dict[str, Any]]:
-    """Her sayfanın baştan (sira≥0) ya da sondan (sira<0) aynı sıradaki bloğu ortaksa ilkini döndürür.
-
-    Sayfadan sayfaya değişen sayılar yalnızca sayfa numarası olabilir; o yerler `no` kümesine yazılır.
-    """
-    try:
-        bl = [s["bloklar"][sira] for s in sayfalar]
-    except IndexError:
-        return None
-    ilk, imza = bl[0], _imza(bl[0])
-    if any(abs(b["ust"] - ilk["ust"]) > 2 or abs(b["alt"] - ilk["alt"]) > 2 or _imza(b) != imza for b in bl):
-        return None
-    if not any(p[0].strip() for p in _blok_parcalari(ilk)):
-        return None
-    sayilar = [[re.findall(r"\d+", p[0]) for p in _blok_parcalari(b)] for b in bl]
-    alanlar = set()
-    basla = ilk.get("basla")
-    for pi in range(len(sayilar[0])):
-        for ni in range(len(sayilar[0][pi])):
-            d = [s[pi][ni] for s in sayilar]
-            if len(set(d)) == 1:
-                continue
-            ilk_no = int(d[0])
-            if ilk_no > 100_000 or any(int(v) != ilk_no + i or v != str(int(v)) for i, v in enumerate(d)):
-                return None
-            if basla not in (None, ilk_no):
-                return None
-            basla = ilk_no
-            alanlar.add((pi, ni))
-    return {**ilk, "no": alanlar, "basla": basla}
-
-
-def _ust_alt_ayir(sayfalar: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Ortak üst/alt blokları ve her sayfada aynı duran resimleri gövdeden çıkarır."""
-    if len(sayfalar) < 2:
-        return [], [], []
-    W, H = sayfalar[0]["w"], sayfalar[0]["h"]
-    if any(abs(s["w"] - W) > 2 or abs(s["h"] - H) > 2 for s in sayfalar):
-        return [], [], []
-    ust: List[Dict[str, Any]] = []
-    while (b := _yinelenen(sayfalar, len(ust))) and b["alt"] < 0.3 * H:
-        ust.append(b)
-    for s in sayfalar:
-        s["bloklar"] = s["bloklar"][len(ust):]
-    alt: List[Dict[str, Any]] = []
-    while (b := _yinelenen(sayfalar, -1 - len(alt))) and b["ust"] > 0.7 * H:
-        alt.insert(0, b)
-    if alt:
-        for s in sayfalar:
-            s["bloklar"] = s["bloklar"][:-len(alt)]
-    # Sayfa numarası başlangıcı tek olmalı
-    no = {b["basla"] for b in ust + alt if b["basla"] is not None}
-    if len(no) > 1:
-        for b in ust + alt:
-            b["no"] = b["no"] if b["basla"] == min(no) else set()
-
-    def anahtar(r: Dict[str, Any]) -> Tuple:
-        return (tuple(round(v) for v in r["k"]), r["veri"])
-
-    ortak = set.intersection(*[{anahtar(r) for r in s["resimler"]} for s in sayfalar])
-    sabit = [r for r in sayfalar[0]["resimler"] if anahtar(r) in ortak]
-    for s in sayfalar:
-        s["resimler"] = [r for r in s["resimler"] if anahtar(r) not in ortak]
-    return ust, alt, sabit
-
-
 # ── Word yazımı ───────────────────────────────────────────────────────────────
 
 class _Yazar:
-    """Bir Word parçasına (gövde, üst bilgi, alt bilgi) XML üretir."""
+    """Belge gövdesine XML üretir."""
 
     resim_no = 0  # belge genelinde tekil çizim kimliği
 
@@ -780,28 +702,20 @@ class _Yazar:
             + f'<w:sz w:val="{int(boy * 2)}"/><w:szCs w:val="{int(boy * 2)}"/></w:rPr>'
         )
 
-    def _kosular(self, parcalar: List[List[Any]], sayac: List[int], alanlar: set) -> str:
+    def _kosular(self, parcalar: List[List[Any]]) -> str:
         out = []
         for metin, stil, sekme in parcalar:
             rpr = self._rpr(stil)
             if sekme is not None:
                 out.append(f"<w:r>{rpr}<w:tab/></w:r>")
-            konum = ni = 0
-            for m in re.finditer(r"\d+", metin):
-                if (sayac[0], ni) in alanlar:
-                    out.append(self._metin(metin[konum:m.start()], rpr))
-                    out.append(f'<w:fldSimple w:instr=" PAGE ">{self._metin(m.group(), rpr)}</w:fldSimple>')
-                    konum = m.end()
-                ni += 1
-            out.append(self._metin(metin[konum:], rpr))
-            sayac[0] += 1
+            out.append(self._metin(metin, rpr))
         return "".join(out)
 
     @staticmethod
     def _metin(t: str, rpr: str) -> str:
         return f'<w:r>{rpr}<w:t xml:space="preserve">{escape(t)}</w:t></w:r>' if t else ""
 
-    def _paragraf(self, p: Dict[str, Any], once: float, kayma: float, sag: float, sayac: List[int], alanlar: set) -> str:
+    def _paragraf(self, p: Dict[str, Any], once: float, kayma: float, sag: float) -> str:
         sekme = "".join(f'<w:tab w:val="left" w:pos="{_tw(x[2] - kayma)}"/>' for x in p["p"] if x[2] is not None)
         ilk = p["ilk"]
         girinti = f' w:{"firstLine" if ilk > 0 else "hanging"}="{_tw(abs(ilk))}"' if abs(ilk) > 0.5 else ""
@@ -809,7 +723,7 @@ class _Yazar:
             "<w:p><w:pPr>" + (f"<w:tabs>{sekme}</w:tabs>" if sekme else "")
             + f'<w:spacing w:before="{_tw(once)}" w:after="0" w:line="{max(20, _tw(p["lh"]))}" w:lineRule="exact"/>'
             + f'<w:ind w:left="{_tw(p["sol"] - kayma)}" w:right="{_tw(sag)}"{girinti}/>'
-            + f'<w:jc w:val="{p["hiza"]}"/></w:pPr>{self._kosular(p["p"], sayac, alanlar)}</w:p>'
+            + f'<w:jc w:val="{p["hiza"]}"/></w:pPr>{self._kosular(p["p"])}</w:p>'
         )
 
     def _cizim(self, r: Dict[str, Any], capali: bool) -> str:
@@ -847,14 +761,13 @@ class _Yazar:
         self.son_tablo = False
 
     def _tablo(self, b: Dict[str, Any]) -> None:
-        g, sayac, alanlar = b["g"], [0], b.get("no") or set()
-        # Koşu sırası (sayfa numarası alanı için) hücre listesine göredir; satır satır yazmadan önce hazırlanır.
+        g = b["g"]
         icerik: List[str] = []
         for h in b["h"]:
             r0, c0, r1, c1 = h["yer"]
             hk = (g.xs[c0], g.ys[r0], g.xs[c1], g.ys[r1])
             if h["par"]:
-                icerik.append("".join(self._paragraf(p, p["once"], 0.0, p["sag"], sayac, alanlar) for p in h["par"]))
+                icerik.append("".join(self._paragraf(p, p["once"], 0.0, p["sag"]) for p in h["par"]))
             elif h["resim"]:
                 k = h["resim"]["k"]
                 icerik.append(
@@ -917,15 +830,15 @@ class _Yazar:
             else:
                 p = b["p"]
                 self.xml.append(self._paragraf(p, max(0.0, ara), 0.0 if p["hiza"] == "center" else self.sol,
-                                               max(0.0, p["sag"] - (self.sayfa_eni - self.sag)), [0], b.get("no") or set())
-                                if p["hiza"] != "center" else self._ortali(p, max(0.0, ara), b.get("no") or set()))
+                                               max(0.0, p["sag"] - (self.sayfa_eni - self.sag)))
+                                if p["hiza"] != "center" else self._ortali(p, max(0.0, ara)))
                 self.son_tablo = False
             y = max(y, b["alt"])
         return y
 
-    def _ortali(self, p: Dict[str, Any], once: float, alanlar: set) -> str:
+    def _ortali(self, p: Dict[str, Any], once: float) -> str:
         # Sayfa ortasına göre ortalanır; kenar boşlukları eşit değilse girintiyle dengelenir.
-        return self._paragraf({**p, "sol": -self.sol, "ilk": 0.0}, once, 0.0, self.sag - self.sayfa_eni, [0], alanlar)
+        return self._paragraf({**p, "sol": -self.sol, "ilk": 0.0}, once, 0.0, self.sag - self.sayfa_eni)
 
     sayfa_eni = 595.0
     oran = 1.0  # satır yüksekliği çarpanı (yalnız ağzına kadar dolu sayfada 1'in biraz altı)
@@ -981,7 +894,6 @@ def tables_pdf_to_docx(
     if not any(s["bloklar"] for s in sayfalar):
         return False
 
-    ust, alt, sabit = _ust_alt_ayir(sayfalar)
     dw = Document()
     st = dw.styles["Normal"]
     st.paragraph_format.space_after = st.paragraph_format.space_before = Pt(0)
@@ -1008,39 +920,18 @@ def tables_pdf_to_docx(
     for bi, bolum in enumerate(bolumler):
         W, H = bolum[0]["w"], bolum[0]["h"]
         sec = dw.sections[0] if bi == 0 else dw.add_section()
-        sol, sag = x_araligi([b for s in bolum for b in s["bloklar"]] + ust + alt, W)
+        sol, sag = x_araligi([b for s in bolum for b in s["bloklar"]], W)
         baslar = [s["bloklar"][0]["ust"] for s in bolum if s["bloklar"]]
         # ilk boşluk paragrafı en az 1 pt yer tutar
         tepe = max(0.0, min(baslar + [H / 4]) - 1.0)
-        if ust:
-            tepe = max(tepe, ust[-1]["alt"] + 1.0) if baslar else ust[-1]["alt"] + 1.0
-        else:
-            tepe = min(tepe, 56.0)
+        tepe = min(tepe, 56.0)
+        dip = max([b["alt"] for s in bolum for b in s["bloklar"]] + [0.0])
         sec.page_width, sec.page_height = Pt(W), Pt(H)
         sec.orientation = WD_ORIENT.LANDSCAPE if W > H else WD_ORIENT.PORTRAIT
         sec.left_margin, sec.right_margin, sec.top_margin = Pt(sol), Pt(W - sag), Pt(tepe)
-        sec.bottom_margin = Pt(max(10.0, H - alt[0]["ust"])) if alt else Pt(10)
-        sec.header_distance = Pt(max(0.0, ust[0]["ust"] - 1.0)) if ust else Pt(0)
-        sec.footer_distance = Pt(max(0.0, H - alt[-1]["alt"] - 2.0)) if alt else Pt(0)
-
-        if ust or alt or sabit:  # yalnız tek bölümlü belgede dolu olur
-            for kisim, bl, resimler in ((sec.header, ust, sabit), (sec.footer, alt, [])):
-                if not bl and not resimler:
-                    continue
-                kisim.is_linked_to_previous = False
-                for p in list(kisim._element):
-                    kisim._element.remove(p)
-                y = _Yazar(kisim.part, sol, sag)
-                y.sayfa_eni = W
-                if resimler:
-                    y.bosluk(1.0, resimler=resimler)
-                y.bloklar(bl, bl[0]["ust"] if bl else 0.0)
-                _doldur(kisim._element, y)
-            no = next((b["basla"] for b in ust + alt if b["basla"] is not None), None)
-            if no not in (None, 1):
-                pg = OxmlElement("w:pgNumType")
-                pg.set(qn("w:start"), str(no))
-                sec._sectPr.find(qn("w:pgMar")).addnext(pg)
+        # en alttaki yazının altında birkaç punto pay kalsın ki sayfa taşmasın
+        sec.bottom_margin = Pt(min(10.0, max(0.0, H - dip - 9.0)))
+        sec.header_distance = sec.footer_distance = Pt(0)
 
         y = _Yazar(dw.part, sol, sag)
         y.sayfa_eni = W
