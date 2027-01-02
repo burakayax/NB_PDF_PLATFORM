@@ -14,6 +14,7 @@ Tüm ölçüler nokta (pt), sayfanın sol üst köşesine göredir.
 from __future__ import annotations
 
 import io
+import math
 import os
 import re
 from bisect import bisect_right
@@ -24,11 +25,14 @@ from xml.sax.saxutils import escape, quoteattr
 from src.pdf_to_docx_digital import _clean_font_name
 
 Box = Tuple[float, float, float, float]
+_HarfListesi = List[Tuple[Dict[str, Any], Box]]  # (pdfplumber harfi, görünen kutusu)
 
 _NS = (
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
     'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
     'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+    'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+    'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" '
     'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
     'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
 )
@@ -100,7 +104,7 @@ class _Harf:
 
 
 class _Satir:
-    __slots__ = ("parcalar", "x0", "x1", "taban", "boy", "bosluk", "ilk_kelime")
+    __slots__ = ("parcalar", "x0", "x1", "taban", "boy", "bosluk", "ilk_kelime", "esneme", "harf", "aralar")
 
     def __init__(self, harfler: List[_Harf]) -> None:
         self.x0, self.x1 = harfler[0].x0, harfler[-1].x1
@@ -109,6 +113,7 @@ class _Satir:
         # parça: [metin, stil, sekme_x]; sekme_x → bu parçadan önce o konuma sekme
         self.parcalar: List[List[Any]] = []
         araliklar: List[float] = []
+        self.aralar: List[float] = []
         onceki: Optional[_Harf] = None
         bosluk_var = False
         ilk_son: Optional[float] = None
@@ -122,8 +127,10 @@ class _Satir:
                 isaret = len(self.parcalar) == 1 and _MADDE.fullmatch(self.parcalar[0][0]) and ara > 0.5 * h.boy
                 if isaret or ara > 2.5 * max(h.boy, onceki.boy):
                     sekme = h.x0
+                    self.aralar.append(ara)
                 elif bosluk_var or ara > 0.18 * h.boy:
                     araliklar.append(ara / max(1.0, h.boy))
+                    self.aralar.append(ara)
                     self.parcalar[-1][0] += " "
                 if ilk_son is None and (sekme is not None or bosluk_var or ara > 0.18 * h.boy):
                     ilk_son = onceki.x1
@@ -132,12 +139,31 @@ class _Satir:
             else:
                 self.parcalar.append([h.t, h.stil, sekme])
             onceki, bosluk_var = h, False
+        dogal = sorted(h.x1 - h.x0 for h in harfler if h.t == " " and h.x1 > h.x0)
+        # esneme: satırın iki yana yaslanırken kazandığı en (pt); eksi/sıfıra yakınsa satır ağzına kadar doludur
+        self.esneme = (sum(araliklar) * self.boy - len(araliklar) * (dogal[len(dogal) // 2] if dogal else 0.27 * self.boy))
+        self.harf = sum(len(p[0]) for p in self.parcalar)
         self.bosluk = sum(araliklar) / len(araliklar) if araliklar else 0.0
         self.ilk_kelime = (ilk_son if ilk_son is not None else self.x1) - self.x0
 
     @property
     def sekmeli(self) -> bool:
         return any(p[2] is not None for p in self.parcalar)
+
+    def sekmeyi_kaldir(self) -> None:
+        """İki yana yaslandığı için açılmış satır: aralıklar sekme değil, esnemiş boşluktur."""
+        yeni: List[List[Any]] = []
+        for m, st, sek in self.parcalar:
+            if sek is not None and yeni:
+                yeni[-1][0] += " "
+            if yeni and yeni[-1][1] == st:
+                yeni[-1][0] += m
+            else:
+                yeni.append([m, st, None])
+        self.parcalar = yeni
+        self.bosluk = sum(self.aralar) / len(self.aralar) / self.boy
+        self.esneme = sum(self.aralar) - 0.28 * self.boy * len(self.aralar)
+        self.ilk_kelime = min(self.ilk_kelime, self.x1 - self.x0)
 
     @property
     def madde(self) -> bool:
@@ -171,8 +197,11 @@ def _satirlar(harfler: List[_Harf]) -> List[_Satir]:
     return out
 
 
-def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List[Dict[str, Any]]:
-    """Satırları paragraflara toplar. Kendiliğinden alta kaymış satırlar tek paragrafta birleşir."""
+def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False, kol: float = 0.0) -> List[Dict[str, Any]]:
+    """Satırları paragraflara toplar. Kendiliğinden alta kaymış satırlar tek paragrafta birleşir.
+
+    en: metin alanının eni (sayfada sayfa eni). kol: yazı dar bir sütundaysa sütunun eni.
+    """
     if not satirlar:
         return []
     sag_uc = max(s.x1 for s in satirlar)
@@ -183,6 +212,9 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List
         if g:
             o = g[-1]
             adim = s.taban - o.taban
+            if (s.sekmeli and not o.sekmeli and abs(s.x0 - o.x0) < 1 and abs(s.x1 - o.x1) < 1 and len(o.aralar) > 2
+                    and max(s.aralar) - min(s.aralar) < 1.5 and adim < 1.7 * s.boy):
+                s.sekmeyi_kaldir()
             ayni = (
                 abs(s.boy - o.boy) < 0.6 and 0.7 * s.boy < adim < 1.7 * s.boy
                 and s.x0 < o.x1 and o.x0 < s.x1
@@ -191,7 +223,7 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List
                 and not s.sekmeli
                 and (not o.sekmeli or (o.madde and len(g) == 1 and abs(s.x0 - (o.parcalar[1][2] or 0)) < 3.0))
                 and s.ilk_kelime + 0.3 * s.boy > sinir - o.x1
-                and (not sayfa or o.x1 - o.x0 > 0.45 * en)
+                and (not sayfa or o.x1 - o.x0 > 0.45 * (kol or en))
             )
             if ayni:
                 g.append(s)
@@ -215,8 +247,12 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List
         hiza, sol, sag, ilk = "left", x0, 0.0, 0.0
         # Hücreyi dolduran tek satır da tesadüfen ortada görünür → belirgin kenar payı aranır.
         ortali = all(abs((s.x0 + s.x1) / 2 - en / 2) < 2.0 for s in g) and (
-            x0 > max(8.0, 0.1 * en) or any(s.x0 - x0 > 8.0 for s in g))
-        if ortali and not any(s.sekmeli for s in g):
+            any(s.x0 - x0 > 8.0 for s in g) if len(g) > 1 else x0 > max(8.0, 0.1 * en))
+        kendi_orta = len(g) > 1 and any(s.x0 - x0 > 8.0 for s in g) and all(
+            abs((s.x0 + s.x1) - (x0 + x1)) < 2.5 for s in g)
+        if kendi_orta and not ortali:
+            hiza, sol, sag = "center", max(0.0, x0 - 2.0), max(0.0, en - x1 - 2.0)
+        elif ortali and not any(s.sekmeli for s in g):
             hiza, sol = "center", 0.0
         elif not sayfa and len(g) == 1 and en - x1 < 0.35 * x0 and en - x1 < 12 and x0 > 12:
             hiza, sol, sag = "right", 0.0, max(0.0, en - x1)
@@ -224,26 +260,28 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List
             if len(g) > 2 or g[0].x0 < g[1].x0 - 1 or g[0].x0 > g[1].x0 + 1:
                 devam = min(s.x0 for s in g[1:])
                 sol, ilk = devam, g[0].x0 - devam
-            son = g[-1].bosluk or 0.32
-            bosluklar = [s.bosluk for s in g[:-1]]
-            if all(abs(s.x1 - x1) < 1.5 for s in g[:-1]) and (
-                len(g) > 3 or min(bosluklar) > 1.12 * min(son, 0.36) or (len(g) > 2 and max(bosluklar) > 1.12 * min(son, 0.36))
-            ):
+            if all(abs(s.x1 - x1) < 1.5 for s in g[:-1]) and (len(g) > 3 or max(s.esneme for s in g[:-1]) > 2.0):
                 hiza = "both"
             # Sağ sınır: sıradaki sözcüğün sığmayacağı en geniş yer (sıkıştırılmış satır erken kırılmasın).
             serbest = min(a.x1 + b.ilk_kelime for a, b in zip(g, g[1:], strict=False))
             sag = max(0.0, en - (x1 + 0.3 if hiza == "both" else max(x1 + 1.5, serbest)))
         parcalar: List[List[Any]] = []
-        for s in g:
+        for si, s in enumerate(g):
+            sik = 0
+            if hiza == "both" and si < len(g) - 1 and s.esneme < 1.5:
+                # Ağzına kadar dolu satırın son sözcüğü Word'de alta kaymasın: harf arası gözle
+                # seçilmeyecek kadar (en çok 0,2 pt) kısılır.
+                sik = min(4, math.ceil((1.5 - s.esneme) / (0.05 * max(1, s.harf))))
             if parcalar:
                 parcalar[-1][0] += " "
             for m, st, sek in s.parcalar:
+                st = (*st, sik)
                 if parcalar and sek is None and parcalar[-1][1] == st:
                     parcalar[-1][0] += m
                 else:
                     parcalar.append([m, st, sek])
         out.append({
-            "p": parcalar, "x0": x0, "x1": x1, "tek": len(g) == 1, "hiza": hiza, "sol": sol, "sag": sag, "ilk": ilk, "lh": lh,
+            "p": parcalar, "x0": x0, "x1": x1, "tek": len(g) == 1, "hiza": hiza, "sayfa_orta": ortali, "sol": sol, "sag": sag, "ilk": ilk, "lh": lh,
             "ust": g[0].taban - 0.8 * lh, "alt": g[-1].taban + 0.2 * lh,
         })
     return out
@@ -261,7 +299,7 @@ class _Kenarlar:
         if b - a > 0.5 and renk:
             self.kova[(yon, int(konum // 4))].append((konum, a, b, min(4.0, kalin or 0.5), renk))
 
-    def bul(self, yon: str, konum: float, a: float, b: float) -> Optional[Tuple[float, str]]:
+    def bul(self, yon: str, konum: float, a: float, b: float) -> Optional[Tuple[float, str, bool]]:
         k = int(konum // 4)
         uygun = [
             s for i in (k - 1, k, k + 1) for s in self.kova.get((yon, i), ())
@@ -277,7 +315,13 @@ class _Kenarlar:
             return None
         genis = [s for s in uygun if min(b, s[2]) - max(a, s[1]) > 0.5 * min(b - a, s[2] - s[1])] or uygun
         kalin = max(s[0] + s[3] / 2 for s in genis) - min(s[0] - s[3] / 2 for s in genis)
-        return min(4.5, max(0.25, kalin)), max(genis, key=lambda s: s[2] - s[1])[4]
+        # çift çizgi: arada boşluk bırakan iki ince çizgi
+        uc = sorted((s[0] - s[3] / 2, s[0] + s[3] / 2) for s in genis)
+        dolu_son, cift = uc[0][1], False
+        for a, b2 in uc[1:]:
+            cift = cift or a - dolu_son > 0.25
+            dolu_son = max(dolu_son, b2)
+        return min(4.5, max(0.25, kalin)), max(genis, key=lambda s: s[2] - s[1])[4], cift
 
 
 def _nesne_kutusu(o: Dict[str, Any], ox: float, oy: float) -> Box:
@@ -533,52 +577,54 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
                 continue
         tablolar.append((b, hs))
     tablolar.sort(key=lambda t: t[0][1])
-    gruplar: List[List[Any]] = []  # [ust, alt, hücreler]
-    for b, hs in tablolar:
-        if gruplar and b[1] < gruplar[-1][1] - 2.0:
-            gruplar[-1][1] = max(gruplar[-1][1], b[3])
-            gruplar[-1][2].extend(hs)
-        else:
-            gruplar.append([b[1], b[3], list(hs)])
 
-    # 2) Harfler: tabloya düşenler ve düşmeyenler
+    # 2) Kaplar: sayfanın kendisi + yan yana sütunların her biri. Tablo ve yazı kendi kabında dizilir.
+    kaplar, bant_listesi = _kaplara_ayir(harfler, tablolar, W)
+    hucre_harf: Dict[Tuple[int, int], _HarfListesi] = defaultdict(list)
     izgaralar: List[_Izgara] = []
-    for ust, alt, hs in gruplar:
-        sol, sag = min(h[0] for h in hs), max(h[2] for h in hs)
-        # Tablonun YANINDAKİ yazı kaybolmasın: ızgara o yöne kenarlıksız sütunla genişler.
-        yan = [k for k in yazi_kutulari if ust < (k[1] + k[3]) / 2 < alt]
-        ek = []
-        if any((k[0] + k[2]) / 2 < sol for k in yan):
-            ek.append(max(0.0, min(k[0] for k in yan) - 2.0))
-        if any((k[0] + k[2]) / 2 > sag for k in yan):
-            ek.append(min(W, max(k[2] for k in yan) + 2.0))
-        izgaralar.append(_Izgara(hs, ek))
-
-    hucre_harf: Dict[Tuple[int, int], List[Tuple[Dict[str, Any], Box]]] = defaultdict(list)
-    serbest: Dict[int, List[Tuple[Dict[str, Any], Box]]] = defaultdict(list)
-    ustler = [g.kutu[1] for g in izgaralar]
-    for ch, k in harfler:
-        ym = (k[1] + k[3]) / 2
-        gi = bisect_right(ustler, ym) - 1
-        if gi >= 0 and ym < izgaralar[gi].kutu[3]:
-            hucre_harf[(gi, izgaralar[gi].bul((k[0] + k[2]) / 2, ym))].append((ch, k))
-        else:
+    for kap in kaplar:
+        gruplar: List[List[Any]] = []  # [ust, alt, hücreler]
+        for b, hs in kap["tablolar"]:
+            if gruplar and b[1] < gruplar[-1][1] - 2.0:
+                gruplar[-1][1] = max(gruplar[-1][1], b[3])
+                gruplar[-1][2].extend(hs)
+            else:
+                gruplar.append([b[1], b[3], list(hs)])
+        gor = [k for ch, k in kap["harfler"] if ch["text"].strip()]
+        kap["izgara"] = []
+        for ust, alt, hs in gruplar:
+            sol, sag = min(h[0] for h in hs), max(h[2] for h in hs)
+            # Tablonun YANINDAKİ yazı kaybolmasın: ızgara o yöne kenarlıksız sütunla genişler.
+            yan = [k for k in gor if ust < (k[1] + k[3]) / 2 < alt]
+            ek = []
+            if any((k[0] + k[2]) / 2 < sol for k in yan):
+                ek.append(max(0.0, min(k[0] for k in yan) - 2.0))
+            if any((k[0] + k[2]) / 2 > sag for k in yan):
+                ek.append(min(W, max(k[2] for k in yan) + 2.0))
+            kap["izgara"].append(len(izgaralar))
+            izgaralar.append(_Izgara(hs, ek))
+        kap["serbest"] = defaultdict(list)
+        ustler = [izgaralar[gi].kutu[1] for gi in kap["izgara"]]
+        for ch, k in kap["harfler"]:
+            ym = (k[1] + k[3]) / 2
+            sira = bisect_right(ustler, ym) - 1
+            gi = kap["izgara"][sira] if sira >= 0 else -1
+            if gi >= 0 and ym < izgaralar[gi].kutu[3]:
+                hucre_harf[(gi, izgaralar[gi].bul((k[0] + k[2]) / 2, ym))].append((ch, k))
+                continue
             m = ch.get("matrix") or (1, 0, 0, 1, 0, 0)
             if abs(m[1]) > 0.05 * abs(m[0]):
                 if ch["text"].strip():
                     egik.append(k)
             else:
-                serbest[gi].append((ch, k))
+                kap["serbest"][sira].append((ch, k))
     cizim += egik
-    bantlar: Dict[int, Any] = {}
-    for gi, hl in serbest.items():
-        bantlar[gi] = _bantlar(hl)
     resimci.korunan = egik
 
     # 3) Çizimler: kenarlık mı, hücre dolgusu mu, yoksa resim mi (vektör logo, onay kutusu, şerit)
     kenar = _Kenarlar()
     dolgular: List[Tuple[Box, str]] = []
-    serit: List[Box] = []
+    serit: List[Dict[str, Any]] = []  # serbest çizgi ve boş çerçeveler: Word şekli olarak çizilir
 
     def tabloda(b: Box) -> Optional[_Izgara]:
         for g in izgaralar:
@@ -612,7 +658,15 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
                 if hi in g.bos and (uzak > 3.0 or kisa):
                     g = None
             if g is None and renk != "FFFFFF":
-                serit.append((b[0] - 0.7, b[1] - 0.7, b[2] + 0.7, b[3] + 0.7))
+                
+                kal = max(0.25, kalin if cizgi else min(en, boy))
+                if boy <= en:
+                    yc = (b[1] + b[3]) / 2
+                    kk2 = (b[0], yc - kal / 2, b[2], yc + kal / 2)
+                else:
+                    xc = (b[0] + b[2]) / 2
+                    kk2 = (xc - kal / 2, b[1], xc + kal / 2, b[3])
+                serit.append({"k": kk2, "renk": renk, "on": False})
             continue
         if egri:
             if (dolu and dolu != "FFFFFF") or cizgi:
@@ -631,11 +685,10 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
                     continue
             if dolu:
                 dolgular.append((b, dolu))
-        elif (dolu and dolu != "FFFFFF") or (cizgi and en < 40 and boy < 40):
+        elif dolu and dolu != "FFFFFF":
             cizim.append(b)
         elif cizgi:  # içi boş çerçeve: yalnız dört kenarı
-            serit += [(b[0] - 1, b[1] - 1, b[2] + 1, b[1] + 1), (b[0] - 1, b[3] - 1, b[2] + 1, b[3] + 1),
-                      (b[0] - 1, b[1] - 1, b[0] + 1, b[3] + 1), (b[2] - 1, b[1] - 1, b[2] + 1, b[3] + 1)]
+            serit.append({"k": b, "renk": cizgi, "cerceve": kalin, "on": False})
 
     gorsel_dpi: List[Tuple[Box, float]] = []
     for im in page.images:
@@ -648,11 +701,12 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
         cizim.append(b)
 
     bolgeler = _kumele(cizim, W, H)
-    if len(serit) > 60:  # çok sayıda serbest çizgi: tek tek resim yerine bölge
-        serit = _kumele(serit, W, H)
-    serit = [x for x in serit if not any(_icinde(x, b, 2.0) for b in bolgeler)]  # çizimin kendi çizgileri
+    serit = [x for x in serit if not any(_icinde(x["k"], b, 2.0) for b in bolgeler)]  # çizimin kendi çizgileri
+    if len(serit) > 300:  # teknik çizim gibi: tek tek şekil yerine resim
+        bolgeler += _kumele([(k[0] - 1, k[1] - 1, k[2] + 1, k[3] + 1) for k in (x["k"] for x in serit)], W, H)
+        serit = []
     resimler: List[Dict[str, Any]] = []
-    for b in bolgeler + serit:
+    for b in bolgeler:
         b = (max(0.0, b[0] - 0.5), max(0.0, b[1] - 0.5), min(W, b[2] + 0.5), min(H, b[3] + 0.5))
         if b[2] - b[0] < 0.8 or b[3] - b[1] < 0.8:
             continue
@@ -662,9 +716,10 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
         veri = resimci.al(no, b, W, H, dpi, any(_kesisir(k, b, 0.3) for k in yazi_kutulari))
         if veri:
             resimler.append({"k": b, "veri": veri, "on": False})
+    resimler += serit
 
     # 4) Blokları kur
-    bloklar: List[Dict[str, Any]] = []
+    tablo_blok: List[Dict[str, Any]] = []
     for gi, g in enumerate(izgaralar):
         ortu: Dict[int, Dict[str, float]] = defaultdict(dict)
         for b, renk in dolgular:
@@ -703,27 +758,28 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
             if g.kutu[0] <= mx <= g.kutu[2] and g.kutu[1] <= my <= g.kutu[3]:
                 hi = g.bul(mx, my)
                 rs["on"] = hucreler[hi]["dolgu"] is not None and not any(_kesisir(k, b, 0.3) for k in yazi_kutulari)
-                if _icinde(b, g.hucre_kutusu(hi), 1.5):
+                if "veri" in rs and _icinde(b, g.hucre_kutusu(hi), 1.5):
                     aday[hi].append(rs)
         for hi, rl in aday.items():
             if len(rl) == 1 and not hucreler[hi]["par"] and not any(_kesisir(k, rl[0]["k"]) for k in egik):
                 hucreler[hi]["resim"] = rl[0]
                 resimler = [r for r in resimler if r is not rl[0]]
-        bloklar.append({"tur": "tablo", "ust": g.kutu[1], "alt": g.kutu[3], "g": g, "h": hucreler})
+        tablo_blok.append({"tur": "tablo", "ust": g.kutu[1], "alt": g.kutu[3], "g": g, "h": hucreler})
 
-    for parcalar in bantlar.values():
-        for hl, xs in parcalar:
-            if xs:
-                bloklar.append(_bant_blogu(hl, xs, W, ox, oy, fontlar))
-                continue
+    for kap in kaplar:
+        bl = kap["bloklar"] = [tablo_blok[gi] for gi in kap["izgara"]]
+        for hl in kap["serbest"].values():
             sl = _satirlar([_harf(ch, k, 0, (0.0, 0.0), oy, ox, fontlar) for ch, k in hl])
-            for p in _paragraflar(sl, W, sayfa=True):
-                bloklar.append({"tur": "yazi", "ust": p["ust"], "alt": p["alt"], "p": p})
+            for p in _paragraflar(sl, W, sayfa=True, kol=kap["en"]):
+                bl.append({"tur": "yazi", "ust": p["ust"], "alt": p["alt"], "p": p})
+        bl.sort(key=lambda b: b["ust"])
+    bloklar = kaplar[0]["bloklar"]
+    for xs, sutunlar in bant_listesi:
+        ic = [kaplar[i]["bloklar"] for i in sutunlar]
+        if any(ic):
+            bloklar.append(_bant_blogu(xs, ic))
     bloklar.sort(key=lambda b: b["ust"])
     return {"w": W, "h": H, "bloklar": bloklar, "resimler": resimler}
-
-
-_HarfListesi = List[Tuple[Dict[str, Any], Box]]
 
 
 def _bantlar(harfler: _HarfListesi) -> List[Tuple[_HarfListesi, Optional[List[float]]]]:
@@ -763,12 +819,21 @@ def _bantlar(harfler: _HarfListesi) -> List[Tuple[_HarfListesi, Optional[List[fl
             return False  # alt alta duruyorlar, yan yana değil
         ortak = len(ys & yg) / min(len(ys), len(yg))
 
-        def orta_en(l: List[Any]) -> float:
-            return sorted(d[1] - d[0] for _, d in l)[len(l) // 2]
+        def orta_en(l: List[Any], b: float) -> float:
+            """Satır eninin ortancası; içinde tablo sütunu gibi büyük boşluk olan satır 0 sayılır."""
+            ys2: Dict[float, List[List[float]]] = defaultdict(list)
+            for y, d in l:
+                ys2[y].append(d)
+            enler = []
+            for ds in ys2.values():
+                ds.sort()
+                acik = max([v[0] - u[1] for u, v in zip(ds, ds[1:], strict=False)] + [0.0])
+                enler.append(0.0 if acik > 2.0 * b else ds[-1][1] - ds[0][0])
+            return sorted(enler)[len(enler) // 2]
 
         sol_kenar, sag_kenar = min(d[0] for _, d in sol), max(d[1] for _, d in sag)
         toplam = max(1.0, sag_kenar - sol_kenar)
-        return ortak < 0.5 or (min(len(ys), len(yg)) >= 4 and min(orta_en(sol), orta_en(sag)) > 0.28 * toplam)
+        return ortak < 0.5 or (min(len(ys), len(yg)) >= 4 and min(orta_en(sol, par[0][1]), orta_en(sag, par[0][1])) > 0.28 * toplam)
 
     out: List[Tuple[_HarfListesi, Optional[List[float]]]] = []
     duz: _HarfListesi = []
@@ -810,22 +875,66 @@ def _bantlar(harfler: _HarfListesi) -> List[Tuple[_HarfListesi, Optional[List[fl
     return out
 
 
-def _bant_blogu(hl: _HarfListesi, sinir: List[float], W: float, ox: float, oy: float,
-                fontlar: Dict[str, Tuple[str, bool, bool]]) -> Dict[str, Any]:
+def _kaplara_ayir(harfler: _HarfListesi, tablolar: List[Any], W: float) -> Tuple[List[Dict[str, Any]], List[Any]]:
+    """(kaplar, bantlar): kaplar[0] sayfadır; her bant (sütun sınırları, sütun kaplarının sıraları)."""
+    def kap(hl: _HarfListesi, tl: List[Any], en: float) -> Dict[str, Any]:
+        return {"harfler": hl, "tablolar": tl, "en": en}
+
+    disarda: _HarfListesi = []
+    for ch, k in harfler:
+        m = ch.get("matrix") or (1, 0, 0, 1, 0, 0)
+        x, y = (k[0] + k[2]) / 2, (k[1] + k[3]) / 2
+        if abs(m[1]) <= 0.05 * abs(m[0]) and not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b, _ in tablolar):
+            disarda.append((ch, k))
+    # Tablo satırları da yazı gibi yer kaplar; sütun boşluğu bir tabloyu kesemez.
+    sahte: _HarfListesi = []
+    for i, (b, hs) in enumerate(tablolar):
+        for y in sorted({round(h[1], 1) for h in hs} | {round(b[3], 1)}):
+            sahte.append(({"text": "▮", "_tablo": i}, (b[0], y - 3.0, b[2], y + 3.0)))
+    kaplar = [kap([], [], W)]
+    bantlar: List[Any] = []
+    aralik: List[Tuple[float, float, List[float], List[int]]] = []
+    alinan = set()
+    for hl, sinir in _bantlar(disarda + sahte):
+        if not sinir:
+            continue
+        kut = [k for ch, k in hl if ch["text"].strip()]
+        ic = {ch["_tablo"] for ch, _ in hl if "_tablo" in ch}
+        ust, alt = min(k[1] for k in kut) - 0.5, max(k[3] for k in kut) + 0.5
+        if any(tablolar[i][0][1] < ust - 3 or tablolar[i][0][3] > alt + 3 for i in ic):
+            continue
+        xs = [max(0.0, min(k[0] for k in kut))] + sinir + [min(W, max(k[2] for k in kut) + 2.0)]
+        sira = []
+        for c in range(len(xs) - 1):
+            tl = [tablolar[i] for i in sorted(ic) if xs[c] <= (tablolar[i][0][0] + tablolar[i][0][2]) / 2 < xs[c + 1]]
+            sira.append(len(kaplar))
+            kaplar.append(kap([], tl, xs[c + 1] - xs[c]))
+        alinan |= ic
+        bantlar.append((xs, sira))
+        aralik.append((ust, alt, xs, sira))
+    kaplar[0]["tablolar"] = [t for i, t in enumerate(tablolar) if i not in alinan]
+    for h in harfler:
+        x, y = (h[1][0] + h[1][2]) / 2, (h[1][1] + h[1][3]) / 2
+        for ust, alt, xs, sira in aralik:
+            if ust <= y <= alt:
+                c = min(len(sira) - 1, max(0, bisect_right(xs, x) - 1))
+                kaplar[sira[c]]["harfler"].append(h)
+                break
+        else:
+            kaplar[0]["harfler"].append(h)
+    return kaplar, bantlar
+
+
+def _bant_blogu(xs: List[float], ic: List[List[Dict[str, Any]]]) -> Dict[str, Any]:
     """Yan yana sütunlar → tek satırlık, kenarlıksız tablo; her sütun kendi hücresinde düzenlenir."""
-    gor = [k for ch, k in hl if ch["text"].strip()]
-    ust, alt = min(k[1] for k in gor) - 1.0, max(k[3] for k in gor)
-    xs = [max(0.0, min(k[0] for k in gor))] + sinir + [min(W, max(k[2] for k in gor) + 2.0)]
+    ust, alt = min(b["ust"] for bl in ic for b in bl), max(b["alt"] for bl in ic for b in bl)
     g = _Izgara([(xs[i], ust, xs[i + 1], alt) for i in range(len(xs) - 1)], [])
-    gruplar: Dict[int, _HarfListesi] = defaultdict(list)
-    for ch, k in hl:
-        gruplar[g.bul((k[0] + k[2]) / 2, (ust + alt) / 2)].append((ch, k))
     hucreler = [
-        {"yer": g.hucre[hi], "dolgu": None, "resim": None, "kenar": dict.fromkeys(("top", "left", "bottom", "right")),
-         **_hucre_yazisi(gruplar.get(hi, []), g.hucre_kutusu(hi), ox, oy, fontlar, sutun=True)}
-        for hi in range(len(g.hucre))
+        {"yer": y, "dolgu": None, "resim": None, "kenar": dict.fromkeys(("top", "left", "bottom", "right")),
+         "par": [], "yon": 0, "dikey": "top", "ic": ic[y[1]]}
+        for y in g.hucre
     ]
-    return {"tur": "tablo", "ust": g.kutu[1], "alt": g.kutu[3], "g": g, "h": hucreler, "bant": True}
+    return {"tur": "tablo", "ust": ust, "alt": alt, "g": g, "h": hucreler, "bant": True}
 
 
 def _harf(ch: Dict[str, Any], k: Box, yon: int, kose: Tuple[float, float], oy: float, ox: float,
@@ -850,7 +959,7 @@ def _harf(ch: Dict[str, Any], k: Box, yon: int, kose: Tuple[float, float], oy: f
 
 
 def _hucre_yazisi(harfler: List[Tuple[Dict[str, Any], Box]], hk: Box, ox: float, oy: float,
-                  fontlar: Dict[str, Tuple[str, bool, bool]], sutun: bool = False) -> Dict[str, Any]:
+                  fontlar: Dict[str, Tuple[str, bool, bool]]) -> Dict[str, Any]:
     gorunur = [ch for ch, _ in harfler if ch["text"].strip()]
     if not gorunur:
         return {"par": [], "yon": 0, "dikey": "top"}
@@ -867,11 +976,11 @@ def _hucre_yazisi(harfler: List[Tuple[Dict[str, Any], Box]], hk: Box, ox: float,
     kose = {0: (hk[0], hk[1]), 1: (hk[0], hk[3]), -1: (hk[2], hk[1])}[yon]
     if yon:
         en, boy = boy, en
-    par = _paragraflar(_satirlar([_harf(ch, k, yon, kose, oy, ox, fontlar) for ch, k in harfler]), en, sayfa=sutun)
+    par = _paragraflar(_satirlar([_harf(ch, k, yon, kose, oy, ox, fontlar) for ch, k in harfler]), en)
     if not par:
         return {"par": [], "yon": 0, "dikey": "top"}
     ust, alt = par[0]["ust"], boy - par[-1]["alt"]
-    dikey = "top" if sutun else "center" if abs(ust - alt) < 3.0 and ust > 0 else ("bottom" if ust > 12 and alt < 5 else "top")
+    dikey = "center" if abs(ust - alt) < 3.0 and ust > 0 else ("bottom" if ust > 12 and alt < 5 else "top")
     y = 0.0 if dikey == "top" else ust
     for p in par:
         p["once"] = max(0.0, p["ust"] - y)
@@ -916,12 +1025,13 @@ class _Yazar:
         self.son_tablo = False
 
     def _rpr(self, stil: Tuple) -> str:
-        font, kalin, italik, boy, renk = stil
+        font, kalin, italik, boy, renk, sik = stil
         f = quoteattr(font)
         return (
             f"<w:rPr><w:rFonts w:ascii={f} w:hAnsi={f} w:eastAsia={f} w:cs={f}/>"
             + ("<w:b/><w:bCs/>" if kalin else "") + ("<w:i/><w:iCs/>" if italik else "")
             + (f'<w:color w:val="{renk}"/>' if renk != "000000" else "")
+            + (f'<w:spacing w:val="-{sik}"/>' if sik else "")
             + f'<w:sz w:val="{int(boy * 2)}"/><w:szCs w:val="{int(boy * 2)}"/></w:rPr>'
         )
 
@@ -958,7 +1068,37 @@ class _Yazar:
             + f'<w:jc w:val="{p["hiza"]}"/></w:pPr>{self._kosular(p["p"])}</w:p>'
         )
 
+    def _sekil(self, r: Dict[str, Any]) -> str:
+        """Çizgi ya da boş çerçeve → sayfadaki yerine sabit Word şekli."""
+        _Yazar.resim_no += 1
+        n, k = _Yazar.resim_no, r["k"]
+        cx, cy = max(1, int((k[2] - k[0]) * 12700)), max(1, int((k[3] - k[1]) * 12700))
+        renk = f'<a:solidFill><a:srgbClr val="{r["renk"]}"/></a:solidFill>'
+        bicim = (f'<a:noFill/><a:ln w="{int(r["cerceve"] * 12700)}">{renk}<a:miter lim="800000"/></a:ln>'
+                 if "cerceve" in r else f'{renk}<a:ln><a:noFill/></a:ln>')
+        return (
+            '<w:r><w:rPr><w:sz w:val="2"/></w:rPr><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing>'
+            + self._capa(k, n, cx, cy, r["on"])
+            + f'<wp:docPr id="{n}" name="Çizgi {n}"/><wp:cNvGraphicFramePr/><a:graphic>'
+            '<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/>'
+            f'<wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>{bicim}</wps:spPr><wps:bodyPr/></wps:wsp>'
+            '</a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>'
+        )
+
+    @staticmethod
+    def _capa(k: Box, n: int, cx: int, cy: int, on: bool) -> str:
+        return (
+            f'<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="{n}" '
+            f'behindDoc="{0 if on else 1}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
+            f'<wp:positionH relativeFrom="page"><wp:posOffset>{int(k[0] * 12700)}</wp:posOffset></wp:positionH>'
+            f'<wp:positionV relativeFrom="page"><wp:posOffset>{int(k[1] * 12700)}</wp:posOffset></wp:positionV>'
+            f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+        )
+
     def _cizim(self, r: Dict[str, Any], capali: bool) -> str:
+        if "veri" not in r:
+            return self._sekil(r)
         rid, _ = self.parca.get_or_add_image(io.BytesIO(r["veri"]))
         _Yazar.resim_no += 1
         n, k = _Yazar.resim_no, r["k"]
@@ -974,13 +1114,7 @@ class _Yazar:
         if not capali:
             ic = f'<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>{govde}</wp:inline>'
         else:
-            ic = (
-                f'<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="{n}" '
-                f'behindDoc="{0 if r["on"] else 1}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
-                f'<wp:positionH relativeFrom="page"><wp:posOffset>{int(k[0] * 12700)}</wp:posOffset></wp:positionH>'
-                f'<wp:positionV relativeFrom="page"><wp:posOffset>{int(k[1] * 12700)}</wp:posOffset></wp:positionV>'
-                f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>{govde}</wp:anchor>'
-            )
+            ic = f'{self._capa(k, n, cx, cy, r["on"])}{govde}</wp:anchor>'
         return f'<w:r><w:rPr><w:sz w:val="2"/></w:rPr><w:drawing>{ic}</w:drawing></w:r>'
 
     def bosluk(self, yukseklik: float, sayfa_basi: bool = False, resimler: Sequence[Dict[str, Any]] = ()) -> None:
@@ -1009,7 +1143,14 @@ class _Yazar:
             hk = (g.xs[c0], g.ys[r0], g.xs[c1], g.ys[r1])
             if h["par"] and not h["yon"]:
                 _sigdir(h["par"], sum(boylar[r0:r1]) + sum(cizgi[r0 + 1:r1]))
-            if h["par"]:
+            if h.get("ic"):
+                alt_yazar = _Yazar(self.parca, hk[0], hk[2])
+                alt_yazar.sayfa_eni, alt_yazar.oran, alt_yazar.kolon = self.sayfa_eni, self.oran, True
+                alt_yazar.bloklar(h["ic"], hk[1])
+                if alt_yazar.son_tablo:
+                    alt_yazar.bosluk(1.0)
+                icerik.append("".join(alt_yazar.xml))
+            elif h["par"]:
                 icerik.append("".join(self._paragraf(p, p["once"], 0.0, p["sag"]) for p in h["par"]))
             elif h["resim"]:
                 k = h["resim"]["k"]
@@ -1043,7 +1184,8 @@ class _Yazar:
                 kn = []
                 for ad in ("top", "left", "bottom", "right"):
                     e = h["kenar"][ad]
-                    kn.append(f'<w:{ad} w:val="single" w:sz="{max(2, round(e[0] * 8))}" w:space="0" w:color="{e[1]}"/>'
+                    kn.append(f'<w:{ad} w:val="{"double" if e[2] else "single"}" w:sz="{max(2, round(e[0] * 8 / (3 if e[2] else 1)))}" '
+                              f'w:space="0" w:color="{e[1]}"/>'
                               if e else f'<w:{ad} w:val="nil"/>')
                 out.append(
                     f'<w:tc><w:tcPr><w:tcW w:w="{x[c1] - x[c0]}" w:type="dxa"/>'
@@ -1070,9 +1212,18 @@ class _Yazar:
                 self._tablo(b)
             else:
                 p = b["p"]
-                self.xml.append(self._paragraf(p, max(0.0, ara), 0.0 if p["hiza"] == "center" else self.sol,
-                                               p["sag"] - (self.sayfa_eni - self.sag) if not p["tek"] else min(0.0, self.sag - self.sayfa_eni))
-                                if p["hiza"] != "center" else self._ortali(p, max(0.0, ara)))
+                if p["hiza"] == "center" and p["sayfa_orta"] and not self.kolon:
+                    self.xml.append(self._ortali(p, max(0.0, ara)))
+                else:
+                    if not p["tek"]:
+                        sag = p["sag"] - (self.sayfa_eni - self.sag)
+                    elif self.kolon:
+                        sag = min(0.0, self.sag - p["x1"] - 0.05 * (p["x1"] - p["x0"]))
+                    else:
+                        sag = min(0.0, self.sag - self.sayfa_eni)
+                    if self.kolon and p["hiza"] == "center" and p["tek"]:
+                        p = {**p, "hiza": "left", "sol": p["x0"]}
+                    self.xml.append(self._paragraf(p, max(0.0, ara), self.sol, sag))
                 self.son_tablo = False
             y = max(y, b["alt"])
         return y
@@ -1082,6 +1233,7 @@ class _Yazar:
         return self._paragraf({**p, "sol": -self.sol, "ilk": 0.0}, once, 0.0, self.sag - self.sayfa_eni)
 
     sayfa_eni = 595.0
+    kolon = False  # sütun hücresi mi yazılıyor
     oran = 1.0  # satır yüksekliği çarpanı
 
     kisilan: Any = None  # önündeki boşluk kısılacak blok
