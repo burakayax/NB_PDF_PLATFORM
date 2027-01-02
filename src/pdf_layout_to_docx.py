@@ -37,6 +37,7 @@ _AYAR = {
     "snap_tolerance": 4, "join_tolerance": 4, "intersection_tolerance": 6,
 }
 _XML_DISI = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff\ud800-\udfff]")
+_SAYFA_PAYI = 16.0  # sayfanın son yazısının altında Word'ün yerleşim farkı için bırakılan pay (pt)
 _EN_COK_SUTUN = 63  # Word sınırı
 
 
@@ -242,7 +243,7 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False) -> List
                 else:
                     parcalar.append([m, st, sek])
         out.append({
-            "p": parcalar, "x1": x1, "tek": len(g) == 1, "hiza": hiza, "sol": sol, "sag": sag, "ilk": ilk, "lh": lh,
+            "p": parcalar, "x0": x0, "x1": x1, "tek": len(g) == 1, "hiza": hiza, "sol": sol, "sag": sag, "ilk": ilk, "lh": lh,
             "ust": g[0].taban - 0.8 * lh, "alt": g[-1].taban + 0.2 * lh,
         })
     return out
@@ -874,11 +875,35 @@ def _hucre_yazisi(harfler: List[Tuple[Dict[str, Any], Box]], hk: Box, ox: float,
     y = 0.0 if dikey == "top" else ust
     for p in par:
         p["once"] = max(0.0, p["ust"] - y)
+        # dar: yazının iki yanında kalan boşluğun yarısı; en: yazının eni
+        p["en"] = p["x1"] - p["x0"]
+        p["dar"] = max(0.01, (en - p["x1"] if p["hiza"] == "left" else p["x0"] if p["hiza"] == "right" else en - p["en"]) / 2)
         y = max(y, p["ust"]) + (p["alt"] - p["ust"])
     return {"par": par, "yon": yon, "dikey": dikey}
 
 
 # ── Word yazımı ───────────────────────────────────────────────────────────────
+
+def _sigdir(par: List[Dict[str, Any]], boy: float) -> None:
+    """Hücredeki yazı satırı büyütmesin: önce boşluklar, yetmezse satır aralığı kıl payı kısılır."""
+    def toplam() -> float:
+        return sum(p["once"] + (p["alt"] - p["ust"]) * p.get("kat", 1.0) for p in par)
+
+    fazla = toplam() - (boy - 0.3)
+    if fazla <= 0:
+        return
+    bosluk = sum(p["once"] for p in par)
+    if bosluk > 0:
+        oran = max(0.0, 1.0 - fazla / bosluk)
+        for p in par:
+            p["once"] *= oran
+    fazla = toplam() - (boy - 0.3)
+    if fazla > 0:
+        satir = sum(p["alt"] - p["ust"] for p in par)
+        kat = max(0.85, 1.0 - fazla / max(1.0, satir))
+        for p in par:
+            p["lh"] *= kat
+
 
 class _Yazar:
     """Belge gövdesine XML üretir."""
@@ -915,12 +940,21 @@ class _Yazar:
 
     def _paragraf(self, p: Dict[str, Any], once: float, kayma: float, sag: float) -> str:
         sekme = "".join(f'<w:tab w:val="left" w:pos="{_tw(x[2] - kayma)}"/>' for x in p["p"] if x[2] is not None)
-        ilk = p["ilk"]
+        ilk, sol = p["ilk"], p["sol"] - kayma
+        if p["tek"] and p.get("dar") and not any(x[2] is not None for x in p["p"]):
+            # Tek satırlık yazı: bilgisayardaki yazı tipi biraz geniş olsa da alt satıra kaymasın.
+            pay = 0.05 * p["en"]
+            if p["hiza"] == "center":
+                sol, sag = min(0.0, p["dar"] - pay), min(0.0, p["dar"] - pay)
+            elif p["hiza"] == "right":
+                sol = min(0.0, 2 * p["dar"] - pay)
+            else:
+                sag = min(0.0, 2 * p["dar"] - pay)
         girinti = f' w:{"firstLine" if ilk > 0 else "hanging"}="{_tw(abs(ilk))}"' if abs(ilk) > 0.5 else ""
         return (
             "<w:p><w:pPr>" + (f"<w:tabs>{sekme}</w:tabs>" if sekme else "")
             + f'<w:spacing w:before="{_tw(once)}" w:after="0" w:line="{max(20, _tw(p["lh"]))}" w:lineRule="exact"/>'
-            + f'<w:ind w:left="{_tw(p["sol"] - kayma)}" w:right="{_tw(sag)}"{girinti}/>'
+            + f'<w:ind w:left="{_tw(sol)}" w:right="{_tw(sag)}"{girinti}/>'
             + f'<w:jc w:val="{p["hiza"]}"/></w:pPr>{self._kosular(p["p"])}</w:p>'
         )
 
@@ -960,10 +994,21 @@ class _Yazar:
 
     def _tablo(self, b: Dict[str, Any]) -> None:
         g = b["g"]
+        # Word, satır yüksekliğine üstteki kenarlığın kalınlığını EKLER (ölçüldü: 1,5 pt çizgi → satır başına
+        # +1,5 pt); LibreOffice eklemez. Düşülmezse uzun tablolar sayfadan taşar.
+        cizgi = [0.0] * g.nr
+        for h in b["h"]:
+            r0, _, r1, _ = h["yer"]
+            for sira, ad in ((r0, "top"), (r1, "bottom")):
+                if sira < g.nr and h["kenar"][ad]:
+                    cizgi[sira] = max(cizgi[sira], h["kenar"][ad][0])
+        boylar = [max(1.0, (g.ys[i + 1] - g.ys[i]) * self.oran - cizgi[i]) for i in range(g.nr)]
         icerik: List[str] = []
         for h in b["h"]:
             r0, c0, r1, c1 = h["yer"]
             hk = (g.xs[c0], g.ys[r0], g.xs[c1], g.ys[r1])
+            if h["par"] and not h["yon"]:
+                _sigdir(h["par"], sum(boylar[r0:r1]) + sum(cizgi[r0 + 1:r1]))
             if h["par"]:
                 icerik.append("".join(self._paragraf(p, p["once"], 0.0, p["sag"]) for p in h["par"]))
             elif h["resim"]:
@@ -980,7 +1025,6 @@ class _Yazar:
                     f'<w:rPr><w:sz w:val="{int(boy * 2)}"/></w:rPr></w:pPr></w:p>'
                 )
         x = [_tw(v) for v in g.xs]
-        y = [_tw(v) for v in g.ys]
         out = [
             f'<w:tbl><w:tblPr><w:tblW w:w="{x[-1] - x[0]}" w:type="dxa"/><w:tblInd w:w="{x[0] - _tw(self.sol)}" w:type="dxa"/>'
             '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>'
@@ -990,7 +1034,7 @@ class _Yazar:
         # birleşik hücrenin devamı: satırı büyütmesin diye 1 punto
         bos = '<w:p><w:pPr><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>'
         for r in range(g.nr):
-            out.append(f'<w:tr><w:trPr>{"" if b.get("bant") else "<w:cantSplit/>"}<w:trHeight w:val="{int((y[r + 1] - y[r]) * self.oran)}" w:hRule="atLeast"/></w:trPr>')
+            out.append(f'<w:tr><w:trPr>{"" if b.get("bant") else "<w:cantSplit/>"}<w:trHeight w:val="{_tw(boylar[r])}" w:hRule="atLeast"/></w:trPr>')
             c = 0
             while c < g.nc:
                 hi = g.harita[r][c]
@@ -1019,11 +1063,10 @@ class _Yazar:
     def bloklar(self, bl: List[Dict[str, Any]], y: float) -> float:
         """Blokları y konumundan başlayarak alt alta yazar; ulaşılan konumu döndürür."""
         for b in bl:
-            ara = b["ust"] - y
+            ara = b["ust"] - y - (self.kisinti if b is self.kisilan else 0.0)
             if b["tur"] == "tablo":
                 if ara >= 1.0 or self.son_tablo:
-                    # büyük boşluktan küçük bir pay: satır biraz uzarsa sayfa taşmasın
-                    self.bosluk(ara - 4.0 if ara > 40 else ara)
+                    self.bosluk(ara)
                 self._tablo(b)
             else:
                 p = b["p"]
@@ -1039,7 +1082,28 @@ class _Yazar:
         return self._paragraf({**p, "sol": -self.sol, "ilk": 0.0}, once, 0.0, self.sag - self.sayfa_eni)
 
     sayfa_eni = 595.0
-    oran = 1.0  # satır yüksekliği çarpanı (yalnız ağzına kadar dolu sayfada 1'in biraz altı)
+    oran = 1.0  # satır yüksekliği çarpanı
+
+    kisilan: Any = None  # önündeki boşluk kısılacak blok
+    kisinti = 0.0
+
+    def sayfayi_sigdir(self, bl: List[Dict[str, Any]], tepe: float, acik: float) -> None:
+        """PDF sayfası tek Word sayfasına sığsın: altta yeterli pay yoksa en büyük boşluktan, o da
+        yoksa tablo satırlarından kıl payı kısar. acik: son yazının altında kalan boş yer."""
+        self.oran, self.kisinti, self.kisilan = 1.0, 0.0, None
+        gerek = _SAYFA_PAYI + 0.3 * len(bl) - acik
+        if gerek <= 0 or not bl:
+            return
+        y, enb = tepe, 0.0
+        for b in bl:
+            if b["ust"] - y > enb:
+                enb, self.kisilan = b["ust"] - y, b
+            y = max(y, b["alt"])
+        self.kisinti = min(gerek, 0.5 * enb)
+        kalan = gerek - self.kisinti
+        tablo = sum(b["alt"] - b["ust"] for b in bl if b["tur"] == "tablo" and not b.get("bant"))
+        if kalan > 0 and tablo:
+            self.oran = max(0.96, 1.0 - kalan / tablo)
 
     def bitir(self) -> List[Any]:
         from docx.oxml import parse_xml
@@ -1128,7 +1192,7 @@ def layout_pdf_to_docx(
         sec.orientation = WD_ORIENT.LANDSCAPE if W > H else WD_ORIENT.PORTRAIT
         sec.left_margin, sec.right_margin, sec.top_margin = Pt(sol), Pt(W - sag), Pt(tepe)
         # en alttaki yazının altında birkaç punto pay kalsın ki sayfa taşmasın
-        sec.bottom_margin = Pt(min(10.0, max(0.0, H - dip - 9.0)))
+        sec.bottom_margin = Pt(min(10.0, max(0.0, H - dip - _SAYFA_PAYI)))
         sec.header_distance = sec.footer_distance = Pt(0)
 
         y = _Yazar(dw.part, sol, sag)
@@ -1136,10 +1200,8 @@ def layout_pdf_to_docx(
         for si, s in enumerate(bolum):
             ilk = s["bloklar"][0]["ust"] if s["bloklar"] else tepe + 1.0
             y.bosluk(max(1.0, ilk - tepe), sayfa_basi=si > 0, resimler=s["resimler"])
-            # Sayfa tam doluysa yuvarlama farkı son satırı yeni sayfaya atar; satırlardan kıl payı kısılır.
-            tablo_boyu = sum(b["alt"] - b["ust"] for b in s["bloklar"] if b["tur"] == "tablo")
-            acik = H - sec.bottom_margin.pt - max([b["alt"] for b in s["bloklar"]] + [0.0])
-            y.oran = max(0.97, 1.0 - max(0.0, 9.0 - acik) / tablo_boyu) if tablo_boyu else 1.0
+            dip_s = max([b["alt"] for b in s["bloklar"]] + [0.0])
+            y.sayfayi_sigdir(s["bloklar"], max(ilk, tepe + 1.0), H - sec.bottom_margin.pt - dip_s)
             y.bloklar(s["bloklar"], max(ilk, tepe + 1.0))
         _doldur(govde, y, once=govde.find(qn("w:sectPr")))
 

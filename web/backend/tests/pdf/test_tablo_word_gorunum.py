@@ -121,3 +121,57 @@ def test_tablonun_yanindaki_yazi_ve_vektor_logo(tmp_path):
     for parca in ("Yandaki not", "GENEL TOPLAM", "6480"):
         assert parca in metin
     assert d.element.body.xpath(".//wp:anchor//a:blip"), "vektör logo resim olarak gelmeli"
+
+
+def test_kalin_cizgili_tablo_wordde_uzamaz(tmp_path):
+    """Word satır yüksekliğine kenarlık kalınlığını ekler; eklenen pay yükseklikten düşülmüş olmalı."""
+    src, dst = tmp_path / "k.pdf", tmp_path / "k.docx"
+    c = canvas.Canvas(str(src), pagesize=(595, 842))
+    c.setLineWidth(1.5)
+    for i in range(21):
+        c.line(50, 800 - i * 30, 550, 800 - i * 30)
+    for x in (50, 300, 550):
+        c.line(x, 200, x, 800)
+    for i in range(20):
+        c.drawString(56, 780 - i * 30, f"Satir {i}")
+    c.drawString(300, 14, "EN ALT YAZI")
+    c.save()
+    assert pdf_to_word(str(src), str(dst))
+    d = Document(str(dst))
+    boylar = [int(v) / 20 for v in d.tables[0]._tbl.xpath(".//w:trHeight/@w:val")]
+    kalin = [int(v) / 8 for v in d.tables[0]._tbl.xpath(".//w:tcBorders/w:top/@w:sz")]
+    assert len(boylar) == 20 and min(kalin) >= 1.4
+    assert sum(boylar) + 21 * max(kalin) <= 603
+
+
+@pytest.mark.parametrize("ad", [
+    "mektup", "cizgisiz", "zebra", "sutun", "rapor", "cv", "yatay", "grafik", "karma", "sutuntablo", "brosur", "form",
+])
+def test_her_tur_belgede_sayfa_sayisi_ve_metin_ayni(ad, ornekler, tmp_path):
+    import pdfplumber
+
+    src, dst = ornekler / f"{ad}.pdf", tmp_path / "c.docx"
+    assert pdf_to_word(str(src), str(dst))
+    d = Document(str(dst))
+    gov = d.element.body
+    with pdfplumber.open(src) as pdf:
+        sayfa = len(pdf.pages)
+        beklenen = sorted(
+            ch["text"] for p in pdf.pages for ch in p.chars
+            if abs(ch["matrix"][1]) < 0.01 and len(ch["text"]) == 1 and ch["text"].strip()
+        )
+    assert len(d.sections) + len(gov.xpath(".//w:pageBreakBefore")) == sayfa
+    metin = sorted(c for t in gov.iter(qn("w:t")) for c in (t.text or "") if c.strip() and c != "•")
+    assert metin == beklenen
+
+
+@pytest.fixture(scope="module")
+def ornekler(tmp_path_factory):
+    from .ornek_belgeler import uret
+
+    k = tmp_path_factory.mktemp("ornek")
+    try:
+        uret(k)
+    except FileNotFoundError as e:
+        pytest.skip(str(e))
+    return k
