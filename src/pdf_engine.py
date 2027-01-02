@@ -1249,53 +1249,6 @@ def _pdf_to_word_ocr(
         doc_pdf.close()
 
 
-_TABLE_SETTINGS_LINES = {
-    "vertical_strategy": "lines",
-    "horizontal_strategy": "lines",
-    "snap_tolerance": 4,
-    "join_tolerance": 4,
-    "intersection_tolerance": 6,
-}
-
-
-def _looks_table_heavy(pdf_path: str, password: Optional[str] = None, sample_pages: int = 3) -> bool:
-    """Belge, ÇİZGİLİ TABLOLARDAN mı oluşuyor? (ilk birkaç sayfaya bakarak)
-
-    NEDEN: Banka ekstresi, cari döküm, fatura listesi gibi belgelerde sayfa
-    düzeni analizi yapan dönüştürücü çok yavaş kalıyor (ölçüm: 9 sn/sayfa).
-    Bu belgeler src/pdf_tables_to_docx.py ile çevrilir: tablolar doğrudan
-    çıkarılır, görünüm (logo, renk, yazı tipi, ölçü) da korunur (~0,1 sn/sayfa).
-
-    Örnekleme ilk birkaç sayfayla sınırlı: karar 1-2 saniyede verilir, belgenin
-    tamamı taranmaz.
-    """
-    try:
-        import pdfplumber
-    except ImportError:
-        return False
-    try:
-        with pdfplumber.open(pdf_path, password=password) as pdf:
-            bakilacak = min(sample_pages, len(pdf.pages))
-            if bakilacak == 0:
-                return False
-            tablolu = 0
-            for i in range(bakilacak):
-                page = pdf.pages[i]
-                try:
-                    if page.find_tables(table_settings=_TABLE_SETTINGS_LINES):
-                        tablolu += 1
-                finally:
-                    try:
-                        page.flush_cache()
-                        page.get_textmap.cache_clear()
-                    except Exception:
-                        pass
-            # Örneklenen sayfaların çoğunda çizgili tablo varsa tablo belgesidir.
-            return tablolu >= max(1, (bakilacak + 1) // 2)
-    except Exception:
-        return False
-
-
 def pdf_to_word(
     pdf_path: str,
     docx_path: str,
@@ -1379,26 +1332,22 @@ def pdf_to_word(
         # hiç yanıtlanmıyordu. Üstelik hazır metni tanımaya çalışmak doğruluğu
         # ARTIRMAZ, yalnızca zaman ve bellek harcar.
         # ─────────────────────────────────────────────────────────────────
-        # TABLO BELGESİ Mİ? Öyleyse tablolar gerçek Word tablosu olarak, görünümü
-        # (logo, renk, yazı tipi, ölçü, üst/alt bilgi) korunarak aktarılır.
-        if _looks_table_heavy(pdf_path, password):
-            if progress_callback:
-                progress_callback(0, 4, "Tablolar Word'e aktarılıyor...")
-            try:
-                from src.pdf_tables_to_docx import tables_pdf_to_docx
-                if tables_pdf_to_docx(
-                    pdf_path, docx_path, password=password, progress_callback=progress_callback
-                ):
-                    if progress_callback:
-                        progress_callback(4, 4, "Tamamlandı.")
-                    return True
-            except Exception as fast_err:
-                print(f"[pdf_to_word] tablo yolu başarısız: {fast_err}")
+        # Görünümü koruyan dönüştürücü (tablo, sütun, logo, renk, yazı tipi) her belgede ilk denenir.
+        if progress_callback:
+            progress_callback(0, 4, "Belge Word'e aktarılıyor...")
+        try:
+            from src.pdf_layout_to_docx import layout_pdf_to_docx
+            if layout_pdf_to_docx(pdf_path, docx_path, password=password, progress_callback=progress_callback):
+                if progress_callback:
+                    progress_callback(4, 4, "Tamamlandı.")
+                return True
+        except Exception as duzen_err:
+            print(f"[pdf_to_word] düzen koruyan yol başarısız: {duzen_err}")
 
         if progress_callback:
             progress_callback(0, 4, "Metin katmanı Word'e aktarılıyor...")
 
-        # 1. Kendi dijital-PDF dönüştürücümüz (PyMuPDF'siz; pdf2docx'in yerini aldı)
+        # 1. Yedek: daha basit dijital-PDF dönüştürücümüz
         try:
             from src.pdf_to_docx_digital import pdf_to_docx_digital
             if os.path.isfile(docx_path):

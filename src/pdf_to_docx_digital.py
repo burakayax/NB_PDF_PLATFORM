@@ -7,7 +7,7 @@ Yaklaşım (pdfcore içerik akışı yorumlayıcısından):
     konuma sabitlenen (w:framePr) düzenlenebilir bir metin çerçevesi olur.
   * Her span: yazı tipi adı, punto, kalın/italik, renk; satırlar arası büyük boşluk sekme (tab).
 Kapsam dışı (bilinçli): vektör çizimler (çizgi/şekil), bağlantılar, üst/alt bilgi tanıma.
-Tablolar için üst katman (`_looks_table_heavy` → `src/pdf_tables_to_docx.py`) ayrı çalışır.
+Önce `src/pdf_layout_to_docx.py` denenir; bu dosya o başarısız olursa devreye giren yedektir.
 """
 
 from __future__ import annotations
