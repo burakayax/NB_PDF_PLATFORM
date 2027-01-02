@@ -17,6 +17,7 @@ import io
 import math
 import os
 import re
+import tempfile
 from bisect import bisect_right
 from collections import defaultdict
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -1280,6 +1281,28 @@ def _doldur(hedef: Any, yazar: _Yazar, once: Any = None) -> None:
             hedef.append(el)
 
 
+def _alanlari_isle(pdf_path: str, password: Optional[str], klasor: str) -> Optional[str]:
+    """Doldurulmuş form alanı, damga ve notları sayfa içeriğine işleyen parolasız kopya; gerek yoksa None."""
+    from src.pdfcore import pages as _pc
+
+    try:
+        with _pc.open_pdf(pdf_path, password) as pdf:
+            if not any(
+                str(a.get("/Subtype", "")) not in ("/Link", "/Popup")
+                for p in pdf.pages for a in (p.obj.get("/Annots") or [])
+            ):
+                return None
+            if "/AcroForm" in pdf.Root:
+                pdf.generate_appearance_streams()
+            pdf.flatten_annotations("screen")
+            hedef = os.path.join(klasor, "islenmis.pdf")
+            pdf.save(hedef)
+            return hedef
+    except Exception as e:
+        print(f"[pdf_layout_to_docx] form alanları işlenemedi: {e}")
+        return None
+
+
 def layout_pdf_to_docx(
     pdf_path: str,
     docx_path: str,
@@ -1287,6 +1310,19 @@ def layout_pdf_to_docx(
     progress_callback: Optional[Callable[[int, int, str], None]] = None,
 ) -> bool:
     """Tablolu PDF'i görünümünü koruyarak DOCX'e çevirir. Yazacak içerik yoksa False."""
+    with tempfile.TemporaryDirectory() as klasor:
+        islenmis = _alanlari_isle(pdf_path, password, klasor)
+        if islenmis:
+            return _cevir(islenmis, docx_path, None, progress_callback)
+        return _cevir(pdf_path, docx_path, password, progress_callback)
+
+
+def _cevir(
+    pdf_path: str,
+    docx_path: str,
+    password: Optional[str],
+    progress_callback: Optional[Callable[[int, int, str], None]],
+) -> bool:
     import pdfplumber
     from docx import Document
     from docx.enum.section import WD_ORIENT

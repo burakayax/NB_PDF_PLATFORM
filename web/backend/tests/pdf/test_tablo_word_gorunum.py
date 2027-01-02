@@ -180,3 +180,13 @@ def ornekler(tmp_path_factory):
     except FileNotFoundError as e:
         pytest.skip(str(e))
     return k
+
+
+def test_doldurulmus_form_alani_worde_gecer(tmp_path):
+    src, dst = tmp_path / "af.pdf", tmp_path / "af.docx"
+    c = canvas.Canvas(str(src), pagesize=(595, 842))
+    c.drawString(50, 700, "Ad:")
+    c.acroForm.textfield(name="ad", x=100, y=690, width=200, height=20, value="AYSE ORNEK")
+    c.save()
+    assert pdf_to_word(str(src), str(dst))
+    assert "AYSE ORNEK" in "".join(t.text or "" for t in Document(str(dst)).element.body.iter(qn("w:t")))
