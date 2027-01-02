@@ -237,13 +237,16 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False, kol: fl
         if len(g) > 1:
             lh = (g[-1].taban - g[0].taban) / (len(g) - 1)
         else:
+            # Satırın %80'i taban çizgisinin üstünde, %20'si altındadır. Yer yetmiyorsa kısılır ama
+            # harf boyunun altına inmez: Word sabit satır yüksekliğini aşan harfi keser.
             lh = 1.2 * boy
-            for komsu in (gi - 1, gi + 1):
-                if 0 <= komsu < len(gruplar):
-                    k = gruplar[komsu]
-                    fark = g[0].taban - k[-1].taban if komsu < gi else k[0].taban - g[0].taban
-                    if fark > 0.8 * boy:
-                        lh = min(lh, fark)
+            if gi > 0:
+                onceki = gruplar[gi - 1][-1]
+                lh = min(lh, (g[0].taban - onceki.taban - 0.24 * onceki.boy) / 0.8)
+            if gi + 1 < len(gruplar):
+                sonraki = gruplar[gi + 1][0]
+                lh = min(lh, max(boy, (sonraki.taban - g[0].taban - 0.8 * sonraki.boy) / 0.2))
+            lh = max(lh, boy)
         hiza, sol, sag, ilk = "left", x0, 0.0, 0.0
         # Hücreyi dolduran tek satır da tesadüfen ortada görünür → belirgin kenar payı aranır.
         ortali = all(abs((s.x0 + s.x1) / 2 - en / 2) < 2.0 for s in g) and (
@@ -268,7 +271,11 @@ def _paragraflar(satirlar: List[_Satir], en: float, sayfa: bool = False, kol: fl
         parcalar: List[List[Any]] = []
         for si, s in enumerate(g):
             sik = 0
-            if hiza == "both" and si < len(g) - 1 and s.esneme < 1.5:
+            son_dolu = si == len(g) - 1 and s.x1 > x1 - 1.5
+            if hiza == "both" and son_dolu and s.esneme > 2.0:
+                # Paragraf sonraki sayfada/sütunda sürüyor: Word son satırı yaslamaz, harf arası açılarak doldurulur.
+                sik = -min(20, int((s.esneme - 1.5) / (0.05 * max(1, s.harf))))
+            elif (hiza == "both" and si < len(g) - 1 or son_dolu) and len(g) > 1 and s.esneme < 1.5:
                 # Ağzına kadar dolu satırın son sözcüğü Word'de alta kaymasın: harf arası gözle
                 # seçilmeyecek kadar (en çok 0,2 pt) kısılır.
                 sik = min(4, math.ceil((1.5 - s.esneme) / (0.05 * max(1, s.harf))))
@@ -642,7 +649,7 @@ def _sayfa_modeli(page: Any, no: int, resimci: _Resimci) -> Dict[str, Any]:
         if max(en, boy) < 1.0 or not (dolu or cizgi or o.get("fill")):
             continue
         g = tabloda(b)
-        kalin = float(o.get("linewidth") or 0.5)
+        kalin = float(o.get("linewidth") or 0.75)  # 0: PDF'te belirtilmemiş
         egri = o.get("object_type") == "curve"
         if min(en, boy) < 3.0 and not (egri and max(en, boy) < 12):
             renk = cizgi or dolu
@@ -1031,7 +1038,7 @@ class _Yazar:
             f"<w:rPr><w:rFonts w:ascii={f} w:hAnsi={f} w:eastAsia={f} w:cs={f}/>"
             + ("<w:b/><w:bCs/>" if kalin else "") + ("<w:i/><w:iCs/>" if italik else "")
             + (f'<w:color w:val="{renk}"/>' if renk != "000000" else "")
-            + (f'<w:spacing w:val="-{sik}"/>' if sik else "")
+            + (f'<w:spacing w:val="{-sik}"/>' if sik else "")
             + f'<w:sz w:val="{int(boy * 2)}"/><w:szCs w:val="{int(boy * 2)}"/></w:rPr>'
         )
 

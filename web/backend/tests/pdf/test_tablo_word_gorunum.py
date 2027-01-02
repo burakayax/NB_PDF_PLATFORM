@@ -161,6 +161,11 @@ def test_her_tur_belgede_sayfa_sayisi_ve_metin_ayni(ad, ornekler, tmp_path):
             if abs(ch["matrix"][1]) < 0.01 and len(ch["text"]) == 1 and ch["text"].strip()
         )
     assert len(d.sections) + len(gov.xpath(".//w:pageBreakBefore")) == sayfa
+    for par in gov.iter(qn("w:p")):  # sabit satır yüksekliği harften küçükse Word harfin üstünü keser
+        boy = [int(v) / 2 for v in par.xpath("./w:r[w:t]/w:rPr/w:sz/@w:val")]
+        satir = par.xpath("./w:pPr/w:spacing/@w:line")
+        if boy and satir:
+            assert int(satir[0]) / 20 >= 0.99 * max(boy), par.xpath("string(.)")[:40]
     metin = sorted(c for t in gov.iter(qn("w:t")) for c in (t.text or "") if c.strip() and c != "•")
     assert metin == beklenen
 
